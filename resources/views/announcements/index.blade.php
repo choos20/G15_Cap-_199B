@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Community announcements')
+@section('title', 'Announcements')
 @section('subtitle', 'General notices and updates for the ProjectLink community')
 
 @section('content')
@@ -50,7 +50,7 @@
 
     @if($announcements->isEmpty())
         <div class="announcement-directory-empty">
-            {{ $search !== '' || $category !== '' ? 'No announcements match your filters.' : 'No community announcements are available yet.' }}
+            {{ $search !== '' || $category !== '' ? 'No announcements match your filters.' : 'No announcements are available yet.' }}
         </div>
     @else
         <div style="display:grid; gap:10px;">
@@ -64,7 +64,7 @@
                     </div>
                     <div class="announcement-directory-title">{{ $announcement->title }}</div>
                     @if($announcement->description)
-                        <div class="announcement-directory-body">{{ IlluminateSupportStr::limit($announcement->description, 280) }}</div>
+                        <div class="announcement-directory-body">{{ \Illuminate\Support\Str::limit($announcement->description, 280) }}</div>
                     @endif
                     @if($announcement->project)
                         <div class="announcement-directory-meta">Related activity: {{ $announcement->project->title }}</div>

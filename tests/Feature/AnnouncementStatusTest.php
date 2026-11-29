@@ -415,6 +415,7 @@ class AnnouncementStatusTest extends TestCase
             'project_id' => null,
             'created_by' => $owner->id,
             'title' => 'General community notice',
+            'description' => 'Read this important announcement.',
             'category' => 'General',
             'status' => 'published',
             'published_at' => now(),
@@ -441,7 +442,7 @@ class AnnouncementStatusTest extends TestCase
             $this->actingAs($viewer)
                 ->get(route('announcements.index'))
                 ->assertOk()
-                ->assertSee('Community announcements');
+                ->assertSee('Announcements');
         }
 
         $this->actingAs($participant)
