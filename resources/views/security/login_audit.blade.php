@@ -36,7 +36,6 @@
         .la-flag { display:block; margin-top:6px; color:#b91c1c; font-size:.7rem; font-weight:800; }
         .la-empty { padding:48px 22px; color:#52665d; text-align:center; }
         .la-empty strong { display:block; margin-bottom:5px; color:#334155; }
-        .la-pagination { padding:16px; border-top:1px solid #eef2f7; }
         @media (max-width:1100px) { .la-filter { grid-template-columns:repeat(3,minmax(0,1fr)); } .la-filter .la-search-field { grid-column:span 2; } }
         @media (max-width:760px) {
             .la-hero { flex-direction:column; }
@@ -103,7 +102,7 @@
                     </tbody>
                 </table>
             </div>
-            @if($activities->hasPages())<div class="la-pagination">{{ $activities->links('partials.pagination') }}</div>@endif
+            @include('partials.pagination_footer', ['paginator' => $activities, 'perPage' => $perPage, 'perPageOptions' => $paginationOptions])
         @endif
     </section>
 @endsection

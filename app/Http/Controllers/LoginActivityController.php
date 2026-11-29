@@ -15,13 +15,17 @@ use Illuminate\View\View;
 
 class LoginActivityController extends Controller
 {
+    public const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+
     public function personal(Request $request): View
     {
         $user = $request->user();
+        $perPage = $this->validatedPerPage($request);
 
         $activities = $user->loginActivities()
-            ->latest('created_at')
-            ->paginate(15)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
             ->withQueryString();
 
         $lastSuccessful = $user->loginActivities()
@@ -51,6 +55,8 @@ class LoginActivityController extends Controller
             'mfaRequired' => MfaService::isProtectedUser($user),
             'mfaEnabled' => MfaService::isEnabled($user),
             'mfaRecoveryCodesRemaining' => MfaService::remainingRecoveryCodes($user),
+            'perPage' => $perPage,
+            'paginationOptions' => self::PAGE_SIZE_OPTIONS,
         ]);
     }
 
@@ -119,6 +125,7 @@ class LoginActivityController extends Controller
     {
         $user = $request->user();
         abort_unless(LoginActivityAccess::canViewAudit($user), 403);
+        $perPage = $this->validatedPerPage($request);
 
         $visibleRoles = LoginActivityAccess::visibleRoles($user);
         $term = trim((string) $request->input('q', ''));
@@ -181,8 +188,9 @@ class LoginActivityController extends Controller
         $suspiciousCount = (clone $query)->where('is_suspicious', true)->count();
 
         $activities = $query
-            ->latest('created_at')
-            ->paginate(30)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('security.login_audit', [
@@ -198,7 +206,22 @@ class LoginActivityController extends Controller
             'successCount' => $successCount,
             'failedCount' => $failedCount,
             'suspiciousCount' => $suspiciousCount,
+            'perPage' => $perPage,
+            'paginationOptions' => self::PAGE_SIZE_OPTIONS,
         ]);
+    }
+
+    private function validatedPerPage(Request $request): int
+    {
+        $value = $request->input('per_page');
+
+        if (is_string($value) && ctype_digit($value)) {
+            $value = (int) $value;
+        }
+
+        return is_int($value) && in_array($value, self::PAGE_SIZE_OPTIONS, true)
+            ? $value
+            : self::PAGE_SIZE_OPTIONS[0];
     }
 
     private function validDate(mixed $value): ?string

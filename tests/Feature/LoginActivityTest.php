@@ -343,4 +343,97 @@ class LoginActivityTest extends TestCase
             'reviewed_by' => $user->id,
         ]);
     }
+
+    public function test_personal_login_activity_defaults_to_ten_rows_and_orders_newest_first(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $baseTime = now()->subHour();
+
+        for ($index = 0; $index < 12; $index++) {
+            $activity = LoginActivity::create([
+                'user_id' => $user->id,
+                'user_name' => 'Login '.$index,
+                'user_email' => $user->email,
+                'user_role' => $user->role,
+                'status' => LoginActivity::STATUS_SUCCESS,
+            ]);
+            $activity->forceFill([
+                'created_at' => $baseTime->copy()->subMinutes($index),
+                'updated_at' => $baseTime->copy()->subMinutes($index),
+            ])->saveQuietly();
+        }
+
+        $response = $this->actingAs($user)->get(route('account.login_activity'));
+        $paginator = $response->viewData('activities');
+
+        $response->assertOk()
+            ->assertSee('Showing 1')
+            ->assertSee('Rows per page:');
+
+        $this->assertSame(10, $paginator->perPage());
+        $this->assertCount(10, $paginator->items());
+        $this->assertSame('Login 0', $paginator->first()->user_name);
+        $this->assertSame('Login 9', $paginator->last()->user_name);
+    }
+
+    public function test_personal_login_activity_accepts_only_the_supported_page_sizes(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+
+        $selected = $this->actingAs($user)->get(route('account.login_activity', ['per_page' => 25]));
+        $this->assertSame(25, $selected->viewData('activities')->perPage());
+
+        $invalid = $this->actingAs($user)->get(route('account.login_activity', ['per_page' => 15]));
+        $this->assertSame(10, $invalid->viewData('activities')->perPage());
+    }
+
+    public function test_authorized_login_audit_uses_page_size_and_preserves_filters_in_pagination_links(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $staff = User::factory()->create(['role' => 'celp_secretary', 'name' => 'CELP Secretary']);
+
+        for ($index = 0; $index < 12; $index++) {
+            $activity = LoginActivity::create([
+                'user_id' => $staff->id,
+                'user_name' => $staff->name,
+                'user_email' => $staff->email,
+                'user_role' => $staff->role,
+                'status' => LoginActivity::STATUS_SUCCESS,
+            ]);
+            $activity->forceFill([
+                'created_at' => now()->subMinutes($index),
+                'updated_at' => now()->subMinutes($index),
+            ])->saveQuietly();
+        }
+
+        $response = $this->actingAs($head)->get(route('login-audit.index', [
+            'q' => 'CELP Secretary',
+            'role' => 'celp_secretary',
+            'status' => LoginActivity::STATUS_SUCCESS,
+            'per_page' => 10,
+        ]));
+        $paginator = $response->viewData('activities');
+
+        $response->assertOk()
+            ->assertSee('Showing 1')
+            ->assertSee('Rows per page:');
+
+        $this->assertSame(10, $paginator->perPage());
+        $this->assertStringContainsString('q=CELP%20Secretary', $paginator->url(2));
+        $this->assertStringContainsString('role=celp_secretary', $paginator->url(2));
+        $this->assertStringContainsString('status=success', $paginator->url(2));
+        $this->assertStringContainsString('per_page=10', $paginator->url(2));
+    }
+
+    public function test_login_activity_shows_the_empty_state_when_no_records_exist(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+
+        $response = $this->actingAs($user)->get(route('account.login_activity'));
+
+        $response->assertOk()
+            ->assertSee('No login activity recorded yet')
+            ->assertDontSee('Showing 1')
+            ->assertDontSee('Rows per page:');
+    }
 }

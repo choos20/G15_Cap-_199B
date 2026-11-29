@@ -131,7 +131,6 @@
         .sec-review-secure-actions .sec-review-cancel { border:1px solid #cbd5e1; background:#fff; color:#334155; }
         .sec-empty { padding:46px 22px; color:#52665d; text-align:center; }
         .sec-empty strong { display:block; margin-bottom:5px; color:#334155; }
-        .sec-pagination { padding:16px 20px; border-top:1px solid #eef2f7; }
         @media (max-width:760px) {
             .sec-hero { flex-direction:column; }
             .sec-actions { justify-content:flex-start; }
@@ -385,9 +384,7 @@
                     </tbody>
                 </table>
             </div>
-            @if($activities->hasPages())
-                <div class="sec-pagination">{{ $activities->links('partials.pagination') }}</div>
-            @endif
+            @include('partials.pagination_footer', ['paginator' => $activities, 'perPage' => $perPage, 'perPageOptions' => $paginationOptions])
         @endif
     </section>
 
