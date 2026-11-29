@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit User')
+@section('title', $user->role === 'participant' ? 'Edit Participant Profile' : 'Edit User')
 @section('subtitle', $user->role === 'participant' ? 'Update participant identity and academic details' : 'Update account and organization information')
 
 @section('content')
@@ -80,7 +80,18 @@
         .cu-btn-primary:hover { background:#0f8a61; }
         .cu-btn-primary:disabled { opacity:.55; cursor:not-allowed; }
         .cu-unsaved-indicator { margin-right:auto; color:#8a5a00; font-size:.8rem; font-weight:650; }
+        .cu-top-navigation { margin-bottom:14px; }
+        .cu-back-link { display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid #d7e2dc; border-radius:8px; background:#fff; color:#426353; font-size:.82rem; font-weight:650; text-decoration:none; transition:background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+        .cu-back-link:hover { background:#f2fbf6; border-color:#b9d8c5; color:#0b6a4a; }
+        .cu-back-link:focus-visible { outline:3px solid rgba(11,149,108,.2); outline-offset:2px; }
     </style>
+
+    <div class="cu-form-shell cu-top-navigation">
+        <a href="{{ route('users.index') }}" class="cu-back-link" data-profile-back>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5 8 12l7 7M9 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Back to Manage Accounts</span>
+        </a>
+    </div>
 
     @if(session('status'))
         <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
@@ -90,6 +101,12 @@
     @if(session('error'))
         <div class="card" style="border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d; padding:16px 20px; margin-bottom:20px">
             {{ session('error') }}
+        </div>
+    @endif
+    @if(session('conflict'))
+        <div class="card" style="border-left:4px solid #d97706; background:#fffbeb; color:#92400e; padding:16px 20px; margin-bottom:20px">
+            <strong style="display:block; margin-bottom:4px">Conflict detected</strong>
+            {{ session('conflict') }}
         </div>
     @endif
     @if(session('email_change_warning'))
@@ -112,9 +129,26 @@
     <form method="POST" action="{{ route('users.update', $user) }}" enctype="multipart/form-data" novalidate class="cu-form-shell"
           data-change-detection
           data-change-originals="{{ base64_encode(json_encode($changeOriginals)) }}"
+          data-profile-confirm
+          data-confirm
+          data-confirm-title="Save changes?"
+          @if($user->role === 'participant') data-confirm-body="Are you sure you want to update this participant's profile? Please review the changes before confirming."
+          @else data-confirm-body="Are you sure you want to update this account's profile? Please review the changes before confirming."
+          @endif
+          data-confirm-note="This update will be recorded in the system's audit logs."
+          data-confirm-ok="Confirm &amp; Save"
+          data-confirm-cancel="Cancel"
+          data-confirm-tone="success"
+          data-confirm-navigation
+          data-confirm-navigation-title="Leave profile editing?"
+          data-confirm-navigation-body="You have unsaved changes. If you leave now, they will be lost."
+          data-confirm-navigation-ok="Discard Changes"
+          data-confirm-navigation-cancel="Keep Editing"
+          data-confirm-navigation-tone="warning"
           @if($user->role === 'participant' && $canEditAcademics) data-participant-academics data-participant-account="1" @endif>
         @csrf
         <input type="hidden" name="remove_org_logo" id="cu-remove-org-logo" value="0">
+        <input type="hidden" name="_profile_version" value="{{ old('_profile_version', $user->updated_at?->toISOString()) }}" data-change-ignore>
 
         <div class="card cu-form-card">
             <div class="cu-section">
@@ -278,7 +312,6 @@
 
             <div class="cu-actions">
                 <span class="cu-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
-                <x-back-button href="{{ route('users.index') }}">Back to user list</x-back-button>
                 <button type="submit" class="cu-btn-primary" data-change-submit disabled>Save changes</button>
             </div>
         </div>

@@ -22,6 +22,8 @@ use Throwable;
  */
 class AccountProfileUpdater
 {
+    private const PROFILE_CONFLICT_MESSAGE = 'This participant profile was changed by another authorized user. Your changes were not saved. Review the latest values before trying again.';
+
     /**
      * Update an account profile and return the existing edit-screen redirect.
      * The route performs the page-level can_edit_account check before calling
@@ -113,6 +115,11 @@ class AccountProfileUpdater
             'affiliation.in' => 'Choose a college, department or office from the academic list.',
             'program.in' => 'Choose a program belonging to the selected college or department.',
         ]);
+
+        $profileVersion = trim((string) $request->input('_profile_version', ''));
+        if ($profileVersion !== '' && $user->fresh()?->updated_at?->toISOString() !== $profileVersion) {
+            return $this->conflictResponse($user);
+        }
 
         $previousEmail = $user->email;
         $previousName = $user->name;
@@ -248,6 +255,11 @@ class AccountProfileUpdater
                 ->with('status', 'No changes detected.');
         }
 
+        $requestedValues = [];
+        foreach (array_keys($dirtyEditable) as $field) {
+            $requestedValues[$field] = $user->getAttribute($field);
+        }
+
         $nameFields = ['name', 'first_name', 'middle_name', 'last_name', 'suffix'];
         $academicChanged = $editingAcademics && $user->isDirty(AcademicCatalog::PROFILE_FIELDS);
         $idNumberChanged = $user->role === 'participant' && $user->isDirty('id_number');
@@ -290,6 +302,8 @@ class AccountProfileUpdater
                 $editableFields,
                 $dirtyEditable,
                 $auditChanges,
+                $requestedValues,
+                $profileVersion,
                 $createAudit,
                 $academicChanged,
                 $idNumberChanged,
@@ -298,31 +312,41 @@ class AccountProfileUpdater
                 $nameFields,
                 $previousName,
             ): void {
-                if (! $user->save()) {
+                $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
+                if ($profileVersion !== '' && $lockedUser->updated_at?->toISOString() !== $profileVersion) {
+                    throw new \RuntimeException(self::PROFILE_CONFLICT_MESSAGE);
+                }
+
+                $lockedUser->fill($requestedValues);
+                if ($emailChanged) {
+                    $lockedUser->email_verified_at = null;
+                }
+
+                if (! $lockedUser->save()) {
                     throw new \RuntimeException('The participant profile could not be saved.');
                 }
-                if (! $user->wasChanged($editableFields)) {
+                if (! $lockedUser->wasChanged($editableFields)) {
                     throw new \RuntimeException('The participant profile was not changed.');
                 }
 
-                $profileAction = $user->role === 'participant'
+                $profileAction = $lockedUser->role === 'participant'
                     ? 'account.participant_profile_updated'
                     : 'account.profile_updated';
                 $createAudit(
                     $profileAction,
-                    $user->role === 'participant'
-                        ? "Updated the participant profile for {$user->name}."
-                        : "Updated the account profile for {$user->name}.",
-                    $user,
+                    $lockedUser->role === 'participant'
+                        ? "Updated the participant profile for {$lockedUser->name}."
+                        : "Updated the account profile for {$lockedUser->name}.",
+                    $lockedUser,
                     [
-                        'participant_id' => $user->getKey(),
+                        'participant_id' => $lockedUser->getKey(),
                         'modified_fields' => array_keys($dirtyEditable),
                         'changes' => $auditChanges,
                     ]
                 );
 
                 if ($academicChanged) {
-                    $createAudit('account.academic_details_changed', 'Updated participant academic details for '.$user->name.'.', $user, [
+                    $createAudit('account.academic_details_changed', 'Updated participant academic details for '.$lockedUser->name.'.', $lockedUser, [
                         'modified_fields' => array_values(array_intersect(AcademicCatalog::PROFILE_FIELDS, array_keys($dirtyEditable))),
                     ]);
                 }
@@ -330,33 +354,36 @@ class AccountProfileUpdater
                 if ($idNumberChanged) {
                     $createAudit(
                         'account.participant_id_changed',
-                        "Updated the participant ID number for {$user->name}.",
-                        $user,
-                        ['role' => $user->role]
+                        "Updated the participant ID number for {$lockedUser->name}.",
+                        $lockedUser,
+                        ['role' => $lockedUser->role]
                     );
                 }
 
                 if ($nameChanged) {
                     $createAudit(
                         'account.name_changed',
-                        "Changed the account name from {$previousName} to {$user->name}.",
-                        $user,
-                        ['role' => $user->role, 'modified_fields' => array_values(array_intersect($nameFields, array_keys($dirtyEditable)))]
+                        "Changed the account name from {$previousName} to {$lockedUser->name}.",
+                        $lockedUser,
+                        ['role' => $lockedUser->role, 'modified_fields' => array_values(array_intersect($nameFields, array_keys($dirtyEditable)))]
                     );
                 }
 
                 if ($emailChanged) {
                     $createAudit(
                         'account.email_changed',
-                        "Changed the sign-in email for {$user->name}.",
-                        $user,
-                        ['role' => $user->role, 'modified_fields' => ['email']]
+                        "Changed the sign-in email for {$lockedUser->name}.",
+                        $lockedUser,
+                        ['role' => $lockedUser->role, 'modified_fields' => ['email']]
                     );
                 }
             });
         } catch (Throwable $e) {
             if ($newLogoPath) {
                 Storage::disk('public')->delete($newLogoPath);
+            }
+            if ($e instanceof \RuntimeException && $e->getMessage() === self::PROFILE_CONFLICT_MESSAGE) {
+                return $this->conflictResponse($user);
             }
             report($e);
 
@@ -410,5 +437,12 @@ class AccountProfileUpdater
         return redirect()->route('users.edit', $user)
             ->with('status', $status)
             ->with('email_change_warning', $emailNotificationWarning);
+    }
+
+    private function conflictResponse(User $user): RedirectResponse
+    {
+        return redirect()->route('users.edit', $user)
+            ->withInput()
+            ->with('conflict', self::PROFILE_CONFLICT_MESSAGE);
     }
 }

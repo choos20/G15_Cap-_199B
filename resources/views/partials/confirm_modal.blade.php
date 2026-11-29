@@ -28,6 +28,10 @@
             <h3 class="cfm-title" id="cfm-title"></h3>
         </div>
         <p class="cfm-body" id="cfm-body"></p>
+        <div class="cfm-summary" id="cfm-summary" hidden>
+            <div class="cfm-summary-title">Summary of changes</div>
+            <div class="cfm-summary-list" id="cfm-summary-list"></div>
+        </div>
         <p class="cfm-note" id="cfm-note" hidden></p>
         <div class="cfm-actions">
             <button type="button" class="cfm-cancel" id="cfm-cancel"></button>
@@ -57,6 +61,18 @@
                  color:#0f172a; line-height:1.35; }
     .cfm-body { margin:0; color:#52665d; font-size:.95rem; line-height:1.65; }
     .cfm-body strong { color:#0f172a; font-weight:700; }
+    .cfm-summary { margin-top:18px; padding:14px; border:1px solid #dcefe3; border-radius:12px; background:#f7fcf9; }
+    .cfm-summary[hidden] { display:none; }
+    .cfm-summary-title { margin-bottom:10px; color:#145c43; font-size:.8rem; font-weight:750; letter-spacing:.02em; text-transform:uppercase; }
+    .cfm-summary-list { display:grid; gap:8px; }
+    .cfm-summary-row { padding:9px 0; border-top:1px solid #e7f2eb; }
+    .cfm-summary-row:first-child { padding-top:0; border-top:0; }
+    .cfm-summary-field { margin-bottom:5px; color:#334155; font-size:.8rem; font-weight:700; }
+    .cfm-summary-values { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; color:#52665d; font-size:.84rem; line-height:1.4; }
+    .cfm-summary-old, .cfm-summary-new { min-width:0; overflow-wrap:anywhere; }
+    .cfm-summary-old { color:#64748b; }
+    .cfm-summary-new { color:#145c43; font-weight:700; }
+    .cfm-summary-arrow { color:#0b956c; font-size:1rem; text-align:center; }
     .cfm-note { margin:10px 0 0; padding:10px 12px; border-radius:10px;
                 background:#f8fafc; color:#52665d; font-size:.9rem; line-height:1.55; }
     .cfm-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:24px;
@@ -69,6 +85,7 @@
     .cfm-cancel:hover { background:#f8fafc; border-color:#5b7067; }
     .cfm-ok { background:#c2410c; color:#fff; border:1px solid #c2410c; }
     .cfm-ok:hover { background:#9a3412; border-color:#9a3412; }
+    .cfm-ok:disabled { opacity:.65; cursor:wait; }
     .cfm-ok.is-warning { background:#b45309; border-color:#b45309; }
     .cfm-ok.is-warning:hover { background:#92400e; border-color:#92400e; }
     .cfm-ok.is-success { background:#0b6a4a; border-color:#0b6a4a; }
@@ -86,6 +103,8 @@
         .cfm-heading { gap:12px; }
         .cfm-actions { gap:8px; }
         .cfm-cancel, .cfm-ok { flex:1; padding-inline:12px; }
+        .cfm-summary-values { grid-template-columns:1fr; gap:3px; }
+        .cfm-summary-arrow { transform:rotate(90deg); }
     }
     @media (prefers-reduced-motion:reduce) {
         .cfm-overlay, .cfm-box { animation:none; }
@@ -101,6 +120,8 @@
         const iconEl = document.getElementById('cfm-icon');
         const titleEl = document.getElementById('cfm-title');
         const bodyEl = document.getElementById('cfm-body');
+        const summaryEl = document.getElementById('cfm-summary');
+        const summaryListEl = document.getElementById('cfm-summary-list');
         const noteEl = document.getElementById('cfm-note');
         const okBtn = document.getElementById('cfm-ok');
         const cancelBtn = document.getElementById('cfm-cancel');
@@ -128,45 +149,99 @@
             });
         };
 
+        const renderSummary = (form) => {
+            if (!summaryEl || !summaryListEl) return;
+            summaryListEl.replaceChildren();
+            summaryEl.hidden = true;
+            if (!form?.matches('[data-profile-confirm]')) return;
+
+            const changes = window.ProjectLinkProfileChangeDetection?.getChanges(form) || [];
+            if (!changes.length) return;
+
+            changes.forEach((change) => {
+                const row = document.createElement('div');
+                row.className = 'cfm-summary-row';
+
+                const field = document.createElement('div');
+                field.className = 'cfm-summary-field';
+                field.textContent = change.label;
+
+                const values = document.createElement('div');
+                values.className = 'cfm-summary-values';
+                const previous = document.createElement('span');
+                previous.className = 'cfm-summary-old';
+                previous.textContent = change.previous;
+                const arrow = document.createElement('span');
+                arrow.className = 'cfm-summary-arrow';
+                arrow.setAttribute('aria-hidden', 'true');
+                arrow.textContent = '→';
+                const updated = document.createElement('span');
+                updated.className = 'cfm-summary-new';
+                updated.textContent = change.updated;
+
+                values.append(previous, arrow, updated);
+                row.append(field, values);
+                summaryListEl.appendChild(row);
+            });
+            summaryEl.hidden = false;
+        };
+
         const close = () => {
             overlay.hidden = true;
+            okBtn.disabled = false;
+            okBtn.removeAttribute('aria-busy');
             pendingForm = null;
             pendingSubmitter = null;
             pendingHref = null;
             if (lastFocused) lastFocused.focus();
         };
 
-        const open = (form, data, href = null, submitter = null) => {
+        const open = (form, data, href = null, submitter = null, navigation = false) => {
             pendingForm = form;
             pendingSubmitter = submitter;
             pendingHref = href;
             lastFocused = document.activeElement;
+            const config = navigation ? {
+                confirmTone: data.confirmNavigationTone || data.confirmTone,
+                confirmTitle: data.confirmNavigationTitle || data.confirmTitle,
+                confirmBody: data.confirmNavigationBody || data.confirmBody,
+                confirmNote: data.confirmNavigationNote,
+                confirmOk: data.confirmNavigationOk || data.confirmOk,
+                confirmCancel: data.confirmNavigationCancel || data.confirmCancel,
+            } : data;
 
-            const warning = data.confirmTone === 'warning';
-            const success = data.confirmTone === 'success';
+            const warning = config.confirmTone === 'warning';
+            const success = config.confirmTone === 'success';
             iconEl.classList.toggle('is-warning', warning);
             iconEl.classList.toggle('is-success', success);
             okBtn.classList.toggle('is-warning', warning);
             okBtn.classList.toggle('is-success', success);
 
-            titleEl.textContent = data.confirmTitle || 'Are you sure?';
-            renderBody(data.confirmBody || 'This action cannot be undone.', data.confirmName);
+            titleEl.textContent = config.confirmTitle || 'Are you sure?';
+            renderBody(config.confirmBody || 'This action cannot be undone.', data.confirmName);
+            renderSummary(navigation ? null : form);
 
-            if (data.confirmNote) {
-                noteEl.textContent = data.confirmNote;
+            if (config.confirmNote) {
+                noteEl.textContent = config.confirmNote;
                 noteEl.hidden = false;
             } else {
                 noteEl.hidden = true;
             }
 
-            okBtn.textContent = data.confirmOk || 'Confirm';
-            cancelBtn.textContent = data.confirmCancel || 'Cancel';
+            okBtn.textContent = config.confirmOk || 'Confirm';
+            cancelBtn.textContent = config.confirmCancel || 'Cancel';
+            okBtn.disabled = false;
 
             overlay.hidden = false;
             okBtn.focus();
         };
 
-        const isDirty = (form) => Array.from(form.elements).some((control) => {
+        const isDirty = (form) => {
+            if (form?.matches('form[data-change-detection]') && window.ProjectLinkProfileChangeDetection?.isDirty) {
+                return window.ProjectLinkProfileChangeDetection.isDirty(form);
+            }
+
+            return Array.from(form.elements).some((control) => {
             if (control.hasAttribute('data-confirm-ignore')) return false;
 
             if (control instanceof HTMLInputElement) {
@@ -192,8 +267,9 @@
                 );
             }
 
-            return false;
-        });
+                return false;
+            });
+        };
 
         // Controls opt in individually; otherwise the whole form does.
         document.addEventListener('click', (event) => {
@@ -229,12 +305,21 @@
             }
 
             event.preventDefault();
-            open(null, form.dataset, link.href);
+            open(null, form.dataset, link.href, null, true);
         });
 
         document.addEventListener('submit', (event) => {
             const form = event.target;
             if (form.matches('form[data-confirm]') && form !== pendingForm) {
+                if (!form.reportValidity()) {
+                    event.preventDefault();
+                    return;
+                }
+                if (form.matches('form[data-profile-confirm]')
+                    && !window.ProjectLinkProfileChangeDetection?.getChanges(form).length) {
+                    event.preventDefault();
+                    return;
+                }
                 event.preventDefault();
                 open(form, form.dataset, null, event.submitter);
                 return;
@@ -258,9 +343,16 @@
         });
 
         okBtn.addEventListener('click', () => {
+            if (okBtn.disabled) return;
             const form = pendingForm;
             const submitter = pendingSubmitter;
             const href = pendingHref;
+            if (form?.matches('form[data-profile-confirm]')) {
+                okBtn.disabled = true;
+                okBtn.textContent = 'Saving changes...';
+                okBtn.setAttribute('aria-busy', 'true');
+                form.dataset.confirmedSubmit = '1';
+            }
             overlay.hidden = true;
             if (href) {
                 pendingForm = null;
@@ -279,13 +371,30 @@
                 pendingForm = null;
                 pendingSubmitter = null;
                 pendingHref = null;
+                okBtn.removeAttribute('aria-busy');
             }
         });
 
         cancelBtn.addEventListener('click', close);
         overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !overlay.hidden) close();
+            if (overlay.hidden) return;
+            if (e.key === 'Escape') {
+                close();
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const focusable = Array.from(overlay.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         });
     })();
 </script>

@@ -564,6 +564,40 @@ class ParticipantIdAccountEditTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
     }
 
+    public function test_stale_profile_version_returns_a_conflict_without_overwriting_newer_values(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $participant->forceFill(['updated_at' => now()->subMinute()])->saveQuietly();
+        $profileVersion = $participant->fresh()->updated_at?->toISOString();
+        $participant->forceFill(['affiliation' => 'CBA', 'program' => 'BSBA'])->saveQuietly();
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+
+        $this->actingAs($secretary)
+            ->post(route('users.update', $participant), [
+                '_profile_version' => $profileVersion,
+                'academic_details' => '1',
+                'id_number' => '00123',
+                'participant_type' => 'student',
+                'affiliation' => 'COECS',
+                'program' => 'BSIT',
+            ])
+            ->assertRedirect(route('users.edit', $participant))
+            ->assertSessionHas('conflict', 'This participant profile was changed by another authorized user. Your changes were not saved. Review the latest values before trying again.');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $participant->id,
+            'affiliation' => 'CBA',
+            'program' => 'BSBA',
+        ]);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
     public function test_profile_edit_form_seeds_change_detection_and_disables_save_by_default(): void
     {
         $participant = User::factory()->create([
@@ -581,6 +615,17 @@ class ParticipantIdAccountEditTest extends TestCase
             ->assertSee('data-change-detection', false)
             ->assertSee('data-change-submit disabled', false)
             ->assertSee('You have unsaved changes')
+            ->assertSee('Back to Manage Accounts')
+            ->assertDontSee('Back to user list')
+            ->assertSee('data-profile-confirm', false)
+            ->assertSee('Save changes?', false)
+            ->assertSee('Confirm &amp; Save', false)
+            ->assertSee('Discard Changes', false)
+            ->assertSee('Keep Editing', false)
+            ->assertSee('This update will be recorded in the system', false)
+            ->assertSee('Summary of changes', false)
+            ->assertSee('Saving changes...', false)
+            ->assertSee('audit logs.', false)
             ->assertSee('profile-change-detection.js', false);
     }
 

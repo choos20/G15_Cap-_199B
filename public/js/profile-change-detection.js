@@ -1,5 +1,19 @@
 (() => {
-    const ignoredNames = new Set(['_token', '_method', 'academic_details', 'email_confirmation']);
+    const ignoredNames = new Set(['_token', '_method', '_profile_version', 'academic_details', 'email_confirmation']);
+    const sensitiveNames = new Set(['email', 'id_number', 'password', 'password_confirmation', 'remember_token', 'mfa_secret', 'email_verified_at', 'org_logo', 'org_logo_data', 'org_logo_mime', 'profile_photo_path', 'profile_photo_data', 'profile_photo_mime', 'remove_org_logo']);
+    const fieldLabels = {
+        first_name: 'First name',
+        middle_name: 'Middle name',
+        last_name: 'Last name',
+        suffix: 'Suffix',
+        participant_type: 'Participant type',
+        affiliation: 'College / Department',
+        program: 'Program',
+        employment_type: 'Employment type',
+        year_graduated: 'Year graduated',
+        organization_name: 'Organization / department name',
+        org_description: 'Description',
+    };
 
     const normalize = (value) => String(value ?? '').trim();
 
@@ -75,6 +89,32 @@
         !equal(current[name], originals[name] ?? (Array.isArray(current[name]) ? [] : ''))
     );
 
+    const displayValue = (value) => {
+        if (Array.isArray(value)) value = value.join(', ');
+        const text = normalize(value);
+        return text || '—';
+    };
+
+    const getChanges = (form) => {
+        const originals = normalizedOriginals(readOriginals(form));
+        const current = snapshot(form);
+
+        return Object.keys(current)
+            .filter((name) => !sensitiveNames.has(name))
+            .filter((name) => !equal(current[name], originals[name] ?? (Array.isArray(current[name]) ? [] : '')))
+            .map((name) => ({
+                name,
+                label: fieldLabels[name] || name.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+                previous: displayValue(originals[name]),
+                updated: displayValue(current[name]),
+            }));
+    };
+
+    window.ProjectLinkProfileChangeDetection = {
+        getChanges,
+        isDirty: (form) => isDirty(snapshot(form), normalizedOriginals(readOriginals(form))),
+    };
+
     const initialize = (form) => {
         const submit = form.querySelector('[data-change-submit]');
         const indicator = form.querySelector('[data-change-indicator]');
@@ -90,7 +130,7 @@
             submit.disabled = submitting || !dirty;
             if (indicator) {
                 indicator.hidden = !dirty && !submitting;
-                indicator.textContent = submitting ? 'Saving…' : 'You have unsaved changes';
+                indicator.textContent = submitting ? 'Saving changes...' : 'You have unsaved changes';
             }
             form.dataset.changeDirty = dirty ? '1' : '0';
         };
@@ -98,6 +138,10 @@
         form.addEventListener('input', refresh);
         form.addEventListener('change', refresh);
         form.addEventListener('submit', (event) => {
+            if (form.matches('[data-profile-confirm]') && form.dataset.confirmedSubmit !== '1') {
+                if (submitting || !dirty) event.preventDefault();
+                return;
+            }
             if (submitting || !dirty) {
                 event.preventDefault();
                 return;
@@ -105,10 +149,10 @@
 
             submitting = true;
             submit.disabled = true;
-            submit.textContent = 'Saving…';
+            submit.textContent = 'Saving changes...';
             if (indicator) {
                 indicator.hidden = false;
-                indicator.textContent = 'Saving…';
+                indicator.textContent = 'Saving changes...';
             }
         });
 
