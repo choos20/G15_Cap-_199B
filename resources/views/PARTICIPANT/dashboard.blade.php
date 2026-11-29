@@ -120,9 +120,9 @@
         </section>
 
         @if($participantAnnouncements->isNotEmpty())
-            <section class="ph-panel ph-announcements" aria-labelledby="ph-announcements-title"><div class="ph-panel-heading"><h3 id="ph-announcements-title"><x-ui-icon name="file" :size="18" /> Community announcements</h3><a class="ph-link" href="{{ route('participant.activities') }}">Browse all <x-ui-icon name="arrow-right" :size="16" /></a></div><div class="ph-announcement-grid">
+            <section class="ph-panel ph-announcements" aria-labelledby="ph-announcements-title"><div class="ph-panel-heading"><h3 id="ph-announcements-title"><x-ui-icon name="file" :size="18" /> Community announcements</h3><a class="ph-link" href="{{ route('announcements.index') }}">Browse all <x-ui-icon name="arrow-right" :size="16" /></a></div><div class="ph-announcement-grid">
                 @foreach($participantAnnouncements as $announcement)
-                    <a class="ph-announcement" href="{{ route('participant.activities.show', $announcement) }}"><x-organization-avatar :organization="$announcement->creator" :size="30" /><span><strong>{{ $announcement->title }}</strong><small>{{ $announcement->creator?->organization_name ?: $announcement->creator?->name ?: 'Community' }}</small></span><x-ui-icon name="chevron-right" :size="16" /></a>
+                    <a class="ph-announcement" href="{{ route('announcements.show', $announcement) }}"><x-organization-avatar :organization="$announcement->creator" :size="30" /><span><strong>{{ $announcement->title }}</strong><small>{{ $announcement->creator?->organization_name ?: $announcement->creator?->name ?: 'Community' }}</small></span><x-ui-icon name="chevron-right" :size="16" /></a>
                 @endforeach
             </div></section>
         @endif

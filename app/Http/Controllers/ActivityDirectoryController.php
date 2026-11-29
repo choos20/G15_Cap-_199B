@@ -40,6 +40,13 @@ class ActivityDirectoryController extends Controller
         return Announcement::query()
             ->where('status', 'published')
             ->whereNotNull('project_id')
+            ->whereNotNull('slots_needed')
+            ->where(function ($query) {
+                // Older activity rows may not have a category yet; a row with
+                // volunteer slots is retained as a recruitment activity.
+                $query->where('category', 'Volunteer recruitment')
+                    ->orWhereNull('category');
+            })
             ->whereHas('project', fn ($q) => $q->whereIn('status', ['approved', 'csa_cleared']));
     }
 

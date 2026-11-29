@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Browse Activities')
-@section('subtitle', 'Browse volunteer opportunities and community announcements')
+@section('subtitle', 'Browse volunteer opportunities')
 
 @section('content')
     <style>
@@ -19,16 +19,8 @@
         .pf-status-count { font-size:0.76rem; opacity:0.78; }
         .pf-status-badge { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:0.76rem; font-weight:800; }
         .pf-results { margin:16px 0; color:#52665d; font-size:0.9rem; }
-        .pf-announcements { display:grid; gap:10px; }
-        .pf-announcement { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:16px; border:1px solid #e6edf0; border-radius:12px; background:#fff; }
-        .pf-announcement-title { color:#172f2a; font-size:.96rem; font-weight:750; }
-        .pf-announcement-meta { display:flex; align-items:center; gap:8px; margin-top:6px; color:#52665d; font-size:.82rem; }
-        .pf-announcement-description { margin-top:8px; color:#475569; font-size:.88rem; line-height:1.5; }
-        .pf-announcement-link { flex-shrink:0; color:#08734e; font-size:.85rem; font-weight:700; text-decoration:none; }
-        .pf-announcement-link:hover { text-decoration:underline; }
         @media(min-width:901px) and (max-width:1200px), (max-width:700px) { .pf-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(max-width:460px) { .pf-filters { grid-template-columns:1fr; } }
-        @media(max-width:600px) { .pf-announcement { flex-wrap:wrap; } .pf-announcement > div { min-width:0; overflow-wrap:anywhere; } .pf-announcement-link { max-width:100%; } }
     </style>
 
     <form method="GET" action="{{ route('participant.activities') }}" class="card pf-filters" style="padding:18px; margin-bottom:18px;">
@@ -81,7 +73,8 @@
         </div>
     @endif
 
-    @if($participantAnnouncements->isNotEmpty())
+    {{-- General announcements use the shared Community announcements page. --}}
+    @if(false)
         <section class="card" style="padding:20px; margin-bottom:18px" aria-labelledby="pf-announcements-title">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px">
                 <h2 id="pf-announcements-title" style="margin:0; color:#123d33; font-size:1.05rem">Community announcements</h2>

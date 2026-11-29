@@ -37,7 +37,10 @@ class ParticipantController extends Controller
     private function participantAnnouncements()
     {
         return Announcement::where('status', 'published')
-            ->where('category', 'General')
+            ->where(function ($query) {
+                $query->whereNull('category')
+                    ->orWhere('category', '<>', 'Volunteer recruitment');
+            })
             ->where(function ($query) {
                 $query->whereNull('project_id')
                     ->orWhereHas('project', fn ($project) => $project->whereIn('status', ['approved', 'csa_cleared']));
@@ -252,21 +255,6 @@ class ParticipantController extends Controller
             ->orderByDesc('published_at')
             ->paginate(9)
             ->withQueryString();
-        $participantAnnouncements = $this->participantAnnouncements()
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('title', 'like', '%'.$search.'%')
-                        ->orWhere('description', 'like', '%'.$search.'%')
-                        ->orWhereHas('creator', fn ($creator) => $creator
-                            ->where('organization_name', 'like', '%'.$search.'%')
-                            ->orWhere('name', 'like', '%'.$search.'%'));
-                });
-            })
-            ->with('project', 'creator')
-            ->orderByDesc('published_at')
-            ->paginate(5, ['*'], 'announcements_page')
-            ->withQueryString();
-
         $appliedIds = VolunteerApplication::where('user_id', $request->user()->id)
             ->whereIn('status', ['pending', 'approved'])
             ->whereIn('announcement_id', $opportunities->getCollection()->pluck('id'))
@@ -274,7 +262,6 @@ class ParticipantController extends Controller
 
         return view('PARTICIPANT.feed', [
             'opportunities' => $opportunities,
-            'participantAnnouncements' => $participantAnnouncements,
             'appliedIds' => $appliedIds,
             'categories' => $categories,
             'statusCounts' => $statusCounts,

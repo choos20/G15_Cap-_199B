@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcademicCatalogController;
 use App\Http\Controllers\ActivityDirectoryController;
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\AnnouncementDirectoryController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CelpCoordinatorController;
 use App\Http\Controllers\CelpHeadController;
@@ -1108,6 +1109,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/organizations/{organization}', [OrganizationDirectoryController::class, 'show'])
         ->whereNumber('organization')
         ->name('organizations.show');
+
+    // Shared read-only feed for general announcements. Volunteer recruitment
+    // remains in the Browse Activities directory.
+    Route::get('/announcements', [AnnouncementDirectoryController::class, 'index'])
+        ->name('announcements.index');
+    Route::get('/announcements/{announcement}', [AnnouncementDirectoryController::class, 'show'])
+        ->whereNumber('announcement')
+        ->name('announcements.show');
 
     // Read-only activity directory for every non-participant role. Participants
     // are redirected to their own feed, which additionally lets them apply.

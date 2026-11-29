@@ -235,6 +235,8 @@
                     </a>
                 @endif
 
+                @include('partials.nav_community_announcements')
+
                 <a href="{{ route('account.security') }}" class="{{ request()->routeIs('account.*', 'login-audit.*') ? 'active' : '' }}">
                     <x-ui-icon name="user-lock" :size="19" />
                     <span>Security</span>

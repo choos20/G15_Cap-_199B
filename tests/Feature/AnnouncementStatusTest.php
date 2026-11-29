@@ -72,6 +72,14 @@ class AnnouncementStatusTest extends TestCase
             $table->string('status')->default('pending');
             $table->timestamps();
         });
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
     }
 
     protected function tearDown(): void
@@ -395,6 +403,83 @@ class AnnouncementStatusTest extends TestCase
             'project_id' => null,
             'status' => 'published',
         ]);
+    }
+
+    public function test_shared_announcement_directory_is_available_to_roles_and_excludes_recruitment_posts(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org', 'organization_name' => 'Community Org']);
+        $participant = User::factory()->create(['role' => 'participant']);
+        $projectId = $this->createProject($owner);
+
+        Announcement::create([
+            'project_id' => null,
+            'created_by' => $owner->id,
+            'title' => 'General community notice',
+            'category' => 'General',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        Announcement::create([
+            'project_id' => $projectId,
+            'created_by' => $owner->id,
+            'title' => 'Volunteer recruitment post',
+            'category' => 'Volunteer recruitment',
+            'status' => 'published',
+            'slots_needed' => 5,
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs($participant)
+            ->get(route('announcements.index'))
+            ->assertOk()
+            ->assertSee('General community notice')
+            ->assertDontSee('Volunteer recruitment post');
+
+        foreach (['student_org', 'college_department', 'celp_secretary', 'coordinator', 'celp_head', 'csa_director'] as $role) {
+            $viewer = User::factory()->create(['role' => $role]);
+
+            $this->actingAs($viewer)
+                ->get(route('announcements.index'))
+                ->assertOk()
+                ->assertSee('Community announcements');
+        }
+
+        $this->actingAs($participant)
+            ->get(route('announcements.show', Announcement::where('title', 'General community notice')->first()))
+            ->assertOk()
+            ->assertSee('General community notice');
+    }
+
+    public function test_browse_activities_no_longer_displays_general_announcements(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $participant = User::factory()->create(['role' => 'participant']);
+        $projectId = $this->createProject($owner);
+
+        Announcement::create([
+            'project_id' => null,
+            'created_by' => $owner->id,
+            'title' => 'General notice outside activities',
+            'category' => 'General',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        Announcement::create([
+            'project_id' => $projectId,
+            'created_by' => $owner->id,
+            'title' => 'Visible recruitment activity',
+            'category' => 'Volunteer recruitment',
+            'status' => 'published',
+            'slots_needed' => 3,
+            'event_date' => now()->addDay(),
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs($participant)
+            ->get(route('participant.activities'))
+            ->assertOk()
+            ->assertSee('Visible recruitment activity')
+            ->assertDontSee('General notice outside activities');
     }
 
     public function test_general_announcement_can_optionally_link_an_activity_without_recruitment_fields(): void
