@@ -312,41 +312,44 @@ class AccountProfileUpdater
                 $nameFields,
                 $previousName,
             ): void {
-                $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
-                if ($profileVersion !== '' && $lockedUser->updated_at?->toISOString() !== $profileVersion) {
+                // Use the submitted timestamp as an optimistic concurrency
+                // check. A blocking row lock can leave the browser waiting for
+                // the database lock timeout when another request is open.
+                $currentUser = User::query()->findOrFail($user->getKey());
+                if ($profileVersion !== '' && $currentUser->updated_at?->toISOString() !== $profileVersion) {
                     throw new \RuntimeException(self::PROFILE_CONFLICT_MESSAGE);
                 }
 
-                $lockedUser->fill($requestedValues);
+                $currentUser->fill($requestedValues);
                 if ($emailChanged) {
-                    $lockedUser->email_verified_at = null;
+                    $currentUser->email_verified_at = null;
                 }
 
-                if (! $lockedUser->save()) {
+                if (! $currentUser->save()) {
                     throw new \RuntimeException('The participant profile could not be saved.');
                 }
-                if (! $lockedUser->wasChanged($editableFields)) {
+                if (! $currentUser->wasChanged($editableFields)) {
                     throw new \RuntimeException('The participant profile was not changed.');
                 }
 
-                $profileAction = $lockedUser->role === 'participant'
+                $profileAction = $currentUser->role === 'participant'
                     ? 'account.participant_profile_updated'
                     : 'account.profile_updated';
                 $createAudit(
                     $profileAction,
-                    $lockedUser->role === 'participant'
-                        ? "Updated the participant profile for {$lockedUser->name}."
-                        : "Updated the account profile for {$lockedUser->name}.",
-                    $lockedUser,
+                    $currentUser->role === 'participant'
+                        ? "Updated the participant profile for {$currentUser->name}."
+                        : "Updated the account profile for {$currentUser->name}.",
+                    $currentUser,
                     [
-                        'participant_id' => $lockedUser->getKey(),
+                        'participant_id' => $currentUser->getKey(),
                         'modified_fields' => array_keys($dirtyEditable),
                         'changes' => $auditChanges,
                     ]
                 );
 
                 if ($academicChanged) {
-                    $createAudit('account.academic_details_changed', 'Updated participant academic details for '.$lockedUser->name.'.', $lockedUser, [
+                    $createAudit('account.academic_details_changed', 'Updated participant academic details for '.$currentUser->name.'.', $currentUser, [
                         'modified_fields' => array_values(array_intersect(AcademicCatalog::PROFILE_FIELDS, array_keys($dirtyEditable))),
                     ]);
                 }
@@ -354,27 +357,27 @@ class AccountProfileUpdater
                 if ($idNumberChanged) {
                     $createAudit(
                         'account.participant_id_changed',
-                        "Updated the participant ID number for {$lockedUser->name}.",
-                        $lockedUser,
-                        ['role' => $lockedUser->role]
+                        "Updated the participant ID number for {$currentUser->name}.",
+                        $currentUser,
+                        ['role' => $currentUser->role]
                     );
                 }
 
                 if ($nameChanged) {
                     $createAudit(
                         'account.name_changed',
-                        "Changed the account name from {$previousName} to {$lockedUser->name}.",
-                        $lockedUser,
-                        ['role' => $lockedUser->role, 'modified_fields' => array_values(array_intersect($nameFields, array_keys($dirtyEditable)))]
+                        "Changed the account name from {$previousName} to {$currentUser->name}.",
+                        $currentUser,
+                        ['role' => $currentUser->role, 'modified_fields' => array_values(array_intersect($nameFields, array_keys($dirtyEditable)))]
                     );
                 }
 
                 if ($emailChanged) {
                     $createAudit(
                         'account.email_changed',
-                        "Changed the sign-in email for {$lockedUser->name}.",
-                        $lockedUser,
-                        ['role' => $lockedUser->role, 'modified_fields' => ['email']]
+                        "Changed the sign-in email for {$currentUser->name}.",
+                        $currentUser,
+                        ['role' => $currentUser->role, 'modified_fields' => ['email']]
                     );
                 }
             });
