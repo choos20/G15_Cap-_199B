@@ -67,4 +67,32 @@ class AccountCreationCancelTest extends TestCase
                 ->assertSee('data-confirm-body="You have unsaved changes. If you leave now, they will be lost."', false);
         }
     }
+
+    public function test_manage_accounts_keeps_create_account_in_the_header_only(): void
+    {
+        foreach (['celp_head', 'coordinator', 'celp_secretary'] as $role) {
+            $creator = User::factory()->create(['role' => $role]);
+
+            $response = $this->actingAs($creator)->get(route('users.index'));
+            $html = $response->getContent();
+
+            $response->assertOk()
+                ->assertSee('<span>Manage accounts</span>', false)
+                ->assertSee('href="'.route('users.create').'"', false)
+                ->assertSee('Create account');
+
+            $this->assertStringNotContainsString('<span>Create account</span>', $html);
+        }
+
+        $director = User::factory()->create(['role' => 'csa_director']);
+        $response = $this->actingAs($director)->get(route('users.index'));
+        $html = $response->getContent();
+
+        $response->assertOk()
+            ->assertSee('<span>Manage org</span>', false)
+            ->assertSee('href="'.route('users.create').'"', false)
+            ->assertSee('Create account');
+
+        $this->assertStringNotContainsString('<span>Create org</span>', $html);
+    }
 }
