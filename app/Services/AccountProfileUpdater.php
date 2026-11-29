@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -24,6 +25,8 @@ class AccountProfileUpdater
 {
     private const PROFILE_CONFLICT_MESSAGE = 'This participant profile was changed by another authorized user. Your changes were not saved. Review the latest values before trying again.';
 
+    private const SLOW_OPERATION_MS = 3000;
+
     /**
      * Update an account profile and return the existing edit-screen redirect.
      * The route performs the page-level can_edit_account check before calling
@@ -31,6 +34,8 @@ class AccountProfileUpdater
      */
     public function update(Request $request, User $user): RedirectResponse
     {
+        $startedAt = hrtime(true);
+        $timings = [];
         $actor = $request->user();
         $canChangeEmail = can_change_account_identity($actor, $user);
         $canChangeName = can_change_account_identity($actor, $user);
@@ -104,6 +109,7 @@ class AccountProfileUpdater
             ];
         }
 
+        $validationStartedAt = hrtime(true);
         $validated = $request->validate($rules, [
             'email.email' => 'Please enter a valid email address.',
             'email.confirmed' => 'The two email addresses do not match. Please retype it to confirm.',
@@ -115,6 +121,7 @@ class AccountProfileUpdater
             'affiliation.in' => 'Choose a college, department or office from the academic list.',
             'program.in' => 'Choose a program belonging to the selected college or department.',
         ]);
+        $timings['validation_ms'] = $this->elapsedMilliseconds($validationStartedAt);
 
         $profileVersion = trim((string) $request->input('_profile_version', ''));
         if ($profileVersion !== '' && $user->fresh()?->updated_at?->toISOString() !== $profileVersion) {
@@ -296,6 +303,7 @@ class AccountProfileUpdater
             ]);
         };
 
+        $transactionStartedAt = hrtime(true);
         try {
             DB::transaction(function () use (
                 $user,
@@ -311,6 +319,7 @@ class AccountProfileUpdater
                 $emailChanged,
                 $nameFields,
                 $previousName,
+                &$timings,
             ): void {
                 // Use the submitted timestamp as an optimistic concurrency
                 // check. A blocking row lock can leave the browser waiting for
@@ -325,13 +334,16 @@ class AccountProfileUpdater
                     $currentUser->email_verified_at = null;
                 }
 
+                $profileSaveStartedAt = hrtime(true);
                 if (! $currentUser->save()) {
                     throw new \RuntimeException('The participant profile could not be saved.');
                 }
+                $timings['profile_save_ms'] = $this->elapsedMilliseconds($profileSaveStartedAt);
                 if (! $currentUser->wasChanged($editableFields)) {
                     throw new \RuntimeException('The participant profile was not changed.');
                 }
 
+                $auditStartedAt = hrtime(true);
                 $profileAction = $currentUser->role === 'participant'
                     ? 'account.participant_profile_updated'
                     : 'account.profile_updated';
@@ -380,7 +392,9 @@ class AccountProfileUpdater
                         ['role' => $currentUser->role, 'modified_fields' => ['email']]
                     );
                 }
+                $timings['audit_ms'] = $this->elapsedMilliseconds($auditStartedAt);
             });
+            $timings['transaction_ms'] = $this->elapsedMilliseconds($transactionStartedAt);
         } catch (Throwable $e) {
             if ($newLogoPath) {
                 Storage::disk('public')->delete($newLogoPath);
@@ -389,6 +403,7 @@ class AccountProfileUpdater
                 return $this->conflictResponse($user);
             }
             report($e);
+            $this->recordSlowOperation($startedAt, $timings, $actor, $user, count($dirtyEditable));
 
             return redirect()->route('users.edit', $user)
                 ->with('error', 'Unable to update participant profile. Please try again.');
@@ -414,6 +429,7 @@ class AccountProfileUpdater
         $emailNotificationWarning = null;
 
         if ($emailChanged) {
+            $notificationStartedAt = hrtime(true);
             try {
                 Mail::raw(
                     "The sign-in email for your {$user->role} account was changed to {$user->email}. "
@@ -424,7 +440,10 @@ class AccountProfileUpdater
                 report($e);
                 $emailNotificationWarning = "The email was changed, but we couldn't notify the previous address ({$previousEmail}).";
             }
+            $timings['notification_ms'] = $this->elapsedMilliseconds($notificationStartedAt);
         }
+
+        $this->recordSlowOperation($startedAt, $timings, $actor, $user, count($dirtyEditable));
 
         if ($emailChanged && $actor->id === $user->id) {
             Auth::logout();
@@ -447,5 +466,27 @@ class AccountProfileUpdater
         return redirect()->route('users.edit', $user)
             ->withInput()
             ->with('conflict', self::PROFILE_CONFLICT_MESSAGE);
+    }
+
+    private function elapsedMilliseconds(int $startedAt): float
+    {
+        return round((hrtime(true) - $startedAt) / 1_000_000, 2);
+    }
+
+    private function recordSlowOperation(int $startedAt, array $timings, User $actor, User $user, int $fieldCount): void
+    {
+        $timings['total_ms'] = $this->elapsedMilliseconds($startedAt);
+        if ($timings['total_ms'] < self::SLOW_OPERATION_MS) {
+            return;
+        }
+
+        Log::warning('Slow account profile update', [
+            'operation' => 'account_profile_update',
+            'duration_ms' => $timings['total_ms'],
+            'timings_ms' => $timings,
+            'actor_role' => $actor->role,
+            'target_role' => $user->role,
+            'field_count' => $fieldCount,
+        ]);
     }
 }
