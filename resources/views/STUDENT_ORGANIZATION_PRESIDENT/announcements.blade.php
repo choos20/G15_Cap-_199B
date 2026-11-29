@@ -4,6 +4,7 @@
 @section('subtitle','Create volunteer opportunities or general announcements for participants.')
 
 @section('content')
+    <p><a href="{{ route('announcements.index') }}">Browse received general announcements</a></p>
     @php
         $selectedCategory = old('category');
         if (! in_array($selectedCategory, ['Volunteer recruitment', 'General'], true)) {

@@ -52,6 +52,7 @@ class AnnouncementStatusTest extends TestCase
             $table->unsignedInteger('slots_needed')->nullable();
             $table->dateTime('application_deadline')->nullable();
             $table->timestamp('published_at')->nullable();
+            $table->timestamp('archived_at')->nullable();
             $table->timestamp('event_date')->nullable();
             $table->string('event_location')->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
@@ -251,6 +252,7 @@ class AnnouncementStatusTest extends TestCase
         ] as $change) {
             $request = Request::create('/student-org/announcements/'.$announcement->id, 'PUT', [
                 'title' => 'Edited recruitment',
+                'slots_needed' => 5,
                 ...$change,
             ]);
             $request->setUserResolver(fn () => $owner);
@@ -339,6 +341,7 @@ class AnnouncementStatusTest extends TestCase
         $owner = User::factory()->create(['role' => 'student_org']);
         $projectId = $this->createProject($owner);
         $this->mockAnnouncementRedirect();
+        $deadline = now('Asia/Manila')->addDay()->setTime(18, 30);
         $request = Request::create('/student-org/announcements', 'POST', [
             'title' => 'Volunteer recruitment',
             'category' => 'Volunteer recruitment',
@@ -481,6 +484,22 @@ class AnnouncementStatusTest extends TestCase
             ->assertOk()
             ->assertSee('Visible recruitment activity')
             ->assertDontSee('General notice outside activities');
+    }
+
+    public function test_archived_announcements_are_hidden_from_participants(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $participant = User::factory()->create(['role' => 'participant']);
+        $projectId = $this->createProject($owner);
+        $general = Announcement::create(['created_by' => $owner->id, 'title' => 'Archived general', 'category' => 'General', 'status' => 'published', 'published_at' => now()]);
+        $recruitment = Announcement::create(['created_by' => $owner->id, 'project_id' => $projectId, 'title' => 'Archived recruitment', 'category' => 'Volunteer recruitment', 'status' => 'published', 'slots_needed' => 3, 'published_at' => now()]);
+        $general->forceFill(['archived_at' => now()])->save();
+        $recruitment->forceFill(['archived_at' => now()])->save();
+
+        $this->actingAs($participant)->get(route('announcements.index'))->assertOk()->assertDontSee('Archived general');
+        $this->get(route('announcements.show', $general))->assertNotFound();
+        $this->get(route('participant.activities'))->assertOk()->assertDontSee('Archived recruitment');
+        $this->get(route('participant.activities.show', $recruitment))->assertNotFound();
     }
 
     public function test_general_announcement_can_optionally_link_an_activity_without_recruitment_fields(): void

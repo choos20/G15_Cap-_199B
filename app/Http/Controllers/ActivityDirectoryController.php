@@ -38,6 +38,7 @@ class ActivityDirectoryController extends Controller
     private function baseQuery()
     {
         return Announcement::query()
+            ->whereNull('archived_at')
             ->where('status', 'published')
             ->whereNotNull('project_id')
             ->whereNotNull('slots_needed')

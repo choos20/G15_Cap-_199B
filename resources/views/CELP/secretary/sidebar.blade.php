@@ -18,16 +18,12 @@
     </div>
 </details>
 
-<details class="nav-group" @if(request()->routeIs('celp.secretary.announcements*', 'student_org.evaluations')) open @endif>
+<details class="nav-group" @if(request()->routeIs('student_org.evaluations')) open @endif>
     <summary>
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 9h2v6H4V9zm3 2h10l3-3v8l-3-3H7v-2z" fill="currentColor"/></svg>
         <span>Engagement</span>
     </summary>
     <div class="nav-group-links">
-        <a href="{{ route('celp.secretary.announcements') }}" class="{{ request()->routeIs('celp.secretary.announcements*') ? 'active' : '' }}">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 10v4h3l10 5V5L7 10H4zm3 4 2 6h3l-2-5m10-4a3 3 0 0 1 0 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Announcements</span>
-        </a>
         <a href="{{ route('student_org.evaluations') }}" class="{{ request()->routeIs('student_org.evaluations') ? 'active' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
             <span>Evaluations</span>

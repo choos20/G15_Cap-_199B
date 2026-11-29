@@ -3,7 +3,7 @@
     <span>Dashboard</span>
 </a>
 
-<details class="nav-group" @if(request()->routeIs('projects.create', 'projects.edit', 'student_org.proposals', 'student_org.announcements*', 'activities.index', 'activities.show')) open @endif>
+<details class="nav-group" @if(request()->routeIs('projects.create', 'projects.edit', 'student_org.proposals', 'activities.index', 'activities.show')) open @endif>
     <summary>
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
         <span>Activities</span>
@@ -16,10 +16,6 @@
         <a href="{{ route('student_org.proposals') }}" class="{{ request()->routeIs('student_org.proposals') ? 'active' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 3h9l5 5v13H6V3zm8 1v5h5M9 13h6m-6 4h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>My proposals</span>
-        </a>
-        <a href="{{ route('student_org.announcements') }}" class="{{ request()->routeIs('student_org.announcements*') ? 'active' : '' }}">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 10v4h3l10 5V5L7 10H4zm3 4 2 6h3l-2-5m10-4a3 3 0 0 1 0 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Announcements</span>
         </a>
         <a href="{{ route('activities.index') }}" class="{{ request()->routeIs('activities.index') || request()->routeIs('activities.show') ? 'active' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>

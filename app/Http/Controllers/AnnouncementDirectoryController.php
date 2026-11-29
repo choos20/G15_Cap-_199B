@@ -11,6 +11,7 @@ class AnnouncementDirectoryController extends Controller
     private function visibleGeneralAnnouncements()
     {
         return Announcement::query()
+            ->whereNull('archived_at')
             ->where('status', 'published')
             ->where(function ($query) {
                 $query->whereNull('category')

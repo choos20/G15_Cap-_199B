@@ -28,6 +28,7 @@ class ParticipantController extends Controller
     private function participantOpportunities()
     {
         return Announcement::whereNotNull('project_id')
+            ->whereNull('archived_at')
             ->whereNotNull('slots_needed')
             ->where('category', 'Volunteer recruitment')
             ->where('status', 'published')
@@ -37,6 +38,7 @@ class ParticipantController extends Controller
     private function participantAnnouncements()
     {
         return Announcement::where('status', 'published')
+            ->whereNull('archived_at')
             ->where(function ($query) {
                 $query->whereNull('category')
                     ->orWhere('category', '<>', 'Volunteer recruitment');
@@ -276,6 +278,7 @@ class ParticipantController extends Controller
     public function show(Request $request, Announcement $announcement)
     {
         $this->ensureParticipant($request);
+        abort_if($announcement->archived_at !== null, 404);
 
         $isGeneralAnnouncement = $announcement->category === 'General'
             && ($announcement->project_id === null
@@ -315,7 +318,8 @@ class ParticipantController extends Controller
         $user = $request->user();
 
         if (
-            $announcement->status !== 'published'
+            $announcement->archived_at !== null
+            || $announcement->status !== 'published'
             || $announcement->category !== 'Volunteer recruitment'
             || $announcement->project_id === null
             || $announcement->slots_needed === null

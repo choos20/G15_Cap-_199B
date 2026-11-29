@@ -4,6 +4,7 @@
 @section('subtitle','Post general notices to all student organizations')
 
 @section('content')
+    <p><a href="{{ route('announcements.index') }}">Browse received general announcements</a></p>
     <style>
         .ann-dropzone {
             position:relative;
