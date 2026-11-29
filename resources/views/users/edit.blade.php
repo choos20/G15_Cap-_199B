@@ -4,6 +4,34 @@
 @section('subtitle', $user->role === 'participant' ? 'Update participant identity and academic details' : 'Update account and organization information')
 
 @section('content')
+    @php
+        $changeOriginals = ['remove_org_logo' => '0'];
+        if ($canChangeName) {
+            $changeOriginals += [
+                'first_name' => $user->first_name ?: $user->name,
+                'middle_name' => $user->middle_name,
+                'last_name' => $user->last_name,
+                'suffix' => $user->suffix,
+            ];
+        }
+        if ($canChangeEmail) {
+            $changeOriginals['email'] = $user->email;
+        }
+        if ($user->role === 'participant') {
+            $changeOriginals['id_number'] = $user->id_number;
+        }
+        if ($user->role === 'participant' && $canEditAcademics) {
+            foreach (\App\Support\AcademicCatalog::PROFILE_FIELDS as $field) {
+                $changeOriginals[$field] = $user->{$field};
+            }
+        }
+        if ($user->role !== 'participant') {
+            $changeOriginals += [
+                'organization_name' => $user->organization_name,
+                'org_description' => $user->org_description,
+            ];
+        }
+    @endphp
     <style>
         .cu-form-shell,.cu-access-card { width:100%; max-width:1120px; }
         .cu-form-card { padding:0; overflow:hidden; border:1px solid #e0e9e4; }
@@ -50,11 +78,18 @@
         .cu-btn-secondary { padding:13px 24px; border-radius:12px; background:#ffffff; color:#0f172a; border:1px solid #d1d5db; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; }
         .cu-btn-primary { padding:13px 26px; border-radius:12px; background:#0b6a4a; color:#ffffff; border:none; font-weight:700; cursor:pointer; }
         .cu-btn-primary:hover { background:#0f8a61; }
+        .cu-btn-primary:disabled { opacity:.55; cursor:not-allowed; }
+        .cu-unsaved-indicator { margin-right:auto; color:#8a5a00; font-size:.8rem; font-weight:650; }
     </style>
 
     @if(session('status'))
         <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
             {{ session('status') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="card" style="border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d; padding:16px 20px; margin-bottom:20px">
+            {{ session('error') }}
         </div>
     @endif
     @if(session('email_change_warning'))
@@ -75,6 +110,8 @@
     @endif
 
     <form method="POST" action="{{ route('users.update', $user) }}" enctype="multipart/form-data" novalidate class="cu-form-shell"
+          data-change-detection
+          data-change-originals="{{ base64_encode(json_encode($changeOriginals)) }}"
           @if($user->role === 'participant' && $canEditAcademics) data-participant-academics data-participant-account="1" @endif>
         @csrf
         <input type="hidden" name="remove_org_logo" id="cu-remove-org-logo" value="0">
@@ -240,8 +277,9 @@
             @endif
 
             <div class="cu-actions">
+                <span class="cu-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
                 <x-back-button href="{{ route('users.index') }}">Back to user list</x-back-button>
-                <button type="submit" class="cu-btn-primary">Save changes</button>
+                <button type="submit" class="cu-btn-primary" data-change-submit disabled>Save changes</button>
             </div>
         </div>
     </form>
@@ -284,6 +322,7 @@
     @endif
 
     @if($user->role === 'participant' && $canEditAcademics)<script src="{{ asset('js/participant-academics.js') }}?v={{ filemtime(public_path('js/participant-academics.js')) }}" defer></script>@endif
+    <script src="{{ asset('js/profile-change-detection.js') }}?v={{ filemtime(public_path('js/profile-change-detection.js')) }}" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const logoInput = document.getElementById('org_logo');

@@ -169,4 +169,37 @@ class AccountEmailChangeTest extends TestCase
         ]);
     }
 
+    public function test_csa_director_unchanged_organization_profile_does_not_touch_timestamp_or_audit_log(): void
+    {
+        $director = User::factory()->create(['role' => 'csa_director']);
+        $organization = User::factory()->create([
+            'role' => 'student_org',
+            'created_by' => $director->id,
+            'first_name' => 'Organization',
+            'last_name' => 'President',
+            'name' => 'Organization President',
+            'organization_name' => 'Green Campus Society',
+            'org_description' => 'A student organization',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $organization->forceFill(['updated_at' => $savedAt])->saveQuietly();
+
+        $this->actingAs($director)
+            ->post(route('users.update', $organization), [
+                'first_name' => ' Organization ',
+                'middle_name' => null,
+                'last_name' => ' President ',
+                'suffix' => null,
+                'email' => ' '.$organization->email.' ',
+                'email_confirmation' => ' '.$organization->email.' ',
+                'organization_name' => ' Green Campus Society ',
+                'org_description' => ' A student organization ',
+                'remove_org_logo' => '0',
+            ])
+            ->assertRedirect(route('users.edit', $organization))
+            ->assertSessionHas('status', 'No changes detected.');
+
+        $this->assertTrue($organization->fresh()->updated_at->equalTo($savedAt));
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
 }

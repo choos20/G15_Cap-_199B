@@ -65,7 +65,7 @@ class OrgProfileController extends Controller
             'org_acronym' => ['nullable', 'string', 'max:32'],
             'org_college' => ['nullable', 'string', 'max:150'],
             // Founding year can't precede the university or sit in the future.
-            'org_year_founded' => ['nullable', 'integer', 'min:1900', 'max:' . now()->year],
+            'org_year_founded' => ['nullable', 'integer', 'min:1900', 'max:'.now()->year],
             'org_description' => ['nullable', 'string', 'max:200'],
             'org_vision' => ['nullable', 'string', 'max:500'],
             'org_mission' => ['nullable', 'string', 'max:500'],
@@ -87,19 +87,30 @@ class OrgProfileController extends Controller
             $org->org_logo_mime = $request->file('org_logo')->getMimeType();
         }
 
+        $trimmedOrNull = static function (mixed $value): ?string {
+            $value = is_string($value) ? trim($value) : $value;
+
+            return $value === null || $value === '' ? null : (string) $value;
+        };
+
         $org->fill([
-            'org_acronym' => $validated['org_acronym'] ?? null,
-            'org_college' => $validated['org_college'] ?? null,
+            'org_acronym' => $trimmedOrNull($validated['org_acronym'] ?? null),
+            'org_college' => $trimmedOrNull($validated['org_college'] ?? null),
             'org_year_founded' => $validated['org_year_founded'] ?? null,
-            'org_description' => $validated['org_description'] ?? null,
-            'org_vision' => $validated['org_vision'] ?? null,
-            'org_mission' => $validated['org_mission'] ?? null,
-            'org_goals' => $validated['org_goals'] ?? null,
+            'org_description' => $trimmedOrNull($validated['org_description'] ?? null),
+            'org_vision' => $trimmedOrNull($validated['org_vision'] ?? null),
+            'org_mission' => $trimmedOrNull($validated['org_mission'] ?? null),
+            'org_goals' => $trimmedOrNull($validated['org_goals'] ?? null),
             // Unchecking every box submits no key at all, which must clear the list.
             'org_advocacies' => $validated['org_advocacies'] ?? [],
         ]);
 
-        if (! $org->isDirty()) {
+        $editableFields = [
+            'org_acronym', 'org_college', 'org_year_founded', 'org_description',
+            'org_vision', 'org_mission', 'org_goals', 'org_advocacies',
+            'org_logo', 'org_logo_data', 'org_logo_mime',
+        ];
+        if (! $org->isDirty($editableFields) || $org->getDirty() === []) {
             return redirect()
                 ->route('org.about.edit')
                 ->with('status', 'No changes were made to your organization profile.');
@@ -128,7 +139,29 @@ class OrgProfileController extends Controller
             'org_contact_email.email' => 'Enter a valid contact email address.',
         ]);
 
-        $org->fill($validated + ['org_profile_updated_at' => now()])->save();
+        $trimmedOrNull = static function (mixed $value): ?string {
+            $value = is_string($value) ? trim($value) : $value;
+
+            return $value === null || $value === '' ? null : (string) $value;
+        };
+        $org->fill([
+            'org_contact_email' => $trimmedOrNull($validated['org_contact_email'] ?? null),
+            'org_facebook' => $trimmedOrNull($validated['org_facebook'] ?? null),
+        ]);
+        $editableFields = ['org_contact_email', 'org_facebook'];
+        if (! $org->isDirty($editableFields) || $org->getDirty() === []) {
+            return redirect()
+                ->route('org.about.edit', ['tab' => 'contact'])
+                ->with('status', 'No changes detected.');
+        }
+
+        $org->org_profile_updated_at = now();
+        $org->save();
+        if (! $org->wasChanged($editableFields)) {
+            return redirect()
+                ->route('org.about.edit', ['tab' => 'contact'])
+                ->with('error', 'Unable to update organization profile. Please try again.');
+        }
 
         return redirect()
             ->route('org.about.edit', ['tab' => 'contact'])

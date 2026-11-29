@@ -1,0 +1,414 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Support\AcademicCatalog;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Throwable;
+
+/**
+ * Applies the account/participant edit form as a strictly whitelisted change
+ * set. The form is shared by CELP staff and the CSA Director, so authorization
+ * and no-op detection must live on the server rather than in JavaScript only.
+ */
+class AccountProfileUpdater
+{
+    /**
+     * Update an account profile and return the existing edit-screen redirect.
+     * The route performs the page-level can_edit_account check before calling
+     * this service; all field-level permissions are enforced here as well.
+     */
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $actor = $request->user();
+        $canChangeEmail = can_change_account_identity($actor, $user);
+        $canChangeName = can_change_account_identity($actor, $user);
+        $canChangeOrganizationProfile = $user->role !== 'participant';
+        $editingAcademics = $user->role === 'participant'
+            && $request->hasAny(array_merge(['academic_details'], AcademicCatalog::PROFILE_FIELDS));
+
+        $trimBeforeValidation = [
+            'email', 'email_confirmation', 'id_number', 'first_name', 'middle_name',
+            'last_name', 'suffix', 'organization_name', 'org_description',
+        ];
+        $trimmedInput = [];
+        foreach ($trimBeforeValidation as $field) {
+            if ($request->has($field) && is_string($request->input($field))) {
+                $trimmedInput[$field] = trim($request->input($field));
+            }
+        }
+        if ($trimmedInput !== []) {
+            $request->merge($trimmedInput);
+        }
+
+        if ($editingAcademics) {
+            abort_unless(AcademicCatalog::canManage($actor), 403, 'Only CELP staff can update participant academic details.');
+            $request->merge(app(AcademicCatalog::class)->normalize($request->only(AcademicCatalog::PROFILE_FIELDS), $user));
+        }
+
+        $rules = [];
+        if ($canChangeOrganizationProfile) {
+            $rules += [
+                'organization_name' => 'nullable|string|max:255',
+                'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+                'remove_org_logo' => 'nullable|boolean',
+                'org_description' => 'nullable|string|max:300',
+            ];
+        }
+        if ($editingAcademics) {
+            $rules += app(AcademicCatalog::class)->rules($request->all(), $user);
+        }
+
+        if ($user->role === 'participant') {
+            $rules['id_number'] = [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('users', 'id_number')->ignore($user->id),
+            ];
+        }
+
+        if ($canChangeEmail) {
+            $rules['email'] = [
+                'required',
+                'email:rfc',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ];
+            if (is_string($request->input('email'))
+                && strcasecmp($user->email, trim($request->input('email'))) !== 0) {
+                $rules['email'][] = 'confirmed';
+            }
+            if ($domains = allowed_account_email_domains()) {
+                $rules['email'][] = 'ends_with:'.implode(',', array_map(fn ($domain) => '@'.$domain, $domains));
+            }
+        }
+
+        if ($canChangeName) {
+            $rules += [
+                'first_name' => 'required|string|max:255',
+                'middle_name' => 'nullable|string|max:255',
+                'last_name' => 'nullable|string|max:255',
+                'suffix' => 'nullable|string|max:50',
+            ];
+        }
+
+        $validated = $request->validate($rules, [
+            'email.email' => 'Please enter a valid email address.',
+            'email.confirmed' => 'The two email addresses do not match. Please retype it to confirm.',
+            'email.ends_with' => 'This account must use an email address from an allowed domain.',
+            'email.unique' => 'That email address is already registered to another account.',
+            'id_number.required' => 'Please enter the participant’s institutional ID number.',
+            'id_number.unique' => 'That ID number is already assigned to another account.',
+            'participant_type.required' => 'Choose Student, Employee or Alumni.',
+            'affiliation.in' => 'Choose a college, department or office from the academic list.',
+            'program.in' => 'Choose a program belonging to the selected college or department.',
+        ]);
+
+        $previousEmail = $user->email;
+        $previousName = $user->name;
+        $editableFields = [];
+        $trimmedOrNull = static function (mixed $value): ?string {
+            $value = is_string($value) ? trim($value) : $value;
+
+            return $value === null || $value === '' ? null : (string) $value;
+        };
+
+        if ($canChangeName) {
+            $firstName = trim((string) $validated['first_name']);
+            $middleName = array_key_exists('middle_name', $validated)
+                ? $trimmedOrNull($validated['middle_name'])
+                : $user->middle_name;
+            $lastName = array_key_exists('last_name', $validated)
+                ? $trimmedOrNull($validated['last_name'])
+                : $user->last_name;
+            $suffix = array_key_exists('suffix', $validated)
+                ? $trimmedOrNull($validated['suffix'])
+                : $user->suffix;
+            $nameInputsChanged = $firstName !== trim((string) ($user->first_name ?: $user->name))
+                || $middleName !== $trimmedOrNull($user->middle_name)
+                || $lastName !== $trimmedOrNull($user->last_name)
+                || $suffix !== $trimmedOrNull($user->suffix);
+            $newName = implode(' ', array_filter(
+                [$firstName, $middleName, $lastName, $suffix],
+                static fn ($part) => $part !== null && $part !== ''
+            ));
+
+            if ($nameInputsChanged) {
+                $user->fill([
+                    'first_name' => $firstName,
+                    'middle_name' => $middleName,
+                    'last_name' => $lastName,
+                    'suffix' => $suffix,
+                    'name' => $newName,
+                ]);
+            }
+            $editableFields = array_merge($editableFields, ['first_name', 'middle_name', 'last_name', 'suffix', 'name']);
+        }
+
+        if ($canChangeEmail && array_key_exists('email', $validated)) {
+            $newEmail = trim($validated['email']);
+            if (strcasecmp((string) $previousEmail, $newEmail) !== 0) {
+                $user->email = $newEmail;
+                $user->email_verified_at = null;
+            }
+            $editableFields[] = 'email';
+        }
+
+        if ($user->role === 'participant') {
+            $user->id_number = trim($validated['id_number']);
+            $editableFields[] = 'id_number';
+        }
+
+        if ($editingAcademics) {
+            $user->fill(AcademicCatalog::profile($validated));
+            $editableFields = array_merge($editableFields, AcademicCatalog::PROFILE_FIELDS);
+        }
+
+        if ($canChangeOrganizationProfile) {
+            if ($request->has('organization_name')) {
+                $user->organization_name = $trimmedOrNull($validated['organization_name'] ?? null);
+                $editableFields[] = 'organization_name';
+            }
+            if ($request->has('org_description')) {
+                $user->org_description = $trimmedOrNull($validated['org_description'] ?? null);
+                $editableFields[] = 'org_description';
+            }
+        }
+
+        $oldLogoPath = null;
+        $newLogoPath = null;
+        $hasLogoData = $canChangeOrganizationProfile && Schema::hasColumn('users', 'org_logo_data');
+        if ($canChangeOrganizationProfile && $request->hasFile('org_logo')) {
+            $oldLogoPath = $user->org_logo;
+            if ($hasLogoData) {
+                $user->org_logo = null;
+                $user->org_logo_data = User::imageDatabaseValue($request->file('org_logo')->get());
+                $user->org_logo_mime = $request->file('org_logo')->getMimeType();
+                $editableFields = array_merge($editableFields, ['org_logo', 'org_logo_data', 'org_logo_mime']);
+            } else {
+                try {
+                    $newLogoPath = $request->file('org_logo')->store('org_logos', 'public');
+                } catch (Throwable $e) {
+                    report($e);
+
+                    return redirect()->route('users.edit', $user)
+                        ->with('error', 'Unable to update participant profile. Please try again.');
+                }
+                if (! is_string($newLogoPath) || $newLogoPath === '') {
+                    return redirect()->route('users.edit', $user)
+                        ->with('error', 'Unable to update participant profile. Please try again.');
+                }
+                $user->org_logo = $newLogoPath;
+                $editableFields[] = 'org_logo';
+            }
+        } elseif ($canChangeOrganizationProfile && $request->boolean('remove_org_logo')) {
+            $hasExistingLogo = filled($user->org_logo)
+                || ($hasLogoData && $user->org_logo_data !== null);
+            if ($hasExistingLogo) {
+                $oldLogoPath = $user->org_logo;
+                $user->org_logo = null;
+                if ($hasLogoData) {
+                    $user->org_logo_data = null;
+                    $user->org_logo_mime = null;
+                    $editableFields = array_merge($editableFields, ['org_logo', 'org_logo_data', 'org_logo_mime']);
+                } else {
+                    $editableFields[] = 'org_logo';
+                }
+            }
+        }
+
+        $editableFields = array_values(array_unique($editableFields));
+        if (! $user->isDirty($editableFields)) {
+            if ($newLogoPath) {
+                Storage::disk('public')->delete($newLogoPath);
+            }
+
+            return redirect()->route('users.edit', $user)
+                ->with('status', 'No changes detected.');
+        }
+
+        $dirtyBeforeSave = $user->getDirty();
+        $dirtyEditable = array_intersect_key($dirtyBeforeSave, array_flip($editableFields));
+        if ($dirtyEditable === []) {
+            if ($newLogoPath) {
+                Storage::disk('public')->delete($newLogoPath);
+            }
+
+            return redirect()->route('users.edit', $user)
+                ->with('status', 'No changes detected.');
+        }
+
+        $nameFields = ['name', 'first_name', 'middle_name', 'last_name', 'suffix'];
+        $academicChanged = $editingAcademics && $user->isDirty(AcademicCatalog::PROFILE_FIELDS);
+        $idNumberChanged = $user->role === 'participant' && $user->isDirty('id_number');
+        $emailChanged = $canChangeEmail && $user->isDirty('email');
+        $nameChanged = $canChangeName && $user->isDirty($nameFields);
+        $sensitiveAuditFields = [
+            'email', 'id_number', 'password', 'password_confirmation', 'remember_token',
+            'mfa_secret', 'email_verified_at', 'org_logo', 'org_logo_data', 'org_logo_mime',
+            'profile_photo_path', 'profile_photo_data', 'profile_photo_mime',
+        ];
+        $auditChanges = [];
+        foreach (array_keys($dirtyEditable) as $field) {
+            if (in_array($field, $sensitiveAuditFields, true)) {
+                continue;
+            }
+
+            $auditChanges[$field] = [
+                'previous' => $user->getRawOriginal($field),
+                'updated' => $user->getAttribute($field),
+            ];
+        }
+
+        $createAudit = static function (string $action, string $summary, User $subject, array $context = []) use ($actor): void {
+            AuditLog::create([
+                'actor_id' => $actor->id,
+                'actor_name' => $actor->name,
+                'actor_role' => $actor->role,
+                'action' => $action,
+                'subject_type' => $subject::class,
+                'subject_id' => $subject->getKey(),
+                'subject_label' => $subject->name,
+                'summary' => $summary,
+                'context' => $context ?: null,
+            ]);
+        };
+
+        try {
+            DB::transaction(function () use (
+                $user,
+                $editableFields,
+                $dirtyEditable,
+                $auditChanges,
+                $createAudit,
+                $academicChanged,
+                $idNumberChanged,
+                $nameChanged,
+                $emailChanged,
+                $nameFields,
+                $previousName,
+            ): void {
+                if (! $user->save()) {
+                    throw new \RuntimeException('The participant profile could not be saved.');
+                }
+                if (! $user->wasChanged($editableFields)) {
+                    throw new \RuntimeException('The participant profile was not changed.');
+                }
+
+                $profileAction = $user->role === 'participant'
+                    ? 'account.participant_profile_updated'
+                    : 'account.profile_updated';
+                $createAudit(
+                    $profileAction,
+                    $user->role === 'participant'
+                        ? "Updated the participant profile for {$user->name}."
+                        : "Updated the account profile for {$user->name}.",
+                    $user,
+                    [
+                        'participant_id' => $user->getKey(),
+                        'modified_fields' => array_keys($dirtyEditable),
+                        'changes' => $auditChanges,
+                    ]
+                );
+
+                if ($academicChanged) {
+                    $createAudit('account.academic_details_changed', 'Updated participant academic details for '.$user->name.'.', $user, [
+                        'modified_fields' => array_values(array_intersect(AcademicCatalog::PROFILE_FIELDS, array_keys($dirtyEditable))),
+                    ]);
+                }
+
+                if ($idNumberChanged) {
+                    $createAudit(
+                        'account.participant_id_changed',
+                        "Updated the participant ID number for {$user->name}.",
+                        $user,
+                        ['role' => $user->role]
+                    );
+                }
+
+                if ($nameChanged) {
+                    $createAudit(
+                        'account.name_changed',
+                        "Changed the account name from {$previousName} to {$user->name}.",
+                        $user,
+                        ['role' => $user->role, 'modified_fields' => array_values(array_intersect($nameFields, array_keys($dirtyEditable)))]
+                    );
+                }
+
+                if ($emailChanged) {
+                    $createAudit(
+                        'account.email_changed',
+                        "Changed the sign-in email for {$user->name}.",
+                        $user,
+                        ['role' => $user->role, 'modified_fields' => ['email']]
+                    );
+                }
+            });
+        } catch (Throwable $e) {
+            if ($newLogoPath) {
+                Storage::disk('public')->delete($newLogoPath);
+            }
+            report($e);
+
+            return redirect()->route('users.edit', $user)
+                ->with('error', 'Unable to update participant profile. Please try again.');
+        }
+
+        if ($oldLogoPath && ! preg_match('#^https?://#i', $oldLogoPath) && Storage::disk('public')->exists($oldLogoPath)) {
+            try {
+                Storage::disk('public')->delete($oldLogoPath);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        $status = $user->role === 'participant'
+            ? 'Participant profile updated successfully.'
+            : match (true) {
+                $emailChanged && $nameChanged => 'Account name and email updated. The account holder must verify the new address at their next sign-in.',
+                $emailChanged => 'Email updated. The account holder must verify the new address at their next sign-in.',
+                $nameChanged => 'Account name updated successfully.',
+                $idNumberChanged => 'Participant ID number updated successfully.',
+                default => 'User profile updated successfully.',
+            };
+        $emailNotificationWarning = null;
+
+        if ($emailChanged) {
+            try {
+                Mail::raw(
+                    "The sign-in email for your {$user->role} account was changed to {$user->email}. "
+                        .'If you did not expect this change, please contact the CELP office.',
+                    fn ($message) => $message->to($previousEmail)->subject('Your account email was changed')
+                );
+            } catch (Throwable $e) {
+                report($e);
+                $emailNotificationWarning = "The email was changed, but we couldn't notify the previous address ({$previousEmail}).";
+            }
+        }
+
+        if ($emailChanged && $actor->id === $user->id) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with(
+                'status',
+                $emailNotificationWarning ? $status.' '.$emailNotificationWarning : $status
+            );
+        }
+
+        return redirect()->route('users.edit', $user)
+            ->with('status', $status)
+            ->with('email_change_warning', $emailNotificationWarning);
+    }
+}

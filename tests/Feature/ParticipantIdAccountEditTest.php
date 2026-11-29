@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AccountCreated;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ParticipantIdAccountEditTest extends TestCase
@@ -175,7 +177,7 @@ class ParticipantIdAccountEditTest extends TestCase
             ]);
             $this->assertTrue($participant->fresh()->email_verified_at->equalTo($verifiedAt));
             $page = $this->get(route('users.edit', $participant))->assertOk();
-            $document = new \DOMDocument();
+            $document = new \DOMDocument;
             @$document->loadHTML($page->getContent());
             $xpath = new \DOMXPath($document);
             $this->assertSame($program, $xpath->evaluate('string(//select[@id="program"]/option[@selected]/@value)'));
@@ -316,7 +318,7 @@ class ParticipantIdAccountEditTest extends TestCase
             'code' => 'CHANGED', 'name' => 'Bachelor of Science in Civil Engineering', 'is_active' => '0',
         ])->assertSessionHasErrors('name')->assertRedirect($pageUrl);
         $page = $this->get($pageUrl)->assertOk();
-        $document = new \DOMDocument();
+        $document = new \DOMDocument;
         @$document->loadHTML($page->getContent());
         $xpath = new \DOMXPath($document);
         $data = json_decode($xpath->evaluate('string(//script[@data-catalog-data])'), true, 512, JSON_THROW_ON_ERROR);
@@ -325,6 +327,261 @@ class ParticipantIdAccountEditTest extends TestCase
         $this->assertSame('Bachelor of Science in Civil Engineering', $data['oldInput']['name']);
         $this->assertSame('0', $data['oldInput']['is_active']);
         $this->assertDatabaseHas('academic_programs', ['id' => $programId, 'code' => 'BSIT', 'is_active' => true]);
+    }
+
+    public function test_unchanged_participant_submission_does_not_touch_timestamp_or_audit_log(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $participant->forceFill(['updated_at' => $savedAt])->saveQuietly();
+        $participant->refresh();
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+
+        $this->actingAs($secretary)
+            ->post(route('users.update', $participant), [
+                'academic_details' => '1',
+                'id_number' => ' 00123 ',
+                'participant_type' => 'student',
+                'affiliation' => ' COECS ',
+                'program' => ' BSIT ',
+            ])
+            ->assertRedirect(route('users.edit', $participant))
+            ->assertSessionHas('status', 'No changes detected.');
+
+        $fresh = $participant->fresh();
+        $this->assertTrue($fresh->updated_at->equalTo($savedAt));
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_valid_participant_update_records_authorized_changes_without_sensitive_values(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $participant->forceFill(['updated_at' => $savedAt])->saveQuietly();
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+
+        $this->actingAs($secretary)
+            ->post(route('users.update', $participant), [
+                'academic_details' => '1',
+                'id_number' => '00124',
+                'participant_type' => 'student',
+                'affiliation' => 'CBA',
+                'program' => 'BSBA',
+            ])
+            ->assertRedirect(route('users.edit', $participant))
+            ->assertSessionHas('status', 'Participant profile updated successfully.');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $participant->id,
+            'id_number' => '00124',
+            'affiliation' => 'CBA',
+            'program' => 'BSBA',
+        ]);
+        $this->assertTrue($participant->fresh()->updated_at->greaterThan($savedAt));
+
+        $log = DB::table('audit_logs')->where('action', 'account.participant_profile_updated')->first();
+        $this->assertNotNull($log);
+        $this->assertSame($secretary->id, $log->actor_id);
+        $this->assertSame('celp_secretary', $log->actor_role);
+        $this->assertSame($participant->id, $log->subject_id);
+        $context = json_decode($log->context, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($participant->id, $context['participant_id']);
+        $this->assertContains('affiliation', $context['modified_fields']);
+        $this->assertSame('COECS', $context['changes']['affiliation']['previous']);
+        $this->assertSame('CBA', $context['changes']['affiliation']['updated']);
+        $this->assertArrayNotHasKey('id_number', $context['changes']);
+    }
+
+    public function test_head_can_save_a_legacy_name_display_without_creating_a_change(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'name' => 'Legacy Participant',
+            'first_name' => null,
+            'middle_name' => null,
+            'last_name' => null,
+            'suffix' => null,
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $participant->forceFill(['updated_at' => $savedAt])->saveQuietly();
+        $head = User::factory()->create(['role' => 'celp_head']);
+
+        $this->actingAs($head)
+            ->post(route('users.update', $participant), [
+                'first_name' => ' Legacy Participant ',
+                'middle_name' => '',
+                'last_name' => '',
+                'suffix' => '',
+                'email' => ' '.$participant->email.' ',
+                'id_number' => '00123',
+                'academic_details' => '1',
+                'participant_type' => 'student',
+                'affiliation' => 'COECS',
+                'program' => 'BSIT',
+            ])
+            ->assertRedirect(route('users.edit', $participant))
+            ->assertSessionHas('status', 'No changes detected.');
+
+        $this->assertTrue($participant->fresh()->updated_at->equalTo($savedAt));
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_reverted_or_whitespace_only_values_are_treated_as_unchanged(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $participant->forceFill(['updated_at' => $savedAt])->saveQuietly();
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+
+        $this->actingAs($secretary)->post(route('users.update', $participant), [
+            'academic_details' => '1',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ])->assertSessionHas('status', 'No changes detected.');
+
+        $this->assertTrue($participant->fresh()->updated_at->equalTo($savedAt));
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_unauthorized_identity_fields_are_ignored_and_cannot_create_a_false_success(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'first_name' => 'Original',
+            'name' => 'Original Participant',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $participant->forceFill(['updated_at' => $savedAt])->saveQuietly();
+        $coordinator = User::factory()->create(['role' => 'coordinator']);
+
+        $this->actingAs($coordinator)
+            ->post(route('users.update', $participant), [
+                'id_number' => '00123',
+                'email' => 'unauthorized@example.com',
+                'first_name' => 'Hacker',
+            ])
+            ->assertRedirect(route('users.edit', $participant))
+            ->assertSessionHas('status', 'No changes detected.');
+
+        $fresh = $participant->fresh();
+        $this->assertSame('Original Participant', $fresh->name);
+        $this->assertNotSame('unauthorized@example.com', $fresh->email);
+        $this->assertTrue($fresh->updated_at->equalTo($savedAt));
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_validation_failure_does_not_update_timestamp_or_audit_log(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $participant->forceFill(['updated_at' => $savedAt])->saveQuietly();
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+
+        $this->actingAs($secretary)
+            ->post(route('users.update', $participant), [
+                'academic_details' => '1',
+                'id_number' => '00124',
+                'participant_type' => 'student',
+                'affiliation' => 'CBA',
+                'program' => 'BSIT',
+            ])
+            ->assertSessionHasErrors('program');
+
+        $this->assertSame('COECS', $participant->fresh()->affiliation);
+        $this->assertTrue($participant->fresh()->updated_at->equalTo($savedAt));
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_failed_database_update_returns_failure_notification_and_rolls_back_audit(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $savedAt = now()->subDay()->startOfSecond();
+        $participant->forceFill(['updated_at' => $savedAt])->saveQuietly();
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+        $eventName = 'eloquent.saving: '.User::class;
+        Event::listen($eventName, function (User $model) use ($participant): void {
+            if ($model->is($participant) && $model->isDirty('affiliation')) {
+                throw new \RuntimeException('Simulated profile persistence failure.');
+            }
+        });
+
+        try {
+            $this->actingAs($secretary)
+                ->post(route('users.update', $participant), [
+                    'academic_details' => '1',
+                    'id_number' => '00123',
+                    'participant_type' => 'student',
+                    'affiliation' => 'CBA',
+                    'program' => 'BSBA',
+                ])
+                ->assertRedirect(route('users.edit', $participant))
+                ->assertSessionHas('error', 'Unable to update participant profile. Please try again.');
+        } finally {
+            Event::forget($eventName);
+        }
+
+        $fresh = $participant->fresh();
+        $this->assertSame('COECS', $fresh->affiliation);
+        $this->assertSame('BSIT', $fresh->program);
+        $this->assertTrue($fresh->updated_at->equalTo($savedAt));
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_profile_edit_form_seeds_change_detection_and_disables_save_by_default(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'id_number' => '00123',
+            'participant_type' => 'student',
+            'affiliation' => 'COECS',
+            'program' => 'BSIT',
+        ]);
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+
+        $this->actingAs($secretary)
+            ->get(route('users.edit', $participant))
+            ->assertOk()
+            ->assertSee('data-change-detection', false)
+            ->assertSee('data-change-submit disabled', false)
+            ->assertSee('You have unsaved changes')
+            ->assertSee('profile-change-detection.js', false);
     }
 
     public function test_account_creation_uses_the_same_catalog_validation_and_normalization(): void
@@ -348,6 +605,6 @@ class ParticipantIdAccountEditTest extends TestCase
         $payload['program'] = ' bachelor of science in information technology ';
         $this->post(route('users.store'), $payload)->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
         $this->assertDatabaseHas('users', ['username' => 'catalog.student', 'participant_type' => 'student', 'affiliation' => 'COECS', 'program' => 'BSIT', 'id_number' => '000765']);
-        Mail::assertSent(\App\Mail\AccountCreated::class);
+        Mail::assertSent(AccountCreated::class);
     }
 }

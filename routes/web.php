@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\ActivityDirectoryController;
 use App\Http\Controllers\AcademicCatalogController;
+use App\Http\Controllers\ActivityDirectoryController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CelpCoordinatorController;
@@ -11,10 +11,11 @@ use App\Http\Controllers\CelpStaffReportController;
 use App\Http\Controllers\CsaDirectorController;
 use App\Http\Controllers\CsaReportController;
 use App\Http\Controllers\EvaluationController;
+use App\Http\Controllers\LoginActivityController;
 use App\Http\Controllers\MfaController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\OrganizationReportController;
 use App\Http\Controllers\OrganizationDirectoryController;
+use App\Http\Controllers\OrganizationReportController;
 use App\Http\Controllers\OrgProfileController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ProfilePhotoController;
@@ -24,13 +25,16 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StudentOrgController;
 use App\Http\Controllers\TemplateController;
-use App\Http\Controllers\LoginActivityController;
+use App\Http\Middleware\ExpireInactiveSession;
 use App\Mail\AccountCreated;
 use App\Mail\EmailVerificationOtp;
 use App\Mail\PasswordResetOtp;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\AccountProfileUpdater;
+use App\Services\AuthenticationProtection;
 use App\Services\LoginActivityRecorder;
+use App\Services\LoginCaptcha;
 use App\Services\MfaService;
 use App\Support\AcademicCatalog;
 use App\Support\PasswordPolicy;
@@ -39,6 +43,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -52,21 +57,21 @@ use Illuminate\Validation\Rule;
  * back in. CSA Director stays scoped to the org accounts it oversees.
  */
 if (! function_exists('can_manage_account_status')) {
-function can_manage_account_status(User $auth, User $target): bool
-{
-    if ($auth->id === $target->id) {
-        return false;
-    }
+    function can_manage_account_status(User $auth, User $target): bool
+    {
+        if ($auth->id === $target->id) {
+            return false;
+        }
 
-    // The CELP Head is the system administrator: it may suspend any account,
-    // including the student organizations only the CSA Director may create.
-    // Creating an account and being able to suspend one are separate rights.
-    if ($auth->role === 'celp_head') {
-        return true;
-    }
+        // The CELP Head is the system administrator: it may suspend any account,
+        // including the student organizations only the CSA Director may create.
+        // Creating an account and being able to suspend one are separate rights.
+        if ($auth->role === 'celp_head') {
+            return true;
+        }
 
-    return in_array($target->role, manageable_roles_for($auth), true);
-}
+        return in_array($target->role, manageable_roles_for($auth), true);
+    }
 }
 
 /**
@@ -80,24 +85,24 @@ function can_manage_account_status(User $auth, User $target): bool
  * @return array<string, string> role slug => label shown on the create form
  */
 if (! function_exists('creatable_roles_for')) {
-function creatable_roles_for(?User $auth): array
-{
-    $participantAndCollege = [
-        'participant' => 'Student, Employee or Alumni',
-        'college_department' => 'College / Department',
-    ];
+    function creatable_roles_for(?User $auth): array
+    {
+        $participantAndCollege = [
+            'participant' => 'Student, Employee or Alumni',
+            'college_department' => 'College / Department',
+        ];
 
-    return match ($auth?->role) {
-        'celp_head' => $participantAndCollege + [
-            'celp_secretary' => 'CELP Secretary',
-            'coordinator' => 'Coordinator',
-            'csa_director' => 'CSA Director',
-        ],
-        'coordinator', 'celp_secretary' => $participantAndCollege,
-        'csa_director' => ['student_org' => 'Student Organization'],
-        default => [],
-    };
-}
+        return match ($auth?->role) {
+            'celp_head' => $participantAndCollege + [
+                'celp_secretary' => 'CELP Secretary',
+                'coordinator' => 'Coordinator',
+                'csa_director' => 'CSA Director',
+            ],
+            'coordinator', 'celp_secretary' => $participantAndCollege,
+            'csa_director' => ['student_org' => 'Student Organization'],
+            default => [],
+        };
+    }
 }
 
 /**
@@ -107,10 +112,10 @@ function creatable_roles_for(?User $auth): array
  * @return array<int, string>
  */
 if (! function_exists('manageable_roles_for')) {
-function manageable_roles_for(?User $auth): array
-{
-    return array_keys(creatable_roles_for($auth));
-}
+    function manageable_roles_for(?User $auth): array
+    {
+        return array_keys(creatable_roles_for($auth));
+    }
 }
 
 /**
@@ -119,20 +124,20 @@ function manageable_roles_for(?User $auth): array
  * apart the UI rendered Edit links that 403'd on click.
  */
 if (! function_exists('can_edit_account')) {
-function can_edit_account(User $auth, User $target): bool
-{
-    if ($auth->id === $target->id || $auth->role === 'celp_head') {
-        return true;
-    }
+    function can_edit_account(User $auth, User $target): bool
+    {
+        if ($auth->id === $target->id || $auth->role === 'celp_head') {
+            return true;
+        }
 
-    // The CSA Director edits only the organizations it registered; CELP staff
-    // may edit any account in the roles they are responsible for.
-    if ($auth->role === 'csa_director') {
-        return $target->role === 'student_org' && $target->created_by === $auth->id;
-    }
+        // The CSA Director edits only the organizations it registered; CELP staff
+        // may edit any account in the roles they are responsible for.
+        if ($auth->role === 'csa_director') {
+            return $target->role === 'student_org' && $target->created_by === $auth->id;
+        }
 
-    return in_array($target->role, manageable_roles_for($auth), true);
-}
+        return in_array($target->role, manageable_roles_for($auth), true);
+    }
 }
 
 /**
@@ -140,16 +145,16 @@ function can_edit_account(User $auth, User $target): bool
  * Director managing student-organization accounts they created.
  */
 if (! function_exists('can_change_account_identity')) {
-function can_change_account_identity(User $auth, User $target): bool
-{
-    if ($auth->role === 'celp_head') {
-        return true;
-    }
+    function can_change_account_identity(User $auth, User $target): bool
+    {
+        if ($auth->role === 'celp_head') {
+            return true;
+        }
 
-    return $auth->role === 'csa_director'
-        && $target->role === 'student_org'
-        && $target->created_by === $auth->id;
-}
+        return $auth->role === 'csa_director'
+            && $target->role === 'student_org'
+            && $target->created_by === $auth->id;
+    }
 }
 
 defined('OTP_TTL_MINUTES') || define('OTP_TTL_MINUTES', 3);
@@ -164,18 +169,18 @@ defined('OTP_MAX_ATTEMPTS') || define('OTP_MAX_ATTEMPTS', 3);
  * login and every post-action redirect agreeing.
  */
 if (! function_exists('dashboard_route_for')) {
-function dashboard_route_for(?User $user): string
-{
-    return match ($user?->role) {
-        'celp_head' => 'celp.head.dashboard',
-        'celp_secretary' => 'celp.secretary.dashboard',
-        'coordinator' => 'celp.coordinator.dashboard',
-        'csa_director' => 'csa.director.dashboard',
-        'student_org', 'college_department' => 'student_org.dashboard',
-        'participant' => 'participant.dashboard',
-        default => 'dashboard',
-    };
-}
+    function dashboard_route_for(?User $user): string
+    {
+        return match ($user?->role) {
+            'celp_head' => 'celp.head.dashboard',
+            'celp_secretary' => 'celp.secretary.dashboard',
+            'coordinator' => 'celp.coordinator.dashboard',
+            'csa_director' => 'csa.director.dashboard',
+            'student_org', 'college_department' => 'student_org.dashboard',
+            'participant' => 'participant.dashboard',
+            default => 'dashboard',
+        };
+    }
 }
 
 /**
@@ -192,19 +197,19 @@ function dashboard_route_for(?User $user): string
  * Empty or `*` allows any domain, which is the default.
  */
 if (! function_exists('allowed_account_email_domains')) {
-function allowed_account_email_domains(): array
-{
-    $raw = trim((string) env('ACCOUNT_EMAIL_DOMAINS', ''));
+    function allowed_account_email_domains(): array
+    {
+        $raw = trim((string) env('ACCOUNT_EMAIL_DOMAINS', ''));
 
-    if ($raw === '' || $raw === '*') {
-        return [];
+        if ($raw === '' || $raw === '*') {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            fn ($d) => strtolower(trim($d)),
+            explode(',', $raw)
+        )));
     }
-
-    return array_values(array_filter(array_map(
-        fn ($d) => strtolower(trim($d)),
-        explode(',', $raw)
-    )));
-}
 }
 
 /**
@@ -213,18 +218,18 @@ function allowed_account_email_domains(): array
  * isn't one.
  */
 if (! function_exists('role_label')) {
-function role_label(?string $role): string
-{
-    return [
-        'celp_head' => 'System Administrator',
-        'coordinator' => 'Coordinator',
-        'celp_secretary' => 'CELP Secretary',
-        'csa_director' => 'CSA Director',
-        'student_org' => 'Student Organization President',
-        'college_department' => 'College / Department',
-        'participant' => 'Participant',
-    ][$role] ?? ucwords(str_replace('_', ' ', (string) $role));
-}
+    function role_label(?string $role): string
+    {
+        return [
+            'celp_head' => 'System Administrator',
+            'coordinator' => 'Coordinator',
+            'celp_secretary' => 'CELP Secretary',
+            'csa_director' => 'CSA Director',
+            'student_org' => 'Student Organization President',
+            'college_department' => 'College / Department',
+            'participant' => 'Participant',
+        ][$role] ?? ucwords(str_replace('_', ' ', (string) $role));
+    }
 }
 
 /**
@@ -233,14 +238,14 @@ function role_label(?string $role): string
  * session survives a deploy.
  */
 if (! function_exists('otp_seconds_left')) {
-function otp_seconds_left($expiresAt): int
-{
-    if (! $expiresAt) {
-        return 0;
-    }
+    function otp_seconds_left($expiresAt): int
+    {
+        if (! $expiresAt) {
+            return 0;
+        }
 
-    return max(0, (int) now()->diffInSeconds(Carbon::parse($expiresAt), false));
-}
+        return max(0, (int) now()->diffInSeconds(Carbon::parse($expiresAt), false));
+    }
 }
 
 /**
@@ -250,28 +255,28 @@ function otp_seconds_left($expiresAt): int
  * couldn't be sent, so a transient SMTP hiccup never 500s a login attempt.
  */
 if (! function_exists('issue_email_verification_otp')) {
-function issue_email_verification_otp(User $user): bool
-{
-    $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    function issue_email_verification_otp(User $user): bool
+    {
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-    session([
-        'verify_user_id' => $user->id,
-        'verify_email' => $user->email,
-        'verify_otp' => $otp,
-        'verify_otp_expires_at' => now()->addMinutes(OTP_TTL_MINUTES),
-        'verify_otp_attempts' => 0,
-    ]);
+        session([
+            'verify_user_id' => $user->id,
+            'verify_email' => $user->email,
+            'verify_otp' => $otp,
+            'verify_otp_expires_at' => now()->addMinutes(OTP_TTL_MINUTES),
+            'verify_otp_attempts' => 0,
+        ]);
 
-    try {
-        Mail::to($user->email)->send(new EmailVerificationOtp($otp, $user->name));
+        try {
+            Mail::to($user->email)->send(new EmailVerificationOtp($otp, $user->name));
 
-        return true;
-    } catch (Throwable $e) {
-        report($e);
+            return true;
+        } catch (Throwable $e) {
+            report($e);
 
-        return false;
+            return false;
+        }
     }
-}
 }
 
 Route::get('/', function () {
@@ -291,19 +296,19 @@ Route::post('/login', function (Request $request) {
         'password.required' => 'Enter your password.',
     ]);
 
-    $protection = app(\App\Services\AuthenticationProtection::class);
+    $protection = app(AuthenticationProtection::class);
     $identifier = trim((string) $request->input('user'));
     $identityField = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
     $account = User::where($identityField, $identifier)->first();
     $loginKey = $protection->loginKey($account ? 'account:'.$account->id : $identifier);
     $ipKey = 'auth-protection:ip:'.hash('sha256', (string) $request->ip());
     if ($remaining = $protection->remaining($loginKey)) {
-        return back()->withErrors(['login' => \App\Services\AuthenticationProtection::cooldownMessage($remaining)])->onlyInput('user');
+        return back()->withErrors(['login' => AuthenticationProtection::cooldownMessage($remaining)])->onlyInput('user');
     }
 
-    $captchaRequired = $protection->requiresCaptcha($loginKey) || \Illuminate\Support\Facades\RateLimiter::attempts($ipKey) >= 10;
-    if ($captchaRequired && ! app(\App\Services\LoginCaptcha::class)->verify($request)) {
-        $message = app(\App\Services\LoginCaptcha::class)->configured()
+    $captchaRequired = $protection->requiresCaptcha($loginKey) || RateLimiter::attempts($ipKey) >= 10;
+    if ($captchaRequired && ! app(LoginCaptcha::class)->verify($request)) {
+        $message = app(LoginCaptcha::class)->configured()
             ? 'Complete the security check before signing in.'
             : 'The security check is temporarily unavailable. Please contact an administrator.';
 
@@ -316,17 +321,17 @@ Route::post('/login', function (Request $request) {
 
     if (! Auth::attempt($credentials)) {
         $remaining = $protection->failed($loginKey);
-        \Illuminate\Support\Facades\RateLimiter::hit($ipKey, 600);
+        RateLimiter::hit($ipKey, 600);
         app(LoginActivityRecorder::class)->recordPasswordFailure($request, (string) $request->input('user'));
 
-        return back()->with('captcha_required', $protection->requiresCaptcha($loginKey) || \Illuminate\Support\Facades\RateLimiter::attempts($ipKey) >= 10)
-            ->withErrors(['login' => $remaining ? \App\Services\AuthenticationProtection::cooldownMessage($remaining) : 'Invalid username/email or password.'])->onlyInput('user');
+        return back()->with('captcha_required', $protection->requiresCaptcha($loginKey) || RateLimiter::attempts($ipKey) >= 10)
+            ->withErrors(['login' => $remaining ? AuthenticationProtection::cooldownMessage($remaining) : 'Invalid username/email or password.'])->onlyInput('user');
     }
 
     $protection->clear($loginKey);
 
     $request->session()->regenerate();
-    $request->session()->put(\App\Http\Middleware\ExpireInactiveSession::SESSION_KEY, now()->timestamp);
+    $request->session()->put(ExpireInactiveSession::SESSION_KEY, now()->timestamp);
 
     $user = Auth::user();
     $request->session()->forget(['mfa_verified_user_id', 'mfa_setup_secret']);
@@ -385,7 +390,7 @@ Route::post('/login', function (Request $request) {
 
 Route::middleware('auth')->group(function () {
     Route::post('/session/activity', function (Request $request) {
-        return response()->json(['lastActivity' => $request->session()->get(\App\Http\Middleware\ExpireInactiveSession::SESSION_KEY)]);
+        return response()->json(['lastActivity' => $request->session()->get(ExpireInactiveSession::SESSION_KEY)]);
     })->name('session.activity');
     Route::get('/mfa/enroll', [MfaController::class, 'showEnrollment'])
         ->name('mfa.enroll');
@@ -936,207 +941,7 @@ Route::middleware('auth')->group(function () {
             abort(403, 'Not allowed');
         }
 
-        $canChangeEmail = can_change_account_identity($request->user(), $user);
-        $canChangeName = can_change_account_identity($request->user(), $user);
-        $editingAcademics = $user->role === 'participant'
-            && $request->hasAny(array_merge(['academic_details'], AcademicCatalog::PROFILE_FIELDS));
-        if ($editingAcademics) {
-            abort_unless(AcademicCatalog::canManage($request->user()), 403, 'Only CELP staff can update participant academic details.');
-            $request->merge(app(AcademicCatalog::class)->normalize($request->only(AcademicCatalog::PROFILE_FIELDS), $user));
-        }
-        $rules = [
-            'organization_name' => 'nullable|string|max:255',
-            'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
-            'remove_org_logo' => 'nullable|boolean',
-            'org_description' => 'nullable|string|max:300',
-        ];
-        if ($editingAcademics) {
-            $rules += app(AcademicCatalog::class)->rules($request->all(), $user);
-        }
-
-        if ($user->role === 'participant') {
-            $rules['id_number'] = [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('users', 'id_number')->ignore($user->id),
-            ];
-        }
-
-        if ($canChangeEmail) {
-            $rules['email'] = [
-                'required',
-                'email:rfc',
-                'max:255',
-                Rule::unique('users', 'email')->ignore($user->id),
-            ];
-            if (is_string($request->input('email'))
-                && strcasecmp($user->email, trim($request->input('email'))) !== 0) {
-                $rules['email'][] = 'confirmed';
-            }
-            if ($domains = allowed_account_email_domains()) {
-                $rules['email'][] = 'ends_with:'.implode(',', array_map(fn ($domain) => '@'.$domain, $domains));
-            }
-        }
-
-        if ($canChangeName) {
-            $rules += [
-                'first_name' => 'required|string|max:255',
-                'middle_name' => 'nullable|string|max:255',
-                'last_name' => 'nullable|string|max:255',
-                'suffix' => 'nullable|string|max:50',
-            ];
-        }
-
-        $validated = $request->validate($rules, [
-            'email.email' => 'Please enter a valid email address.',
-            'email.confirmed' => 'The two email addresses do not match. Please retype it to confirm.',
-            'email.ends_with' => 'This account must use an email address from an allowed domain.',
-            'email.unique' => 'That email address is already registered to another account.',
-            'id_number.required' => 'Please enter the participant’s institutional ID number.',
-            'id_number.unique' => 'That ID number is already assigned to another account.',
-            'participant_type.required' => 'Choose Student, Employee or Alumni.',
-            'affiliation.in' => 'Choose a college, department or office from the academic list.',
-            'program.in' => 'Choose a program belonging to the selected college or department.',
-        ]);
-
-        $previousEmail = $user->email;
-        $previousName = $user->name;
-        $emailChanged = $canChangeEmail
-            && strcasecmp($previousEmail, trim($validated['email'])) !== 0;
-        $nameChanged = false;
-
-        if ($canChangeName) {
-            $firstName = trim($validated['first_name']);
-            $middleName = isset($validated['middle_name']) ? trim($validated['middle_name']) : null;
-            $lastName = isset($validated['last_name']) ? trim($validated['last_name']) : null;
-            $suffix = isset($validated['suffix']) ? trim($validated['suffix']) : null;
-            $middleName = $middleName !== '' ? $middleName : null;
-            $lastName = $lastName !== '' ? $lastName : null;
-            $suffix = $suffix !== '' ? $suffix : null;
-            $newName = implode(' ', array_filter(
-                [$firstName, $middleName, $lastName, $suffix],
-                static fn ($part) => $part !== null && $part !== ''
-            ));
-            $nameChanged = $newName !== $previousName;
-
-            if ($nameChanged) {
-                $user->first_name = $firstName;
-                $user->middle_name = $middleName;
-                $user->last_name = $lastName;
-                $user->suffix = $suffix;
-                $user->name = $newName;
-            }
-        }
-
-        if ($emailChanged) {
-            $user->email = trim($validated['email']);
-            $user->email_verified_at = null;
-        }
-
-        if ($request->hasFile('org_logo')) {
-            if ($user->org_logo && ! preg_match('#^https?://#i', $user->org_logo) && Storage::disk('public')->exists($user->org_logo)) {
-                Storage::disk('public')->delete($user->org_logo);
-            }
-            if (Schema::hasColumn('users', 'org_logo_data')) {
-                $user->org_logo = null;
-                $user->org_logo_data = User::imageDatabaseValue($request->file('org_logo')->get());
-                $user->org_logo_mime = $request->file('org_logo')->getMimeType();
-            } else {
-                $user->org_logo = $request->file('org_logo')->store('org_logos', 'public');
-            }
-        } elseif ($request->boolean('remove_org_logo')) {
-            if ($user->org_logo && ! preg_match('#^https?://#i', $user->org_logo) && Storage::disk('public')->exists($user->org_logo)) {
-                Storage::disk('public')->delete($user->org_logo);
-            }
-            $user->org_logo = null;
-            if (Schema::hasColumn('users', 'org_logo_data')) {
-                $user->org_logo_data = null;
-                $user->org_logo_mime = null;
-            }
-        }
-
-        $idNumberChanged = $user->role === 'participant'
-            && $user->id_number !== trim($validated['id_number']);
-        if ($request->has('organization_name')) {
-            $user->organization_name = $validated['organization_name'] ?? null;
-        }
-        if ($request->has('org_description')) {
-            $user->org_description = $validated['org_description'] ?? null;
-        }
-        if ($idNumberChanged) {
-            $user->id_number = trim($validated['id_number']);
-        }
-        if ($editingAcademics) {
-            $user->fill(AcademicCatalog::profile($validated));
-        }
-        $user->save();
-
-        if ($editingAcademics && $user->wasChanged(AcademicCatalog::PROFILE_FIELDS)) {
-            AuditLog::record('account.academic_details_changed', 'Updated participant academic details for '.$user->name.'.', $user);
-        }
-
-        if ($idNumberChanged) {
-            AuditLog::record(
-                'account.participant_id_changed',
-                "Updated the participant ID number for {$user->name}.",
-                $user,
-                ['role' => $user->role]
-            );
-        }
-
-        $status = match (true) {
-            $emailChanged && $nameChanged => 'Account name and email updated. The account holder must verify the new address at their next sign-in.',
-            $emailChanged => 'Email updated. The account holder must verify the new address at their next sign-in.',
-            $nameChanged => 'Account name updated successfully.',
-            $idNumberChanged => 'Participant ID number updated successfully.',
-            default => 'User profile updated successfully.',
-        };
-        $emailNotificationWarning = null;
-
-        if ($nameChanged) {
-            AuditLog::record(
-                'account.name_changed',
-                "Changed the account name from {$previousName} to {$user->name}.",
-                $user,
-                ['old_name' => $previousName, 'new_name' => $user->name, 'role' => $user->role]
-            );
-        }
-
-        if ($emailChanged) {
-            AuditLog::record(
-                'account.email_changed',
-                "Changed the sign-in email for {$user->name}.",
-                $user,
-                ['old_email' => $previousEmail, 'new_email' => $user->email, 'role' => $user->role]
-            );
-
-            try {
-                Mail::raw(
-                    "The sign-in email for your {$user->role} account was changed to {$user->email}. "
-                        .'If you did not expect this change, please contact the CELP office.',
-                    fn ($message) => $message->to($previousEmail)->subject('Your account email was changed')
-                );
-            } catch (Throwable $e) {
-                report($e);
-                $emailNotificationWarning = "The email was changed, but we couldn't notify the previous address ({$previousEmail}).";
-            }
-        }
-
-        if ($emailChanged && $request->user()->id === $user->id) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('login')->with(
-                'status',
-                $emailNotificationWarning ? $status.' '.$emailNotificationWarning : $status
-            );
-        }
-
-        return redirect()->route('users.edit', $user)
-            ->with('status', $status)
-            ->with('email_change_warning', $emailNotificationWarning);
+        return app(AccountProfileUpdater::class)->update($request, $user);
     })->name('users.update');
 
     Route::post('/users/{user}/deactivate', function (Request $request, User $user) {
@@ -1378,7 +1183,7 @@ Route::middleware('auth')->group(function () {
         ->name('login-audit.index');
 
     Route::get('/account/password', function () {
-        return redirect()->to(route('account.security') . '#password');
+        return redirect()->to(route('account.security').'#password');
     })->name('account.password')->middleware('auth');
 
     Route::post('/account/password', function (Request $request) {
@@ -1397,7 +1202,7 @@ Route::middleware('auth')->group(function () {
         $user->save();
 
         return redirect()
-            ->to(route('account.security') . '#password')
+            ->to(route('account.security').'#password')
             ->with('status', 'Password updated.');
     })->name('account.password.update');
 

@@ -7,6 +7,20 @@
     @php
         $logoUrl = $org->orgLogoUrl();
         $advocacies = $org->org_advocacies ?? [];
+        $profileChangeOriginals = [
+            'org_acronym' => $org->org_acronym,
+            'org_year_founded' => $org->org_year_founded,
+            'org_college' => $org->org_college,
+            'org_description' => $org->org_description,
+            'org_vision' => $org->org_vision,
+            'org_mission' => $org->org_mission,
+            'org_goals' => $org->org_goals,
+            'org_advocacies' => $advocacies,
+        ];
+        $contactChangeOriginals = [
+            'org_contact_email' => $org->org_contact_email,
+            'org_facebook' => $org->org_facebook,
+        ];
     @endphp
 
     <style>
@@ -88,6 +102,8 @@
                   font:inherit; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
         .ab-btn-primary { background:#0b6a4a; border-color:#0b6a4a; color:#fff; }
         .ab-btn-primary:hover { background:#0f8a61; }
+        .ab-btn-primary:disabled { opacity:.55; cursor:not-allowed; }
+        .ab-unsaved-indicator { color:#8a5a00; font-size:.8rem; font-weight:650; }
 
         .ab-officer { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid #f1f5f9; }
         .ab-officer:last-of-type { border-bottom:none; }
@@ -106,6 +122,11 @@
     @if(session('status'))
         <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:14px 18px; margin-bottom:18px">
             {{ session('status') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="card" style="border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d; padding:14px 18px; margin-bottom:18px">
+            {{ session('error') }}
         </div>
     @endif
 
@@ -133,6 +154,8 @@
         <div>
             @if($tab === 'profile')
                 <form method="POST" action="{{ route('org.about.update') }}" enctype="multipart/form-data" id="ab-form"
+                      data-change-detection
+                      data-change-originals="{{ base64_encode(json_encode($profileChangeOriginals)) }}"
                       data-confirm-navigation
                       data-confirm-title="Leave profile editing?"
                       data-confirm-body="You have unsaved profile changes. If you leave now, they will be lost."
@@ -282,7 +305,8 @@
                         </span>
                         <div style="display:flex; gap:10px">
                             <a href="{{ route('org.about.edit') }}" class="ab-btn">Discard</a>
-                            <button type="submit" class="ab-btn ab-btn-primary">Save changes</button>
+                        <span class="ab-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
+                        <button type="submit" class="ab-btn ab-btn-primary" data-change-submit disabled>Save changes</button>
                         </div>
                     </div>
                 </form>
@@ -448,6 +472,8 @@
 
             @else
                 <form method="POST" action="{{ route('org.about.contact') }}"
+                      data-change-detection
+                      data-change-originals="{{ base64_encode(json_encode($contactChangeOriginals)) }}"
                       data-confirm-navigation
                       data-confirm-title="Leave contact editing?"
                       data-confirm-body="You have unsaved contact changes. If you leave now, they will be lost."
@@ -479,7 +505,8 @@
 
                     <div class="ab-bar">
                         <span class="ab-saved">Login email ({{ $org->email }}) stays private.</span>
-                        <button type="submit" class="ab-btn ab-btn-primary">Save contact</button>
+                        <span class="ab-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
+                        <button type="submit" class="ab-btn ab-btn-primary" data-change-submit disabled>Save contact</button>
                     </div>
                 </form>
             @endif
@@ -512,6 +539,7 @@
         </div>
     </div>
 
+    <script src="{{ asset('js/profile-change-detection.js') }}?v={{ filemtime(public_path('js/profile-change-detection.js')) }}" defer></script>
     <script>
         function abEditOfficer(id) {
             const form = document.getElementById('ab-edit-' + id);
