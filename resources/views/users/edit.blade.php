@@ -76,9 +76,13 @@
         .cu-remove-logo { margin-top:12px; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; padding:9px 16px; border-radius:10px; font-weight:700; font-size:0.85rem; cursor:pointer; }
         .cu-actions { display:flex; justify-content:flex-end; gap:12px; padding:24px 28px; background:#f8fafc; border-top:1px solid #e5e7eb; border-radius:0 0 24px 24px; }
         .cu-btn-secondary { padding:13px 24px; border-radius:12px; background:#ffffff; color:#0f172a; border:1px solid #d1d5db; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; }
-        .cu-btn-primary { padding:13px 26px; border-radius:12px; background:#0b6a4a; color:#ffffff; border:none; font-weight:700; cursor:pointer; }
+        .cu-btn-primary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:142px; padding:13px 26px; border-radius:12px; background:#0b6a4a; color:#ffffff; border:none; font-weight:700; cursor:pointer; }
         .cu-btn-primary:hover { background:#0f8a61; }
         .cu-btn-primary:disabled { opacity:.55; cursor:not-allowed; }
+        .cu-btn-spinner { width:14px; height:14px; flex:0 0 14px; border:2px solid rgba(255,255,255,.45); border-top-color:#ffffff; border-radius:50%; animation:cu-spin .7s linear infinite; }
+        .cu-btn-spinner[hidden] { display:none; }
+        @keyframes cu-spin { to { transform:rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .cu-btn-spinner { animation-duration:1.2s; } }
         .cu-unsaved-indicator { margin-right:auto; color:#8a5a00; font-size:.8rem; font-weight:650; }
         .cu-top-navigation { margin-bottom:14px; }
         .cu-back-link { display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid #d7e2dc; border-radius:8px; background:#fff; color:#426353; font-size:.82rem; font-weight:650; text-decoration:none; transition:background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
@@ -312,7 +316,10 @@
 
             <div class="cu-actions">
                 <span class="cu-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
-                <button type="submit" class="cu-btn-primary" data-change-submit disabled>Save changes</button>
+                <button type="submit" class="cu-btn-primary" data-change-submit disabled>
+                    <span class="cu-btn-spinner" data-change-submit-spinner hidden aria-hidden="true"></span>
+                    <span data-change-submit-label>Save changes</span>
+                </button>
             </div>
         </div>
     </form>

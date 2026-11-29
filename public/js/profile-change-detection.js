@@ -118,19 +118,32 @@
     const initialize = (form) => {
         const submit = form.querySelector('[data-change-submit]');
         const indicator = form.querySelector('[data-change-indicator]');
+        const submitSpinner = submit?.querySelector('[data-change-submit-spinner]');
+        const submitLabel = submit?.querySelector('[data-change-submit-label]');
         if (!submit) return;
 
         const originals = normalizedOriginals(readOriginals(form));
         let submitting = false;
         let dirty = false;
-        const originalLabel = submit.textContent;
+        const originalLabel = (submitLabel || submit).textContent.trim();
+
+        const setSavingState = (saving) => {
+            submit.classList.toggle('is-saving', saving);
+            submit.setAttribute('aria-busy', saving ? 'true' : 'false');
+            if (submitSpinner) submitSpinner.hidden = !saving;
+            if (submitLabel) {
+                submitLabel.textContent = saving ? 'Saving changes...' : originalLabel;
+            } else {
+                submit.textContent = saving ? 'Saving changes...' : originalLabel;
+            }
+        };
 
         const refresh = () => {
             dirty = isDirty(snapshot(form), originals);
             submit.disabled = submitting || !dirty;
             if (indicator) {
-                indicator.hidden = !dirty && !submitting;
-                indicator.textContent = submitting ? 'Saving changes...' : 'You have unsaved changes';
+                indicator.hidden = !dirty || submitting;
+                indicator.textContent = 'You have unsaved changes';
             }
             form.dataset.changeDirty = dirty ? '1' : '0';
         };
@@ -149,11 +162,17 @@
 
             submitting = true;
             submit.disabled = true;
-            submit.textContent = 'Saving changes...';
-            if (indicator) {
-                indicator.hidden = false;
-                indicator.textContent = 'Saving changes...';
-            }
+            setSavingState(true);
+            refresh();
+        });
+
+        // A failed/cancelled navigation or a browser back-forward cache restore
+        // must not leave the form permanently disabled.
+        window.addEventListener('pageshow', () => {
+            if (!submitting) return;
+            submitting = false;
+            setSavingState(false);
+            refresh();
         });
 
         form.dataset.changeOriginalsLoaded = '1';
