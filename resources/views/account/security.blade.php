@@ -60,7 +60,7 @@
         .sec-danger-details[open] summary { margin-bottom:12px; }
         .sec-danger-details .sec-inline-form { margin-top:0; padding-top:0; border-top:0; }
         .sec-activity-cell { display:flex; align-items:center; gap:10px; min-width:0; }
-        .sec-activity-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:34px; border:1px solid #d1fae5; border-radius:10px; background:#ecfdf5; color:#087c5b; }
+        .sec-activity-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:34px; border:1px solid #e2e8f0; border-radius:10px; background:#f1f5f9; color:#475569; }
         .sec-activity-icon svg { width:17px; height:17px; }
         .sec-activity-copy { flex:1 1 auto; min-width:0; }
         .sec-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
@@ -78,10 +78,11 @@
         .sec-table .sec-action-cell > * { margin-left:auto; margin-right:auto; }
         .sec-table tbody tr:last-child td { border-bottom:0; }
         .sec-table tbody tr:hover { background:#fbfefc; }
-        .sec-when strong { display:block; color:#0f172a; font-size:.84rem; }
-        .sec-when small,.sec-muted { display:block; margin-top:4px; color:#5b7067; font-size:.76rem; }
-        .sec-device { color:#334155; line-height:1.45; }
-        .sec-device small { display:block; margin-top:3px; color:#5b7067; }
+        .sec-when strong { display:block; color:#111827; font-size:.84rem; font-weight:600; }
+        .sec-activity-copy > span:first-child:not(.sec-muted):not(.sec-mfa) { color:#111827; font-weight:600; }
+        .sec-when small,.sec-muted { display:block; margin-top:4px; color:#475569; font-size:.76rem; }
+        .sec-device { color:#111827; font-weight:600; line-height:1.45; }
+        .sec-device small { display:block; margin-top:3px; color:#475569; font-weight:400; }
         .sec-pill { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:145px; height:36px; box-sizing:border-box; padding:0 10px; border-radius:999px; font-size:.72rem; font-weight:800; white-space:nowrap; }
         .sec-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
         .sec-mfa { display:inline-flex; margin-top:6px; padding:3px 7px; border-radius:6px; background:#eff6ff; color:#2563eb; font-size:.68rem; font-weight:700; }
