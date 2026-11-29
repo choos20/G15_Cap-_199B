@@ -23,10 +23,11 @@ class ExpireInactiveSession
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+            $request->session()->flash('inactive_logout', true);
 
             return $request->expectsJson()
                 ? response()->json(['message' => 'Session expired due to inactivity.'], 401)
-                : redirect()->route('login', ['reason' => 'inactive']);
+                : redirect()->route('login');
         }
 
         // Only explicit user activity or navigation extends this deadline.

@@ -27,6 +27,7 @@ class ForcePasswordChange
         'account.login_activity',
         'logout',
         'session.activity',
+        'session.status',
     ];
 
     public function handle(Request $request, Closure $next): Response

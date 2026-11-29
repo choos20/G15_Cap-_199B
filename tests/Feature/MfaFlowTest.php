@@ -176,10 +176,40 @@ class MfaFlowTest extends TestCase
             'last_user_activity_at' => now()->subMinutes(15)->timestamp,
             'mfa_verified_user_id' => $user->id,
         ])->get(route('login'))
-            ->assertRedirect(route('login', ['reason' => 'inactive']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('inactive_logout', true)
             ->assertSessionMissing('mfa_verified_user_id');
 
         $this->assertGuest();
+    }
+
+    public function test_guest_has_no_inactivity_timer_or_stale_expiry_message(): void
+    {
+        $this->withSession(['last_user_activity_at' => now()->subHour()->timestamp])
+            ->get(route('login', ['reason' => 'inactive']))
+            ->assertOk()->assertDontSee('Your session ended due to inactivity.')
+            ->assertDontSee('id="idle-dialog"', false);
+        $this->getJson(route('session.status'))->assertOk()->assertExactJson(['authenticated' => false]);
+        $this->assertGuest();
+    }
+
+    public function test_inactivity_message_is_shown_only_after_an_authenticated_session_expires(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $this->actingAs($user)->withSession(['last_user_activity_at' => now()->subMinutes(15)->timestamp])
+            ->getJson(route('session.status'))->assertUnauthorized();
+        $this->assertGuest();
+        $this->get(route('login'))->assertOk()->assertSee('Your session ended due to inactivity.');
+        $this->get(route('login'))->assertOk()->assertDontSee('Your session ended due to inactivity.');
+    }
+
+    public function test_session_status_does_not_extend_authenticated_activity(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $lastActivity = now()->subMinutes(14)->timestamp;
+        $this->actingAs($user)->withSession(['last_user_activity_at' => $lastActivity])
+            ->getJson(route('session.status'))->assertOk()->assertExactJson(['authenticated' => true])
+            ->assertSessionHas('last_user_activity_at', $lastActivity);
     }
 
     public function test_celp_head_can_sign_in_without_mfa_and_choose_to_enroll(): void

@@ -23,8 +23,11 @@
     const timeout = 15 * 60 * 1000;
     const warning = 2 * 60 * 1000;
     const storageKey = 'projectlink-activity-{{ hash('sha256', session()->getId()) }}';
+    const logoutKey = storageKey + '-logout';
     const activityUrl = @json(route('session.activity'));
-    const expiredUrl = @json(route('login', ['reason' => 'inactive']));
+    const statusUrl = @json(route('session.status'));
+    const loginUrl = @json(route('login'));
+    const logoutUrl = @json(route('logout'));
     const token = @json(csrf_token());
     const dialog = document.getElementById('idle-dialog');
     const countdown = document.getElementById('idle-countdown');
@@ -33,19 +36,40 @@
     let lastSent = 0;
     let pending = false;
     let redirecting = false;
+    let checking = false;
+    let lastCheck = 0;
 
     const expire = () => {
         if (redirecting) return;
         redirecting = true;
-        window.location.assign(expiredUrl);
+        window.location.assign(loginUrl);
+    };
+    const checkSession = async () => {
+        try {
+            const response = await fetch(statusUrl, {
+                credentials: 'same-origin', cache: 'no-store',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (response.status === 401 || response.status === 419) { expire(); return false; }
+            if (!response.ok || response.redirected) return null;
+            const result = await response.json();
+            if (!result.authenticated) { expire(); return false; }
+            return true;
+        } catch (_) { return null; }
     };
     const tick = () => {
         const remaining = Math.max(0, timeout - (Date.now() - lastActivity));
-        if (!remaining) { expire(); return; }
+        if (!remaining) { checkSession().finally(expire); return; }
         if (remaining <= warning) {
             const seconds = Math.ceil(remaining / 1000);
             countdown.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-            if (!dialog.open) dialog.showModal();
+            if (!dialog.open && !checking && Date.now() - lastCheck >= 1000) {
+                checking = true;
+                lastCheck = Date.now();
+                checkSession().then(authenticated => {
+                    if (authenticated === true && !redirecting && !dialog.open && Date.now() - lastActivity >= timeout - warning) dialog.showModal();
+                }).finally(() => { checking = false; });
+            }
         } else if (dialog.open) {
             dialog.close();
         }
@@ -76,9 +100,16 @@
         document.addEventListener(name, () => recordActivity(), { passive:true });
     });
     window.addEventListener('storage', event => {
+        if (event.key === logoutKey && event.newValue) { expire(); return; }
         if (event.key === storageKey && Number(event.newValue) > lastActivity) {
             lastActivity = Number(event.newValue);
             tick();
+        }
+    });
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (link && link.href === logoutUrl) {
+            try { localStorage.setItem(logoutKey, String(Date.now())); } catch (_) {}
         }
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });

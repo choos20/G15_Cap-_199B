@@ -18,6 +18,7 @@ class EnsureMfaVerified
         'login.submit',
         'logout',
         'session.activity',
+        'session.status',
         'mfa.enroll',
         'mfa.enroll.verify',
         'mfa.challenge',

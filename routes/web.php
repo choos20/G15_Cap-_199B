@@ -389,6 +389,10 @@ Route::post('/login', function (Request $request) {
     return redirect()->route(dashboard_route_for($user));
 })->middleware('throttle:login')->name('login.submit');
 
+Route::get('/session/status', function (Request $request) {
+    return response()->json(['authenticated' => (bool) $request->user()]);
+})->name('session.status');
+
 Route::middleware('auth')->group(function () {
     Route::post('/session/activity', function (Request $request) {
         return response()->json(['lastActivity' => $request->session()->get(ExpireInactiveSession::SESSION_KEY)]);
