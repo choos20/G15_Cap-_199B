@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Project;
+use App\Support\NotificationVisibility;
 use App\Support\NotificationSourceResolver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -61,8 +62,11 @@ class AppServiceProvider extends ServiceProvider
                     $returnedNotificationCount = $query->count();
                 }
 
-                $navUnreadCount = Auth::user()->unreadNotifications()->count();
-                $navRecentNotifications = Auth::user()->notifications()->latest()->take(8)->get();
+                $navUnreadCount = NotificationVisibility::unreadCount(Auth::user());
+                $navRecentNotifications = NotificationVisibility::query(Auth::user())
+                    ->latest()
+                    ->take(8)
+                    ->get();
                 $notificationSources = NotificationSourceResolver::for($navRecentNotifications);
             }
 

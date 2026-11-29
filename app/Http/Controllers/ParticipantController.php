@@ -9,6 +9,7 @@ use App\Models\VolunteerApplicationAttachment;
 use App\Models\User;
 use App\Notifications\ProjectStatusChanged;
 use App\Support\NotificationSourceResolver;
+use App\Support\NotificationVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -182,7 +183,7 @@ class ParticipantController extends Controller
             return $month;
         });
 
-        $dashboardNotifications = $user->notifications()->latest()->take(3)->get();
+        $dashboardNotifications = NotificationVisibility::query($user)->latest()->take(3)->get();
 
         return view('PARTICIPANT.dashboard', [
             'pendingCount' => $pendingCount,

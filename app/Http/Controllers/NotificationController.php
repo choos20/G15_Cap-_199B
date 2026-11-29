@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\NotificationSourceResolver;
+use App\Support\NotificationVisibility;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -27,7 +28,7 @@ class NotificationController extends Controller
         $sender = $advanced ? ($filters['sender'] ?? 'all') : 'all';
         $category = $advanced ? ($filters['category'] ?? 'all') : 'all';
         $date = $advanced ? ($filters['date'] ?? 'all') : 'all';
-        $query = $request->user()->notifications();
+        $query = NotificationVisibility::query($request->user());
         $driver = $query->getModel()->getConnection()->getDriverName();
         $json = static fn (string $key) => match ($driver) {
             'pgsql' => "(data::jsonb)->>'{$key}'",
@@ -42,7 +43,7 @@ class NotificationController extends Controller
         $categoryOptions = collect();
         $actors = collect();
         if ($advanced) {
-            $metadata = $request->user()->notifications()->reorder()->selectRaw("DISTINCT {$actorExpr} as actor_id, {$roleExpr} as actor_role, {$categoryExpr} as category")->get();
+            $metadata = NotificationVisibility::query($request->user())->reorder()->selectRaw("DISTINCT {$actorExpr} as actor_id, {$roleExpr} as actor_role, {$categoryExpr} as category")->get();
             $actors = User::query()->whereIn('id', $metadata->pluck('actor_id')->filter()->unique())->get()->keyBy('id');
             $senderOptions = $metadata->map(fn ($row) => $row->actor_role ?: $actors->get($row->actor_id)?->role ?: 'unknown')->unique()->sort()->values();
             $categoryOptions = $metadata->map(fn ($row) => $row->category ?: 'uncategorized')->unique()->sort()->values();
@@ -116,11 +117,11 @@ class NotificationController extends Controller
             });
         }
 
-        $notifications = $query->latest()->paginate(20)->withQueryString();
+        $notifications = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(20)->withQueryString();
 
         return view('notifications.index', [
-            'unreadCount' => $request->user()->unreadNotifications()->count(),
-            'hasNotifications' => $request->user()->notifications()->exists(),
+            'unreadCount' => NotificationVisibility::unreadCount($request->user()),
+            'hasNotifications' => NotificationVisibility::hasAny($request->user()),
             'notifications' => $notifications,
             'notificationSources' => NotificationSourceResolver::for($notifications->getCollection()),
             'filter' => $filter,
@@ -167,16 +168,113 @@ class NotificationController extends Controller
         return redirect()->to($target);
     }
 
+    public function toggleRead(Request $request, string $id)
+    {
+        $user = $request->user();
+        $notification = NotificationVisibility::query($user)->findOrFail($id);
+        $willBeRead = $notification->read_at === null;
+
+        $notification->forceFill([
+            'read_at' => $willBeRead ? now() : null,
+        ])->save();
+
+        return $this->respond($request, [
+            'message' => $willBeRead ? 'Notification marked as read.' : 'Notification marked as unread.',
+            'read' => $willBeRead,
+            'unread_count' => NotificationVisibility::unreadCount($user),
+        ]);
+    }
+
+    public function dismiss(Request $request, string $id)
+    {
+        $user = $request->user();
+
+        if (! NotificationVisibility::supportsDismissal()) {
+            return $this->respond($request, [
+                'message' => 'Unable to remove notification. Please try again.',
+            ], 503);
+        }
+
+        $notification = NotificationVisibility::query($user)->findOrFail($id);
+
+        if (! NotificationVisibility::isDismissible($notification)) {
+            return $this->respond($request, [
+                'message' => 'This notification requires acknowledgment and cannot be removed.',
+            ], 422);
+        }
+
+        $updated = $user->notifications()
+            ->whereKey($notification->getKey())
+            ->whereNull('dismissed_at')
+            ->update(['dismissed_at' => now()]);
+
+        if ($updated !== 1) {
+            return $this->respond($request, [
+                'message' => 'Unable to remove notification. Please try again.',
+            ], 409);
+        }
+
+        return $this->respond($request, [
+            'message' => 'Notification removed.',
+            'notification_id' => (string) $notification->getKey(),
+            'unread_count' => NotificationVisibility::unreadCount($user),
+        ]);
+    }
+
+    public function restore(Request $request, string $id)
+    {
+        $user = $request->user();
+
+        if (! NotificationVisibility::supportsDismissal()) {
+            return $this->respond($request, [
+                'message' => 'Unable to restore notification. Please try again.',
+            ], 503);
+        }
+
+        $updated = $user->notifications()
+            ->whereKey($id)
+            ->whereNotNull('dismissed_at')
+            ->update(['dismissed_at' => null]);
+
+        if ($updated !== 1) {
+            return $this->respond($request, [
+                'message' => 'Unable to restore notification. Please try again.',
+            ], 404);
+        }
+
+        return $this->respond($request, [
+            'message' => 'Notification restored.',
+            'notification_id' => (string) $id,
+            'unread_count' => NotificationVisibility::unreadCount($user),
+        ]);
+    }
+
     public function markAllRead(Request $request)
     {
-        $updated = $request->user()->unreadNotifications()->update(['read_at' => now()]);
+        $user = $request->user();
+        $updated = NotificationVisibility::query($user)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
 
         if ($updated === 0) {
-            return back()->with('status', $request->user()->notifications()->exists()
+            return back()->with('status', NotificationVisibility::hasAny($user)
                 ? 'All notifications are already read.'
                 : 'No notifications to mark as read.');
         }
 
         return back()->with('status', 'All notifications marked as read.');
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200)
+    {
+        if ($request->expectsJson()) {
+            return response()->json($payload, $status);
+        }
+
+        if ($status >= 400) {
+            return back()->withErrors(['notification' => $payload['message']]);
+        }
+
+        return back()->with('status', $payload['message']);
     }
 }

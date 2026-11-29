@@ -25,7 +25,7 @@
             <div style="margin-bottom:16px; padding:10px 14px; background:#ecfdf5; color:#134e4a; border-radius:8px">{{ session('status') }}</div>
         @endif
 
-        <div id="notification-results" aria-live="polite">
+        <div id="notification-results" aria-live="polite" data-unread-count="{{ $unreadCount }}" data-has-notifications="{{ $hasNotifications ? '1' : '0' }}">
         <form action="{{ route('notifications.index') }}" method="GET" class="notification-filter" data-live-notification-filters>
             <label>
                 Search
@@ -93,6 +93,8 @@
                         <h4 class="notification-date-group">{{ $group }}</h4>
                         @php $previousGroup = $group; @endphp
                     @endif
+                    @php $canDismiss = \App\Support\NotificationVisibility::isDismissible($notification); @endphp
+                    <div class="notification-row-shell{{ $notificationUnread ? ' is-unread' : '' }}" data-notification-item data-notification-id="{{ $notification->id }}" data-notification-unread="{{ $notificationUnread ? '1' : '0' }}">
                     <form action="{{ route('notifications.read', $notification->id) }}" method="POST" class="notification-form">
                         @csrf
                         <button type="submit" class="notification-row{{ $notificationUnread ? ' is-unread' : '' }}" aria-label="{{ $notificationUnread ? 'Open unread notification: ' : 'Open notification: ' }}{{ $notificationTitle }}">
@@ -114,6 +116,31 @@
                             </span>
                         </button>
                     </form>
+                    <div class="notification-menu">
+                        <button type="button" class="notification-menu-trigger" data-notification-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Notification actions" title="Notification actions">
+                            <x-ui-icon name="more-horizontal" :size="18" />
+                        </button>
+                        <div class="notification-menu-panel" data-notification-menu role="menu" hidden>
+                            <form action="{{ route('notifications.toggle_read', $notification->id) }}" method="POST" data-notification-action="toggle-read">
+                                @csrf
+                                <button type="submit" role="menuitem" class="notification-menu-item" data-read-action-label>
+                                    <x-ui-icon name="{{ $notificationUnread ? 'mail-open' : 'mail' }}" :size="16" />
+                                    <span>{{ $notificationUnread ? 'Mark as read' : 'Mark as unread' }}</span>
+                                </button>
+                            </form>
+                            @if($canDismiss)
+                                <form action="{{ route('notifications.dismiss', $notification->id) }}" method="POST" data-notification-action="dismiss" data-restore-action="{{ route('notifications.restore', $notification->id) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" role="menuitem" class="notification-menu-item is-danger">
+                                        <x-ui-icon name="trash" :size="16" />
+                                        <span>Remove notification</span>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                    </div>
                 @endforeach
             </div>
 
@@ -139,6 +166,9 @@
                 const replacement = page.getElementById('notification-results');
                 if (!replacement) throw new Error('Missing results');
                 container.innerHTML = replacement.innerHTML;
+                container.dataset.unreadCount = replacement.dataset.unreadCount || '0';
+                container.dataset.hasNotifications = replacement.dataset.hasNotifications || '0';
+                window.projectLinkSyncNotificationStatus?.();
                 history.replaceState(null, '', url);
                 if (focusName) { const field = container.querySelector(`[name="${focusName}"]`); field?.focus(); if (field?.type === 'search') field.setSelectionRange(field.value.length, field.value.length); }
             } catch (error) { if (error.name !== 'AbortError') window.location.assign(url); }

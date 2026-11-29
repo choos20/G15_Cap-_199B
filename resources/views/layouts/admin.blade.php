@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -306,7 +307,7 @@
                     <button type="button" id="notif-bell" aria-label="Notifications" aria-controls="notif-dropdown" aria-expanded="false" style="position:relative; width:40px; height:40px; border-radius:10px; border:1px solid #e6e9ef; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22a2 2 0 0 0 2-2H10a2 2 0 0 0 2 2zm6-6V10c0-3.3-2.7-6-6-6S6 6.7 6 10v6l-2 2v1h16v-1l-2-2z" fill="#0b2a2a"/></svg>
                         @if($navUnreadCount > 0)
-                            <span style="position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#ef4444; color:#fff; font-size:0.7rem; font-weight:700; display:flex; align-items:center; justify-content:center;">{{ $navUnreadCount > 9 ? '9+' : $navUnreadCount }}</span>
+                            <span class="notification-badge" data-notification-badge style="position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#ef4444; color:#fff; font-size:0.7rem; font-weight:700; display:flex; align-items:center; justify-content:center;">{{ $navUnreadCount > 9 ? '9+' : $navUnreadCount }}</span>
                         @endif
                     </button>
                     <div id="notif-dropdown" class="search-dropdown">
@@ -315,7 +316,7 @@
                             <a href="{{ route('notifications.index') }}" style="font-size:0.85rem; color:#2563eb; text-decoration:none; font-weight:600;">View all</a>
                         </div>
                         @if($navRecentNotifications->isEmpty())
-                            <div class="search-empty">No notifications yet.</div>
+                            <div class="search-empty" data-notification-empty>No notifications yet.</div>
                         @else
                             @foreach($navRecentNotifications as $notification)
                                 @php
@@ -330,6 +331,7 @@
                                     $notificationBody = $notification->data['body'] ?? '';
                                     $notificationUnread = $notification->read_at === null;
                                 @endphp
+                                <div class="notification-preview-item" data-notification-item data-notification-id="{{ $notification->id }}" data-notification-unread="{{ $notificationUnread ? '1' : '0' }}">
                                 <form action="{{ route('notifications.read', $notification->id) }}" method="POST" class="notification-preview-form">
                                     @csrf
                                     <button type="submit" class="notification-preview{{ $notificationUnread ? ' is-unread' : '' }}" aria-label="{{ $notificationUnread ? 'Open unread notification: ' : 'Open notification: ' }}{{ $notificationTitle }}">
@@ -343,6 +345,31 @@
                                         @if($notificationUnread)<span class="notification-unread-dot"><span class="notification-sr-only">Unread</span></span>@endif
                                     </button>
                                 </form>
+                                <div class="notification-menu">
+                                    <button type="button" class="notification-menu-trigger" data-notification-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Notification actions" title="Notification actions">
+                                        <x-ui-icon name="more-horizontal" :size="18" />
+                                    </button>
+                                    <div class="notification-menu-panel" data-notification-menu role="menu" hidden>
+                                        <form action="{{ route('notifications.toggle_read', $notification->id) }}" method="POST" data-notification-action="toggle-read">
+                                            @csrf
+                                            <button type="submit" role="menuitem" class="notification-menu-item" data-read-action-label>
+                                                <x-ui-icon name="{{ $notificationUnread ? 'mail-open' : 'mail' }}" :size="16" />
+                                                <span>{{ $notificationUnread ? 'Mark as read' : 'Mark as unread' }}</span>
+                                            </button>
+                                        </form>
+                                        @if(\App\Support\NotificationVisibility::isDismissible($notification))
+                                            <form action="{{ route('notifications.dismiss', $notification->id) }}" method="POST" data-notification-action="dismiss" data-restore-action="{{ route('notifications.restore', $notification->id) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" role="menuitem" class="notification-menu-item is-danger">
+                                                    <x-ui-icon name="trash" :size="16" />
+                                                    <span>Remove notification</span>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </div>
+                                </div>
                             @endforeach
                         @endif
                     </div>
@@ -442,46 +469,11 @@
         });
     })();
 
-    // The global search box was removed from the topbar; its script was deleted
-    // with it. Anything added here must null-guard its elements - an uncaught
-    // TypeError in this block stops every later handler from registering.
-
-    (() => {
-        const bell = document.getElementById('notif-bell');
-        const dropdown = document.getElementById('notif-dropdown');
-        if (!bell || !dropdown) return;
-        const fitDropdown = () => {
-            if (!dropdown.classList.contains('active')) return;
-            const availableHeight = window.innerHeight - dropdown.getBoundingClientRect().top - 12;
-            dropdown.style.maxHeight = Math.max(0, Math.min(420, availableHeight)) + 'px';
-        };
-
-        bell.addEventListener('click', (event) => {
-            event.stopPropagation();
-            const open = dropdown.classList.toggle('active');
-            bell.setAttribute('aria-expanded', String(open));
-            fitDropdown();
-        });
-        window.addEventListener('resize', fitDropdown);
-
-        document.addEventListener('click', (event) => {
-            if (!event.target.closest('.notif-wrapper')) {
-                dropdown.classList.remove('active');
-                bell.setAttribute('aria-expanded', 'false');
-            }
-        });
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && dropdown.classList.contains('active')) {
-                dropdown.classList.remove('active');
-                bell.setAttribute('aria-expanded', 'false');
-                bell.focus();
-            }
-        });
-    })();
 </script>
 
 @include('partials.confirm_modal')
     @include('partials.session-timeout')
+    <script src="{{ asset('js/notifications.js') }}?v={{ filemtime(public_path('js/notifications.js')) }}" defer></script>
     <script src="{{ asset('js/password-policy.js') }}?v={{ substr(md5_file(public_path('js/password-policy.js')), 0, 12) }}"></script>
 </body>
 </html>

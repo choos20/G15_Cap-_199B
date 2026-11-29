@@ -32,6 +32,7 @@ class NotificationFiltersTest extends TestCase
             $table->morphs('notifiable');
             $table->text('data');
             $table->timestamp('read_at')->nullable();
+            $table->timestamp('dismissed_at')->nullable();
             $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table) {
@@ -81,6 +82,22 @@ class NotificationFiltersTest extends TestCase
             });
     }
 
+    public function test_notification_pagination_uses_shared_chevron_controls_without_page_numbers(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        for ($index = 0; $index < 21; $index++) {
+            $this->createNotification($user, 'Update '.$index, 'Notification body '.$index, now()->subMinutes($index));
+        }
+
+        $this->actingAs($user)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('1&ndash;20 of 21', false)
+            ->assertSee('aria-label="Previous page"', false)
+            ->assertSee('aria-label="Next page"', false)
+            ->assertDontSee('Go to page', false);
+    }
+
     public function test_all_authenticated_role_sidebars_use_the_bell_for_notifications(): void
     {
         $roles = [
@@ -123,6 +140,90 @@ class NotificationFiltersTest extends TestCase
             ->assertRedirect(route('notifications.index'));
 
         $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_a_user_can_remove_only_their_own_notification_and_the_unread_count_updates(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $other = User::factory()->create(['role' => 'participant']);
+        $unread = $this->createNotification($user, 'Unread update', 'Needs attention.');
+        $read = $this->createNotification($user, 'Read update', 'Already reviewed.', now());
+        $otherNotification = $this->createNotification($other, 'Private update', 'Not yours.');
+
+        $this->actingAs($user)
+            ->deleteJson(route('notifications.dismiss', $unread->id))
+            ->assertOk()
+            ->assertJsonPath('message', 'Notification removed.')
+            ->assertJsonPath('unread_count', 0);
+
+        $this->assertNotNull($unread->fresh()->dismissed_at);
+        $this->assertNull($read->fresh()->dismissed_at);
+
+        $this->actingAs($user)
+            ->get(route('notifications.index', ['search' => 'update']))
+            ->assertViewHas('notifications', fn ($rows) => $rows->total() === 1 && $rows->first()->id === $read->id)
+            ->assertViewHas('unreadCount', 0);
+
+        $this->actingAs($user)
+            ->deleteJson(route('notifications.dismiss', $otherNotification->id))
+            ->assertNotFound();
+
+        $this->assertNull($otherNotification->fresh()->dismissed_at);
+    }
+
+    public function test_undo_restores_a_notification_without_changing_its_previous_read_state(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $notification = $this->createNotification($user, 'Restorable update', 'Restore me.');
+        $notification->forceFill(['dismissed_at' => now()])->save();
+
+        $this->actingAs($user)
+            ->postJson(route('notifications.restore', $notification->id))
+            ->assertOk()
+            ->assertJsonPath('message', 'Notification restored.')
+            ->assertJsonPath('unread_count', 1);
+
+        $restored = $notification->fresh();
+        $this->assertNull($restored->dismissed_at);
+        $this->assertNull($restored->read_at);
+    }
+
+    public function test_notification_read_state_can_be_toggled_for_the_authenticated_recipient(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $notification = $this->createNotification($user, 'Toggle update', 'Read state changes.');
+
+        $this->actingAs($user)
+            ->postJson(route('notifications.toggle_read', $notification->id))
+            ->assertOk()
+            ->assertJsonPath('read', true)
+            ->assertJsonPath('unread_count', 0);
+        $this->assertNotNull($notification->fresh()->read_at);
+
+        $this->actingAs($user)
+            ->postJson(route('notifications.toggle_read', $notification->id))
+            ->assertOk()
+            ->assertJsonPath('read', false)
+            ->assertJsonPath('unread_count', 1);
+        $this->assertNull($notification->fresh()->read_at);
+    }
+
+    public function test_mandatory_critical_security_notifications_cannot_be_removed(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $notification = $this->createNotification($user, 'Security alert', 'Action required.', null, [
+            'category' => 'security',
+            'severity' => 'critical',
+            'security_alert' => true,
+            'requires_acknowledgment' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->deleteJson(route('notifications.dismiss', $notification->id))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'This notification requires acknowledgment and cannot be removed.');
+
+        $this->assertNull($notification->fresh()->dismissed_at);
     }
 
     public function test_notification_source_falls_back_when_actor_has_been_removed(): void

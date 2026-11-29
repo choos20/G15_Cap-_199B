@@ -1157,6 +1157,9 @@ Route::middleware('auth')->group(function () {
     // Global notifications (bell dropdown + full list) for all authenticated roles
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/{id}/toggle-read', [NotificationController::class, 'toggleRead'])->name('notifications.toggle_read');
+    Route::delete('/notifications/{id}', [NotificationController::class, 'dismiss'])->name('notifications.dismiss');
+    Route::post('/notifications/{id}/restore', [NotificationController::class, 'restore'])->name('notifications.restore');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
 
     // Encoding itself belongs to the project initiator, so this staff entry
