@@ -367,8 +367,11 @@ class LoginActivityTest extends TestCase
         $paginator = $response->viewData('activities');
 
         $response->assertOk()
-            ->assertSee('Showing 1')
-            ->assertSee('Rows per page:');
+            ->assertSee('1&ndash;10 of 12', false)
+            ->assertSee('Rows per page:')
+            ->assertSee('aria-label="Previous page"', false)
+            ->assertSee('aria-label="Next page"', false)
+            ->assertDontSee('Go to page', false);
 
         $this->assertSame(10, $paginator->perPage());
         $this->assertCount(10, $paginator->items());
@@ -415,7 +418,7 @@ class LoginActivityTest extends TestCase
         $paginator = $response->viewData('activities');
 
         $response->assertOk()
-            ->assertSee('Showing 1')
+            ->assertSee('1&ndash;10 of 12', false)
             ->assertSee('Rows per page:');
 
         $this->assertSame(10, $paginator->perPage());
@@ -433,7 +436,7 @@ class LoginActivityTest extends TestCase
 
         $response->assertOk()
             ->assertSee('No login activity recorded yet')
-            ->assertDontSee('Showing 1')
-            ->assertDontSee('Rows per page:');
+            ->assertSee('0 of 0')
+            ->assertSee('Rows per page:');
     }
 }

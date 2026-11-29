@@ -102,7 +102,7 @@
                     </tbody>
                 </table>
             </div>
-            @include('partials.pagination_footer', ['paginator' => $activities, 'perPage' => $perPage, 'perPageOptions' => $paginationOptions])
         @endif
+        @include('partials.pagination_footer', ['paginator' => $activities, 'perPage' => $perPage, 'perPageOptions' => $paginationOptions])
     </section>
 @endsection

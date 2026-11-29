@@ -384,8 +384,8 @@
                     </tbody>
                 </table>
             </div>
-            @include('partials.pagination_footer', ['paginator' => $activities, 'perPage' => $perPage, 'perPageOptions' => $paginationOptions])
         @endif
+        @include('partials.pagination_footer', ['paginator' => $activities, 'perPage' => $perPage, 'perPageOptions' => $paginationOptions])
     </section>
 
     <div class="sec-review-modal" id="sec-review-modal" hidden aria-hidden="true">
