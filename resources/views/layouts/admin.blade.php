@@ -232,7 +232,6 @@
                         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 17h3v-6H5v6zm5 0h3v-10h-3v10zm5 0h3v-4h-3v4z" fill="currentColor"/></svg>
                         <span>Reports</span>
                     </a>
-                    @include('partials.nav_notifications')
                 @endif
 
                 <a href="{{ route('account.security') }}" class="{{ request()->routeIs('account.*', 'login-audit.*') ? 'active' : '' }}">

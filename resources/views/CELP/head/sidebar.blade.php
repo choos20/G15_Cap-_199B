@@ -39,4 +39,3 @@
     <span>Reports</span>
 </a>
 @include('partials.nav_accounts')
-@include('partials.nav_notifications')

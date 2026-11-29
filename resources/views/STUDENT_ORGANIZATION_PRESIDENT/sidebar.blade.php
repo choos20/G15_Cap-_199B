@@ -73,5 +73,3 @@
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 19V5m0 14h15M9 15v-4m4 4V7m4 8v-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span>Reports</span>
 </a>
-
-@include('partials.nav_notifications')

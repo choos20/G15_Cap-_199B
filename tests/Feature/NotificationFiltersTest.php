@@ -81,6 +81,50 @@ class NotificationFiltersTest extends TestCase
             });
     }
 
+    public function test_all_authenticated_role_sidebars_use_the_bell_for_notifications(): void
+    {
+        $roles = [
+            'participant',
+            'student_org',
+            'college_department',
+            'celp_secretary',
+            'coordinator',
+            'celp_head',
+            'csa_director',
+        ];
+
+        foreach ($roles as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $this->withViewErrors([]);
+            $this->actingAs($user);
+            $html = view('layouts.admin')->render();
+            $notificationsUrl = route('notifications.index');
+
+            $this->assertSame(1, substr_count($html, 'href="'.$notificationsUrl.'"'), $role);
+            $this->assertStringContainsString('id="notif-bell"', $html);
+            $this->assertStringContainsString('>View all</a>', $html);
+            $this->assertStringNotContainsString('<span>Notifications</span>', $html);
+        }
+    }
+
+    public function test_clicking_a_notification_marks_it_read_and_opens_its_internal_destination(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $notification = $this->createNotification(
+            $user,
+            'Project approved',
+            'Your project has been approved.',
+            null,
+            ['url' => route('notifications.index')]
+        );
+
+        $this->actingAs($user)
+            ->post(route('notifications.read', $notification->id))
+            ->assertRedirect(route('notifications.index'));
+
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
     public function test_notification_source_falls_back_when_actor_has_been_removed(): void
     {
         $viewer = User::factory()->create(['role' => 'participant']);
