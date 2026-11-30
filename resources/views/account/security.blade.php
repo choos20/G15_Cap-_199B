@@ -346,7 +346,7 @@
                                 </td>
                                 <td data-label="Device" class="sec-device">
                                     <div class="sec-activity-cell">
-                                        <span class="sec-activity-icon" aria-hidden="true"><x-ui-icon name="desktop" :size="17" /></span>
+                                        <span class="sec-activity-icon" aria-hidden="true" data-device-icon="{{ $activity->deviceIcon() }}"><x-ui-icon :name="$activity->deviceIcon()" :size="17" /></span>
                                         <span class="sec-activity-copy">
                                             {{ $activity->deviceLabel() }}
                                             @if($activity->mfa_used)<span class="sec-mfa">MFA verified</span>@endif

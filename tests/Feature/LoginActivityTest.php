@@ -107,6 +107,27 @@ class LoginActivityTest extends TestCase
             ->assertDontSee($other->name);
     }
 
+    public function test_device_icons_follow_recorded_types_in_personal_and_audit_views(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        foreach (['Desktop' => 'desktop', 'Mobile' => 'smartphone', 'Tablet' => 'tablet', 'Laptop' => 'laptop', 'Unknown' => 'circle-help', '' => 'circle-help'] as $type => $icon) {
+            $activity = LoginActivity::create([
+                'user_id' => $head->id, 'user_name' => $head->name, 'user_email' => $head->email,
+                'user_role' => $head->role, 'status' => LoginActivity::STATUS_SUCCESS,
+                'device_type' => $type, 'browser' => 'Chrome', 'operating_system' => 'Windows',
+            ]);
+            $this->assertSame($icon, $activity->deviceIcon());
+        }
+
+        foreach (['account.login_activity', 'login-audit.index'] as $route) {
+            $response = $this->actingAs($head)->get(route($route))->assertOk();
+            foreach (['desktop', 'smartphone', 'tablet', 'laptop', 'circle-help'] as $icon) {
+                $response->assertSee('data-device-icon="'.$icon.'"', false);
+            }
+            $response->assertSee('Desktop · Chrome · Windows');
+        }
+    }
+
     public function test_celp_head_can_review_staff_login_activity_but_not_participant_activity(): void
     {
         $head = User::factory()->create(['role' => 'celp_head', 'name' => 'CELP Head']);

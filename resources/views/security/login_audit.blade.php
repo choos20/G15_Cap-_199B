@@ -30,6 +30,9 @@
         .la-table tbody tr:hover { background:#fbfdff; }
         .la-user strong { display:block; color:#0f172a; font-size:.84rem; }
         .la-user small,.la-sub { display:block; margin-top:4px; color:#5b7067; font-size:.73rem; }
+        .la-device { display:flex; align-items:center; gap:10px; min-width:0; }
+        .la-device-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 34px; width:34px; height:34px; border:1px solid #e2e8f0; border-radius:10px; background:#f1f5f9; color:#475569; }
+        .la-device-copy { min-width:0; }
         .la-role { display:inline-flex; padding:4px 8px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:.7rem; font-weight:800; white-space:nowrap; }
         .la-status { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border-radius:999px; font-size:.7rem; font-weight:800; white-space:nowrap; }
         .la-status-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
@@ -95,7 +98,7 @@
                                 <td data-label="User" class="la-user"><strong>{{ $activity->user_name ?: 'Unknown account' }}</strong><small>{{ $activity->user_email ?: 'No matching account' }}</small></td>
                                 <td data-label="Role">@if($activity->user_role)<span class="la-role">{{ role_label($activity->user_role) }}</span>@else<span class="la-sub">Unknown</span>@endif</td>
                                 <td data-label="Location"><span>{{ $activity->location_label ?: 'Unavailable' }}</span><span class="la-sub">IP {{ $activity->maskedIp() }}</span></td>
-                                <td data-label="Device"><span>{{ $activity->deviceLabel() }}</span>@if($activity->mfa_used)<span class="la-sub" style="color:#2563eb;">MFA verified</span>@endif</td>
+                                <td data-label="Device"><div class="la-device"><span class="la-device-icon" aria-hidden="true" data-device-icon="{{ $activity->deviceIcon() }}"><x-ui-icon :name="$activity->deviceIcon()" :size="17" /></span><span class="la-device-copy">{{ $activity->deviceLabel() }}@if($activity->mfa_used)<span class="la-sub" style="color:#2563eb;">MFA verified</span>@endif</span></div></td>
                                 <td data-label="Status"><span class="la-status" style="background:{{ $statusBg }}; color:{{ $statusFg }}"><span class="la-status-dot"></span>{{ $activity->statusLabel() }}</span>@if($activity->is_suspicious)<span class="la-flag">Review recommended</span>@endif</td>
                             </tr>
                         @endforeach

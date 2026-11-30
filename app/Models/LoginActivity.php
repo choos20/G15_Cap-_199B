@@ -82,6 +82,17 @@ class LoginActivity extends \Illuminate\Database\Eloquent\Model
         ]))) ?: 'Device unavailable';
     }
 
+    public function deviceIcon(): string
+    {
+        return match (strtolower(trim((string) $this->device_type))) {
+            'desktop' => 'desktop',
+            'mobile', 'phone', 'smartphone' => 'smartphone',
+            'tablet' => 'tablet',
+            'laptop' => 'laptop',
+            default => 'circle-help',
+        };
+    }
+
     public function maskedIp(): string
     {
         $ip = (string) $this->ip_address;
