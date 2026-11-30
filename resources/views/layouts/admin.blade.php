@@ -305,10 +305,10 @@
             <div class="topbar-actions">
 
                 <div class="notif-wrapper">
-                    <button type="button" id="notif-bell" aria-label="Notifications" aria-controls="notif-dropdown" aria-expanded="false" style="position:relative; width:40px; height:40px; border-radius:10px; border:1px solid #e6e9ef; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22a2 2 0 0 0 2-2H10a2 2 0 0 0 2 2zm6-6V10c0-3.3-2.7-6-6-6S6 6.7 6 10v6l-2 2v1h16v-1l-2-2z" fill="#0b2a2a"/></svg>
+                    <button type="button" id="notif-bell" class="header-icon-button" aria-label="Notifications" title="Notifications" aria-controls="notif-dropdown" aria-expanded="false">
+                        <x-ui-icon name="bell" :size="20" />
                         @if($navUnreadCount > 0)
-                            <span class="notification-badge" data-notification-badge style="position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#ef4444; color:#fff; font-size:0.7rem; font-weight:700; display:flex; align-items:center; justify-content:center;">{{ $navUnreadCount > 9 ? '9+' : $navUnreadCount }}</span>
+                            <span class="notification-badge header-unread-badge" data-notification-badge>{{ $navUnreadCount > 99 ? '99+' : $navUnreadCount }}</span>
                         @endif
                     </button>
                     <div id="notif-dropdown" class="search-dropdown">
@@ -380,7 +380,7 @@
                     <button type="button" id="announcement-trigger" class="header-icon-button" aria-label="Announcements{{ $navAnnouncementUnreadCount > 0 ? ', '.$navAnnouncementUnreadCount.' unread' : '' }}" title="Announcements" aria-controls="announcement-dropdown" aria-expanded="false">
                         <x-ui-icon name="megaphone" :size="20" />
                         @if($navAnnouncementUnreadCount > 0)
-                            <span class="announcement-badge" data-announcement-badge>{{ $navAnnouncementUnreadCount > 99 ? '99+' : $navAnnouncementUnreadCount }}</span>
+                            <span class="announcement-badge header-unread-badge" data-announcement-badge>{{ $navAnnouncementUnreadCount > 99 ? '99+' : $navAnnouncementUnreadCount }}</span>
                         @endif
                     </button>
                     <div id="announcement-dropdown" class="announcement-dropdown" hidden>

@@ -22,7 +22,7 @@
 
         if (!badge) {
             badge = document.createElement('span');
-            badge.className = 'announcement-badge';
+            badge.className = 'announcement-badge header-unread-badge';
             badge.dataset.announcementBadge = '';
             trigger.appendChild(badge);
         }

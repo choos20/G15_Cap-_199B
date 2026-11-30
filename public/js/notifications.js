@@ -54,12 +54,11 @@
         }
         if (!badge) {
             badge = document.createElement('span');
-            badge.className = 'notification-badge';
+            badge.className = 'notification-badge header-unread-badge';
             badge.dataset.notificationBadge = '';
-            badge.style.cssText = 'position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center;';
             bell.appendChild(badge);
         }
-        badge.textContent = Number(count) > 9 ? '9+' : String(count);
+        badge.textContent = Number(count) > 99 ? '99+' : String(count);
     };
 
     const itemNodes = (id) => Array.from(document.querySelectorAll('[data-notification-item]'))

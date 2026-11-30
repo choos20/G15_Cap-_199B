@@ -38,6 +38,11 @@
     flex: 0 0 auto;
 }
 
+.topbar-actions > .announcement-wrapper { order: 1; }
+.topbar-actions > .notif-wrapper { order: 2; }
+.topbar-actions > .logout { order: 3; }
+
+.header-unread-badge,
 .announcement-badge {
     position: absolute;
     top: -5px;
