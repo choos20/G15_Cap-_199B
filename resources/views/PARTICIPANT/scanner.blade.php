@@ -43,6 +43,13 @@
         .qs-idle-corner:nth-child(2) { top:20px; right:20px; border-left:0; border-bottom:0; border-radius:0 8px 0 0; }
         .qs-idle-corner:nth-child(3) { bottom:20px; left:20px; border-right:0; border-top:0; border-radius:0 0 0 8px; }
         .qs-idle-corner:nth-child(4) { bottom:20px; right:20px; border-left:0; border-top:0; border-radius:0 0 8px; }
+        .qs-timer { position:absolute; z-index:2; top:14px; left:50%; transform:translateX(-50%); padding:7px 14px; border-radius:999px; background:rgba(15,23,42,.88); color:#fff; font-variant-numeric:tabular-nums; font-weight:700; }
+        .qs-timer::before { content:''; display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:#34d399; }
+        .qs-timeout { display:none; height:100%; box-sizing:border-box; padding:30px; flex-direction:column; justify-content:center; align-items:center; text-align:center; color:#e2e8f0; gap:12px; }
+        .qs-timeout strong { color:#fff; font-size:1rem; }.qs-timeout p { margin:0; line-height:1.5; font-size:.9rem; }
+        .qs-timeout-icon { display:grid; place-items:center; width:58px; height:58px; border-radius:50%; background:#493b22; color:#fbbf24; }
+        .qs-progress { height:5px; margin-top:12px; overflow:hidden; border-radius:999px; background:#e2e8f0; }.qs-progress-bar { width:100%; height:100%; background:#059669; transform-origin:left; transition:transform .2s linear; }
+        .qs-manual { display:none; width:100%; margin-top:10px; padding:12px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; color:#0f172a; font-weight:700; cursor:pointer; }
         .qs-status { margin-top:16px; padding:14px 16px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0; color:#334155; font-size:0.92rem; }
         .qs-status.error { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
         .qs-status.success { background:#ecfdf4; border-color:#d1fae5; color:#164e2f; }
@@ -95,6 +102,8 @@
                     <p>Allow camera access when prompted to scan the QR code.</p>
                 </div>
                 <video id="qs-video" playsinline muted disablepictureinpicture disableremoteplayback style="display:none"></video>
+                <div class="qs-timer" id="qs-timer" style="display:none" aria-label="Time remaining">00:20</div>
+                <div class="qs-timeout" id="qs-timeout"><span class="qs-timeout-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m8 0h3a1 1 0 0 0 1-1v-3"/><circle cx="11" cy="11" r="3"/><path d="m13.5 13.5 3 3"/></svg></span><strong>No QR code detected</strong><p>Scanning timed out. Make sure the QR code is clear and well lit, then try again.</p></div>
                 <div class="qs-reticle" id="qs-reticle" style="display:none"><i></i><i></i><i></i><i></i><span></span></div>
                 <div class="qs-detected" id="qs-detected" aria-hidden="true">
                     <span class="qs-detected-icon" aria-hidden="true">&#10003;</span>
@@ -102,13 +111,15 @@
                     <small>Validating attendance link...</small>
                 </div>
             </div>
+            <div class="qs-progress" id="qs-progress" style="display:none" aria-hidden="true"><div class="qs-progress-bar" id="qs-progress-bar"></div></div>
             <canvas id="qs-canvas" style="display:none"></canvas>
 
 
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button type="button" class="qs-btn" id="qs-start">Start Scanning</button>
-                <button type="button" class="qs-btn qs-secondary" id="qs-stop" style="display:none">Stop</button><button type="button" class="qs-btn" id="qs-switch" style="display:none; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1;">Switch camera</button>
+                <button type="button" class="qs-btn qs-secondary" id="qs-stop" style="display:none">Stop Scanning</button><button type="button" class="qs-btn" id="qs-switch" style="display:none; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1;">Switch camera</button>
             </div>
+            <button type="button" class="qs-manual" id="qs-manual">Enter Code Manually</button>
             <div class="qs-status" id="qs-status" role="status" aria-live="polite">Start scanning when ready. Your browser will ask for camera access.</div><div id="qs-camera-list" style="margin-top:10px; font-size:0.85rem; color:#5b7067;"></div>
 
             <div class="qs-divider">or paste the link / code instead</div>
@@ -168,5 +179,5 @@
         @media(prefers-reduced-motion:reduce){.qs-detected-icon{animation:none}.qs-detected{transition:none}}
     </style>
     <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" crossorigin="anonymous"></script>
-    <script src="{{ asset('js/attendance-scanner.js') }}?v=3" data-resolve="{{ route('participant.scanner.resolve') }}" defer></script>
+    <script src="{{ asset('js/attendance-scanner.js') }}?v=4" data-resolve="{{ route('participant.scanner.resolve') }}" defer></script>
 @endsection

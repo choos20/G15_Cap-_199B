@@ -18,6 +18,9 @@
     let activeDevice;
     let busy = false;
     let lastFrame = 0;
+    let countdown;
+    let deadline;
+    const duration = 20000;
 
     const setStatus = (text, kind = '') => {
         el('status').textContent = text;
@@ -29,9 +32,16 @@
         detectedOverlay?.setAttribute('aria-hidden', 'true');
     };
 
-    const shutdown = ({ keepDetection = false } = {}) => {
+    const shutdown = ({ keepDetection = false, keepCountdown = false } = {}) => {
         generation += 1;
         cancelAnimationFrame(animationFrame);
+        if (!keepCountdown) {
+            clearInterval(countdown);
+            countdown = null;
+            deadline = null;
+            el('timer').style.display = 'none';
+            el('progress').style.display = 'none';
+        }
         stream?.getTracks().forEach((track) => track.stop());
         stream = null;
         video.srcObject = null;
@@ -40,10 +50,36 @@
         stop.style.display = 'none';
         swap.style.display = 'none';
         el('idle').style.display = 'flex';
+        el('timeout').style.display = 'none';
+        el('manual').style.display = 'none';
         start.disabled = false;
         start.textContent = 'Start Scanning';
         busy = false;
         if (!keepDetection) resetDetectionState();
+    };
+
+    const updateCountdown = () => {
+        const remaining = Math.max(0, deadline - performance.now());
+        el('timer').textContent = `00:${String(Math.ceil(remaining / 1000)).padStart(2, '0')}`;
+        el('progress-bar').style.transform = `scaleX(${remaining / duration})`;
+        if (remaining === 0) {
+            shutdown();
+            el('idle').style.display = 'none';
+            el('timeout').style.display = 'flex';
+            el('manual').style.display = 'block';
+            el('progress').style.display = 'block';
+            el('progress-bar').style.transform = 'scaleX(0)';
+            start.textContent = 'Try Again';
+            setStatus('Scanning session ended.');
+        }
+    };
+
+    const beginCountdown = () => {
+        deadline = performance.now() + duration;
+        el('timer').style.display = 'block';
+        el('progress').style.display = 'block';
+        updateCountdown();
+        countdown = setInterval(updateCountdown, 100);
     };
 
     const tick = (time) => {
@@ -76,10 +112,10 @@
         animationFrame = requestAnimationFrame(tick);
     };
 
-    const open = async (deviceId) => {
+    const open = async (deviceId, switching = false) => {
         if (busy) return;
 
-        shutdown();
+        shutdown({ keepCountdown: switching });
         busy = true;
         const request = generation;
         start.disabled = true;
@@ -111,6 +147,8 @@
             await video.play();
             if (request !== generation) return;
 
+            if (!switching) beginCountdown();
+
             activeDevice = stream.getVideoTracks()[0]?.getSettings().deviceId;
             try {
                 cameras = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput');
@@ -122,6 +160,7 @@
             el('reticle').style.display = 'block';
             swap.style.display = cameras.length > 1 ? 'inline-flex' : 'none';
             start.textContent = 'Scanning...';
+            start.disabled = true;
             busy = false;
             setStatus('Position the QR code inside the green frame.');
             animationFrame = requestAnimationFrame(tick);
@@ -145,7 +184,11 @@
     });
     swap.addEventListener('click', () => {
         const index = cameras.findIndex((camera) => camera.deviceId === activeDevice);
-        open(cameras[(index + 1) % cameras.length]?.deviceId);
+        open(cameras[(index + 1) % cameras.length]?.deviceId, true);
+    });
+    el('manual').addEventListener('click', () => {
+        el('code').focus();
+        el('code').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
