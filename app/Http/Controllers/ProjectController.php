@@ -385,50 +385,56 @@ class ProjectController extends Controller
         }
 
         $request->validate(['action' => 'required|in:endorse,return', 'comments' => 'nullable|string']);
-        $fromStatus = $project->status;
-
-        if ($request->action === 'endorse') {
-            $project->status = 'endorsed_by_secretary';
-            $project->review_comments = null;
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+        return DB::transaction(function () use ($request, $project) {
+            $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            if ($project->status !== 'submitted') {
+                return redirect()->route('projects.secretary_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
-            $project->save();
+            $fromStatus = $project->status;
 
-            $this->notify(
-                User::where('role', 'coordinator')->get(),
-                $project,
-                'Project ready for coordinator review',
-                "\"{$project->title}\" was endorsed by the CELP Secretary and is now awaiting your review.",
-                route('projects.coordinator_review')
-            );
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal endorsed by CELP Secretary',
-                "Your proposal \"{$project->title}\" was endorsed by the CELP Secretary and is now with the Coordinator for review.",
-                route('student_org.proposals')
-            );
-        } else {
-            $project->status = 'returned_by_secretary';
-            $project->review_comments = $request->comments;
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+            if ($request->action === 'endorse') {
+                $project->status = 'endorsed_by_secretary';
+                $project->review_comments = null;
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    User::where('role', 'coordinator')->get(),
+                    $project,
+                    'Project ready for coordinator review',
+                    "\"{$project->title}\" was endorsed by the CELP Secretary and is now awaiting your review.",
+                    route('projects.coordinator_review')
+                );
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal endorsed by CELP Secretary',
+                    "Your proposal \"{$project->title}\" was endorsed by the CELP Secretary and is now with the Coordinator for review.",
+                    route('student_org.proposals')
+                );
+            } else {
+                $project->status = 'returned_by_secretary';
+                $project->review_comments = $request->comments;
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal returned by CELP Secretary',
+                    "Your proposal \"{$project->title}\" was returned by the CELP Secretary".($request->comments ? ": {$request->comments}" : '.'),
+                    route('student_org.notifications')
+                );
             }
-            $project->save();
 
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal returned by CELP Secretary',
-                "Your proposal \"{$project->title}\" was returned by the CELP Secretary".($request->comments ? ": {$request->comments}" : '.'),
-                route('student_org.notifications')
-            );
-        }
+            $this->logReview($project, $fromStatus, $request);
 
-        $this->logReview($project, $fromStatus, $request);
-
-        return redirect()->route('projects.secretary_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.secretary_review')->with('status', 'Project status updated.');
+        });
     }
 
     public function coordinatorReview(Request $request, Project $project)
@@ -438,50 +444,56 @@ class ProjectController extends Controller
         }
 
         $request->validate(['action' => 'required|in:approve,return', 'comments' => 'nullable|string']);
-        $fromStatus = $project->status;
-
-        if ($request->action === 'approve') {
-            $project->status = 'endorsed_by_coordinator';
-            $project->review_comments = null;
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+        return DB::transaction(function () use ($request, $project) {
+            $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            if ($project->status !== 'endorsed_by_secretary') {
+                return redirect()->route('projects.coordinator_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
-            $project->save();
+            $fromStatus = $project->status;
 
-            $this->notify(
-                User::where('role', 'celp_head')->get(),
-                $project,
-                'Project ready for CELP Head review',
-                "\"{$project->title}\" was endorsed by the Coordinator and is now awaiting your final CELP review.",
-                route('projects.celp_head_review')
-            );
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal endorsed by Coordinator',
-                "Your proposal \"{$project->title}\" was endorsed by the Coordinator and is now with the CELP Head for final CELP checking.",
-                route('student_org.proposals')
-            );
-        } else {
-            $project->status = 'returned_by_coordinator';
-            $project->review_comments = $request->comments;
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+            if ($request->action === 'approve') {
+                $project->status = 'endorsed_by_coordinator';
+                $project->review_comments = null;
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    User::where('role', 'celp_head')->get(),
+                    $project,
+                    'Project ready for CELP Head review',
+                    "\"{$project->title}\" was endorsed by the Coordinator and is now awaiting your final CELP review.",
+                    route('projects.celp_head_review')
+                );
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal endorsed by Coordinator',
+                    "Your proposal \"{$project->title}\" was endorsed by the Coordinator and is now with the CELP Head for final CELP checking.",
+                    route('student_org.proposals')
+                );
+            } else {
+                $project->status = 'returned_by_coordinator';
+                $project->review_comments = $request->comments;
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal returned by Coordinator',
+                    "Your proposal \"{$project->title}\" was returned by the Coordinator".($request->comments ? ": {$request->comments}" : '.'),
+                    route('student_org.notifications')
+                );
             }
-            $project->save();
 
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal returned by Coordinator',
-                "Your proposal \"{$project->title}\" was returned by the Coordinator".($request->comments ? ": {$request->comments}" : '.'),
-                route('student_org.notifications')
-            );
-        }
+            $this->logReview($project, $fromStatus, $request);
 
-        $this->logReview($project, $fromStatus, $request);
-
-        return redirect()->route('projects.coordinator_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.coordinator_review')->with('status', 'Project status updated.');
+        });
     }
 
     // CELP Head: list projects endorsed by coordinator, awaiting final CELP checking
@@ -592,50 +604,56 @@ class ProjectController extends Controller
         }
 
         $request->validate(['action' => 'required|in:approve,return', 'comments' => 'nullable|string']);
-        $fromStatus = $project->status;
-
-        if ($request->action === 'approve') {
-            $project->status = 'approved';
-            $project->review_comments = null;
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+        return DB::transaction(function () use ($request, $project) {
+            $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            if ($project->status !== 'endorsed_by_coordinator') {
+                return redirect()->route('projects.celp_head_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
-            $project->save();
+            $fromStatus = $project->status;
 
-            $this->notify(
-                User::where('role', 'csa_director')->get(),
-                $project,
-                'Project ready for CSA compliance review',
-                "\"{$project->title}\" was approved by the CELP Head and is now awaiting CSA Director compliance clearance.",
-                route('csa.director.dashboard')
-            );
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal approved by CELP Head',
-                "Your proposal \"{$project->title}\" was approved by the CELP Head and is now with the CSA Director for final compliance clearance.",
-                route('student_org.proposals')
-            );
-        } else {
-            $project->status = 'returned_by_celp_head';
-            $project->review_comments = $request->comments;
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+            if ($request->action === 'approve') {
+                $project->status = 'approved';
+                $project->review_comments = null;
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    User::where('role', 'csa_director')->get(),
+                    $project,
+                    'Project ready for CSA compliance review',
+                    "\"{$project->title}\" was approved by the CELP Head and is now awaiting CSA Director compliance clearance.",
+                    route('csa.director.dashboard')
+                );
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal approved by CELP Head',
+                    "Your proposal \"{$project->title}\" was approved by the CELP Head and is now with the CSA Director for final compliance clearance.",
+                    route('student_org.proposals')
+                );
+            } else {
+                $project->status = 'returned_by_celp_head';
+                $project->review_comments = $request->comments;
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal returned by CELP Head',
+                    "Your proposal \"{$project->title}\" was returned by the CELP Head".($request->comments ? ": {$request->comments}" : '.'),
+                    route('student_org.notifications')
+                );
             }
-            $project->save();
 
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal returned by CELP Head',
-                "Your proposal \"{$project->title}\" was returned by the CELP Head".($request->comments ? ": {$request->comments}" : '.'),
-                route('student_org.notifications')
-            );
-        }
+            $this->logReview($project, $fromStatus, $request);
 
-        $this->logReview($project, $fromStatus, $request);
-
-        return redirect()->route('projects.celp_head_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.celp_head_review')->with('status', 'Project status updated.');
+        });
     }
 
     // CSA Director: list projects approved by CELP Head, awaiting final compliance clearance
@@ -666,43 +684,49 @@ class ProjectController extends Controller
         ], [
             'comments.required_if' => 'Please explain what changes are needed before returning this proposal.',
         ]);
-        $fromStatus = $project->status;
-
-        if ($request->action === 'clear') {
-            $project->status = 'csa_cleared';
-            $project->review_comments = null;
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+        return DB::transaction(function () use ($request, $project, $validated) {
+            $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            if ($project->status !== 'approved') {
+                return redirect()->route('projects.csa_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
-            $project->save();
+            $fromStatus = $project->status;
 
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal fully approved',
-                "Your proposal \"{$project->title}\" has been cleared by the CSA Director. Your activity is fully approved and may proceed.",
-                route('student_org.proposals')
-            );
-        } else {
-            $project->status = 'returned_by_csa';
-            $project->review_comments = $validated['comments'];
-            if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                $project->notification_seen_at = null;
+            if ($request->action === 'clear') {
+                $project->status = 'csa_cleared';
+                $project->review_comments = null;
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal fully approved',
+                    "Your proposal \"{$project->title}\" has been cleared by the CSA Director. Your activity is fully approved and may proceed.",
+                    route('student_org.proposals')
+                );
+            } else {
+                $project->status = 'returned_by_csa';
+                $project->review_comments = $validated['comments'];
+                if (Schema::hasColumn('projects', 'notification_seen_at')) {
+                    $project->notification_seen_at = null;
+                }
+                $project->save();
+
+                $this->notify(
+                    $project->creator,
+                    $project,
+                    'Proposal returned by CSA Director',
+                    "Your proposal \"{$project->title}\" was returned by the CSA Director: {$validated['comments']}",
+                    route('student_org.notifications')
+                );
             }
-            $project->save();
 
-            $this->notify(
-                $project->creator,
-                $project,
-                'Proposal returned by CSA Director',
-                "Your proposal \"{$project->title}\" was returned by the CSA Director: {$validated['comments']}",
-                route('student_org.notifications')
-            );
-        }
+            $this->logReview($project, $fromStatus, $request);
 
-        $this->logReview($project, $fromStatus, $request);
-
-        return redirect()->route('projects.csa_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.csa_review')->with('status', 'Project status updated.');
+        });
     }
 
     /**

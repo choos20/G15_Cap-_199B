@@ -400,7 +400,7 @@ class DocumentPreviewTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 4);
         $this->assertGreaterThanOrEqual(4, $owner->notifications()->count());
         foreach ([['celp_secretary', 'secretary', 'submitted', 'returned_by_secretary'], ['coordinator', 'coordinator', 'endorsed_by_secretary', 'returned_by_coordinator'], ['celp_head', 'celp_head', 'endorsed_by_coordinator', 'returned_by_celp_head'], ['csa_director', 'csa', 'approved', 'returned_by_csa']] as [$role, $route, $stage, $returned]) {
-            $project->update(['status' => $stage]);
+            $project->refresh()->update(['status' => $stage]);
             $beforeNotifications = $owner->notifications()->count();
             $this->actingAs($users[$role])->post(route('projects.'.$route.'_review.update', $project), ['action' => 'return', 'comments' => 'Please revise the project schedule.'])->assertSessionHasNoErrors()->assertRedirect();
             $this->assertSame($returned, $project->fresh()->status);
@@ -409,6 +409,58 @@ class DocumentPreviewTest extends TestCase
             $this->assertSame('submitted', $project->fresh()->status);
             $this->assertSame($bytes, $document->fresh()->file_data);
         }
+    }
+
+    public function test_review_decisions_reject_stale_stages_without_extra_notifications_or_audit_entries(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        foreach ([
+            ['celp_secretary', 'secretary', 'endorse', 'submitted', 'endorsed_by_secretary'],
+            ['coordinator', 'coordinator', 'approve', 'endorsed_by_secretary', 'endorsed_by_coordinator'],
+            ['celp_head', 'celp_head', 'approve', 'endorsed_by_coordinator', 'approved'],
+            ['csa_director', 'csa', 'clear', 'approved', 'csa_cleared'],
+        ] as [$role, $routeName, $action, $initial, $expected]) {
+            $reviewer = User::factory()->create(['role' => $role]);
+            $project = Project::create(['title' => 'Review once '.$role, 'created_by' => $owner->id, 'status' => $initial]);
+            $route = route('projects.'.$routeName.'_review.update', $project);
+            $this->actingAs($reviewer)->post($route, ['action' => $action])->assertSessionHasNoErrors();
+            $auditCount = \App\Models\AuditLog::count();
+            $notificationCount = $owner->notifications()->count();
+            $this->post($route, ['action' => $action])->assertSessionHasErrors('review');
+            $this->assertSame($expected, $project->fresh()->status);
+            $this->assertSame($auditCount, \App\Models\AuditLog::count());
+            $this->assertSame($notificationCount, $owner->notifications()->count());
+        }
+    }
+
+    public function test_review_screen_shows_correct_confirmation_for_each_role(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        foreach ([
+            ['celp_secretary', 'submitted', 'CELP Coordinator', 'Confirm Endorsement'],
+            ['coordinator', 'endorsed_by_secretary', 'CELP Head', 'Confirm Approval'],
+            ['celp_head', 'endorsed_by_coordinator', 'CSA Director', 'Confirm Approval'],
+            ['csa_director', 'approved', 'fully approved', 'Confirm Clearance'],
+        ] as [$role, $status, $destination, $button]) {
+            $reviewer = User::factory()->create(['role' => $role]);
+            $project = Project::create(['title' => 'Confirmation '.$role, 'created_by' => $owner->id, 'status' => $status]);
+            $this->actingAs($reviewer)->get(route('projects.show_review', $project))
+                ->assertOk()->assertSee($destination)->assertSee($button)
+                ->assertSee('Return this proposal?')->assertSee('Confirm Return')
+                ->assertSee('data-confirm-processing', false);
+        }
+    }
+
+    public function test_csa_return_requires_a_reason_and_unauthorized_review_is_rejected(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $director = User::factory()->create(['role' => 'csa_director']);
+        $project = Project::create(['title' => 'Return reason', 'created_by' => $owner->id, 'status' => 'approved']);
+        $route = route('projects.csa_review.update', $project);
+        $this->actingAs($director)->post($route, ['action' => 'return'])->assertSessionHasErrors('comments');
+        $this->assertSame('approved', $project->fresh()->status);
+        $this->actingAs($owner)->post($route, ['action' => 'clear'])->assertForbidden();
+        $this->assertSame('approved', $project->fresh()->status);
     }
 
     protected function attachment(string $bytes, string $name = 'proposal.docx'): ProjectAttachment

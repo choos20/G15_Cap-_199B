@@ -26,6 +26,10 @@
         </div>
     @endif
 
+    @error('review')
+        <div class="card" role="alert" style="border-left:4px solid #b45309; background:#fffbeb; color:#92400e; padding:16px 20px; margin-bottom:20px">{{ $message }}</div>
+    @enderror
+
     <div class="card" style="padding:24px; margin-bottom:20px">
         <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
             <div style="width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:#eff6ff; color:#1d4ed8; flex-shrink:0;">

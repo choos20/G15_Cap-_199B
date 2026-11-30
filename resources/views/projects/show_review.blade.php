@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="{{ asset('css/project-review.css') }}">
 
     <div class="review-page">
+        @if($errors->any())
+            <div class="review-card" role="alert" style="border-left:4px solid #b45309; color:#92400e; margin-bottom:16px;">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
+        @endif
         <div class="review-card">
             <div class="review-header">
                 <div>
@@ -73,41 +76,41 @@
 
             <div class="review-decision">
                 @if(auth()->user()->role === 'celp_secretary')
-                    <form method="post" action="{{ route('projects.secretary_review.update', $project->id) }}">
+                    <form method="post" data-confirm-processing action="{{ route('projects.secretary_review.update', $project->id) }}">
                         @csrf
                         <label class="review-label" for="review-comments">Comments (optional)</label>
                         <textarea id="review-comments" class="review-textarea" name="comments" rows="4" placeholder="Add a comment, feedback, or instruction (optional)..."></textarea>
                         <div class="review-actions" style="margin-top:14px">
-                            <button name="action" value="endorse" class="review-button review-button--primary"><x-ui-icon name="check-circle" :size="16" /> Endorse</button>
-                            <button name="action" value="return" class="review-button review-button--return"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
+                            <button name="action" value="endorse" class="review-button review-button--primary" data-confirm data-confirm-tone="success" data-confirm-title="Endorse this proposal?" data-confirm-body="Are you sure you want to endorse this proposal? It will be forwarded to the CELP Coordinator for further evaluation." data-confirm-note="Please ensure that all requirements have been reviewed before proceeding." data-confirm-ok="Confirm Endorsement" data-confirm-cancel="Cancel"><x-ui-icon name="check-circle" :size="16" /> Endorse</button>
+                            <button name="action" value="return" class="review-button review-button--return" data-confirm data-confirm-tone="warning" data-confirm-title="Return this proposal?" data-confirm-body="Are you sure you want to return this proposal to the applicant for revision?" data-confirm-ok="Confirm Return" data-confirm-cancel="Cancel"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
                         </div>
                     </form>
                 @elseif(auth()->user()->role === 'coordinator')
-                    <form method="post" action="{{ route('projects.coordinator_review.update', $project->id) }}">
+                    <form method="post" data-confirm-processing action="{{ route('projects.coordinator_review.update', $project->id) }}">
                         @csrf
                         <label class="review-label" for="review-comments">Comments (optional)</label>
                         <textarea id="review-comments" class="review-textarea" name="comments" rows="4" placeholder="Add a comment, feedback, or instruction (optional)..."></textarea>
                         <div class="review-actions" style="margin-top:14px">
-                            <button name="action" value="approve" class="review-button review-button--primary"><x-ui-icon name="check-circle" :size="16" /> Approve</button>
-                            <button name="action" value="return" class="review-button review-button--return"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
+                            <button name="action" value="approve" class="review-button review-button--primary" data-confirm data-confirm-tone="success" data-confirm-title="Approve this proposal?" data-confirm-body="Are you sure you want to approve this proposal? It will be forwarded to the CELP Head for further evaluation." data-confirm-note="Please ensure that all requirements have been reviewed before proceeding." data-confirm-ok="Confirm Approval" data-confirm-cancel="Cancel"><x-ui-icon name="check-circle" :size="16" /> Approve</button>
+                            <button name="action" value="return" class="review-button review-button--return" data-confirm data-confirm-tone="warning" data-confirm-title="Return this proposal?" data-confirm-body="Are you sure you want to return this proposal to the applicant for revision?" data-confirm-ok="Confirm Return" data-confirm-cancel="Cancel"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
                         </div>
                     </form>
                 @elseif(auth()->user()->role === 'celp_head')
-                    <form method="post" action="{{ route('projects.celp_head_review.update', $project->id) }}">
+                    <form method="post" data-confirm-processing action="{{ route('projects.celp_head_review.update', $project->id) }}">
                         @csrf
                         <label class="review-label" for="review-comments">Comments (optional)</label>
                         <textarea id="review-comments" class="review-textarea" name="comments" rows="4" placeholder="Add a comment, feedback, or instruction (optional)..."></textarea>
                         <div class="review-actions" style="margin-top:14px">
-                            <button name="action" value="approve" class="review-button review-button--primary"><x-ui-icon name="check-circle" :size="16" /> Approve</button>
-                            <button name="action" value="return" class="review-button review-button--return"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
+                            <button name="action" value="approve" class="review-button review-button--primary" data-confirm data-confirm-tone="success" data-confirm-title="Approve this proposal?" data-confirm-body="Are you sure you want to approve this proposal? It will be forwarded to the CSA Director for compliance review." data-confirm-note="Please ensure that all requirements have been reviewed before proceeding." data-confirm-ok="Confirm Approval" data-confirm-cancel="Cancel"><x-ui-icon name="check-circle" :size="16" /> Approve</button>
+                            <button name="action" value="return" class="review-button review-button--return" data-confirm data-confirm-tone="warning" data-confirm-title="Return this proposal?" data-confirm-body="Are you sure you want to return this proposal to the applicant for revision?" data-confirm-ok="Confirm Return" data-confirm-cancel="Cancel"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
                         </div>
                     </form>
                 @elseif(auth()->user()->role === 'csa_director')
-                    <form method="post" action="{{ route('projects.csa_review.update', $project->id) }}" style="margin-bottom:14px">
+                    <form method="post" data-confirm-processing action="{{ route('projects.csa_review.update', $project->id) }}" style="margin-bottom:14px">
                         @csrf
-                        <button name="action" value="clear" class="review-button review-button--primary"><x-ui-icon name="check-circle" :size="16" /> Clear for compliance</button>
+                        <button name="action" value="clear" class="review-button review-button--primary" data-confirm data-confirm-tone="success" data-confirm-title="Clear this proposal?" data-confirm-body="Are you sure you want to clear this proposal for compliance? The activity will be fully approved." data-confirm-note="Please ensure that all requirements have been reviewed before proceeding." data-confirm-ok="Confirm Clearance" data-confirm-cancel="Cancel"><x-ui-icon name="check-circle" :size="16" /> Clear for compliance</button>
                     </form>
-                    <form method="post" action="{{ route('projects.csa_review.update', $project->id) }}">
+                    <form method="post" data-confirm-processing action="{{ route('projects.csa_review.update', $project->id) }}">
                         @csrf
                         <label class="review-label" for="csa-return-comments">Required return reason</label>
                         <textarea id="csa-return-comments" class="review-textarea" name="comments" rows="4" required maxlength="2000" placeholder="Explain what changes are needed before returning this proposal.">{{ old('comments') }}</textarea>
@@ -115,7 +118,7 @@
                             <div class="review-error">{{ $message }}</div>
                         @enderror
                         <div class="review-actions" style="margin-top:14px">
-                            <button name="action" value="return" class="review-button review-button--return"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
+                            <button name="action" value="return" class="review-button review-button--return" data-confirm data-confirm-tone="warning" data-confirm-title="Return this proposal?" data-confirm-body="Are you sure you want to return this proposal to the applicant for revision?" data-confirm-ok="Confirm Return" data-confirm-cancel="Cancel"><x-ui-icon name="arrow-left" :size="16" /> Return to applicant</button>
                         </div>
                     </form>
                 @else

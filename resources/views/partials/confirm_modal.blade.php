@@ -23,7 +23,8 @@
     <div class="cfm-box">
         <div class="cfm-heading">
             <div class="cfm-icon" id="cfm-icon" aria-hidden="true">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 9v4.5m0 3.2v.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="cfm-icon-warning" width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 9v4.5m0 3.2v.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="cfm-icon-success" width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12 2.5 2.5L16 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
             <h3 class="cfm-title" id="cfm-title"></h3>
         </div>
@@ -57,6 +58,8 @@
     .cfm-icon.is-warning { background:#fffbeb; color:#b45309; }
     .cfm-icon.is-warning { box-shadow:inset 0 0 0 1px #fef3c7; }
     .cfm-icon.is-success { background:#ecfdf5; color:#047857; box-shadow:inset 0 0 0 1px #a7f3d0; }
+    .cfm-icon-success, .cfm-icon.is-success .cfm-icon-warning { display:none; }
+    .cfm-icon.is-success .cfm-icon-success { display:block; }
     .cfm-title { margin:0; font-size:1.18rem; font-weight:750; letter-spacing:-.02em;
                  color:#0f172a; line-height:1.35; }
     .cfm-body { margin:0; color:#52665d; font-size:.95rem; line-height:1.65; }
@@ -187,8 +190,10 @@
         };
 
         const close = () => {
+            if (pendingForm?.matches('[data-confirm-processing]') && okBtn.disabled) return;
             overlay.hidden = true;
             okBtn.disabled = false;
+            cancelBtn.disabled = false;
             okBtn.removeAttribute('aria-busy');
             pendingForm = null;
             pendingSubmitter = null;
@@ -310,7 +315,7 @@
 
         document.addEventListener('submit', (event) => {
             const form = event.target;
-            if (form.matches('form[data-confirm]') && form !== pendingForm) {
+            if ((form.matches('form[data-confirm]') || event.submitter?.matches('[data-confirm]')) && form !== pendingForm) {
                 if (!form.reportValidity()) {
                     event.preventDefault();
                     return;
@@ -321,7 +326,7 @@
                     return;
                 }
                 event.preventDefault();
-                open(form, form.dataset, null, event.submitter);
+                open(form, event.submitter?.matches('[data-confirm]') ? event.submitter.dataset : form.dataset, null, event.submitter);
                 return;
             }
 
@@ -339,7 +344,12 @@
         });
 
         window.addEventListener('pageshow', (event) => {
-            if (event.persisted) allowUnload = false;
+            if (event.persisted) {
+                allowUnload = false;
+                okBtn.disabled = false;
+                cancelBtn.disabled = false;
+                close();
+            }
         });
 
         okBtn.addEventListener('click', () => {
@@ -347,13 +357,20 @@
             const form = pendingForm;
             const submitter = pendingSubmitter;
             const href = pendingHref;
+            const processing = form?.matches('[data-confirm-processing]');
+            if (processing) {
+                okBtn.disabled = true;
+                okBtn.textContent = 'Processing...';
+                okBtn.setAttribute('aria-busy', 'true');
+                cancelBtn.disabled = true;
+            }
             if (form?.matches('form[data-profile-confirm]')) {
                 okBtn.disabled = true;
                 okBtn.textContent = 'Saving changes...';
                 okBtn.setAttribute('aria-busy', 'true');
                 form.dataset.confirmedSubmit = '1';
             }
-            overlay.hidden = true;
+            if (!processing) overlay.hidden = true;
             if (href) {
                 pendingForm = null;
                 pendingSubmitter = null;
@@ -371,7 +388,7 @@
                 pendingForm = null;
                 pendingSubmitter = null;
                 pendingHref = null;
-                okBtn.removeAttribute('aria-busy');
+                if (!processing) okBtn.removeAttribute('aria-busy');
             }
         });
 
