@@ -26,15 +26,23 @@
         .qs-browse-link { display:inline-flex; align-items:center; gap:6px; margin-top:18px; color:#08734e; font-size:0.9rem; font-weight:700; text-decoration:none; }
         .qs-browse-link:hover { text-decoration:underline; }
         .qs-video-frame {
-            position:relative; width:100%; height:clamp(260px,38vh,340px); border-radius:24px; overflow:hidden;
-            background:#0f172a; border:1px solid #e2e8f0;
+            position:relative; width:min(100%, 340px); aspect-ratio:1; margin:0 auto; box-sizing:border-box; border-radius:20px; overflow:hidden;
+            background:#0f172a; border:3px solid #fff; outline:1px solid #cbd5e1; box-shadow:0 2px 6px rgba(15,23,42,.08);
         }
         .qs-video-frame video { width:100%; height:100%; object-fit:contain; background:#0f172a; }
         .qs-reticle {
             position:absolute; inset:12%; border:3px solid rgba(255,255,255,0.7); border-radius:20px;
             box-shadow:0 0 0 999px rgba(15,23,42,0.35); pointer-events:none;
         }
-        .qs-idle { display:flex; align-items:center; justify-content:center; height:100%; color:#5b7067; text-align:center; padding:24px; }
+        .qs-idle { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#e2e8f0; text-align:center; padding:42px; }
+        .qs-idle-icon { color:#cbd5e1; margin-bottom:10px; }
+        .qs-idle strong { color:#fff; font-size:1rem; }
+        .qs-idle p { margin:8px 0 0; font-size:.85rem; line-height:1.5; }
+        .qs-idle-corner { position:absolute; width:24px; height:24px; border:3px solid #a7f3d0; pointer-events:none; }
+        .qs-idle-corner:nth-child(1) { top:20px; left:20px; border-right:0; border-bottom:0; border-radius:8px 0 0; }
+        .qs-idle-corner:nth-child(2) { top:20px; right:20px; border-left:0; border-bottom:0; border-radius:0 8px 0 0; }
+        .qs-idle-corner:nth-child(3) { bottom:20px; left:20px; border-right:0; border-top:0; border-radius:0 0 0 8px; }
+        .qs-idle-corner:nth-child(4) { bottom:20px; right:20px; border-left:0; border-top:0; border-radius:0 0 8px; }
         .qs-status { margin-top:16px; padding:14px 16px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0; color:#334155; font-size:0.92rem; }
         .qs-status.error { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
         .qs-status.success { background:#ecfdf4; border-color:#d1fae5; color:#164e2f; }
@@ -80,7 +88,12 @@
             <p style="color:#52665d; margin-bottom:18px">Point your camera at the QR code the organizer is displaying. Once it opens the attendance page, choose <strong>Check in</strong> when you arrive or <strong>Check out</strong> when you leave.</p>
 
             <div class="qs-video-frame" id="qs-frame">
-                <div class="qs-idle" id="qs-idle">Your camera is off. Allow camera access when prompted to scan the QR code.</div>
+                <div class="qs-idle" id="qs-idle">
+                    <i class="qs-idle-corner" aria-hidden="true"></i><i class="qs-idle-corner" aria-hidden="true"></i><i class="qs-idle-corner" aria-hidden="true"></i><i class="qs-idle-corner" aria-hidden="true"></i>
+                    <svg class="qs-idle-icon" aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5l-1.5 2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                    <strong>Camera is off</strong>
+                    <p>Allow camera access when prompted to scan the QR code.</p>
+                </div>
                 <video id="qs-video" playsinline muted disablepictureinpicture disableremoteplayback style="display:none"></video>
                 <div class="qs-reticle" id="qs-reticle" style="display:none"><i></i><i></i><i></i><i></i><span></span></div>
                 <div class="qs-detected" id="qs-detected" aria-hidden="true">
