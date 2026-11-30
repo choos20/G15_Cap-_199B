@@ -3,13 +3,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     padding: 0;
     border: 1px solid #e6e9ef;
-    border-radius: 10px;
+    border-radius: 14px;
     background: #fff;
-    color: #090909;
+    color: #123b3a;
+    box-shadow: 0 2px 8px rgba(18, 59, 58, .06);
     cursor: pointer;
     transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
@@ -28,9 +29,10 @@
 }
 
 .header-icon-button svg {
-    width: 20px;
-    height: 20px;
-    color: #090909;
+    width: 22px;
+    height: 22px;
+    color: #123b3a;
+    stroke-width: 2;
 }
 
 .announcement-wrapper {
@@ -55,7 +57,7 @@
     padding: 0 5px;
     border: 2px solid #fff;
     border-radius: 999px;
-    background: #dc2626;
+    background: #ef3340;
     color: #fff;
     font-size: .68rem;
     font-weight: 800;
@@ -245,7 +247,7 @@
 
 @media (max-width: 640px) {
     .topbar-actions #notif-bell,
-    .topbar-actions #announcement-trigger { width: 42px; height: 42px; }
+    .topbar-actions #announcement-trigger { width: 44px; height: 44px; }
     .announcement-dropdown { position: fixed; top: 68px; right: 12px; left: 12px; width: auto; max-height: calc(100dvh - 82px); }
     .announcement-dropdown__actions { flex-wrap: wrap; }
     .announcement-dropdown__action { flex: 1 1 auto; text-align: center; }

@@ -306,7 +306,7 @@
 
                 <div class="notif-wrapper">
                     <button type="button" id="notif-bell" class="header-icon-button" aria-label="Notifications" title="Notifications" aria-controls="notif-dropdown" aria-expanded="false">
-                        <x-ui-icon name="bell" :size="20" />
+                        <x-ui-icon name="bell-filled" :size="20" />
                         @if($navUnreadCount > 0)
                             <span class="notification-badge header-unread-badge" data-notification-badge>{{ $navUnreadCount > 99 ? '99+' : $navUnreadCount }}</span>
                         @endif
