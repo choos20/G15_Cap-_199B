@@ -281,8 +281,6 @@
         </section>
     </div>
 
-@endsection
-
     <div class="er-grid-2">
         <section class="er-panel">
             <h2>Evaluation response trend</h2>
@@ -459,3 +457,5 @@
         @endif
     </section>
 </div>
+
+@endsection
