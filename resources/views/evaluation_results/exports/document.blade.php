@@ -1,0 +1,113 @@
+@php
+    $dashboard = $data['dashboard'];
+    $detail = $data['detail'];
+    $formatAverage = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 2).' / 5';
+    $formatRate = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 1).'%';
+    $metrics = [
+        'Activities with evaluation data' => $dashboard['evaluatedActivities'],
+        'Recorded evaluation responses' => $dashboard['responseCount'],
+        'Overall average rating' => $formatAverage($dashboard['overallAverage']),
+        $dashboard['responseRateLabel'] => $formatRate($dashboard['responseRate']),
+        'Completed evaluations' => $dashboard['completedEvaluations'],
+        'Pending / incomplete evaluations' => $dashboard['pendingEvaluations'],
+    ];
+@endphp
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ $data['title'] }}</title>
+    <style>
+        @page { margin:14mm; size:A4 landscape; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:#152b25; font-family:Arial,Helvetica,sans-serif; font-size:10px; line-height:1.4; }
+        .brand { border-bottom:3px solid #0b6a4a; padding-bottom:9px; margin-bottom:12px; }
+        .brand h1 { margin:0; color:#0b6a4a; font-size:18px; letter-spacing:.03em; }
+        .brand h2 { margin:2px 0 0; color:#173e34; font-size:14px; }
+        .meta { margin-top:5px; color:#52665d; font-size:9px; }
+        h3 { margin:15px 0 6px; color:#0b6a4a; font-size:12px; border-bottom:1px solid #ccecdf; padding-bottom:4px; }
+        .metric-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:10px 0 14px; }
+        .metric { border:1px solid #dcebe4; border-radius:5px; padding:7px; background:#f8fcfa; }
+        .metric-label { color:#52665d; font-size:8px; min-height:23px; }
+        .metric-value { margin-top:3px; color:#0b6a4a; font-size:14px; font-weight:bold; }
+        table { width:100%; border-collapse:collapse; page-break-inside:auto; }
+        th { padding:5px; color:#173e34; background:#dff4e8; border:1px solid #bcdccc; text-align:left; font-size:8px; }
+        td { padding:5px; border:1px solid #dbe7e1; vertical-align:top; font-size:8.5px; }
+        tr { page-break-inside:avoid; }
+        .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .muted { color:#64786e; }
+        .feedback { margin:0 0 5px; padding:5px 7px; border-left:2px solid #9ed7bf; background:#f8fcfa; }
+        .privacy { margin-top:12px; padding:7px; border:1px solid #dce7ee; background:#f8fafc; color:#52665d; font-size:8px; }
+        .page-break { page-break-before:always; }
+        @media screen { body { max-width:1180px; margin:24px auto; padding:0 18px; background:#fff; } .screen-actions { display:flex; justify-content:flex-end; margin-bottom:12px; } .screen-actions button { padding:8px 13px; border:1px solid #b9d8c9; border-radius:7px; background:#0b6a4a; color:#fff; font-weight:bold; cursor:pointer; } }
+        @media print { .screen-actions { display:none; } }
+    </style>
+</head>
+<body>
+    <div class="screen-actions"><button type="button" onclick="window.print()">Print</button></div>
+    <header class="brand">
+        <h1>HOLY NAME UNIVERSITY</h1>
+        <h2>ProjectLink · {{ $data['title'] }}</h2>
+        <div class="meta">Generated {{ now()->timezone(config('app.display_timezone', 'Asia/Manila'))->format('F j, Y g:i A') }} · {{ $data['filterSummary'] }}</div>
+    </header>
+
+    <section class="metric-grid">
+        @foreach($metrics as $label => $value)
+            <div class="metric"><div class="metric-label">{{ $label }}</div><div class="metric-value">{{ $value }}</div></div>
+        @endforeach
+    </section>
+
+    <h3>Activity evaluation results</h3>
+    <table>
+        <thead><tr>@foreach(array_keys($data['rows']->first() ?? ['Activity title' => '']) as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead>
+        <tbody>
+            @forelse($data['rows'] as $row)
+                <tr>@foreach($row as $value)<td>{{ $value }}</td>@endforeach</tr>
+            @empty
+                <tr><td>No activities match the selected filters.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    @if($detail)
+        <h3>Criterion results</h3>
+        <table>
+            <thead><tr><th>Criterion</th><th>Respondent type</th><th>Average rating</th><th>Scores recorded</th></tr></thead>
+            <tbody>
+                @foreach($detail['criterionResults'] as $criterion)
+                    <tr><td>{{ $criterion['label'] }}</td><td>{{ $criterion['respondent_type'] }}</td><td>{{ $formatAverage($criterion['average']) }}</td><td>{{ $criterion['count'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        <div class="two-col">
+            <section>
+                <h3>Rating distribution</h3>
+                <table><thead><tr><th>Rating</th><th>Count</th></tr></thead><tbody>
+                    @foreach($detail['distribution']['overall'] as $rating => $count)<tr><td>{{ $rating }} / 5 · {{ \App\Models\EvaluationCriterion::SCALE[$rating] }}</td><td>{{ $count }}</td></tr>@endforeach
+                </tbody></table>
+            </section>
+            <section>
+                <h3>Anonymous response overview</h3>
+                <table><thead><tr><th>Response</th><th>Type</th><th>Source</th><th>Average</th><th>Ratings</th></tr></thead><tbody>
+                    @foreach($detail['responseRows'] as $row)<tr><td>Form {{ $row['number'] }}</td><td>{{ $row['type'] }}</td><td>{{ $row['source'] }}</td><td>{{ $formatAverage($row['average']) }}</td><td>{{ $row['rating_count'] }}</td></tr>@endforeach
+                </tbody></table>
+            </section>
+        </div>
+
+        <div class="two-col">
+            @foreach(['Suggestions for improvement' => $detail['suggestions'], 'Participant observations' => $detail['observations']] as $heading => $items)
+                <section>
+                    <h3>{{ $heading }}</h3>
+                    @forelse($items as $item)<p class="feedback">{{ $item }}</p>@empty<p class="muted">No written feedback was recorded.</p>@endforelse
+                </section>
+            @endforeach
+        </div>
+        <div class="privacy">Privacy safeguard: response rows contain no respondent names, account IDs, or encoder identities. Written feedback is included as anonymous evaluation content for authorized institutional review.</div>
+    @endif
+
+    @if($autoPrint)
+        <script>window.addEventListener('load', function () { window.print(); });</script>
+    @endif
+</body>
+</html>

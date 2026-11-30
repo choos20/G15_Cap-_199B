@@ -13,6 +13,7 @@ use App\Http\Controllers\CelpStaffReportController;
 use App\Http\Controllers\CsaDirectorController;
 use App\Http\Controllers\CsaReportController;
 use App\Http\Controllers\EvaluationController;
+use App\Http\Controllers\EvaluationResultsController;
 use App\Http\Controllers\LoginActivityController;
 use App\Http\Controllers\MfaController;
 use App\Http\Controllers\NotificationController;
@@ -1261,6 +1262,21 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/evaluations/view', [EvaluationController::class, 'index'])
         ->name('evaluations.view');
+
+    Route::get('/evaluation-results', [EvaluationResultsController::class, 'index'])
+        ->name('evaluation_results.index');
+    Route::get('/evaluation-results/compare', [EvaluationResultsController::class, 'compare'])
+        ->name('evaluation_results.compare');
+    Route::get('/evaluation-results/export/{format}', [EvaluationResultsController::class, 'export'])
+        ->whereIn('format', ['csv', 'docx', 'pdf', 'xlsx', 'print'])
+        ->name('evaluation_results.export');
+    Route::get('/evaluation-results/{announcement}/export/{format}', [EvaluationResultsController::class, 'activityExport'])
+        ->whereNumber('announcement')
+        ->whereIn('format', ['csv', 'docx', 'pdf', 'xlsx', 'print'])
+        ->name('evaluation_results.activity_export');
+    Route::get('/evaluation-results/{announcement}', [EvaluationResultsController::class, 'show'])
+        ->whereNumber('announcement')
+        ->name('evaluation_results.show');
 
     Route::controller(CelpStaffReportController::class)->group(function () {
         Route::get('/reports/coordinator', 'index')->name('reports.coordinator');
