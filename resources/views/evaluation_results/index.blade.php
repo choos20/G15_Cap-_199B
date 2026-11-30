@@ -19,6 +19,8 @@
     $selectedComparisonIds = collect((array) request()->query('activities', []))->map(fn ($id) => (int) $id)->all();
 @endphp
 
+@section('content')
+
 <style>
     .er-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
     .er-page > * { min-width:0; max-width:100%; }
@@ -278,6 +280,8 @@
             </div>
         </section>
     </div>
+
+@endsection
 
     <div class="er-grid-2">
         <section class="er-panel">

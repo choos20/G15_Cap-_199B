@@ -14,6 +14,8 @@
     ];
 @endphp
 
+@section('content')
+
 <style>
     .cmp-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
     .cmp-page > * { min-width:0; max-width:100%; }
@@ -162,3 +164,5 @@
         </section>
     @endif
 </div>
+
+@endsection

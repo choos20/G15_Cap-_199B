@@ -16,6 +16,8 @@
     $ratingLabels = \App\Models\EvaluationCriterion::SCALE;
 @endphp
 
+@section('content')
+
 <style>
     .erd-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
     .erd-page > * { min-width:0; max-width:100%; }
@@ -307,3 +309,5 @@
         </div>
     @endif
 </div>
+
+@endsection
