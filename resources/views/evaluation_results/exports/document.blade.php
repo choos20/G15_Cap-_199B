@@ -4,10 +4,14 @@
     $formatAverage = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 2).' / 5';
     $formatRate = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 1).'%';
     $metrics = [
-        'Activities with evaluation data' => $dashboard['evaluatedActivities'],
-        'Recorded evaluation responses' => $dashboard['responseCount'],
+        'Activities in scope' => $dashboard['totalActivities'],
+        'Evaluated activities' => $dashboard['evaluatedActivities'],
+        'Beneficiary responses' => $dashboard['beneficiaryResponseCount'] ?? $dashboard['responseCount'],
+        'Beneficiary response rate' => $formatRate($dashboard['responseRate']),
+        'Implementer responses' => $dashboard['implementerResponseCount'] ?? 'N/A',
         'Overall average rating' => $formatAverage($dashboard['overallAverage']),
-        $dashboard['responseRateLabel'] => $formatRate($dashboard['responseRate']),
+        'Beneficiary average rating' => $formatAverage($dashboard['beneficiaryAverage'] ?? null),
+        'Implementer average rating' => $formatAverage($dashboard['implementerAverage'] ?? null),
         'Completed evaluations' => $dashboard['completedEvaluations'],
         'Pending / incomplete evaluations' => $dashboard['pendingEvaluations'],
     ];
@@ -26,7 +30,7 @@
         .brand h2 { margin:2px 0 0; color:#173e34; font-size:14px; }
         .meta { margin-top:5px; color:#52665d; font-size:9px; }
         h3 { margin:15px 0 6px; color:#0b6a4a; font-size:12px; border-bottom:1px solid #ccecdf; padding-bottom:4px; }
-        .metric-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:10px 0 14px; }
+        .metric-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:10px 0 14px; }
         .metric { border:1px solid #dcebe4; border-radius:5px; padding:7px; background:#f8fcfa; }
         .metric-label { color:#52665d; font-size:8px; min-height:23px; }
         .metric-value { margin-top:3px; color:#0b6a4a; font-size:14px; font-weight:bold; }

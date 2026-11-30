@@ -80,7 +80,8 @@ class EvaluationResultsController extends Controller
                 'scope' => $announcement ? 'activity' : 'filtered_results',
                 'filters' => collect($filters)->only([
                     'ay', 'term', 'from', 'to', 'college', 'initiator', 'category',
-                    'status', 'respondent_type', 'rating_min', 'rating_max',
+                    'status', 'respondent_type', 'average_rating_min', 'average_rating_max',
+                    'response_rate_min', 'response_rate_max', 'sort', 'direction',
                 ])->all(),
             ]
         );

@@ -120,7 +120,11 @@ class EvaluationResultsExportService
             'totalActivities' => 1,
             'evaluatedActivities' => $status === 'not_started' ? 0 : 1,
             'responseCount' => $detail['responseCount'],
+            'beneficiaryResponseCount' => $detail['responseStats']['beneficiary']['responses'],
+            'implementerResponseCount' => $detail['responseStats']['implementer']['responses'],
             'overallAverage' => $detail['overallAverage'],
+            'beneficiaryAverage' => $detail['overallByType']['beneficiary'] ?? null,
+            'implementerAverage' => $detail['overallByType']['implementer'] ?? null,
             'eligibleRespondents' => $detail['responseStats']['beneficiary']['eligible'],
             'responseRate' => $detail['responseStats']['beneficiary']['rate'],
             'responseRateLabel' => 'Beneficiary response rate',
@@ -154,6 +158,13 @@ class EvaluationResultsExportService
             if (! empty($filters[$key])) {
                 $parts[] = $label.': '.$filters[$key];
             }
+        }
+
+        if (($filters['average_rating_min'] ?? null) !== null || ($filters['average_rating_max'] ?? null) !== null) {
+            $parts[] = 'Average rating '.($filters['average_rating_min'] ?? 'any').' to '.($filters['average_rating_max'] ?? 'any');
+        }
+        if (($filters['response_rate_min'] ?? null) !== null || ($filters['response_rate_max'] ?? null) !== null) {
+            $parts[] = 'Beneficiary response rate '.($filters['response_rate_min'] ?? 'any').'% to '.($filters['response_rate_max'] ?? 'any').'%';
         }
 
         return implode(' · ', $parts);
@@ -524,10 +535,14 @@ class EvaluationResultsExportService
     private function summaryMetrics(array $dashboard): array
     {
         return [
-            'Activities with evaluation data' => $dashboard['evaluatedActivities'],
-            'Recorded evaluation responses' => $dashboard['responseCount'],
+            'Activities in scope' => $dashboard['totalActivities'],
+            'Evaluated activities' => $dashboard['evaluatedActivities'],
+            'Beneficiary responses' => $dashboard['beneficiaryResponseCount'] ?? $dashboard['responseCount'],
+            'Beneficiary response rate' => ($dashboard['responseRate'] ?? null) === null ? 'N/A' : $dashboard['responseRate'].'%',
+            'Implementer responses' => $dashboard['implementerResponseCount'] ?? 'N/A',
             'Overall average rating' => $dashboard['overallAverage'] === null ? 'N/A' : $dashboard['overallAverage'].' / 5',
-            $dashboard['responseRateLabel'] => $dashboard['responseRate'] === null ? 'N/A' : $dashboard['responseRate'].'%',
+            'Beneficiary average rating' => ($dashboard['beneficiaryAverage'] ?? null) === null ? 'N/A' : $dashboard['beneficiaryAverage'].' / 5',
+            'Implementer average rating' => ($dashboard['implementerAverage'] ?? null) === null ? 'N/A' : $dashboard['implementerAverage'].' / 5',
             'Completed evaluations' => $dashboard['completedEvaluations'],
             'Pending / incomplete evaluations' => $dashboard['pendingEvaluations'],
         ];

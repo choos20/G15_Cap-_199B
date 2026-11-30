@@ -10,13 +10,51 @@
         'correction' => ['Reopened for correction', '#fff7ed', '#9a3412'],
         'submitted' => ['Submitted', '#ecfdf5', '#065f46'],
     ];
-    $hasFilters = collect($filters)->except(['ay', 'term', 'start', 'end'])->contains(fn ($value) => $value !== null && $value !== '');
     $formatAverage = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 2).' / 5';
     $formatRate = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 1).'%';
+    $formatCount = fn ($value) => $value === null ? 'N/A' : number_format((int) $value);
     $maxDistribution = max(1, max($dashboard['ratingDistribution']));
     $maxMonthly = max(1, (int) $dashboard['monthlyTrend']->max('responses'));
     $maxOrganization = max(1, (float) $dashboard['organizationAverages']->max('average'));
     $selectedComparisonIds = collect((array) request()->query('activities', []))->map(fn ($id) => (int) $id)->all();
+    $hasFilters = collect($filters)->except(['ay', 'term', 'start', 'end', 'sort', 'direction'])->contains(fn ($value) => $value !== null && $value !== '');
+    $quickBaseQuery = request()->except([
+        'page',
+        'status',
+        'average_rating_min',
+        'average_rating_max',
+        'response_rate_min',
+        'response_rate_max',
+        'rating_min',
+        'rating_max',
+    ]);
+    $quickFilters = [
+        [
+            'label' => 'All activities',
+            'query' => [],
+            'active' => ! $filters['status'] && $filters['average_rating_min'] === null && $filters['average_rating_max'] === null && $filters['response_rate_min'] === null && $filters['response_rate_max'] === null,
+        ],
+        ['label' => 'Needs evaluation', 'query' => ['status' => 'not_started'], 'active' => $filters['status'] === 'not_started'],
+        ['label' => 'Encoding in progress', 'query' => ['status' => 'encoding'], 'active' => $filters['status'] === 'encoding'],
+        ['label' => 'Correction needed', 'query' => ['status' => 'correction'], 'active' => $filters['status'] === 'correction'],
+        ['label' => 'Completed', 'query' => ['status' => 'submitted'], 'active' => $filters['status'] === 'submitted'],
+        ['label' => 'Low rating (≤ 3)', 'query' => ['average_rating_max' => 3], 'active' => $filters['average_rating_max'] === 3.0 && $filters['average_rating_min'] === null],
+    ];
+    if ($filters['respondent_type'] !== 'implementer') {
+        $quickFilters[] = [
+            'label' => 'Low response (≤ 50%)',
+            'query' => ['response_rate_max' => 50],
+            'active' => $filters['response_rate_max'] === 50.0 && $filters['response_rate_min'] === null,
+        ];
+    }
+    $sortUrl = function (string $sort) use ($filters): string {
+        $query = request()->except('page');
+        $query['sort'] = $sort;
+        $query['direction'] = $filters['sort'] === $sort && $filters['direction'] === 'asc' ? 'desc' : 'asc';
+
+        return route('evaluation_results.index', $query);
+    };
+    $sortMarker = fn (string $sort) => $filters['sort'] === $sort ? ($filters['direction'] === 'asc' ? '↑' : '↓') : '↕';
 @endphp
 
 @section('content')
@@ -45,11 +83,16 @@
     .er-field input,.er-field select { width:100%; min-height:42px; padding:9px 11px; border:1px solid #dbe5e1; border-radius:9px; color:#0f172a; background:#fff; font:inherit; font-size:.9rem; }
     .er-field input:focus,.er-field select:focus { border-color:#12b886; box-shadow:0 0 0 3px rgba(18,184,134,.12); outline:0; }
     .er-filter-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:9px; }
+    .er-quick-filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .er-quick-label { color:#52665d; font-size:.78rem; font-weight:850; letter-spacing:.03em; text-transform:uppercase; }
+    .er-quick-chip { display:inline-flex; align-items:center; min-height:34px; padding:6px 11px; border:1px solid #d7e4dd; border-radius:999px; background:#fff; color:#315247; font-size:.78rem; font-weight:750; text-decoration:none; transition:background 160ms ease,border-color 160ms ease,color 160ms ease,transform 160ms ease; }
+    .er-quick-chip:hover { border-color:#9ed7bf; background:#f0fdf7; color:#0b6a4a; transform:translateY(-1px); }
+    .er-quick-chip.is-active { border-color:#0b6a4a; background:#0b6a4a; color:#fff; }
     .er-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:8px 14px; border:1px solid #d7e4dd; border-radius:9px; background:#fff; color:#315247; font:inherit; font-size:.86rem; font-weight:800; text-decoration:none; cursor:pointer; }
     .er-btn:hover { border-color:#9ed7bf; background:#f0fdf7; }
     .er-btn-primary { border-color:#0b6a4a; background:#0b6a4a; color:#fff; }
     .er-btn-primary:hover { border-color:#09583e; background:#09583e; }
-    .er-cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:13px; }
+    .er-cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:13px; }
     .er-card { min-width:0; padding:16px; border:1px solid #e1ebe6; border-radius:14px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .er-card-label { min-height:37px; color:#52665d; font-size:.76rem; font-weight:800; line-height:1.35; }
     .er-card-value { margin-top:6px; color:#103d31; font-size:1.45rem; font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
@@ -82,6 +125,9 @@
     .er-table-head p { margin:4px 0 0; color:#64786e; font-size:.82rem; }
     .er-table { display:table !important; width:100%; min-width:980px; max-width:none !important; border-collapse:collapse; }
     .er-table th { padding:11px 13px; color:#52665d; border-bottom:1px solid #dfeae5; font-size:.72rem; font-weight:850; letter-spacing:.04em; text-align:left; text-transform:uppercase; white-space:nowrap; }
+    .er-sort-link { display:inline-flex; align-items:center; gap:5px; color:inherit; text-decoration:none; }
+    .er-sort-link:hover { color:#0b6a4a; }
+    .er-sort-marker { color:#0b6a4a; font-size:.85rem; }
     .er-table td { padding:13px; color:#243d33; border-bottom:1px solid #f0f4f2; font-size:.86rem; vertical-align:top; }
     .er-table tr:last-child td { border-bottom:0; }
     .er-table tr:hover td { background:#fbfefc; }
@@ -124,9 +170,21 @@
         <div class="er-context">Separate from formal Reports</div>
     </section>
 
+    <nav class="er-quick-filters" aria-label="Quick evaluation filters">
+        <span class="er-quick-label">Quick filters</span>
+        @foreach($quickFilters as $quickFilter)
+            @php
+                $quickQuery = array_merge($quickBaseQuery, $quickFilter['query']);
+            @endphp
+            <a class="er-quick-chip{{ $quickFilter['active'] ? ' is-active' : '' }}" href="{{ route('evaluation_results.index', $quickQuery) }}">
+                {{ $quickFilter['label'] }}
+            </a>
+        @endforeach
+    </nav>
+
     <details class="er-filter-card" @if($hasFilters || $filters['ay'] !== 'all' || $filters['term']) open @endif>
         <summary>
-            <span class="er-filter-summary">Filter evaluation results <small>Academic period, activity, status, respondent group, and rating range</small></span>
+            <span class="er-filter-summary">Filter evaluation results <small>Academic period, activity, status, respondent group, average rating, and response rate</small></span>
         </summary>
         <form method="GET" action="{{ route('evaluation_results.index') }}" class="er-filter-form">
             <div class="er-filter-grid">
@@ -205,21 +263,55 @@
                     <input id="er-to" type="date" name="to" value="{{ $filters['to'] }}">
                 </div>
                 <div class="er-field">
-                    <label for="er-rating-min">Minimum recorded rating</label>
-                    <select id="er-rating-min" name="rating_min">
+                    <label for="er-rating-min">Minimum average rating</label>
+                    <select id="er-rating-min" name="average_rating_min">
                         <option value="">Any minimum</option>
-                        @foreach(range(1, 5) as $rating)
-                            <option value="{{ $rating }}" @selected((string) $filters['rating_min'] === (string) $rating)>{{ $rating }} / 5</option>
+                        @foreach($options['averageRatingThresholds'] as $rating)
+                            <option value="{{ $rating }}" @selected((string) $filters['average_rating_min'] === (string) $rating)>{{ number_format($rating, 1) }} / 5</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="er-field">
-                    <label for="er-rating-max">Maximum recorded rating</label>
-                    <select id="er-rating-max" name="rating_max">
+                    <label for="er-rating-max">Maximum average rating</label>
+                    <select id="er-rating-max" name="average_rating_max">
                         <option value="">Any maximum</option>
-                        @foreach(range(1, 5) as $rating)
-                            <option value="{{ $rating }}" @selected((string) $filters['rating_max'] === (string) $rating)>{{ $rating }} / 5</option>
+                        @foreach($options['averageRatingThresholds'] as $rating)
+                            <option value="{{ $rating }}" @selected((string) $filters['average_rating_max'] === (string) $rating)>{{ number_format($rating, 1) }} / 5</option>
                         @endforeach
+                    </select>
+                </div>
+                <div class="er-field">
+                    <label for="er-response-rate-min">Minimum beneficiary response rate</label>
+                    <select id="er-response-rate-min" name="response_rate_min" data-response-rate-filter @disabled($filters['respondent_type'] === 'implementer')>
+                        <option value="">Any minimum</option>
+                        @foreach($options['responseRateThresholds'] as $rate)
+                            <option value="{{ $rate }}" @selected((string) $filters['response_rate_min'] === (string) $rate)>{{ $rate }}%</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="er-field">
+                    <label for="er-response-rate-max">Maximum beneficiary response rate</label>
+                    <select id="er-response-rate-max" name="response_rate_max" data-response-rate-filter @disabled($filters['respondent_type'] === 'implementer')>
+                        <option value="">Any maximum</option>
+                        @foreach($options['responseRateThresholds'] as $rate)
+                            <option value="{{ $rate }}" @selected((string) $filters['response_rate_max'] === (string) $rate)>{{ $rate }}%</option>
+                        @endforeach
+                    </select>
+                    <small style="color:#64786e;font-size:.72rem">Not available for implementer-only scope.</small>
+                </div>
+                <div class="er-field">
+                    <label for="er-sort">Sort results by</label>
+                    <select id="er-sort" name="sort">
+                        @foreach($options['sorts'] as $sortKey => $sortLabel)
+                            <option value="{{ $sortKey }}" @selected($filters['sort'] === $sortKey)>{{ $sortLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="er-field">
+                    <label for="er-direction">Sort direction</label>
+                    <select id="er-direction" name="direction">
+                        <option value="desc" @selected($filters['direction'] === 'desc')>Descending / newest first</option>
+                        <option value="asc" @selected($filters['direction'] === 'asc')>Ascending / oldest first</option>
                     </select>
                 </div>
             </div>
@@ -232,10 +324,14 @@
 
     <section class="er-cards" aria-label="Evaluation summary">
         @foreach([
-            ['Activities with evaluation data', $dashboard['evaluatedActivities'], 'Activities with responses or a submitted batch'],
-            ['Recorded evaluation responses', $dashboard['responseCount'], 'Valid encoded responses in scope'],
-            ['Overall average rating', $formatAverage($dashboard['overallAverage']), 'Based on recorded 1–5 ratings'],
+            ['Activities in scope', $dashboard['totalActivities'], 'Completed approved activities matching the filters'],
+            ['Evaluated activities', $dashboard['evaluatedActivities'], 'Activities with responses or a submitted batch'],
+            ['Beneficiary responses', $formatCount($dashboard['beneficiaryResponseCount']), 'Valid beneficiary forms in scope'],
             [$dashboard['responseRateLabel'], $formatRate($dashboard['responseRate']), $dashboard['eligibleRespondents'] ? 'Based on '.$dashboard['eligibleRespondents'].' stored eligible respondents' : 'N/A until an eligible count is recorded'],
+            ['Implementer responses', $formatCount($dashboard['implementerResponseCount']), 'Volunteer / implementer forms in scope'],
+            ['Overall average rating', $formatAverage($dashboard['overallAverage']), 'Based on the selected respondent scope'],
+            ['Beneficiary average rating', $formatAverage($dashboard['beneficiaryAverage']), 'Valid beneficiary 1–5 ratings'],
+            ['Implementer average rating', $formatAverage($dashboard['implementerAverage']), 'Valid volunteer / implementer 1–5 ratings'],
             ['Completed evaluations', $dashboard['completedEvaluations'], 'Submitted evaluation batches'],
             ['Pending / incomplete', $dashboard['pendingEvaluations'], 'Not started, encoding, or reopened'],
         ] as [$label, $value, $note])
@@ -362,7 +458,7 @@
             <div class="er-empty" style="padding:12px 8px">No response-bearing activities are available for comparison under the current filters.</div>
         @else
             <form method="GET" action="{{ route('evaluation_results.compare') }}" class="er-compare-form">
-                @foreach(['q', 'ay', 'term', 'from', 'to', 'college', 'initiator', 'category', 'status', 'respondent_type', 'rating_min', 'rating_max'] as $filterKey)
+                @foreach(['q', 'ay', 'term', 'from', 'to', 'college', 'initiator', 'category', 'status', 'respondent_type', 'average_rating_min', 'average_rating_max', 'response_rate_min', 'response_rate_max', 'sort', 'direction'] as $filterKey)
                     @if($filters[$filterKey] !== null && $filters[$filterKey] !== '')
                         <input type="hidden" name="{{ $filterKey }}" value="{{ $filters[$filterKey] }}">
                     @endif
@@ -410,14 +506,14 @@
                 <table class="er-table">
                     <thead>
                         <tr>
-                            <th>Activity title</th>
-                            <th>Organizing office / organization</th>
-                            <th>Activity date</th>
+                            <th><a class="er-sort-link" href="{{ $sortUrl('title') }}">Activity title <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('title') }}</span></a></th>
+                            <th><a class="er-sort-link" href="{{ $sortUrl('organization') }}">Organizing office / organization <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('organization') }}</span></a></th>
+                            <th><a class="er-sort-link" href="{{ $sortUrl('date') }}">Activity date <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('date') }}</span></a></th>
                             <th>Eligible respondents</th>
-                            <th>Responses</th>
-                            <th>Response rate<br><small>{{ $dashboard['responseRateLabel'] }}</small></th>
-                            <th>Average rating</th>
-                            <th>Status</th>
+                            <th><a class="er-sort-link" href="{{ $sortUrl('responses') }}">Responses <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('responses') }}</span></a></th>
+                            <th><a class="er-sort-link" href="{{ $sortUrl('response_rate') }}">Response rate<br><small>{{ $dashboard['responseRateLabel'] }}</small> <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('response_rate') }}</span></a></th>
+                            <th><a class="er-sort-link" href="{{ $sortUrl('average') }}">Average rating <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('average') }}</span></a></th>
+                            <th><a class="er-sort-link" href="{{ $sortUrl('status') }}">Status <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('status') }}</span></a></th>
                             <th>Action</th>
                         </tr>
                     </thead>
@@ -457,5 +553,24 @@
         @endif
     </section>
 </div>
+
+<script>
+    (() => {
+        const respondentFilter = document.getElementById('er-respondent');
+        const responseRateFilters = Array.from(document.querySelectorAll('[data-response-rate-filter]'));
+        if (!respondentFilter || responseRateFilters.length === 0) return;
+
+        const syncResponseRateFilters = () => {
+            const disabled = respondentFilter.value === 'implementer';
+            responseRateFilters.forEach((field) => {
+                field.disabled = disabled;
+                if (disabled) field.value = '';
+            });
+        };
+
+        respondentFilter.addEventListener('change', syncResponseRateFilters);
+        syncResponseRateFilters();
+    })();
+</script>
 
 @endsection

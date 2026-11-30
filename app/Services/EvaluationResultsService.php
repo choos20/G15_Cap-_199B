@@ -35,6 +35,16 @@ class EvaluationResultsService
 
     private const INITIATOR_ROLES = ['student_org', 'college_department'];
 
+    private const SORT_LABELS = [
+        'date' => 'Activity date',
+        'title' => 'Activity title',
+        'organization' => 'Organizing office / organization',
+        'responses' => 'Response count',
+        'response_rate' => 'Response rate',
+        'average' => 'Average rating',
+        'status' => 'Evaluation status',
+    ];
+
     private ?bool $correctionColumnAvailable = null;
 
     public function authorize(?User $user): void
@@ -60,8 +70,16 @@ class EvaluationResultsService
             'category' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(array_keys(Evaluation::STATUS_LABELS))],
             'respondent_type' => ['nullable', Rule::in(['beneficiary', 'implementer'])],
-            'rating_min' => ['nullable', 'integer', 'between:1,5'],
-            'rating_max' => ['nullable', 'integer', 'between:1,5'],
+            'average_rating_min' => ['nullable', 'numeric', 'between:1,5'],
+            'average_rating_max' => ['nullable', 'numeric', 'between:1,5'],
+            'response_rate_min' => ['nullable', 'numeric', 'between:0,100'],
+            'response_rate_max' => ['nullable', 'numeric', 'between:0,100'],
+            // Keep accepting the previous query names so bookmarked exports do
+            // not fail after the filter semantics become average-based.
+            'rating_min' => ['nullable', 'numeric', 'between:1,5'],
+            'rating_max' => ['nullable', 'numeric', 'between:1,5'],
+            'sort' => ['nullable', Rule::in(array_keys(self::SORT_LABELS))],
+            'direction' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
 
         $ay = $validated['ay'] ?? 'all';
@@ -78,11 +96,22 @@ class EvaluationResultsService
             $term = null;
         }
 
-        if (
-            isset($validated['rating_min'], $validated['rating_max'])
-            && (int) $validated['rating_max'] < (int) $validated['rating_min']
-        ) {
-            abort(422, 'The maximum rating must be at least the minimum rating.');
+        $averageRatingMin = $validated['average_rating_min'] ?? $validated['rating_min'] ?? null;
+        $averageRatingMax = $validated['average_rating_max'] ?? $validated['rating_max'] ?? null;
+        $responseRateMin = $validated['response_rate_min'] ?? null;
+        $responseRateMax = $validated['response_rate_max'] ?? null;
+        $respondentType = $validated['respondent_type'] ?? null;
+
+        if ($averageRatingMin !== null && $averageRatingMax !== null && (float) $averageRatingMax < (float) $averageRatingMin) {
+            abort(422, 'The maximum average rating must be at least the minimum average rating.');
+        }
+
+        if ($responseRateMin !== null && $responseRateMax !== null && (float) $responseRateMax < (float) $responseRateMin) {
+            abort(422, 'The maximum response rate must be at least the minimum response rate.');
+        }
+
+        if ($respondentType === 'implementer' && ($responseRateMin !== null || $responseRateMax !== null)) {
+            abort(422, 'Response-rate filters require a beneficiary or all-respondent scope because eligible implementer counts are not stored.');
         }
 
         if (! empty($validated['initiator'])) {
@@ -109,8 +138,12 @@ class EvaluationResultsService
             'category' => $validated['category'] ?? null,
             'status' => $validated['status'] ?? null,
             'respondent_type' => $validated['respondent_type'] ?? null,
-            'rating_min' => isset($validated['rating_min']) ? (int) $validated['rating_min'] : null,
-            'rating_max' => isset($validated['rating_max']) ? (int) $validated['rating_max'] : null,
+            'average_rating_min' => $averageRatingMin !== null ? (float) $averageRatingMin : null,
+            'average_rating_max' => $averageRatingMax !== null ? (float) $averageRatingMax : null,
+            'response_rate_min' => $responseRateMin !== null ? (float) $responseRateMin : null,
+            'response_rate_max' => $responseRateMax !== null ? (float) $responseRateMax : null,
+            'sort' => $validated['sort'] ?? 'date',
+            'direction' => $validated['direction'] ?? 'desc',
             'start' => $range[0] ?? null,
             'end' => $range[1] ?? null,
         ];
@@ -161,14 +194,8 @@ class EvaluationResultsService
             );
         }
 
-        if ($filters['rating_min'] !== null || $filters['rating_max'] !== null) {
-            $query->whereHas('evaluation.responses.ratings', function (Builder $ratings) use ($filters): void {
-                $ratings
-                    ->when($filters['rating_min'] !== null, fn (Builder $builder) => $builder->where('score', '>=', $filters['rating_min']))
-                    ->when($filters['rating_max'] !== null, fn (Builder $builder) => $builder->where('score', '<=', $filters['rating_max']));
-            });
-        }
-
+        $this->applyAverageRatingFilter($query, $filters);
+        $this->applyResponseRateFilter($query, $filters);
         $this->applyStatusFilter($query, $filters['status']);
 
         return $query;
@@ -176,7 +203,7 @@ class EvaluationResultsService
 
     public function paginate(array $filters, int $perPage = 10): LengthAwarePaginator
     {
-        $activities = $this->activityQuery($filters)
+        $query = $this->activityQuery($filters)
             ->with(['creator', 'project'])
             ->with([
                 'evaluation' => fn ($evaluation) => $evaluation->withCount([
@@ -184,11 +211,9 @@ class EvaluationResultsService
                     'responses as beneficiary_responses_count' => fn ($responses) => $responses->where('respondent_type', 'beneficiary'),
                     'responses as implementer_responses_count' => fn ($responses) => $responses->where('respondent_type', 'implementer'),
                 ]),
-            ])
-            ->orderByDesc('announcements.event_date')
-            ->orderByDesc('announcements.id')
-            ->paginate($perPage)
-            ->withQueryString();
+            ]);
+        $this->applyOrdering($query, $filters);
+        $activities = $query->paginate($perPage)->withQueryString();
 
         $this->decorateRows($activities->getCollection(), $filters['respondent_type']);
 
@@ -198,7 +223,7 @@ class EvaluationResultsService
     /** Return every filtered activity for an authorized export. */
     public function allRows(array $filters): Collection
     {
-        $activities = $this->activityQuery($filters)
+        $query = $this->activityQuery($filters)
             ->with(['creator', 'project'])
             ->with([
                 'evaluation' => fn ($evaluation) => $evaluation->withCount([
@@ -206,10 +231,9 @@ class EvaluationResultsService
                     'responses as beneficiary_responses_count' => fn ($responses) => $responses->where('respondent_type', 'beneficiary'),
                     'responses as implementer_responses_count' => fn ($responses) => $responses->where('respondent_type', 'implementer'),
                 ]),
-            ])
-            ->orderByDesc('announcements.event_date')
-            ->orderByDesc('announcements.id')
-            ->get();
+            ]);
+        $this->applyOrdering($query, $filters);
+        $activities = $query->get();
 
         $this->decorateRows($activities, $filters['respondent_type']);
 
@@ -219,13 +243,12 @@ class EvaluationResultsService
     /** Activities that can be selected for a comparison from the current scope. */
     public function comparisonCandidates(array $filters): Collection
     {
-        return $this->activityQuery($filters)
+        $query = $this->activityQuery($filters)
             ->whereHas('evaluation.responses')
-            ->with(['creator', 'evaluation'])
-            ->orderByDesc('announcements.event_date')
-            ->orderByDesc('announcements.id')
-            ->limit(50)
-            ->get();
+            ->with(['creator', 'evaluation']);
+        $this->applyOrdering($query, $filters);
+
+        return $query->limit(50)->get();
     }
 
     /**
@@ -400,16 +423,31 @@ class EvaluationResultsService
 
         $evaluations = $this->evaluationRows($activityIds);
         $statusCounts = $this->statusCounts($activityIds, $evaluations);
-        $responseCounts = $this->responseCounts($evaluations->pluck('id'), $filters['respondent_type']);
-        $ratingQuery = $this->ratingQuery($evaluations->pluck('id'), $filters['respondent_type']);
+        $evaluationIds = $evaluations->pluck('id');
+        $respondentScope = $filters['respondent_type'];
+        $allResponseCounts = $this->responseCounts($evaluationIds, null);
+        $responseCounts = $this->responseCounts($evaluationIds, $respondentScope);
+        $allRatingQuery = $this->ratingQuery($evaluationIds, null);
+        $ratingQuery = $this->ratingQuery($evaluationIds, $respondentScope);
         $overallAverage = $ratingQuery->avg('ratings.score');
-        $responseType = $filters['respondent_type'] ?: 'beneficiary';
-        $eligibleRespondents = $responseType === 'implementer'
+        $beneficiaryAverage = $respondentScope === 'implementer'
+            ? null
+            : (clone $allRatingQuery)->where('responses.respondent_type', 'beneficiary')->avg('ratings.score');
+        $implementerAverage = $respondentScope === 'beneficiary'
+            ? null
+            : (clone $allRatingQuery)->where('responses.respondent_type', 'implementer')->avg('ratings.score');
+        $beneficiaryResponses = $respondentScope === 'implementer'
+            ? null
+            : (int) ($allResponseCounts['beneficiary'] ?? 0);
+        $implementerResponses = $respondentScope === 'beneficiary'
+            ? null
+            : (int) ($allResponseCounts['implementer'] ?? 0);
+        $eligibleRespondents = $respondentScope === 'implementer'
             ? null
             : $evaluations
                 ->filter(fn (Evaluation $evaluation) => $evaluation->expected_beneficiaries !== null)
                 ->sum(fn (Evaluation $evaluation) => (int) $evaluation->expected_beneficiaries);
-        $responseRateNumerator = (int) ($responseCounts[$responseType] ?? 0);
+        $responseRateNumerator = $beneficiaryResponses ?? 0;
 
         $activityDates = Announcement::query()
             ->whereIn('id', $activityIds)
@@ -426,14 +464,16 @@ class EvaluationResultsService
             'totalActivities' => $totalActivities,
             'evaluatedActivities' => $statusCounts['encoding'] + $statusCounts['correction'] + $statusCounts['submitted'],
             'responseCount' => array_sum($responseCounts),
+            'beneficiaryResponseCount' => $beneficiaryResponses,
+            'implementerResponseCount' => $implementerResponses,
             'overallAverage' => $overallAverage === null ? null : round((float) $overallAverage, 2),
+            'beneficiaryAverage' => $beneficiaryAverage === null ? null : round((float) $beneficiaryAverage, 2),
+            'implementerAverage' => $implementerAverage === null ? null : round((float) $implementerAverage, 2),
             'eligibleRespondents' => $eligibleRespondents !== null && $eligibleRespondents > 0 ? $eligibleRespondents : null,
             'responseRate' => $eligibleRespondents !== null && $eligibleRespondents > 0
                 ? round(($responseRateNumerator / $eligibleRespondents) * 100, 1)
                 : null,
-            'responseRateLabel' => $responseType === 'implementer'
-                ? 'Implementer response rate'
-                : 'Beneficiary response rate',
+            'responseRateLabel' => 'Beneficiary response rate',
             'completedEvaluations' => $statusCounts['submitted'],
             'pendingEvaluations' => $totalActivities - $statusCounts['submitted'],
             'statusCounts' => $statusCounts,
@@ -615,7 +655,17 @@ class EvaluationResultsService
     public function filterOptions(array $filters): array
     {
         $optionFilters = $filters;
-        foreach (['q', 'status', 'respondent_type', 'rating_min', 'rating_max'] as $key) {
+        foreach ([
+            'q',
+            'status',
+            'respondent_type',
+            'average_rating_min',
+            'average_rating_max',
+            'response_rate_min',
+            'response_rate_max',
+            'rating_min',
+            'rating_max',
+        ] as $key) {
             $optionFilters[$key] = null;
         }
 
@@ -648,6 +698,182 @@ class EvaluationResultsService
                 ->pluck('category')
                 ->values(),
             'statuses' => Evaluation::STATUS_LABELS,
+            'sorts' => self::SORT_LABELS,
+            'averageRatingThresholds' => [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5],
+            'responseRateThresholds' => [0, 25, 50, 75, 90, 100],
+        ];
+    }
+
+    private function applyAverageRatingFilter(Builder $query, array $filters): void
+    {
+        if ($filters['average_rating_min'] === null && $filters['average_rating_max'] === null) {
+            return;
+        }
+
+        $averageQuery = DB::table('evaluation_response_ratings as filter_ratings')
+            ->join('evaluation_responses as filter_responses', 'filter_responses.id', '=', 'filter_ratings.response_id')
+            ->join('evaluations as filter_evaluations', 'filter_evaluations.id', '=', 'filter_responses.evaluation_id')
+            ->whereColumn('filter_evaluations.announcement_id', 'announcements.id')
+            ->when(
+                $filters['respondent_type'],
+                fn ($ratings, string $respondentType) => $ratings->where('filter_responses.respondent_type', $respondentType)
+            )
+            ->select('filter_evaluations.announcement_id')
+            ->groupBy('filter_evaluations.announcement_id')
+            ->when(
+                $filters['average_rating_min'] !== null,
+                fn ($ratings) => $ratings->havingRaw('AVG(filter_ratings.score) >= ?', [$filters['average_rating_min']])
+            )
+            ->when(
+                $filters['average_rating_max'] !== null,
+                fn ($ratings) => $ratings->havingRaw('AVG(filter_ratings.score) <= ?', [$filters['average_rating_max']])
+            );
+
+        $query->whereIn('announcements.id', $averageQuery);
+    }
+
+    private function applyResponseRateFilter(Builder $query, array $filters): void
+    {
+        if ($filters['response_rate_min'] === null && $filters['response_rate_max'] === null) {
+            return;
+        }
+
+        $rateQuery = DB::table('evaluations as rate_evaluations')
+            ->leftJoin('evaluation_responses as rate_responses', function ($join): void {
+                $join->on('rate_responses.evaluation_id', '=', 'rate_evaluations.id')
+                    ->where('rate_responses.respondent_type', 'beneficiary');
+            })
+            ->whereColumn('rate_evaluations.announcement_id', 'announcements.id')
+            ->whereNotNull('rate_evaluations.expected_beneficiaries')
+            ->where('rate_evaluations.expected_beneficiaries', '>', 0)
+            ->select('rate_evaluations.announcement_id')
+            ->groupBy('rate_evaluations.announcement_id', 'rate_evaluations.expected_beneficiaries')
+            ->when(
+                $filters['response_rate_min'] !== null,
+                fn ($rates) => $rates->havingRaw(
+                    '(COUNT(rate_responses.id) * 100.0 / NULLIF(rate_evaluations.expected_beneficiaries, 0)) >= ?',
+                    [$filters['response_rate_min']]
+                )
+            )
+            ->when(
+                $filters['response_rate_max'] !== null,
+                fn ($rates) => $rates->havingRaw(
+                    '(COUNT(rate_responses.id) * 100.0 / NULLIF(rate_evaluations.expected_beneficiaries, 0)) <= ?',
+                    [$filters['response_rate_max']]
+                )
+            );
+
+        $query->whereIn('announcements.id', $rateQuery);
+    }
+
+    private function applyOrdering(Builder $query, array $filters): void
+    {
+        $direction = ($filters['direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+        $sort = $filters['sort'] ?? 'date';
+
+        switch ($sort) {
+            case 'title':
+                $query->orderBy('announcements.title', $direction);
+                break;
+            case 'organization':
+                $query->orderByRaw(
+                    "(SELECT COALESCE(NULLIF(order_users.organization_name, ''), order_users.name) FROM users AS order_users WHERE order_users.id = announcements.created_by) {$direction}"
+                );
+                break;
+            case 'responses':
+                [$responseSql, $responseBindings] = $this->responseCountOrderExpression($filters['respondent_type']);
+                $query->orderByRaw($responseSql." {$direction}", $responseBindings);
+                break;
+            case 'response_rate':
+                $query->orderByRaw(
+                    "(SELECT COUNT(order_rate_responses.id) * 100.0 / NULLIF(order_rate_evaluations.expected_beneficiaries, 0)
+                        FROM evaluations AS order_rate_evaluations
+                        LEFT JOIN evaluation_responses AS order_rate_responses
+                            ON order_rate_responses.evaluation_id = order_rate_evaluations.id
+                            AND order_rate_responses.respondent_type = 'beneficiary'
+                        WHERE order_rate_evaluations.announcement_id = announcements.id
+                        GROUP BY order_rate_evaluations.expected_beneficiaries) {$direction}"
+                );
+                break;
+            case 'average':
+                [$averageSql, $averageBindings] = $this->averageOrderExpression($filters['respondent_type']);
+                $query->orderByRaw($averageSql." {$direction}", $averageBindings);
+                break;
+            case 'status':
+                $statusSql = 'CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM evaluations AS order_status_evaluations
+                        WHERE order_status_evaluations.announcement_id = announcements.id
+                            AND order_status_evaluations.submitted_at IS NOT NULL
+                    ) THEN 3';
+                if ($this->correctionColumnAvailable()) {
+                    $statusSql .= '
+                    WHEN EXISTS (
+                        SELECT 1 FROM evaluations AS order_status_evaluations
+                        WHERE order_status_evaluations.announcement_id = announcements.id
+                            AND order_status_evaluations.correction_in_progress IS TRUE
+                    ) THEN 2';
+                }
+                $statusSql .= '
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM evaluations AS order_status_evaluations
+                        INNER JOIN evaluation_responses AS order_status_responses
+                            ON order_status_responses.evaluation_id = order_status_evaluations.id
+                        WHERE order_status_evaluations.announcement_id = announcements.id
+                    ) THEN 1
+                    ELSE 0
+                END';
+                $query->orderByRaw($statusSql." {$direction}");
+                break;
+            case 'date':
+            default:
+                $query->orderBy('announcements.event_date', $direction);
+                break;
+        }
+
+        $query->orderByDesc('announcements.id');
+    }
+
+    /** @return array{0:string,1:array<int,mixed>} */
+    private function responseCountOrderExpression(?string $respondentType): array
+    {
+        $bindings = [];
+        $respondentClause = '';
+        if ($respondentType !== null) {
+            $respondentClause = ' AND order_responses.respondent_type = ?';
+            $bindings[] = $respondentType;
+        }
+
+        return [
+            "(SELECT COUNT(order_responses.id)
+                FROM evaluations AS order_evaluations
+                INNER JOIN evaluation_responses AS order_responses
+                    ON order_responses.evaluation_id = order_evaluations.id
+                WHERE order_evaluations.announcement_id = announcements.id{$respondentClause})",
+            $bindings,
+        ];
+    }
+
+    /** @return array{0:string,1:array<int,mixed>} */
+    private function averageOrderExpression(?string $respondentType): array
+    {
+        $bindings = [];
+        $respondentClause = '';
+        if ($respondentType !== null) {
+            $respondentClause = ' AND order_average_responses.respondent_type = ?';
+            $bindings[] = $respondentType;
+        }
+
+        return [
+            "(SELECT AVG(order_average_ratings.score)
+                FROM evaluation_response_ratings AS order_average_ratings
+                INNER JOIN evaluation_responses AS order_average_responses
+                    ON order_average_responses.id = order_average_ratings.response_id
+                INNER JOIN evaluations AS order_average_evaluations
+                    ON order_average_evaluations.id = order_average_responses.evaluation_id
+                WHERE order_average_evaluations.announcement_id = announcements.id{$respondentClause})",
+            $bindings,
         ];
     }
 
@@ -861,25 +1087,36 @@ class EvaluationResultsService
                 ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
                 ->whereIn('responses.evaluation_id', $evaluationIds)
                 ->select('responses.evaluation_id', 'responses.respondent_type')
-                ->selectRaw('AVG(ratings.score) as average')
+                ->selectRaw('AVG(ratings.score) as average, COUNT(ratings.id) as score_count')
                 ->groupBy('responses.evaluation_id', 'responses.respondent_type')
                 ->get()
                 ->groupBy('evaluation_id')
-                ->map(fn (Collection $rows) => $rows->mapWithKeys(fn ($row) => [
-                    $row->respondent_type => round((float) $row->average, 2),
-                ]));
+                ->map(function (Collection $rows): array {
+                    $scoreCount = $rows->sum(fn ($row) => (int) $row->score_count);
+                    $weightedAverage = $scoreCount > 0
+                        ? $rows->sum(fn ($row) => (float) $row->average * (int) $row->score_count) / $scoreCount
+                        : null;
+
+                    return [
+                        'by_type' => $rows->mapWithKeys(fn ($row) => [
+                            $row->respondent_type => round((float) $row->average, 2),
+                        ])->all(),
+                        'overall' => $weightedAverage === null ? null : round($weightedAverage, 2),
+                    ];
+                });
         }
 
         foreach ($activities as $activity) {
             $evaluation = $activity->evaluation;
             $activity->evaluation_status = $this->statusOf($evaluation);
-            $activity->beneficiary_average = $averages->get($evaluation?->id)?->get('beneficiary');
-            $activity->implementer_average = $averages->get($evaluation?->id)?->get('implementer');
+            $averageData = $averages->get($evaluation?->id, ['by_type' => [], 'overall' => null]);
+            $activity->beneficiary_average = $averageData['by_type']['beneficiary'] ?? null;
+            $activity->implementer_average = $averageData['by_type']['implementer'] ?? null;
             $activity->overall_average = $respondentType === 'beneficiary'
                 ? $activity->beneficiary_average
                 : ($respondentType === 'implementer'
                     ? $activity->implementer_average
-                    : collect([$activity->beneficiary_average, $activity->implementer_average])->filter(fn ($value) => $value !== null)->avg());
+                    : $averageData['overall']);
 
             $denominator = $respondentType === 'implementer'
                 ? null
@@ -909,7 +1146,11 @@ class EvaluationResultsService
             'totalActivities' => 0,
             'evaluatedActivities' => 0,
             'responseCount' => 0,
+            'beneficiaryResponseCount' => 0,
+            'implementerResponseCount' => 0,
             'overallAverage' => null,
+            'beneficiaryAverage' => null,
+            'implementerAverage' => null,
             'eligibleRespondents' => null,
             'responseRate' => null,
             'responseRateLabel' => 'Beneficiary response rate',
