@@ -73,7 +73,7 @@
         </div>
     @endif
 
-    {{-- General announcements use the shared Community announcements page. --}}
+    {{-- General announcements use the centralized Announcement Center. --}}
     @if(false)
         <section class="card" style="padding:20px; margin-bottom:18px" aria-labelledby="pf-announcements-title">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px">

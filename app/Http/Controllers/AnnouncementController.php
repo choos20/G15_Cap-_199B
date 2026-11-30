@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Announcement;
 use App\Models\AnnouncementAttachment;
+use App\Models\AuditLog;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class AnnouncementController extends Controller
@@ -136,6 +138,21 @@ class AnnouncementController extends Controller
 
         $this->storeAttachments($request, $announcement);
 
+        $this->recordAudit(
+            'announcement.created',
+            "Created announcement \"{$announcement->title}\".",
+            $announcement,
+            ['status' => $announcement->status, 'legacy_route' => true]
+        );
+        if ($announcement->status === 'published') {
+            $this->recordAudit(
+                'announcement.published',
+                "Published announcement \"{$announcement->title}\".",
+                $announcement,
+                ['legacy_route' => true]
+            );
+        }
+
         return redirect()->route('student_org.announcements')->with('status', 'Announcement saved successfully.');
     }
 
@@ -251,6 +268,13 @@ class AnnouncementController extends Controller
 
         $this->storeAttachments($request, $announcement);
 
+        $this->recordAudit(
+            'announcement.modified',
+            "Modified announcement \"{$announcement->title}\".",
+            $announcement,
+            ['status' => $announcement->status, 'legacy_route' => true]
+        );
+
         return redirect()
             ->route('student_org.announcements.show', $announcement)
             ->with('status', 'Announcement updated successfully.');
@@ -314,6 +338,13 @@ class AnnouncementController extends Controller
             ? 'Announcement published successfully.'
             : 'Announcement unpublished and saved as a draft.';
 
+        $this->recordAudit(
+            $validated['status'] === 'published' ? 'announcement.published' : 'announcement.modified',
+            ($validated['status'] === 'published' ? 'Published ' : 'Saved draft of ')."announcement \"{$announcement->title}\".",
+            $announcement,
+            ['status' => $validated['status'], 'legacy_route' => true]
+        );
+
         return redirect()->route('student_org.announcements')->with('status', $message);
     }
 
@@ -363,6 +394,13 @@ class AnnouncementController extends Controller
         }
 
         $announcement->delete();
+
+        $this->recordAudit(
+            'announcement.deleted',
+            "Deleted announcement \"{$announcement->title}\".",
+            $announcement,
+            ['legacy_route' => true]
+        );
 
         return redirect()->route('student_org.announcements')->with('status', 'Announcement removed successfully.');
     }
@@ -444,6 +482,13 @@ class AnnouncementController extends Controller
         }
     }
 
+    private function recordAudit(string $action, string $summary, Announcement $announcement, array $context = []): void
+    {
+        if (Schema::hasTable('audit_logs')) {
+            AuditLog::record($action, $summary, $announcement, $context);
+        }
+    }
+
     // CELP Secretary: general broadcast notices, not tied to a specific org project.
 
     public function secretaryIndex(Request $request)
@@ -500,6 +545,21 @@ class AnnouncementController extends Controller
             }
         }
 
+        $this->recordAudit(
+            'announcement.created',
+            "Created announcement \"{$announcement->title}\".",
+            $announcement,
+            ['status' => $announcement->status, 'legacy_route' => true]
+        );
+        if ($announcement->status === 'published') {
+            $this->recordAudit(
+                'announcement.published',
+                "Published announcement \"{$announcement->title}\".",
+                $announcement,
+                ['legacy_route' => true]
+            );
+        }
+
         return redirect()->route('celp.secretary.announcements')->with('status', 'Announcement saved successfully.');
     }
 
@@ -531,6 +591,13 @@ class AnnouncementController extends Controller
         }
 
         $announcement->delete();
+
+        $this->recordAudit(
+            'announcement.deleted',
+            "Deleted announcement \"{$announcement->title}\".",
+            $announcement,
+            ['legacy_route' => true]
+        );
 
         return redirect()->route('celp.secretary.announcements')->with('status', 'Announcement removed successfully.');
     }

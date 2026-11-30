@@ -14,7 +14,7 @@
         <div class="card" style="padding:40px; text-align:center; color:#52665d">
             <div style="font-size:2rem; margin-bottom:10px">📢</div>
             You haven't posted a volunteer recruitment announcement yet.
-            <div style="margin-top:14px"><a href="{{ route('student_org.announcements') }}" style="color:#2563eb; text-decoration:none; font-weight:700;">Create an announcement</a></div>
+            <div style="margin-top:14px"><a href="{{ route('announcement_center.create') }}" style="color:#2563eb; text-decoration:none; font-weight:700;">Create an announcement</a></div>
         </div>
     @else
         <div style="display:grid; gap:14px">

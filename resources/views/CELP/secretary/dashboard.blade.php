@@ -209,7 +209,7 @@
                         <li><span class="csd-check" aria-hidden="true">✓</span><span>Activity dates do not conflict with holds</span></li>
                     </ul>
                     <nav class="csd-quick-actions" aria-label="Quick actions">
-                        <a class="csd-quick-link csd-focus" href="{{ route('celp.secretary.announcements') }}">Post an announcement</a>
+                        <a class="csd-quick-link csd-focus" href="{{ route('announcement_center.create') }}">Post an announcement</a>
                         <a class="csd-quick-link csd-focus" href="{{ route('evaluation.encode') }}">Encode beneficiary evaluation</a>
                         <a class="csd-quick-link csd-focus" href="{{ route('attendance.index') }}">View attendance records</a>
                         <a class="csd-quick-link csd-focus" href="{{ route('reports.secretary') }}">Generate reports</a>

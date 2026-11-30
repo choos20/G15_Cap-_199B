@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AcademicCatalogController;
 use App\Http\Controllers\ActivityDirectoryController;
+use App\Http\Controllers\AnnouncementCenterController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AnnouncementDirectoryController;
 use App\Http\Controllers\AttendanceController;
@@ -1121,6 +1122,27 @@ Route::middleware('auth')->group(function () {
     Route::get('/announcements/{announcement}', [AnnouncementDirectoryController::class, 'show'])
         ->whereNumber('announcement')
         ->name('announcements.show');
+
+    // Central announcement center. Existing announcement routes above remain
+    // available for backwards compatibility; the shared header is the primary
+    // authenticated entry point.
+    Route::prefix('/announcement-center')->controller(AnnouncementCenterController::class)->group(function () {
+        Route::get('/', 'index')->name('announcement_center.index');
+        Route::get('/summary', 'summary')->name('announcement_center.summary');
+        Route::get('/create', 'create')->name('announcement_center.create');
+        Route::post('/recipient-preview', 'previewRecipients')->name('announcement_center.preview_recipients');
+        Route::post('/', 'store')->name('announcement_center.store');
+        Route::get('/manage', 'manage')->name('announcement_center.manage');
+        Route::get('/announcements/{announcement}/edit', 'edit')->name('announcement_center.edit');
+        Route::put('/announcements/{announcement}', 'update')->name('announcement_center.update');
+        Route::get('/announcements/{announcement}', 'show')->name('announcement_center.show');
+        Route::post('/announcements/{announcement}/read', 'markRead')->name('announcement_center.read');
+        Route::post('/announcements/{announcement}/archive', 'archive')->name('announcement_center.archive');
+        Route::post('/announcements/{announcement}/restore', 'restore')->name('announcement_center.restore');
+        Route::get('/announcements/{announcement}/attachments/{attachment}', 'downloadAttachment')
+            ->name('announcement_center.attachments.download');
+        Route::post('/read-all', 'markAllRead')->name('announcement_center.read_all');
+    });
 
     // Read-only activity directory for every non-participant role. Participants
     // are redirected to their own feed, which additionally lets them apply.

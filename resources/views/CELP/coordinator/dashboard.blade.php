@@ -146,6 +146,7 @@
             </a>
         </section>
 
+        @if(false)
         <div class="cd-content-grid">
             <section class="cd-panel">
                 <div class="cd-panel-head">
@@ -257,5 +258,6 @@
                 @endif
             </section>
         </div>
+        @endif
     </div>
 @endsection

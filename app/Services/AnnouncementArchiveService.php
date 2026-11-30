@@ -13,8 +13,11 @@ class AnnouncementArchiveService
 {
     public function change(Announcement $announcement, User $actor, bool $archive, ?AnnouncementAttachment $attachment = null): void
     {
-        abort_unless(in_array($actor->role, ['student_org', 'college_department', 'celp_secretary'], true)
-            && (int) $announcement->created_by === (int) $actor->id, 403);
+        $isOversight = in_array($actor->role, ['csa_director', 'celp_head'], true);
+        $isOwner = in_array($actor->role, ['student_org', 'college_department', 'coordinator', 'celp_secretary'], true)
+            && (int) $announcement->created_by === (int) $actor->id;
+
+        abort_unless($isOversight || $isOwner, 403);
 
         DB::transaction(function () use ($announcement, $actor, $archive, $attachment): void {
             $announcement = Announcement::query()->lockForUpdate()->findOrFail($announcement->getKey());

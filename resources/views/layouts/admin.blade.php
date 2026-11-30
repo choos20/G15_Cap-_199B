@@ -8,6 +8,7 @@
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/notifications.css') }}?v={{ substr(md5_file(public_path('css/notifications.css')), 0, 12) }}">
+    <link rel="stylesheet" href="{{ asset('css/announcement-center.css') }}?v={{ substr(md5_file(public_path('css/announcement-center.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/date-range-filters.css') }}?v={{ substr(md5_file(public_path('css/date-range-filters.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/password-policy.css') }}?v={{ substr(md5_file(public_path('css/password-policy.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/proposal-upload-preview.css') }}?v={{ substr(md5_file(public_path('css/proposal-upload-preview.css')), 0, 12) }}">
@@ -235,8 +236,6 @@
                     </a>
                 @endif
 
-                @include('partials.nav_community_announcements')
-
                 <a href="{{ route('account.security') }}" class="{{ request()->routeIs('account.*', 'login-audit.*') ? 'active' : '' }}">
                     <x-ui-icon name="user-lock" :size="19" />
                     <span>Security</span>
@@ -377,6 +376,78 @@
                     </div>
                 </div>
 
+                <div class="announcement-wrapper" data-announcement-summary-url="{{ route('announcement_center.summary') }}">
+                    <button type="button" id="announcement-trigger" class="header-icon-button" aria-label="Announcements{{ $navAnnouncementUnreadCount > 0 ? ', '.$navAnnouncementUnreadCount.' unread' : '' }}" title="Announcements" aria-controls="announcement-dropdown" aria-expanded="false">
+                        <x-ui-icon name="megaphone" :size="20" />
+                        @if($navAnnouncementUnreadCount > 0)
+                            <span class="announcement-badge" data-announcement-badge>{{ $navAnnouncementUnreadCount > 99 ? '99+' : $navAnnouncementUnreadCount }}</span>
+                        @endif
+                    </button>
+                    <div id="announcement-dropdown" class="announcement-dropdown" hidden>
+                        <div class="announcement-dropdown__header">
+                            <strong>Announcements</strong>
+                            <a href="{{ route('announcement_center.index') }}">View all</a>
+                        </div>
+                        <div class="announcement-dropdown__tabs" role="tablist" aria-label="Announcement views">
+                            <button type="button" role="tab" aria-selected="true" data-announcement-tab="received">Received</button>
+                            @if($navCanPublishAnnouncements)
+                                <button type="button" role="tab" aria-selected="false" data-announcement-tab="mine">My Announcements</button>
+                            @endif
+                        </div>
+                        <div class="announcement-dropdown__actions">
+                            @if($navCanPublishAnnouncements)
+                                <a class="announcement-dropdown__action announcement-dropdown__action--primary" href="{{ route('announcement_center.create') }}">Create Announcement</a>
+                            @endif
+                            <form method="POST" action="{{ route('announcement_center.read_all') }}" data-announcement-mark-all>
+                                @csrf
+                                <button type="submit" class="announcement-dropdown__action">Mark all as read</button>
+                            </form>
+                        </div>
+                        <div class="announcement-dropdown__panel" data-announcement-panel="received">
+                        <div class="announcement-dropdown__list" data-announcement-list>
+                            @forelse($navRecentAnnouncements as $navAnnouncement)
+                                @php $navAnnouncementUnread = in_array((int) $navAnnouncement->id, $navAnnouncementUnreadIds, true); @endphp
+                                <a class="announcement-dropdown__item{{ $navAnnouncementUnread ? ' is-unread' : '' }}" href="{{ route('announcement_center.show', $navAnnouncement) }}" data-announcement-item data-announcement-unread="{{ $navAnnouncementUnread ? '1' : '0' }}">
+                                    <span class="announcement-dropdown__item-icon"><x-ui-icon name="megaphone" :size="17" /></span>
+                                    <span class="announcement-dropdown__item-copy">
+                                        <span class="announcement-dropdown__item-title">{{ $navAnnouncement->title }}</span>
+                                        <span class="announcement-dropdown__item-meta">{{ $navAnnouncement->creator?->organization_name ?: $navAnnouncement->creator?->name ?: 'ProjectLink' }} · {{ $navAnnouncement->published_at?->diffForHumans() ?? 'Published' }}</span>
+                                    </span>
+                                    @if($navAnnouncementUnread)<span class="announcement-dropdown__unread-dot" aria-label="Unread"></span>@endif
+                                </a>
+                            @empty
+                                <div class="announcement-dropdown__empty" data-announcement-empty>No announcements yet.</div>
+                            @endforelse
+                        </div>
+                        </div>
+                        @if($navCanPublishAnnouncements)
+                            <div class="announcement-dropdown__panel" data-announcement-panel="mine" hidden>
+                                <div class="announcement-dropdown__list">
+                                    @forelse($navMyRecentAnnouncements as $navMyAnnouncement)
+                                        @php $navMyAudienceLabels = app(\App\Services\AnnouncementCenterService::class)->audienceLabels($navMyAnnouncement); @endphp
+                                        <a class="announcement-dropdown__item" href="{{ route('announcement_center.show', $navMyAnnouncement) }}">
+                                            <span class="announcement-dropdown__item-icon"><x-ui-icon name="send" :size="16" /></span>
+                                            <span class="announcement-dropdown__item-copy">
+                                                <span class="announcement-dropdown__item-title">{{ $navMyAnnouncement->title }}</span>
+                                                <span class="announcement-dropdown__item-meta">{{ ucfirst($navMyAnnouncement->status) }} · {{ \Illuminate\Support\Str::limit(implode(', ', $navMyAudienceLabels), 70) }}</span>
+                                                <span class="announcement-dropdown__item-meta">{{ (int) ($navMyAnnouncement->recipient_count ?? 0) }} recipients · {{ (int) ($navMyAnnouncement->readership_count ?? 0) }} read</span>
+                                            </span>
+                                        </a>
+                                    @empty
+                                        <div class="announcement-dropdown__empty">You have not published an announcement yet.</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @endif
+                        <div class="announcement-dropdown__footer">
+                            <a href="{{ route('announcement_center.index') }}">View all announcements</a>
+                            @if($navCanManageAllAnnouncements || $navCanPublishAnnouncements)
+                                <a href="{{ route('announcement_center.manage') }}">Manage all announcements</a>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
                 <a href="{{ route('logout') }}" class="logout" aria-label="Logout" title="Logout">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M13 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -476,6 +547,7 @@
 @include('partials.confirm_modal')
     @include('partials.session-timeout')
     <script src="{{ asset('js/notifications.js') }}?v={{ filemtime(public_path('js/notifications.js')) }}" defer></script>
+    <script src="{{ asset('js/announcement-center.js') }}?v={{ filemtime(public_path('js/announcement-center.js')) }}" defer></script>
     <script src="{{ asset('js/password-policy.js') }}?v={{ substr(md5_file(public_path('js/password-policy.js')), 0, 12) }}"></script>
 </body>
 </html>

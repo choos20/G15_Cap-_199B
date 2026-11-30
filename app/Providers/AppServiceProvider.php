@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Project;
+use App\Services\AnnouncementCenterService;
 use App\Support\NotificationVisibility;
 use App\Support\NotificationSourceResolver;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -49,6 +50,12 @@ class AppServiceProvider extends ServiceProvider
             $navUnreadCount = 0;
             $navRecentNotifications = collect();
             $notificationSources = [];
+            $navAnnouncementUnreadCount = 0;
+            $navAnnouncementUnreadIds = [];
+            $navRecentAnnouncements = collect();
+            $navMyRecentAnnouncements = collect();
+            $navCanPublishAnnouncements = false;
+            $navCanManageAllAnnouncements = false;
 
             if (Auth::check()) {
                 if (in_array(Auth::user()->role, ['student_org', 'college_department'])) {
@@ -68,6 +75,32 @@ class AppServiceProvider extends ServiceProvider
                     ->take(8)
                     ->get();
                 $notificationSources = NotificationSourceResolver::for($navRecentNotifications);
+
+                // Announcement reads are stored separately from database
+                // notifications. Keep the header usable while an older install
+                // is between releases by only querying after the center tables
+                // exist.
+                if (Schema::hasTable('announcement_audiences')
+                    && Schema::hasTable('announcement_recipients')) {
+                    $announcementCenter = app(AnnouncementCenterService::class);
+                    $navAnnouncementUnreadCount = $announcementCenter->unreadCount(Auth::user());
+                    $navAnnouncementUnreadIds = $announcementCenter->unreadQuery(Auth::user())
+                        ->pluck('announcements.id')
+                        ->map(fn ($id) => (int) $id)
+                        ->all();
+                    $navRecentAnnouncements = $announcementCenter->recentReceived(Auth::user(), 5);
+                    $navMyRecentAnnouncements = $announcementCenter->mineQuery(Auth::user())
+                        ->with('project', 'audiences')
+                        ->withCount([
+                            'recipients as recipient_count',
+                            'recipients as readership_count' => fn ($query) => $query->whereNotNull('read_at'),
+                        ])
+                        ->latest('created_at')
+                        ->take(5)
+                        ->get();
+                    $navCanPublishAnnouncements = $announcementCenter->canPublish(Auth::user());
+                    $navCanManageAllAnnouncements = $announcementCenter->canManageAll(Auth::user());
+                }
             }
 
             $view->with([
@@ -75,6 +108,12 @@ class AppServiceProvider extends ServiceProvider
                 'navUnreadCount' => $navUnreadCount,
                 'navRecentNotifications' => $navRecentNotifications,
                 'notificationSources' => $notificationSources,
+                'navAnnouncementUnreadCount' => $navAnnouncementUnreadCount,
+                'navAnnouncementUnreadIds' => $navAnnouncementUnreadIds,
+                'navRecentAnnouncements' => $navRecentAnnouncements,
+                'navMyRecentAnnouncements' => $navMyRecentAnnouncements,
+                'navCanPublishAnnouncements' => $navCanPublishAnnouncements,
+                'navCanManageAllAnnouncements' => $navCanManageAllAnnouncements,
             ]);
         });
     }

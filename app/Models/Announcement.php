@@ -29,6 +29,7 @@ class Announcement extends Model
         'project_id',
         'created_by',
         'status',
+        'priority',
         'slots_needed',
         'application_deadline',
         'published_at',
@@ -44,6 +45,8 @@ class Announcement extends Model
         'event_date' => 'datetime',
         'latitude' => 'float',
         'longitude' => 'float',
+        'archived_at' => 'datetime',
+        'restored_at' => 'datetime',
     ];
 
     public function creator()
@@ -59,6 +62,16 @@ class Announcement extends Model
     public function attachments()
     {
         return $this->hasMany(AnnouncementAttachment::class);
+    }
+
+    public function audiences()
+    {
+        return $this->hasMany(AnnouncementAudience::class);
+    }
+
+    public function recipients()
+    {
+        return $this->hasMany(AnnouncementRecipient::class);
     }
 
     public function applications()
