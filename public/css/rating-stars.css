@@ -1,0 +1,56 @@
+.rating-stars {
+    --rating-color:#12b886;
+    display:inline-flex;
+    align-items:center;
+    gap:.45rem;
+    min-width:0;
+    color:#123f33;
+    white-space:nowrap;
+}
+
+.rating-stars--low { --rating-color:#ef6a6a; }
+.rating-stars--mid { --rating-color:#d99a16; }
+.rating-stars--empty { --rating-color:#9aada4; }
+
+.rating-stars__visual {
+    position:relative;
+    display:inline-block;
+    flex:0 0 auto;
+    color:#dce9e3;
+    font-family:"Segoe UI Symbol","Arial Unicode MS",sans-serif;
+    font-size:1rem;
+    letter-spacing:.04em;
+    line-height:1;
+}
+
+.rating-stars__base,
+.rating-stars__fill {
+    display:block;
+    white-space:nowrap;
+}
+
+.rating-stars__fill {
+    position:absolute;
+    inset:0 auto 0 0;
+    overflow:hidden;
+    color:var(--rating-color);
+}
+
+.rating-stars__value {
+    color:#123f33;
+    font-size:.82rem;
+    font-weight:850;
+    font-variant-numeric:tabular-nums;
+}
+
+.rating-stars__value small {
+    margin-left:2px;
+    color:#64786e;
+    font-size:.72rem;
+    font-weight:750;
+}
+
+.rating-stars--compact { gap:.32rem; }
+.rating-stars--compact .rating-stars__visual { font-size:.86rem; }
+.rating-stars--compact .rating-stars__value { font-size:.76rem; }
+.rating-stars--compact .rating-stars__value small { font-size:.66rem; }

@@ -53,12 +53,12 @@
     .erd-intro { margin:4px 0 16px; color:#64786e; font-size:.83rem; }
     .erd-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
     .erd-bars { display:grid; gap:12px; }
-    .erd-bar-row { display:grid; grid-template-columns:minmax(135px,1fr) minmax(90px,2fr) 62px; align-items:center; gap:10px; }
+    .erd-bar-row { display:grid; grid-template-columns:minmax(135px,1fr) minmax(90px,2fr) 140px; align-items:center; gap:10px; }
     .erd-bar-label { color:#334e43; font-size:.82rem; line-height:1.3; }
     .erd-bar-label small { color:#64786e; font-size:.7rem; }
     .erd-track { height:10px; overflow:hidden; border-radius:999px; background:#e8f1ed; }
     .erd-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,#0b6a4a,#35c98e); }
-    .erd-bar-value { color:#123f33; font-size:.8rem; font-weight:850; text-align:right; font-variant-numeric:tabular-nums; }
+    .erd-bar-value { display:flex; justify-content:flex-end; color:#123f33; font-size:.8rem; font-weight:850; text-align:right; font-variant-numeric:tabular-nums; }
     .erd-empty { padding:20px 8px; color:#64786e; font-size:.86rem; text-align:center; }
     .erd-list { display:grid; gap:8px; }
     .erd-list-item { padding:10px 0; border-bottom:1px solid #edf3ef; color:#334e43; font-size:.88rem; }
@@ -84,7 +84,7 @@
     .erd-back:hover { text-decoration:underline; }
     @media (max-width:1050px) { .erd-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .erd-meta { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:760px) { .erd-heading { flex-direction:column; } .erd-grid-2,.erd-feedback-grid { grid-template-columns:1fr; } }
-    @media (max-width:520px) { .erd-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .erd-hero,.erd-panel { padding:15px; } .erd-card { padding:13px; } .erd-card-value { font-size:1.2rem; } .erd-meta { grid-template-columns:1fr; } .erd-bar-row { grid-template-columns:1fr 1.35fr 55px; } }
+    @media (max-width:520px) { .erd-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .erd-hero,.erd-panel { padding:15px; } .erd-card { padding:13px; } .erd-card-value { font-size:1.2rem; } .erd-meta { grid-template-columns:1fr; } .erd-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
 </style>
 
 <div class="erd-page">
@@ -144,7 +144,7 @@
         </article>
         <article class="erd-card">
             <div class="erd-card-label">Overall average rating</div>
-            <div class="erd-card-value">{{ $formatAverage($overallAverage) }}</div>
+            <div class="erd-card-value"><x-rating-stars :value="$overallAverage" label="Overall average rating" /></div>
             <div class="erd-card-note">Valid recorded scores only</div>
         </article>
         <article class="erd-card">
@@ -168,7 +168,7 @@
                             <div class="erd-bar-row">
                                 <div class="erd-bar-label">{{ $criterion['label'] }} @if($criterion['legacy'])<small>(retired)</small>@endif</div>
                                 <div class="erd-track"><div class="erd-fill" style="width:{{ $criterion['average'] === null ? 0 : min(100, ($criterion['average'] / 5) * 100) }}%"></div></div>
-                                <div class="erd-bar-value">{{ $formatAverage($criterion['average']) }}</div>
+                                <div class="erd-bar-value"><x-rating-stars compact :value="$criterion['average']" :label="$criterion['label'].' average rating'" /></div>
                             </div>
                         @endforeach
                     </div>
@@ -205,7 +205,7 @@
             @else
                 <div class="erd-list">
                     @foreach($highestRated as $criterion)
-                        <div class="erd-list-item"><strong>{{ $criterion['label'] }}</strong><br><small>{{ $criterion['respondent_type'] === 'implementer' ? 'Volunteer / implementer' : 'Beneficiary' }} · {{ $formatAverage($criterion['average']) }} from {{ $criterion['count'] }} scores</small></div>
+                        <div class="erd-list-item"><strong>{{ $criterion['label'] }}</strong><br><small>{{ $criterion['respondent_type'] === 'implementer' ? 'Volunteer / implementer' : 'Beneficiary' }} · <x-rating-stars compact :value="$criterion['average']" :label="$criterion['label'].' average rating' /> from {{ $criterion['count'] }} scores</small></div>
                     @endforeach
                 </div>
             @endif
@@ -291,7 +291,7 @@
                                     <td class="erd-number">Form {{ $row['number'] }}</td>
                                     <td>{{ $row['type'] === 'implementer' ? 'Volunteer / implementer' : 'Beneficiary' }}</td>
                                     <td>{{ $row['source'] }}</td>
-                                    <td class="erd-number">{{ $formatAverage($row['average']) }}</td>
+                                    <td class="erd-number"><x-rating-stars compact :value="$row['average']" label="Response average rating" /></td>
                                     <td class="erd-number">{{ $row['rating_count'] }}</td>
                                 </tr>
                             @endforeach

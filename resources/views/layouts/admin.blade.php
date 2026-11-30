@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ asset('css/date-range-filters.css') }}?v={{ substr(md5_file(public_path('css/date-range-filters.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/password-policy.css') }}?v={{ substr(md5_file(public_path('css/password-policy.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/proposal-upload-preview.css') }}?v={{ substr(md5_file(public_path('css/proposal-upload-preview.css')), 0, 12) }}">
+    <link rel="stylesheet" href="{{ asset('css/rating-stars.css') }}?v={{ substr(md5_file(public_path('css/rating-stars.css')), 0, 12) }}">
     @if(session()->has('proposal_success'))
         <link rel="stylesheet" href="{{ asset('css/proposal-success-modal.css') }}?v={{ substr(md5_file(public_path('css/proposal-success-modal.css')), 0, 12) }}">
     @endif

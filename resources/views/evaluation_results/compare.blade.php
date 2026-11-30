@@ -47,15 +47,15 @@
     .cmp-table tr:last-child td { border-bottom:0; }
     .cmp-number { color:#123f33; font-weight:850; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .cmp-bar-list { display:grid; gap:14px; }
-    .cmp-bar-row { display:grid; grid-template-columns:minmax(150px,1fr) minmax(100px,2fr) 70px; align-items:center; gap:10px; }
+    .cmp-bar-row { display:grid; grid-template-columns:minmax(150px,1fr) minmax(100px,2fr) 140px; align-items:center; gap:10px; }
     .cmp-bar-label { color:#334e43; font-size:.82rem; line-height:1.3; }
     .cmp-bar-track { height:10px; overflow:hidden; border-radius:999px; background:#e8f1ed; }
     .cmp-bar-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,#0b6a4a,#35c98e); }
-    .cmp-bar-value { color:#123f33; font-size:.8rem; font-weight:850; text-align:right; }
+    .cmp-bar-value { display:flex; justify-content:flex-end; color:#123f33; font-size:.8rem; font-weight:850; text-align:right; }
     .cmp-empty { padding:26px 8px; color:#64786e; text-align:center; font-size:.86rem; }
     .cmp-back { display:inline-flex; align-items:center; gap:7px; color:#0b6a4a; font-size:.86rem; font-weight:800; text-decoration:none; }
     .cmp-back:hover { text-decoration:underline; }
-    @media (max-width:700px) { .cmp-hero,.cmp-panel { padding:15px; } .cmp-bar-row { grid-template-columns:1fr 1.35fr 60px; } }
+    @media (max-width:700px) { .cmp-hero,.cmp-panel { padding:15px; } .cmp-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
 </style>
 
 <div class="cmp-page">
@@ -92,7 +92,7 @@
                 <div class="cmp-card-org">{{ $activity['organization'] }}</div>
                 <div class="cmp-card-date">{{ $activity['date']?->format('M j, Y') ?: 'Date unavailable' }}</div>
                 <div class="cmp-card-stats">
-                    <div><div class="cmp-stat-label">Average rating</div><div class="cmp-stat-value">{{ $formatAverage($activity['average']) }}</div></div>
+                    <div><div class="cmp-stat-label">Average rating</div><div class="cmp-stat-value"><x-rating-stars compact :value="$activity['average']" label="Activity average rating" /></div></div>
                     <div><div class="cmp-stat-label">Responses</div><div class="cmp-stat-value">{{ $activity['responses'] }}</div></div>
                     <div><div class="cmp-stat-label">Response rate</div><div class="cmp-stat-value">{{ $formatRate($activity['response_rate']) }}</div></div>
                     <div><div class="cmp-stat-label">Eligible</div><div class="cmp-stat-value">{{ $activity['eligible'] ?? 'N/A' }}</div></div>
@@ -110,7 +110,7 @@
                 <div class="cmp-bar-row">
                     <div class="cmp-bar-label">{{ \Illuminate\Support\Str::limit($activity['title'], 48) }}</div>
                     <div class="cmp-bar-track"><div class="cmp-bar-fill" style="width:{{ $activity['average'] === null ? 0 : min(100, ($activity['average'] / 5) * 100) }}%"></div></div>
-                    <div class="cmp-bar-value">{{ $formatAverage($activity['average']) }}</div>
+                    <div class="cmp-bar-value"><x-rating-stars compact :value="$activity['average']" label="Activity average rating" /></div>
                 </div>
             @endforeach
         </div>
@@ -130,7 +130,7 @@
                             <td>{{ $activity['date']?->format('M j, Y') ?: 'N/A' }}</td>
                             <td class="cmp-number">{{ $activity['responses'] }}</td>
                             <td class="cmp-number">{{ $formatRate($activity['response_rate']) }}</td>
-                            <td class="cmp-number">{{ $formatAverage($activity['average']) }}</td>
+                            <td class="cmp-number"><x-rating-stars compact :value="$activity['average']" label="Activity average rating" /></td>
                             <td>{{ $activity['status_label'] }}</td>
                         </tr>
                     @endforeach

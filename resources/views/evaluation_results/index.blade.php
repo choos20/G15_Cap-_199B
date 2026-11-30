@@ -55,6 +55,11 @@
         return route('evaluation_results.index', $query);
     };
     $sortMarker = fn (string $sort) => $filters['sort'] === $sort ? ($filters['direction'] === 'asc' ? '↑' : '↓') : '↕';
+    $ratingMetrics = [
+        'Overall average rating' => $dashboard['overallAverage'],
+        'Beneficiary average rating' => $dashboard['beneficiaryAverage'],
+        'Implementer average rating' => $dashboard['implementerAverage'],
+    ];
 @endphp
 
 @section('content')
@@ -102,12 +107,13 @@
     .er-panel h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-panel-intro { margin:4px 0 16px; color:#64786e; font-size:.83rem; }
     .er-bars { display:grid; gap:12px; }
-    .er-bar-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(90px,2fr) 58px; align-items:center; gap:10px; }
+    .er-bar-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(90px,2fr) 140px; align-items:center; gap:10px; }
     .er-bar-label { color:#334e43; font-size:.82rem; line-height:1.3; }
     .er-bar-label small { color:#64786e; font-size:.7rem; }
     .er-bar-track { height:9px; overflow:hidden; border-radius:999px; background:#e8f1ed; }
     .er-bar-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,#0b6a4a,#35c98e); }
-    .er-bar-value { color:#123f33; font-size:.8rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+    .er-bar-value { display:flex; justify-content:flex-end; color:#123f33; font-size:.8rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+    .er-bar-rating { min-width:0; }
     .er-empty { padding:20px 8px; color:#64786e; font-size:.86rem; text-align:center; }
     .er-trend { display:flex; align-items:flex-end; gap:8px; min-height:170px; padding:4px 0 0; overflow-x:auto; }
     .er-trend-item { display:grid; flex:1 0 54px; align-content:end; justify-items:center; gap:6px; min-height:150px; }
@@ -155,7 +161,7 @@
     .er-compare-help { color:#64786e; font-size:.76rem; }
     @media (max-width:1200px) { .er-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:800px) { .er-hero { flex-direction:column; } .er-grid-2 { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-hero { padding:18px; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.4fr 52px; } }
+    @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-hero { padding:18px; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
 </style>
 
 <div class="er-page">
@@ -337,7 +343,13 @@
         ] as [$label, $value, $note])
             <article class="er-card">
                 <div class="er-card-label">{{ $label }}</div>
-                <div class="er-card-value">{{ $value }}</div>
+                <div class="er-card-value">
+                    @if(array_key_exists($label, $ratingMetrics))
+                        <x-rating-stars :value="$ratingMetrics[$label]" :label="$label" />
+                    @else
+                        {{ $value }}
+                    @endif
+                </div>
                 <div class="er-card-note">{{ $note }}</div>
             </article>
         @endforeach
@@ -355,7 +367,7 @@
                         <div class="er-bar-row">
                             <div class="er-bar-label">{{ $criterion['label'] }}<br><small>{{ $criterion['respondent_type'] === 'implementer' ? 'Volunteer / implementer' : 'Beneficiary' }}</small></div>
                             <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($criterion['average'] / 5) * 100) }}%"></div></div>
-                            <div class="er-bar-value">{{ number_format($criterion['average'], 2) }}</div>
+                            <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$criterion['average']" :label="$criterion['label'].' average rating'" /></div>
                         </div>
                     @endforeach
                 </div>
@@ -370,7 +382,7 @@
                     <div class="er-bar-row">
                         <div class="er-bar-label">{{ $rating }} / 5 · {{ \App\Models\EvaluationCriterion::SCALE[$rating] }}</div>
                         <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ ($count / $maxDistribution) * 100 }}%; background:{{ $rating >= 4 ? '#13b886' : ($rating === 3 ? '#f59e0b' : '#ef6a6a') }}"></div></div>
-                        <div class="er-bar-value">{{ $count }}</div>
+                            <div class="er-bar-value">{{ $count }}</div>
                     </div>
                 @endforeach
             </div>
@@ -423,7 +435,7 @@
                         <div class="er-bar-row">
                             <div class="er-bar-label">{{ $organization['organization'] }}</div>
                             <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($organization['average'] / $maxOrganization) * 100) }}%"></div></div>
-                            <div class="er-bar-value">{{ number_format($organization['average'], 2) }}</div>
+                            <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$organization['average']" label="Organization average rating" /></div>
                         </div>
                     @endforeach
                 </div>
@@ -441,7 +453,7 @@
                         <div class="er-bar-row">
                             <div class="er-bar-label">{{ \Illuminate\Support\Str::limit($activity['title'], 42) }}<br><small>{{ $activity['organization'] }}</small></div>
                             <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($activity['average'] / 5) * 100) }}%"></div></div>
-                            <div class="er-bar-value">{{ number_format($activity['average'], 2) }}</div>
+                            <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$activity['average']" label="Activity average rating" /></div>
                         </div>
                     @endforeach
                 </div>
