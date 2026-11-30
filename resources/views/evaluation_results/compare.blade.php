@@ -15,7 +15,8 @@
 @endphp
 
 <style>
-    .cmp-page { display:grid; gap:18px; }
+    .cmp-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
+    .cmp-page > * { min-width:0; max-width:100%; }
     .cmp-crumbs { display:flex; align-items:center; gap:7px; color:#64786e; font-size:.84rem; }
     .cmp-crumbs a { color:#0b6a4a; font-weight:800; text-decoration:none; }
     .cmp-crumbs a:hover { text-decoration:underline; }
@@ -37,8 +38,8 @@
     .cmp-panel { padding:19px; border:1px solid #e1ebe6; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .cmp-panel h2 { margin:0; color:#173e34; font-size:1.02rem; }
     .cmp-intro { margin:4px 0 16px; color:#64786e; font-size:.83rem; }
-    .cmp-table-wrap { overflow:auto; }
-    .cmp-table { width:100%; min-width:700px; border-collapse:collapse; }
+    .cmp-table-wrap { min-width:0; max-width:100%; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; }
+    .cmp-table { display:table !important; width:100%; min-width:700px; max-width:none !important; border-collapse:collapse; }
     .cmp-table th { padding:11px 13px; color:#52665d; border-bottom:1px solid #dfeae5; font-size:.72rem; font-weight:850; letter-spacing:.04em; text-align:left; text-transform:uppercase; white-space:nowrap; }
     .cmp-table td { padding:12px 13px; color:#243d33; border-bottom:1px solid #f0f4f2; font-size:.86rem; vertical-align:top; }
     .cmp-table tr:last-child td { border-bottom:0; }

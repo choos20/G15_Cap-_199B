@@ -17,7 +17,8 @@
 @endphp
 
 <style>
-    .erd-page { display:grid; gap:18px; }
+    .erd-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
+    .erd-page > * { min-width:0; max-width:100%; }
     .erd-crumbs { display:flex; align-items:center; gap:7px; color:#64786e; font-size:.84rem; }
     .erd-crumbs a { color:#0b6a4a; font-weight:800; text-decoration:none; }
     .erd-crumbs a:hover { text-decoration:underline; }
@@ -63,8 +64,8 @@
     .erd-list-item strong { color:#173e34; }
     .erd-feedback-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
     .erd-quote { margin:0 0 11px; padding:9px 12px; border-left:3px solid #b9dfce; border-radius:0 8px 8px 0; background:#f8fcfa; color:#475569; font-size:.87rem; line-height:1.5; }
-    .erd-table-wrap { overflow:auto; border:1px solid #e1ebe6; border-radius:15px; background:#fff; }
-    .erd-table { width:100%; min-width:620px; border-collapse:collapse; }
+    .erd-table-wrap { min-width:0; max-width:100%; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; border:1px solid #e1ebe6; border-radius:15px; background:#fff; }
+    .erd-table { display:table !important; width:100%; min-width:620px; max-width:none !important; border-collapse:collapse; }
     .erd-table th { padding:11px 13px; color:#52665d; border-bottom:1px solid #dfeae5; font-size:.72rem; font-weight:850; letter-spacing:.04em; text-align:left; text-transform:uppercase; white-space:nowrap; }
     .erd-table td { padding:12px 13px; color:#243d33; border-bottom:1px solid #f0f4f2; font-size:.86rem; vertical-align:top; }
     .erd-table tr:last-child td { border-bottom:0; }
