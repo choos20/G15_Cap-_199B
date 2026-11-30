@@ -102,7 +102,7 @@
                     <p>Allow camera access when prompted to scan the QR code.</p>
                 </div>
                 <video id="qs-video" playsinline muted disablepictureinpicture disableremoteplayback style="display:none"></video>
-                <div class="qs-timer" id="qs-timer" style="display:none" aria-label="Time remaining">00:20</div>
+                <div class="qs-timer" id="qs-timer" style="display:none" aria-label="Time remaining">00:30</div>
                 <div class="qs-timeout" id="qs-timeout"><span class="qs-timeout-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m8 0h3a1 1 0 0 0 1-1v-3"/><circle cx="11" cy="11" r="3"/><path d="m13.5 13.5 3 3"/></svg></span><strong>No QR code detected</strong><p>Scanning timed out. Make sure the QR code is clear and well lit, then try again.</p></div>
                 <div class="qs-reticle" id="qs-reticle" style="display:none"><i></i><i></i><i></i><i></i><span></span></div>
                 <div class="qs-detected" id="qs-detected" aria-hidden="true">
@@ -179,5 +179,5 @@
         @media(prefers-reduced-motion:reduce){.qs-detected-icon{animation:none}.qs-detected{transition:none}}
     </style>
     <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" crossorigin="anonymous"></script>
-    <script src="{{ asset('js/attendance-scanner.js') }}?v=4" data-resolve="{{ route('participant.scanner.resolve') }}" defer></script>
+    <script src="{{ asset('js/attendance-scanner.js') }}?v=5" data-resolve="{{ route('participant.scanner.resolve') }}" defer></script>
 @endsection

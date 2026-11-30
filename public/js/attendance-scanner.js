@@ -20,7 +20,7 @@
     let lastFrame = 0;
     let countdown;
     let deadline;
-    const duration = 20000;
+    const duration = 30000;
 
     const setStatus = (text, kind = '') => {
         el('status').textContent = text;
