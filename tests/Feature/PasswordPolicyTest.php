@@ -15,11 +15,13 @@ class PasswordPolicyTest extends TestCase
         $this->assertTrue($this->validator($password, $password)->passes());
     }
 
-    public function test_passwords_must_be_at_least_sixteen_characters(): void
+    public function test_passwords_must_be_at_least_eight_characters(): void
     {
         $password = 'Short1!';
 
         $this->assertTrue($this->validator($password, $password)->fails());
+        $minimumPassword = 'Short1!a';
+        $this->assertTrue($this->validator($minimumPassword, $minimumPassword)->passes());
     }
 
     public function test_passwords_must_not_exceed_sixty_four_characters(): void

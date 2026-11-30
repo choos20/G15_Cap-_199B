@@ -10,7 +10,7 @@
         const form = input?.form;
         const confirmation = form?.querySelector('[data-password-confirmation]');
         const counter = policy.querySelector('[data-password-counter]');
-        const minLength = Number(policy.dataset.minLength || 16);
+        const minLength = Number(policy.dataset.minLength || 8);
         const maxLength = Number(policy.dataset.maxLength || 64);
 
         if (!input) return;

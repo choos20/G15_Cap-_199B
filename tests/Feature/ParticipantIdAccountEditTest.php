@@ -650,6 +650,18 @@ class ParticipantIdAccountEditTest extends TestCase
         $payload['program'] = ' bachelor of science in information technology ';
         $this->post(route('users.store'), $payload)->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
         $this->assertDatabaseHas('users', ['username' => 'catalog.student', 'participant_type' => 'student', 'affiliation' => 'COECS', 'program' => 'BSIT', 'id_number' => '000765']);
-        Mail::assertSent(AccountCreated::class);
+        $created = User::where('username', 'catalog.student')->firstOrFail();
+        $this->assertTrue((bool) $created->must_change_password);
+        Mail::assertSent(AccountCreated::class, fn (AccountCreated $mail) =>
+            strlen($mail->plainPassword) === 8 && \Illuminate\Support\Facades\Hash::check($mail->plainPassword, $created->password)
+        );
+
+        Mail::fake();
+        $this->post(route('users.password.reset', $created))->assertSessionHasNoErrors();
+        $created->refresh();
+        $this->assertTrue((bool) $created->must_change_password);
+        Mail::assertSent(AccountCreated::class, fn (AccountCreated $mail) =>
+            strlen($mail->plainPassword) === 8 && \Illuminate\Support\Facades\Hash::check($mail->plainPassword, $created->password)
+        );
     }
 }

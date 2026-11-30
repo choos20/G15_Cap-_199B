@@ -6,7 +6,7 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 final class PasswordPolicy
 {
-    public const MIN_LENGTH = 16;
+    public const MIN_LENGTH = 8;
     public const MAX_LENGTH = 64;
 
     /**

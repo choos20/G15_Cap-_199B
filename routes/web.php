@@ -1039,7 +1039,7 @@ Route::middleware('auth')->group(function () {
             abort(403, 'Not allowed');
         }
 
-        $plainPassword = Str::password(14, symbols: false);
+        $plainPassword = Str::password(8, symbols: false);
         $user->password = Hash::make($plainPassword);
         $user->must_change_password = true;
         $user->save();
@@ -1370,7 +1370,7 @@ Route::middleware('auth')->group(function () {
 
         // Generated, not chosen by the creator: nobody but the account holder
         // should ever know this, and it is replaced at first login anyway.
-        $plainPassword = Str::password(14, symbols: false);
+        $plainPassword = Str::password(8, symbols: false);
 
         $orgLogoPath = null;
         $orgLogoData = null;
