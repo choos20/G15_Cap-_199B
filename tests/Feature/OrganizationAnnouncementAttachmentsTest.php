@@ -73,6 +73,13 @@ class OrganizationAnnouncementAttachmentsTest extends TestCase
             $table->unsignedBigInteger('size')->default(0);
             $table->timestamps();
         });
+        Schema::create('volunteer_applications', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('announcement_id');
+            $table->unsignedBigInteger('user_id');
+            $table->string('status')->default('pending');
+            $table->timestamps();
+        });
     }
 
     public function test_attachment_limit_and_owner_removal_are_enforced(): void
@@ -149,6 +156,7 @@ class OrganizationAnnouncementAttachmentsTest extends TestCase
             'description' => 'Updated details',
             'category' => 'Volunteer recruitment',
             'project_id' => $projectId,
+            'slots_needed' => 5,
             'status' => 'draft',
             'event_date' => now('Asia/Manila')->addDays(2)->format('Y-m-d\TH:i'),
             'attachments' => [

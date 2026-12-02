@@ -1182,15 +1182,20 @@ Route::middleware('auth')->group(function () {
      * instead of having to repeat it.
      */
     Route::get('/templates', [TemplateController::class, 'index'])->name('templates.index');
-    Route::get('/templates/{template}/preview', [TemplateController::class, 'preview'])->name('templates.preview');
-    Route::get('/templates/{template}/preview/content', [TemplateController::class, 'previewContent'])->name('templates.preview.content');
-    Route::get('/templates/{template}/download', [TemplateController::class, 'download'])->name('templates.download');
+    Route::get('/templates/{template}/preview', [TemplateController::class, 'preview'])->withTrashed()->name('templates.preview');
+    Route::get('/templates/{template}/preview/content', [TemplateController::class, 'previewContent'])->withTrashed()->name('templates.preview.content');
+    Route::get('/templates/{template}/download', [TemplateController::class, 'download'])->withTrashed()->name('templates.download');
 
     Route::middleware('can.manage.templates')->group(function () {
         Route::get('/templates/manage', [TemplateController::class, 'manage'])->name('templates.manage');
         Route::post('/templates', [TemplateController::class, 'store'])->name('templates.store');
-        Route::post('/templates/{template}/replace', [TemplateController::class, 'replace'])->name('templates.replace');
-        Route::delete('/templates/{template}', [TemplateController::class, 'destroy'])->name('templates.destroy');
+        Route::post('/templates/{template}/replace', [TemplateController::class, 'replace'])->withTrashed()->name('templates.replace');
+        Route::post('/templates/{template}/archive', [TemplateController::class, 'archive'])->withTrashed()->name('templates.archive');
+        Route::post('/templates/{template}/restore', [TemplateController::class, 'restore'])->withTrashed()->name('templates.restore');
+        Route::get('/templates/{template}/history', [TemplateController::class, 'history'])->withTrashed()->name('templates.history');
+        Route::get('/templates/{template}/versions/{version}/preview', [TemplateController::class, 'versionPreview'])->withTrashed()->name('templates.versions.preview');
+        Route::get('/templates/{template}/versions/{version}/preview/content', [TemplateController::class, 'versionContent'])->withTrashed()->name('templates.versions.content');
+        Route::get('/templates/{template}/versions/{version}/download', [TemplateController::class, 'versionDownload'])->withTrashed()->name('templates.versions.download');
     });
     Route::get('/search', [SearchController::class, 'index'])->name('search.index');
 

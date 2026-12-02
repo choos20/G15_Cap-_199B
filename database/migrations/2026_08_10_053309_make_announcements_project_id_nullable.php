@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('announcements', function (Blueprint $table) {
-            $table->dropForeign('announcements_project_id_foreign');
+            $table->dropForeign(['project_id']);
         });
 
         Schema::table('announcements', function (Blueprint $table) {
@@ -30,7 +30,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('announcements', function (Blueprint $table) {
-            $table->dropForeign('announcements_project_id_foreign');
+            $table->dropForeign(['project_id']);
         });
 
         Schema::table('announcements', function (Blueprint $table) {

@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Gate for the template write endpoints (upload, replace, remove).
+ * Gate for template management, archives and version history.
  *
  * Applied on the route rather than inside each handler, so a new endpoint added
  * to the group is protected by default instead of relying on someone

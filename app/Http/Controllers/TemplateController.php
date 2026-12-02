@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\DocumentPreviewException;
 use App\Models\Template;
+use App\Models\TemplateVersion;
 use App\Services\DocumentPreviewService;
+use App\Services\TemplateLifecycleService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +16,14 @@ use Illuminate\Validation\ValidationException;
  * Proposal templates — the blank forms initiators download, fill in and submit.
  *
  * Upload access is enforced by the `can.manage.templates` middleware.
- * Replacing and removing also check ownership, with CELP Head override.
+ * CELP staff share CELP templates; archived files and history require management access.
  */
 class TemplateController extends Controller
 {
-    public function __construct(private readonly DocumentPreviewService $documents) {}
+    public function __construct(
+        private readonly DocumentPreviewService $documents,
+        private readonly TemplateLifecycleService $lifecycle,
+    ) {}
 
     /**
      * Upload rules, shared by store() and replace().
@@ -39,11 +44,6 @@ class TemplateController extends Controller
         'template.max' => 'Templates must be 10MB or smaller.',
         'template.required' => 'Please choose a file to upload.',
     ];
-
-    private function allTemplates()
-    {
-        return Template::with('uploader')->orderByDesc('created_at')->get();
-    }
 
     private function filteredTemplates(Request $request)
     {
@@ -71,10 +71,20 @@ class TemplateController extends Controller
             ->get();
     }
 
-    /** Manage view — upload, replace and remove. Gated by middleware. */
+    /** Manage active templates and the current manager's accessible archive. */
     public function manage(Request $request)
     {
-        return view('templates.manage', ['templates' => $this->allTemplates()]);
+        $archived = $request->boolean('archived');
+        $query = $archived
+            ? Template::onlyTrashed()->manageableBy($request->user())
+            : Template::query();
+
+        return view('templates.manage', [
+            'templates' => $query->with('uploader')->orderByDesc($archived ? 'archived_at' : 'created_at')->get(),
+            'archived' => $archived,
+            'activeCount' => Template::count(),
+            'archivedCount' => Template::onlyTrashed()->manageableBy($request->user())->count(),
+        ]);
     }
 
     /**
@@ -107,8 +117,8 @@ class TemplateController extends Controller
     {
         $request->validate(['template' => self::UPLOAD_RULES], self::UPLOAD_MESSAGES);
         $file = $request->file('template');
-        if (Template::where('original_name', $file->getClientOriginalName())->exists()) {
-            return back()->withErrors(['template' => 'A template with that file name already exists. Use Replace on the existing row to update it.'])->withInput();
+        if (Template::withTrashed()->where('original_name', $file->getClientOriginalName())->exists()) {
+            return back()->withErrors(['template' => 'A template with that file name already exists. Use Replace on the existing row, or restore it from Archived.'])->withInput();
         }
         $this->validateTemplateUpload($file);
         DB::transaction(fn () => $this->documents->storeUpload($file, new Template([
@@ -121,52 +131,57 @@ class TemplateController extends Controller
 
     public function replace(Request $request, Template $template)
     {
-        abort_unless($template->canBeManagedBy($request->user()), 403, 'You may only replace templates you uploaded.');
-        $request->validate(['template' => self::UPLOAD_RULES], self::UPLOAD_MESSAGES);
+        abort_unless($template->canBeManagedBy($request->user()), 403);
+        $request->validate([
+            'template' => self::UPLOAD_RULES,
+            'current_version' => ['nullable', 'integer', 'min:1'],
+        ], self::UPLOAD_MESSAGES);
         $file = $request->file('template');
         $this->validateTemplateUpload($file);
-        try {
-            $current = $this->documents->contents($template);
-        } catch (DocumentPreviewException $error) {
-            if ($error->getStatusCode() >= 500) {
-                throw $error;
-            }
-            $current = null;
-        }
-        if ($current !== null && hash_equals(hash('sha256', $current), hash('sha256', $file->get()))) {
-            return back()->withErrors(['template' => 'This is already the current file. Please choose a different file to replace it.'])->withInput();
-        }
-        $previous = clone $template;
-        DB::transaction(fn () => $this->documents->storeUpload($file, $template, 'templates'));
-        $this->documents->deleteStoredFile($previous);
+        $this->lifecycle->replace($template, $request->user(), $file, $request->filled('current_version') ? $request->integer('current_version') : null);
 
-        return redirect()->route('templates.manage')->with('status', 'Template replaced.');
+        return redirect()->route('templates.manage')->with('status', 'Template replaced. The previous version is preserved in History.');
     }
 
-    public function destroy(Request $request, Template $template)
+    public function archive(Request $request, Template $template)
     {
-        abort_unless($template->canBeManagedBy($request->user()), 403, 'You may only remove templates you uploaded.');
-        $this->documents->deleteStoredFile($template);
-        $template->delete();
+        abort_unless($template->canBeManagedBy($request->user()), 403);
+        $validated = $request->validate(['archive_reason' => ['required', 'string', 'max:500']]);
+        $this->lifecycle->archive($template, $request->user(), trim($validated['archive_reason']));
 
-        return redirect()->route('templates.manage')->with('status', 'Template removed successfully.');
+        return redirect()->route('templates.manage')->with('status', 'Template archived. The file and its history have been kept.');
+    }
+
+    public function restore(Request $request, Template $template)
+    {
+        abort_unless($template->canBeManagedBy($request->user()), 403);
+        $this->lifecycle->restore($template, $request->user());
+
+        return redirect()->route('templates.manage', ['archived' => 1])->with('status', 'Template restored. It is available in Active templates.');
+    }
+
+    public function history(Request $request, Template $template)
+    {
+        abort_unless($template->canBeManagedBy($request->user()), 403);
+
+        return view('templates.history', ['template' => $template->load([
+            'uploader', 'events',
+            'versions' => fn ($query) => $query->select(['id', 'template_id', 'version_number', 'original_name', 'uploader_name', 'uploaded_at']),
+        ])]);
     }
 
     public function preview(Request $request, Template $template)
     {
         abort_unless($request->user(), 403);
+        abort_if($template->trashed() && ! $template->canBeManagedBy($request->user()), 404);
 
-        return view('templates.preview', [
-            'template' => $template,
-            'extension' => strtoupper(pathinfo($template->original_name, PATHINFO_EXTENSION) ?: 'FILE'),
-            'previewKind' => $this->documents->previewKind($template->original_name),
-            'contentUrl' => route('templates.preview.content', $template),
-        ]);
+        return $this->previewView($template);
     }
 
     public function previewContent(Request $request, Template $template)
     {
         abort_unless($request->user(), 403);
+        abort_if($template->trashed() && ! $template->canBeManagedBy($request->user()), 404);
 
         return $this->documents->response($template);
     }
@@ -174,8 +189,51 @@ class TemplateController extends Controller
     public function download(Request $request, Template $template)
     {
         abort_unless($request->user(), 403);
+        abort_if($template->trashed() && ! $template->canBeManagedBy($request->user()), 404);
 
         return $this->documents->response($template, true);
+    }
+
+    public function versionPreview(Request $request, Template $template, TemplateVersion $version)
+    {
+        $this->authorizeVersion($request, $template, $version);
+
+        return $this->previewView($template, $version);
+    }
+
+    public function versionContent(Request $request, Template $template, TemplateVersion $version)
+    {
+        $this->authorizeVersion($request, $template, $version);
+
+        return $this->documents->response($version);
+    }
+
+    public function versionDownload(Request $request, Template $template, TemplateVersion $version)
+    {
+        $this->authorizeVersion($request, $template, $version);
+
+        return $this->documents->response($version, true);
+    }
+
+    private function authorizeVersion(Request $request, Template $template, TemplateVersion $version): void
+    {
+        abort_unless($template->canBeManagedBy($request->user()), 403);
+        abort_unless((int) $version->template_id === (int) $template->id, 404);
+    }
+
+    private function previewView(Template $template, ?TemplateVersion $version = null)
+    {
+        $document = $version ?? $template;
+
+        return view('templates.preview', [
+            'template' => $template, 'document' => $document,
+            'extension' => strtoupper(pathinfo($document->original_name, PATHINFO_EXTENSION) ?: 'FILE'),
+            'previewKind' => $this->documents->previewKind($document->original_name),
+            'contentUrl' => $version ? route('templates.versions.content', [$template, $version]) : route('templates.preview.content', $template),
+            'downloadUrl' => $version ? route('templates.versions.download', [$template, $version]) : route('templates.download', $template),
+            'backUrl' => $version ? route('templates.history', $template) : (auth()->user()->canManageTemplates() ? route('templates.manage', $template->trashed() ? ['archived' => 1] : []) : route('templates.index')),
+            'uploaderName' => $version ? $version->uploader_name : ($template->uploader?->name ?? 'ProjectLink'),
+        ]);
     }
 
     private function validateTemplateUpload(UploadedFile $file): void

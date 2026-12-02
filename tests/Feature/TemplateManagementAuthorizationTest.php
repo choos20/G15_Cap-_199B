@@ -17,6 +17,7 @@ class TemplateManagementAuthorizationTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        Storage::fake('public');
 
         Schema::create('users', function (Blueprint $table) {
             $table->id();
@@ -26,6 +27,15 @@ class TemplateManagementAuthorizationTest extends TestCase
             $table->string('password');
             $table->rememberToken();
             $table->string('role')->default('participant');
+            $table->timestamps();
+        });
+
+        Schema::create('projects', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('created_by')->nullable();
+            $table->string('title')->default('');
+            $table->text('description')->nullable();
+            $table->string('status')->default('submitted');
             $table->timestamps();
         });
 
@@ -44,64 +54,215 @@ class TemplateManagementAuthorizationTest extends TestCase
             $table->string('file_path');
             $table->binary('file_data')->nullable();
             $table->string('file_mime')->nullable();
+            $table->unsignedBigInteger('file_size')->nullable();
+            $table->string('file_sha256', 64)->nullable();
+            $table->string('file_disk', 20)->nullable();
             $table->foreignId('uploaded_by');
             $table->string('source')->nullable();
             $table->timestamps();
         });
+        (require database_path('migrations/2026_12_02_000001_add_template_archives_and_history.php'))->up();
     }
 
-    public function test_managers_can_only_replace_or_remove_their_own_templates_except_celp_head(): void
+    public function test_celp_staff_can_replace_the_heads_templates_and_preserve_the_original_file_and_uploader(): void
     {
-        Storage::fake('public');
+        $head = User::factory()->create(['role' => 'celp_head']);
+        foreach (Template::CELP_ROLES as $role) {
+            $actor = User::factory()->create(['role' => $role]);
+            $template = $this->templateUploadedBy($head);
+            $original = DocumentFixtures::pdf();
+            Storage::disk('public')->put($template->file_path, $original);
+            $this->actingAs($actor)->get(route('templates.manage'))->assertOk()
+                ->assertSee('action="'.route('templates.replace', $template).'"', false)
+                ->assertSee('data-archive-url="'.route('templates.archive', $template).'"', false);
+            $updated = DocumentFixtures::docx();
+            $this->post(route('templates.replace', $template), [
+                'template' => UploadedFile::fake()->createWithContent('updated-requirements.docx', $updated),
+                'current_version' => 1,
+            ])->assertRedirect(route('templates.manage'))->assertSessionHasNoErrors();
+            $template->refresh();
+            $this->assertSame($head->id, $template->uploaded_by);
+            $this->assertSame('celp', $template->source);
+            $this->assertSame(2, $template->current_version);
+            $this->assertSame($actor->id, $template->last_replaced_by);
+            $version = $template->versions()->sole();
+            $this->assertSame($original, $version->file_data);
+            $this->assertSame($original, Storage::disk('local')->get($version->file_path));
+            Storage::disk('public')->assertMissing('templates/requirements-'.$head->id.'.pdf');
+            $this->get(route('templates.download', $template))->assertOk()->assertContent($updated);
+            $this->get(route('templates.versions.download', [$template, $version]))->assertOk()->assertContent($original);
+            $this->get(route('templates.versions.preview', [$template, $version]))->assertOk()->assertSee('Version:');
+            $this->get(route('templates.versions.content', [$template, $version]))->assertOk()->assertContent($original);
+            $this->get(route('templates.history', $template))->assertOk()->assertSee($actor->name)->assertSee($head->name)->assertSee('Version 1');
+            $this->assertDatabaseHas('template_events', ['template_id' => $template->id, 'actor_id' => $actor->id, 'action' => 'replaced', 'version_number' => 2]);
+        }
+    }
 
+    public function test_csa_templates_keep_the_existing_owner_and_head_permissions(): void
+    {
         $csaDirector = User::factory()->create(['role' => 'csa_director']);
         $secretary = User::factory()->create(['role' => 'celp_secretary']);
         $celpTemplate = $this->templateUploadedBy($secretary);
         $csaTemplate = $this->templateUploadedBy($csaDirector);
-        Storage::disk('public')->put($celpTemplate->file_path, 'old CELP template');
-        Storage::disk('public')->put($csaTemplate->file_path, 'old CSA template');
-
-        $this->actingAs($csaDirector)
-            ->get(route('templates.manage'))
-            ->assertOk()
-            ->assertSee(route('templates.download', $celpTemplate), false)
-            ->assertDontSee('action="'.route('templates.replace', $celpTemplate).'"', false)
-            ->assertDontSee('action="'.route('templates.destroy', $celpTemplate).'"', false)
-            ->assertSee('action="'.route('templates.replace', $csaTemplate).'"', false)
-            ->assertSee('action="'.route('templates.destroy', $csaTemplate).'"', false);
-
-        $this->post(route('templates.replace', $celpTemplate))
-            ->assertForbidden();
-        $this->delete(route('templates.destroy', $celpTemplate))
-            ->assertForbidden();
-
+        foreach (['celp_secretary', 'coordinator'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+            $this->post(route('templates.replace', $csaTemplate))->assertForbidden();
+            $this->post(route('templates.archive', $csaTemplate))->assertForbidden();
+            $this->post(route('templates.restore', $csaTemplate))->assertForbidden();
+            $this->get(route('templates.history', $csaTemplate))->assertForbidden();
+        }
+        $this->actingAs($csaDirector)->get(route('templates.manage'))->assertOk()
+            ->assertDontSee('data-archive-url="'.route('templates.archive', $celpTemplate).'"', false)
+            ->assertSee('data-archive-url="'.route('templates.archive', $csaTemplate).'"', false);
+        $this->post(route('templates.replace', $celpTemplate))->assertForbidden();
+        $this->post(route('templates.archive', $celpTemplate))->assertForbidden();
         $head = User::factory()->create(['role' => 'celp_head']);
-        $this->actingAs($head)
-            ->get(route('templates.manage'))
-            ->assertOk()
-            ->assertSee('action="'.route('templates.replace', $celpTemplate).'"', false)
-            ->assertSee('action="'.route('templates.destroy', $celpTemplate).'"', false)
-            ->assertSee('action="'.route('templates.replace', $csaTemplate).'"', false)
-            ->assertSee('action="'.route('templates.destroy', $csaTemplate).'"', false);
+        $this->actingAs($head)->get(route('templates.manage'))->assertOk()
+            ->assertSee('data-archive-url="'.route('templates.archive', $csaTemplate).'"', false);
+        $this->post(route('templates.archive', $csaTemplate), ['archive_reason' => 'Superseded form'])->assertRedirect();
+        $this->assertSoftDeleted('templates', ['id' => $csaTemplate->id], deletedAtColumn: 'archived_at');
+    }
 
-        $this->post(route('templates.replace', $celpTemplate), [
-            'template' => UploadedFile::fake()->createWithContent(
-                'updated-requirements.pdf',
-                "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
-            ),
-        ])->assertRedirect(route('templates.manage'));
+    public function test_archive_requires_a_reason_preserves_legacy_files_and_can_be_restored_by_another_celp_officer(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+        $coordinator = User::factory()->create(['role' => 'coordinator']);
+        $template = $this->templateUploadedBy($head);
+        $bytes = DocumentFixtures::pdf();
+        Storage::disk('public')->put($template->file_path, $bytes);
+        $this->actingAs($secretary);
+        $this->post(route('templates.archive', $template))->assertSessionHasErrors('archive_reason');
+        $this->post(route('templates.archive', $template), ['archive_reason' => '   '])->assertSessionHasErrors('archive_reason');
+        $this->assertDatabaseHas('templates', ['id' => $template->id, 'archived_at' => null]);
+        $this->post(route('templates.archive', $template), ['archive_reason' => 'Replaced by an updated office form'])->assertRedirect();
+        $this->assertSoftDeleted('templates', ['id' => $template->id], deletedAtColumn: 'archived_at');
+        $archived = Template::withTrashed()->findOrFail($template->id);
+        $this->assertSame($bytes, $archived->file_data);
+        Storage::disk('public')->assertMissing($template->file_path);
+        $this->assertSame($bytes, Storage::disk('local')->get($template->file_path));
+        $this->get(route('templates.manage'))->assertOk()->assertDontSee($template->original_name);
+        $this->get(route('templates.manage', ['archived' => 1]))->assertOk()->assertSee($template->original_name)->assertSee('Replaced by an updated office form')->assertSee('Restore');
+        $this->get(route('templates.download', $template))->assertOk()->assertContent($bytes);
+        $this->post(route('templates.replace', $template), ['template' => UploadedFile::fake()->createWithContent('another.docx', DocumentFixtures::docx())])->assertStatus(409);
+        $this->actingAs($coordinator)->post(route('templates.restore', $template))->assertRedirect();
+        $this->assertDatabaseHas('templates', ['id' => $template->id, 'archived_at' => null, 'uploaded_by' => $head->id]);
+        $this->get(route('templates.history', $template))->assertOk()->assertSee($secretary->name)->assertSee($coordinator->name)->assertSee('Replaced by an updated office form');
+        $this->assertSame(['archived', 'restored'], $template->events()->reorder('id')->pluck('action')->all());
+    }
 
-        $this->assertDatabaseHas('templates', [
-            'id' => $celpTemplate->id,
-            'uploaded_by' => $secretary->id,
-            'source' => 'celp',
-            'original_name' => 'updated-requirements.pdf',
-        ]);
+    public function test_archived_files_are_hidden_from_ordinary_lists_counts_and_all_direct_document_endpoints(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $template = $this->templateUploadedBy($head);
+        $template->update(['file_data' => DocumentFixtures::pdf()]);
+        $this->actingAs($head)->post(route('templates.archive', $template), ['archive_reason' => 'No longer current'])->assertRedirect();
+        foreach (['participant', 'external_participant', 'student_org', 'college_department', 'csa_director'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+            foreach (['templates.preview', 'templates.preview.content', 'templates.download'] as $route) {
+                $this->get(route($route, $template))->assertNotFound();
+            }
+            $this->followingRedirects()->get(route('templates.index'))->assertOk()->assertDontSee($template->original_name);
+        }
+        $this->assertSame(0, Template::count());
+        $this->assertSame(1, Template::withTrashed()->count());
+    }
 
-        $this->delete(route('templates.destroy', $csaTemplate))
-            ->assertRedirect(route('templates.manage'));
+    public function test_non_managers_cannot_manage_templates_even_when_they_are_the_recorded_uploader(): void
+    {
+        foreach (['participant', 'external_participant', 'student_org', 'college_department'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $template = $this->templateUploadedBy($user);
+            $this->actingAs($user);
+            foreach (['templates.replace', 'templates.archive', 'templates.restore'] as $route) {
+                $this->post(route($route, $template))->assertForbidden();
+            }
+            $this->get(route('templates.history', $template))->assertForbidden();
+        }
+    }
 
-        $this->assertDatabaseMissing('templates', ['id' => $csaTemplate->id]);
+    public function test_version_history_survives_multiple_replacements_and_rejects_cross_template_access(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $actor = User::factory()->create(['role' => 'celp_secretary']);
+        $template = $this->templateUploadedBy($head);
+        $original = DocumentFixtures::pdf();
+        $template->update(['file_data' => $original]);
+        $second = DocumentFixtures::docx();
+        $this->actingAs($actor)->post(route('templates.replace', $template), ['template' => UploadedFile::fake()->createWithContent('second.docx', $second)])->assertRedirect();
+        $this->post(route('templates.replace', $template), ['template' => UploadedFile::fake()->createWithContent('third.pdf', $original), 'current_version' => 2])->assertRedirect();
+        $versions = $template->versions()->get();
+        $this->assertSame(3, $template->fresh()->current_version);
+        $this->assertSame([2, 1], $versions->pluck('version_number')->all());
+        $this->assertSame($second, $versions[0]->file_data);
+        $this->assertSame($actor->name, $versions[0]->uploader_name);
+        $this->assertSame($original, $versions[1]->file_data);
+        $other = $this->templateUploadedBy($head);
+        foreach (['templates.versions.preview', 'templates.versions.content', 'templates.versions.download'] as $route) {
+            $this->get(route($route, [$other, $versions[0]]))->assertNotFound();
+        }
+        foreach (['participant', 'student_org', 'csa_director'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+            foreach (['templates.versions.preview', 'templates.versions.content', 'templates.versions.download'] as $route) {
+                $this->get(route($route, [$template, $versions[0]]))->assertForbidden();
+            }
+        }
+    }
+
+    public function test_stale_and_identical_replacements_do_not_create_history_or_change_the_current_file(): void
+    {
+        $actor = User::factory()->create(['role' => 'coordinator']);
+        $template = $this->templateUploadedBy($actor);
+        $bytes = DocumentFixtures::pdf();
+        $template->update(['file_data' => $bytes]);
+        $this->actingAs($actor);
+        foreach (['current_version' => 99, 'same_version' => 1] as $version) {
+            $this->post(route('templates.replace', $template), ['template' => UploadedFile::fake()->createWithContent('same.pdf', $bytes), 'current_version' => $version])->assertSessionHasErrors('template');
+        }
+        $this->assertDatabaseCount('template_versions', 0);
+        $this->assertDatabaseCount('template_events', 0);
+        $this->assertSame($bytes, $template->fresh()->file_data);
+    }
+
+    public function test_history_storage_failure_leaves_the_current_document_and_records_unchanged(): void
+    {
+        $actor = User::factory()->create(['role' => 'celp_secretary']);
+        $template = $this->templateUploadedBy($actor);
+        $bytes = DocumentFixtures::pdf();
+        $template->update(['file_data' => $bytes]);
+        Storage::shouldReceive('disk')->with('local')->andReturnSelf();
+        Storage::shouldReceive('put')->once()->andReturn(false);
+        Storage::shouldReceive('exists')->andReturn(false);
+        $this->actingAs($actor)->postJson(route('templates.replace', $template), ['template' => UploadedFile::fake()->createWithContent('new.docx', DocumentFixtures::docx())])->assertStatus(503);
+        $this->assertDatabaseCount('template_versions', 0);
+        $this->assertDatabaseCount('template_events', 0);
+        $this->assertSame($bytes, $template->fresh()->file_data);
+        $this->assertSame(1, $template->fresh()->current_version);
+    }
+
+    public function test_archive_and_restore_are_idempotent_and_the_old_delete_endpoint_is_unavailable(): void
+    {
+        $actor = User::factory()->create(['role' => 'celp_head']);
+        $template = $this->templateUploadedBy($actor);
+        $this->actingAs($actor);
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->post(route('templates.archive', $template), ['archive_reason' => 'Retained for office records'])->assertRedirect();
+        }
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->post(route('templates.restore', $template))->assertRedirect();
+        }
+        $this->assertDatabaseCount('template_events', 2);
+        $this->delete('/templates/'.$template->id)->assertNotFound();
+        $this->assertDatabaseHas('templates', ['id' => $template->id]);
+    }
+
+    public function test_document_audit_includes_archived_templates(): void
+    {
+        $actor = User::factory()->create(['role' => 'celp_head']);
+        $template = $this->templateUploadedBy($actor);
+        $template->update(['file_data' => DocumentFixtures::pdf()]);
+        $this->actingAs($actor)->post(route('templates.archive', $template), ['archive_reason' => 'Retained form'])->assertRedirect();
+        $this->artisan('documents:audit', ['--type' => 'template', '--id' => [$template->id]])->assertSuccessful();
     }
 
     public function test_preview_and_download_share_authenticated_read_access(): void

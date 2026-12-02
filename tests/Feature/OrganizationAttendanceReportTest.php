@@ -27,6 +27,19 @@ class OrganizationAttendanceReportTest extends TestCase
             $table->unsignedSmallInteger('year_graduated')->nullable();
             $table->timestamps();
         });
+        Schema::create('audit_logs', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('actor_id')->nullable();
+            $table->string('actor_name');
+            $table->string('actor_role')->nullable();
+            $table->string('action');
+            $table->string('subject_type')->nullable();
+            $table->unsignedBigInteger('subject_id')->nullable();
+            $table->string('subject_label')->nullable();
+            $table->text('summary');
+            $table->json('context')->nullable();
+            $table->timestamps();
+        });
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
             $table->string('title');

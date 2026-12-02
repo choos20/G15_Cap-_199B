@@ -91,7 +91,7 @@ class AccountCreationCancelTest extends TestCase
         $response->assertOk()
             ->assertSee('<span>Manage org</span>', false)
             ->assertSee('href="'.route('users.create').'"', false)
-            ->assertSee('Create account');
+            ->assertSee('Create Organization');
 
         $this->assertStringNotContainsString('<span>Create org</span>', $html);
     }

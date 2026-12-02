@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Casts\BinaryFileData;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $id
@@ -15,6 +17,11 @@ use Illuminate\Database\Eloquent\Model;
 class Template extends Model
 {
     use HasFactory;
+    use SoftDeletes;
+
+    public const DELETED_AT = 'archived_at';
+
+    public const CELP_ROLES = ['celp_head', 'coordinator', 'celp_secretary'];
 
     public const SOURCES = [
         'celp' => 'CELP',
@@ -25,7 +32,7 @@ class Template extends Model
 
     protected $hidden = ['file_data'];
 
-    protected $casts = ['file_data' => BinaryFileData::class];
+    protected $casts = ['file_data' => BinaryFileData::class, 'last_replaced_at' => 'datetime', 'current_version' => 'integer'];
 
     public static function sourceForRole(string $role): ?string
     {
@@ -43,7 +50,35 @@ class Template extends Model
 
     public function canBeManagedBy(User $user): bool
     {
-        return $user->role === 'celp_head' || (int) $this->uploaded_by === (int) $user->id;
+        return $user->canManageTemplates() && (
+            $user->role === 'celp_head'
+            || (int) $this->uploaded_by === (int) $user->id
+            || ($this->source === 'celp' && in_array($user->role, self::CELP_ROLES, true))
+        );
+    }
+
+    public function scopeManageableBy(Builder $query, User $user): void
+    {
+        if (! $user->canManageTemplates()) {
+            $query->whereRaw('1 = 0');
+        } elseif ($user->role !== 'celp_head') {
+            $query->where(function (Builder $query) use ($user): void {
+                $query->where('uploaded_by', $user->id);
+                if (in_array($user->role, self::CELP_ROLES, true)) {
+                    $query->orWhere('source', 'celp');
+                }
+            });
+        }
+    }
+
+    public function versions()
+    {
+        return $this->hasMany(TemplateVersion::class)->orderByDesc('version_number');
+    }
+
+    public function events()
+    {
+        return $this->hasMany(TemplateEvent::class)->orderByDesc('id');
     }
 
     public function uploader()

@@ -111,6 +111,7 @@ class ParticipantAttendanceTest extends TestCase
         $otherParticipant = User::factory()->create([
             'role' => 'participant',
             'must_change_password' => false,
+            'username' => 'participant-'.Str::uuid(),
         ]);
 
         AttendanceRecord::create([
@@ -154,7 +155,8 @@ class ParticipantAttendanceTest extends TestCase
 
         $this->get(route('participant.applications'))
             ->assertOk()
-            ->assertSee('Withdrawal unavailable: attendance has been recorded for this activity.')
+            ->assertSee('Withdrawal unavailable')
+            ->assertSee('Attendance has already been recorded.')
             ->assertDontSee('data-confirm-title="Withdraw application?"');
     }
 
@@ -247,10 +249,14 @@ class ParticipantAttendanceTest extends TestCase
 
     private function createAttendanceSetup(): array
     {
-        $organizer = User::factory()->create(['role' => 'student_org']);
+        $organizer = User::factory()->create([
+            'role' => 'student_org',
+            'username' => 'organizer-'.Str::uuid(),
+        ]);
         $participant = User::factory()->create([
             'role' => 'participant',
             'must_change_password' => false,
+            'username' => 'participant-'.Str::uuid(),
         ]);
         $project = Project::create([
             'title' => 'Community Activity',

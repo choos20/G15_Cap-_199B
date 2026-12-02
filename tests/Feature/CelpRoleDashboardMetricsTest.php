@@ -42,6 +42,7 @@ class CelpRoleDashboardMetricsTest extends TestCase
         });
         Schema::create('templates', function (Blueprint $table) {
             $table->id();
+            $table->timestamp('archived_at')->nullable();
             $table->foreignId('uploaded_by');
             $table->timestamps();
         });

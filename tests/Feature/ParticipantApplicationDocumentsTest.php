@@ -88,6 +88,20 @@ class ParticipantApplicationDocumentsTest extends TestCase
             $table->unsignedBigInteger('size')->default(0);
             $table->timestamps();
         });
+        Schema::create('attendance_sessions', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('project_id')->nullable();
+        });
+        Schema::create('attendance_records', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('session_id');
+            $table->unsignedBigInteger('user_id');
+            $table->string('status')->nullable();
+            $table->string('attendance_source')->nullable();
+            $table->string('check_in_status')->nullable();
+            $table->dateTime('check_in_at')->nullable();
+            $table->dateTime('scanned_at')->nullable();
+        });
     }
 
     public function test_applications_accept_at_most_three_supporting_documents(): void
@@ -109,6 +123,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
             'project_id' => $project->id,
             'created_by' => $organizer->id,
             'title' => 'Volunteer Opportunity',
+            'category' => 'Volunteer recruitment',
             'status' => 'published',
             'slots_needed' => 10,
             'event_date' => now()->addWeek(),

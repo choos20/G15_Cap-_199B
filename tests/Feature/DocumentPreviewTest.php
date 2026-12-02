@@ -54,6 +54,7 @@ class DocumentPreviewTest extends TestCase
             Schema::create($name, function (Blueprint $table) use ($name): void {
                 $table->id();
                 if ($name === 'templates') {
+                    $table->timestamp('archived_at')->nullable();
                     $table->string('original_name');
                     $table->foreignId('uploaded_by');
                     $table->string('source')->nullable();

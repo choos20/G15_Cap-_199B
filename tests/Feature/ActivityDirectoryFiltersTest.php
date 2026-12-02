@@ -46,6 +46,7 @@ class ActivityDirectoryFiltersTest extends TestCase
             $table->dateTime('event_date')->nullable();
             $table->string('event_location')->nullable();
             $table->dateTime('published_at')->nullable();
+            $table->timestamp('archived_at')->nullable();
             $table->timestamps();
         });
         Schema::create('volunteer_applications', function (Blueprint $table) {

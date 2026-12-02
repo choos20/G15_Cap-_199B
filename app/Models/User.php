@@ -151,7 +151,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Roles allowed to upload, replace and remove proposal templates.
+     * Roles allowed to upload and manage proposal templates, archives and history.
      *
      * Templates are official CELP documents (waivers, permits, proposal and
      * narrative report forms), so only CELP personnel and the CSA Director may

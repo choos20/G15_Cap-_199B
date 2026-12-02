@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Announcement;
 use Illuminate\Support\Carbon;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ParticipantActivityStatusTest extends TestCase
 {

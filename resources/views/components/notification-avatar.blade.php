@@ -4,12 +4,11 @@
     $source = is_array($source) ? $source : [];
     $avatarSize = max(30, (int) $size);
     $avatarType = (string) ($source['avatar_type'] ?? (($source['fallback'] ?? false) ? 'fallback' : 'person'));
-    $isLogo = in_array($avatarType, ['organization', 'fallback'], true);
     $avatarUrl = is_string($source['avatar_url'] ?? null) ? $source['avatar_url'] : null;
+    $isLogo = $avatarType === 'fallback' || ($avatarType === 'organization' && $avatarUrl !== null);
     $initials = trim((string) ($source['initials'] ?? 'PL')) ?: 'PL';
     $fallback = (bool) ($source['fallback'] ?? false);
-    // Keep the neutral ProjectLink identity for deleted/unknown senders and
-    // organizations whose custom logo is unavailable.
+    // Keep the neutral ProjectLink identity for deleted or unknown senders.
     $usesProjectLinkFallback = $avatarType === 'fallback' && $avatarUrl === null;
     if ($usesProjectLinkFallback) {
         $avatarUrl = asset('images/Logo_nobg.png');
@@ -17,10 +16,6 @@
         $fallback = true;
     }
 
-    if ($isLogo && $avatarUrl === null) {
-        $avatarUrl = asset('images/Logo_nobg.png');
-        $fallback = true;
-    }
 @endphp
 
 <span class="notification-avatar{{ $isLogo ? ' is-logo' : '' }}{{ $fallback ? ' is-fallback' : '' }}" style="--notification-avatar-size: {{ $avatarSize }}px" aria-hidden="true">

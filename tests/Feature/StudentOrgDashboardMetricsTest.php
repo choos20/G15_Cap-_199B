@@ -36,6 +36,7 @@ class StudentOrgDashboardMetricsTest extends TestCase
         });
         Schema::create('templates', function (Blueprint $table) {
             $table->id();
+            $table->timestamp('archived_at')->nullable();
             $table->string('original_name');
             $table->string('file_path');
             $table->foreignId('uploaded_by');

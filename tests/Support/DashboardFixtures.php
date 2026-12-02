@@ -50,6 +50,7 @@ trait DashboardFixtures
         });
         Schema::create('templates', function (Blueprint $table): void {
             $table->id();
+            $table->timestamp('archived_at')->nullable();
             $table->foreignId('uploaded_by');
             $table->string('original_name');
             $table->string('file_path');

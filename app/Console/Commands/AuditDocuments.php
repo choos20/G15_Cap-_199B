@@ -45,7 +45,8 @@ class AuditDocuments extends Command
             if ($type && $type !== $kind) {
                 continue;
             }
-            foreach ($model::query()->when($ids, fn ($query) => $query->whereIn('id', $ids))->orderBy('id')->cursor() as $document) {
+            $query = $model === Template::class ? $model::withTrashed() : $model::query();
+            foreach ($query->when($ids, fn ($query) => $query->whereIn('id', $ids))->orderBy('id')->cursor() as $document) {
                 $seen[] = (string) $document->id;
                 try {
                     $bytes = $documents->contents($document, $documents->previewKind($documents->name($document)) !== 'unsupported', $this->option('source-directory'));

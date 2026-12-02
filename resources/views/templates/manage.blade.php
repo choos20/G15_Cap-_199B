@@ -1,9 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'Manage Templates')
-@section('subtitle', 'Upload and manage proposal templates')
+@section('subtitle', 'Manage office forms, archives, and version history')
 
 @section('content')
+    <link rel="stylesheet" href="{{ asset('css/template-lifecycle.css') }}?v={{ substr(md5_file(public_path('css/template-lifecycle.css')), 0, 12) }}">
     @php
         $templateCount = $templates->count();
         $pdfCount = $templates->filter(fn ($template) => strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)) === 'pdf')->count();
@@ -105,7 +106,7 @@
         <section class="tpl-summary" aria-label="Template summary">
             <div class="tpl-summary-card">
                 <span class="tpl-summary-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="5" y="5" width="13" height="15" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3h9a2 2 0 0 1 2 2v13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-                <div><div class="tpl-summary-value">{{ $templateCount }}</div><div class="tpl-summary-label">Total templates</div></div>
+                <div><div class="tpl-summary-value">{{ $templateCount }}</div><div class="tpl-summary-label">{{ $archived ? 'Archived templates' : 'Active templates' }}</div></div>
             </div>
             <div class="tpl-summary-card">
                 <span class="tpl-summary-icon" aria-hidden="true"><x-document-type-icon file-name="summary.pdf" :size="40" /></span>
@@ -117,6 +118,17 @@
             </div>
         </section>
 
+        @if($errors->any())
+            <div class="tpl-lifecycle-alert" role="alert"><strong>Please check your request.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        @endif
+
+        <nav class="tpl-tabs" aria-label="Template status">
+            <a href="{{ route('templates.manage') }}" @unless($archived) aria-current="page" @endunless>Active <span>{{ $activeCount }}</span></a>
+            <a href="{{ route('templates.manage', ['archived' => 1]) }}" @if($archived) aria-current="page" @endif>Archived <span>{{ $archivedCount }}</span></a>
+        </nav>
+        <p class="tpl-lifecycle-note">{{ $archived ? 'Archived forms are retained for office records. Restore a form to make it available to organizations and participants again.' : 'CELP Head, Secretary, and Coordinator share management of CELP forms. Replacing a form preserves its previous version in History.' }}</p>
+
+        @unless($archived)
         <section class="tpl-upload-card" aria-labelledby="tpl-upload-title">
             <div class="tpl-section-heading">
                 <span class="tpl-section-heading-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -135,16 +147,17 @@
                 <div id="tpl-selected-file" class="tpl-selected-file">
                     <div class="tpl-selected-icon" id="tpl-selected-icon" aria-hidden="true"></div>
                     <div class="tpl-selected-info"><strong id="tpl-selected-name"></strong><span id="tpl-selected-size"></span></div>
-                    <button type="button" class="tpl-selected-remove" id="tpl-selected-remove">Remove</button>
+                    <button type="button" class="tpl-selected-remove" id="tpl-selected-remove">Clear selection</button>
                 </div>
                 @error('template')<div role="alert" style="color:#b91c1c; font-size:0.88rem; margin-top:10px">{{ $message }}</div>@enderror
                 <button type="submit" id="tpl-upload-btn" class="tpl-upload-btn">Upload template</button>
             </form>
         </section>
+        @endunless
 
         <section class="tpl-existing" aria-labelledby="tpl-existing-title">
             <div class="tpl-existing-head">
-                <h3 id="tpl-existing-title">Existing templates</h3>
+                <h3 id="tpl-existing-title">{{ $archived ? 'Archived templates' : 'Existing templates' }}</h3>
                 <span class="tpl-existing-count">{{ $templateCount }} {{ \Illuminate\Support\Str::plural('template', $templateCount) }}</span>
             </div>
             <div class="tpl-toolbar">
@@ -160,7 +173,7 @@
             </div>
 
             @if($templates->isEmpty())
-                <div class="tpl-empty"><div style="font-size:1.8rem; margin-bottom:9px">📁</div>No templates uploaded yet.</div>
+                <div class="tpl-empty"><div style="font-size:1.8rem; margin-bottom:9px">📁</div>{{ $archived ? 'No archived templates are available to your office.' : 'No active templates. Upload a form or restore one from Archived.' }}</div>
             @else
                 <div style="display:grid; gap:10px">
                     @foreach($templates as $t)
@@ -178,9 +191,15 @@
                                 <div style="min-width:0">
                                     <div class="tpl-row-title">{{ $t->original_name }}</div>
                                     <div class="tpl-row-meta">Uploaded by {{ $t->uploader->name ?? '—' }} · {{ $t->created_at->diffForHumans() }}</div>
+                                    <div class="tpl-row-meta">Version {{ $t->current_version ?? 1 }}@if($t->last_replaced_at) · Last updated by {{ $t->last_replaced_by_name }} · {{ $t->last_replaced_at->diffForHumans() }}@endif</div>
+                                    @if($archived)
+                                        <div class="tpl-row-meta">Archived by {{ $t->archived_by_name }} · {{ $t->archived_at->format('M j, Y g:i A') }}</div>
+                                        <div class="tpl-row-meta"><strong>Reason:</strong> {{ $t->archive_reason }}</div>
+                                    @endif
                                     <div class="tpl-row-tags">
                                         <span class="tpl-source-badge {{ $sourceClass }}">{{ $t->sourceLabel() }}</span>
                                         <span class="tpl-file-badge">{{ $ext }}</span>
+                                        @if($archived)<span class="tpl-archive-badge">Archived</span>@endif
                                     </div>
                                 </div>
                             </div>
@@ -196,22 +215,21 @@
                                     <span>Download</span>
                                 </a>
                                 @if($t->canBeManagedBy(auth()->user()))
+                                    <a class="tpl-replace-btn" href="{{ route('templates.history', $t) }}">History</a>
+                                    @if($archived)
+                                        <form method="POST" action="{{ route('templates.restore', $t) }}" data-confirm data-confirm-title="Restore template?" data-confirm-body="{name} will be available to organizations and participants again." data-confirm-name="{{ $t->original_name }}" data-confirm-ok="Restore template" data-confirm-cancel="Keep archived">
+                                            @csrf
+                                            <button type="submit" class="tpl-replace-btn">Restore</button>
+                                        </form>
+                                    @else
                                     <form method="POST" action="{{ route('templates.replace', $t->id) }}" enctype="multipart/form-data" style="margin:0" id="tpl-replace-{{ $t->id }}">
                                         @csrf
+                                        <input type="hidden" name="current_version" value="{{ $t->current_version ?? 1 }}">
                                         <input type="file" name="template" accept=".pdf,.doc,.docx" style="display:none" onchange="this.form.submit()">
-                                        <button type="button" class="tpl-replace-btn" onclick="document.querySelector('#tpl-replace-{{ $t->id }} input[type=file]').click()">Replace</button>
+                                        <button type="button" class="tpl-replace-btn" title="The previous version will be preserved in History" onclick="document.querySelector('#tpl-replace-{{ $t->id }} input[type=file]').click()">Replace</button>
                                     </form>
-                                    <form method="POST" action="{{ route('templates.destroy', $t->id) }}" style="margin:0" data-confirm
-                                          data-confirm-title="Remove template?"
-                                          data-confirm-body="{name} will be deleted and organizations will no longer be able to download it."
-                                          data-confirm-name="{{ $t->original_name }}"
-                                          data-confirm-note="This cannot be undone."
-                                          data-confirm-ok="Remove template"
-                                          data-confirm-cancel="Keep it">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="tpl-remove-btn">Remove</button>
-                                    </form>
+                                    <button type="button" class="tpl-archive-btn" data-open-archive data-archive-url="{{ route('templates.archive', $t) }}" data-template-name="{{ $t->original_name }}" data-template-id="{{ $t->id }}">Archive</button>
+                                    @endif
                                 @endif
                             </div>
                         </div>
@@ -221,6 +239,18 @@
             @endif
         </section>
     </div>
+
+    <dialog class="tpl-archive-dialog" id="tpl-archive-dialog" aria-labelledby="tpl-archive-title" aria-describedby="tpl-archive-description">
+        <form method="POST" id="tpl-archive-form">
+            @csrf
+            <input type="hidden" name="archive_template" id="tpl-archive-template">
+            <h2 id="tpl-archive-title">Archive template?</h2>
+            <p id="tpl-archive-description"><strong id="tpl-archive-name"></strong> will be hidden from current forms. Its file and history will be kept, and authorized staff can restore it.</p>
+            <label for="tpl-archive-reason">Reason for archiving <span>(required)</span></label>
+            <textarea id="tpl-archive-reason" name="archive_reason" rows="3" required maxlength="500" placeholder="For example, this form has been superseded by an updated office form.">{{ old('archive_reason') }}</textarea>
+            <div class="tpl-dialog-actions"><button type="button" class="tpl-replace-btn" id="tpl-archive-cancel">Cancel</button><button type="submit" class="tpl-archive-btn">Archive template</button></div>
+        </form>
+    </dialog>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -254,6 +284,24 @@
 
             searchInput.addEventListener('input', filterRows);
             sourceFilter.addEventListener('change', filterRows);
+
+            const archiveDialog = document.getElementById('tpl-archive-dialog');
+            const archiveForm = document.getElementById('tpl-archive-form');
+            const openArchive = (button) => {
+                archiveForm.action = button.dataset.archiveUrl;
+                document.getElementById('tpl-archive-name').textContent = button.dataset.templateName;
+                document.getElementById('tpl-archive-template').value = button.dataset.templateId;
+                archiveDialog.showModal();
+                document.getElementById('tpl-archive-reason').focus();
+            };
+            document.querySelectorAll('[data-open-archive]').forEach((button) => button.addEventListener('click', () => openArchive(button)));
+            document.getElementById('tpl-archive-cancel').addEventListener('click', () => archiveDialog.close());
+            @if($errors->has('archive_reason') && old('archive_template'))
+                const previousArchive = Array.from(document.querySelectorAll('[data-open-archive]')).find((button) => button.dataset.templateId === @json((string) old('archive_template')));
+                if (previousArchive) openArchive(previousArchive);
+            @endif
+
+            if (!fileInput) return;
 
             const documentIconAssets = {
                 pdf: @json(asset('images/document-icons/pdf.png')),
