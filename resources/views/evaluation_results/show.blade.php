@@ -205,7 +205,18 @@
             @else
                 <div class="erd-list">
                     @foreach($highestRated as $criterion)
-                        <div class="erd-list-item"><strong>{{ $criterion['label'] }}</strong><br><small>{{ $criterion['respondent_type'] === 'implementer' ? 'Volunteer / implementer' : 'Beneficiary' }} · <x-rating-stars compact :value="$criterion['average']" :label="$criterion['label'].' average rating' /> from {{ $criterion['count'] }} scores</small></div>
+                        <div class="erd-list-item">
+                            <strong>{{ $criterion['label'] }}</strong><br>
+                            <small>
+                                {{ $criterion['respondent_type'] === 'implementer' ? 'Volunteer / implementer' : 'Beneficiary' }} ·
+                                <x-rating-stars
+                                    compact
+                                    :value="$criterion['average']"
+                                    :label="$criterion['label'].' average rating'"
+                                />
+                                from {{ $criterion['count'] }} scores
+                            </small>
+                        </div>
                     @endforeach
                 </div>
             @endif

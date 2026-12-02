@@ -6,6 +6,7 @@ use App\Http\Controllers\AnnouncementCenterController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AnnouncementDirectoryController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceRecordsController;
 use App\Http\Controllers\CelpCoordinatorController;
 use App\Http\Controllers\CelpHeadController;
 use App\Http\Controllers\CelpSecretaryController;
@@ -1255,9 +1256,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/account/profile-photo', [ProfilePhotoController::class, 'destroy'])
         ->name('account.profile-photo.destroy');
 
-    Route::get('/attendance', function () {
-        return view('admin.placeholder', ['title' => 'Attendance', 'description' => 'Attendance view-only records.']);
-    })->name('attendance.index');
+    Route::get('/attendance', [AttendanceRecordsController::class, 'index'])->name('attendance.index');
+    Route::get('/attendance/activities/{project}', [AttendanceRecordsController::class, 'activity'])->whereNumber('project')->name('attendance.activities.show');
+    Route::get('/attendance/participants/{participant}', [AttendanceRecordsController::class, 'participant'])->name('attendance.participants.show');
 
     Route::get('/activities/monitor', function () {
         return view('admin.placeholder', ['title' => 'Activities Monitor', 'description' => 'Monitor ongoing, pending and approved activities.']);
