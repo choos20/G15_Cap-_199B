@@ -167,7 +167,7 @@ class AnnouncementCenterService
     {
         return $this->canManageAll($user)
             ? Announcement::query()
-            : $this->mineQuery($user);
+            : Announcement::query()->where('created_by', $user->id);
     }
 
     public function audienceLabels(Announcement $announcement): array

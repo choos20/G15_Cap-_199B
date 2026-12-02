@@ -8,6 +8,7 @@ use App\Services\AnnouncementCenterService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AnnouncementCenterTest extends TestCase
@@ -47,7 +48,9 @@ class AnnouncementCenterTest extends TestCase
             $table->string('priority')->default('normal');
             $table->timestamp('published_at')->nullable();
             $table->timestamp('archived_at')->nullable();
+            $table->unsignedBigInteger('archived_by')->nullable();
             $table->timestamp('restored_at')->nullable();
+            $table->unsignedBigInteger('restored_by')->nullable();
             $table->timestamps();
         });
         Schema::create('announcement_audiences', function (Blueprint $table): void {
@@ -162,6 +165,106 @@ class AnnouncementCenterTest extends TestCase
 
         $this->assertSame(0, $center->unreadCount($participant));
         $this->assertDatabaseCount('notifications', 0);
+    }
+
+    #[DataProvider('announcementOwnerRoles')]
+    public function test_publishers_can_archive_view_and_restore_their_own_announcements(string $role): void
+    {
+        $publisher = User::factory()->create(['role' => $role]);
+        $otherPublisher = User::factory()->create(['role' => $role]);
+        $announcement = Announcement::create([
+            'created_by' => $publisher->id,
+            'title' => 'Community garden update',
+            'description' => 'The garden meeting notes remain available after archiving.',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $activeAnnouncement = Announcement::create([
+            'created_by' => $publisher->id,
+            'title' => 'Upcoming garden meeting',
+            'status' => 'draft',
+        ]);
+        $otherAnnouncement = Announcement::create([
+            'created_by' => $otherPublisher->id,
+            'title' => 'Another publisher archived notice',
+            'status' => 'published',
+        ]);
+        $otherAnnouncement->forceFill(['archived_at' => now(), 'archived_by' => $otherPublisher->id])->save();
+        $activeUrl = route('announcement_center.manage');
+        $archivedUrl = route('announcement_center.manage', ['archived' => 1]);
+
+        $this->actingAs($publisher)
+            ->from($activeUrl)
+            ->post(route('announcement_center.archive', $announcement))
+            ->assertRedirect($activeUrl)
+            ->assertSessionHas('status', 'Announcement archived.');
+
+        $this->assertNotNull($announcement->fresh()->archived_at);
+        $this->assertDatabaseHas('announcements', ['id' => $announcement->id, 'archived_by' => $publisher->id]);
+        $this->get($activeUrl)->assertOk()
+            ->assertSee($activeAnnouncement->title)
+            ->assertViewHas('announcements', fn ($announcements) => $announcements->total() === 1 && $announcements->first()->is($activeAnnouncement));
+        $this->get($archivedUrl)->assertOk()
+            ->assertSee($announcement->title)
+            ->assertSee(route('announcement_center.restore', $announcement), false)
+            ->assertViewHas('announcements', fn ($announcements) => $announcements->total() === 1 && $announcements->first()->is($announcement))
+            ->assertDontSee('No announcements are in this view.');
+        $this->get(route('announcement_center.show', $announcement))->assertOk()
+            ->assertSee($announcement->description);
+        $this->assertFalse(app(AnnouncementCenterService::class)->mineQuery($publisher)->whereKey($announcement->id)->exists());
+        $this->assertFalse(app(AnnouncementCenterService::class)->receivedQuery($otherPublisher)->whereKey($announcement->id)->exists());
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'announcement.archived', 'actor_id' => $publisher->id, 'subject_id' => $announcement->id,
+        ]);
+
+        $this->from($archivedUrl)
+            ->post(route('announcement_center.restore', $announcement))
+            ->assertRedirect($archivedUrl)
+            ->assertSessionHas('status', 'Announcement restored as a draft.');
+
+        $restored = $announcement->fresh();
+        $this->assertNull($restored->archived_at);
+        $this->assertSame('draft', $restored->status);
+        $this->assertNull($restored->published_at);
+        $this->assertDatabaseHas('announcements', ['id' => $announcement->id, 'restored_by' => $publisher->id]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'announcement.restored', 'actor_id' => $publisher->id, 'subject_id' => $announcement->id,
+        ]);
+        $this->get($archivedUrl)->assertOk()->assertViewHas('announcements', fn ($announcements) => $announcements->isEmpty());
+        $this->get($activeUrl)->assertOk()->assertSee($announcement->title)->assertSee($activeAnnouncement->title);
+    }
+
+    #[DataProvider('announcementOwnerRoles')]
+    public function test_publishers_cannot_archive_or_restore_another_publishers_announcements(string $role): void
+    {
+        $publisher = User::factory()->create(['role' => $role]);
+        $otherPublisher = User::factory()->create(['role' => $role]);
+        $active = Announcement::create([
+            'created_by' => $otherPublisher->id, 'title' => 'Another publisher active notice', 'status' => 'published',
+        ]);
+        $archived = Announcement::create([
+            'created_by' => $otherPublisher->id, 'title' => 'Another publisher archived notice', 'status' => 'published',
+        ]);
+        $archived->forceFill(['archived_at' => now(), 'archived_by' => $otherPublisher->id])->save();
+
+        $this->actingAs($publisher)
+            ->post(route('announcement_center.archive', $active))->assertForbidden();
+        $this->post(route('announcement_center.restore', $archived))->assertForbidden();
+        $this->get(route('announcement_center.show', $archived))->assertForbidden();
+
+        $this->assertNull($active->fresh()->archived_at);
+        $this->assertNotNull($archived->fresh()->archived_at);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public static function announcementOwnerRoles(): array
+    {
+        return [
+            'student organization initiator' => ['student_org'],
+            'college department initiator' => ['college_department'],
+            'coordinator' => ['coordinator'],
+            'CELP secretary' => ['celp_secretary'],
+        ];
     }
 
     public function test_project_initiator_cannot_target_an_unrelated_activity(): void
