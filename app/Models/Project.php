@@ -30,12 +30,12 @@ class Project extends Model
      */
     public const STATUS_LABELS = [
         'submitted' => 'Submitted',
-        'endorsed_by_secretary' => 'Endorsed by Secretary',
-        'endorsed_by_coordinator' => 'Endorsed by Coordinator',
+        'endorsed_by_secretary' => 'Endorsed by CELP Secretary',
+        'endorsed_by_coordinator' => 'Endorsed by CELP Coordinator',
         'approved' => 'Approved by CELP Head',
         'csa_cleared' => 'CSA Cleared',
-        'returned_by_secretary' => 'Returned by Secretary',
-        'returned_by_coordinator' => 'Returned by Coordinator',
+        'returned_by_secretary' => 'Returned by CELP Secretary',
+        'returned_by_coordinator' => 'Returned by CELP Coordinator',
         'returned_by_celp_head' => 'Returned by CELP Head',
         // Key is 'returned_by_csa', not '..._csa_director' — that is the value
         // csaDirectorReview() actually writes.

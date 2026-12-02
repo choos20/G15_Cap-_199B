@@ -212,9 +212,9 @@ class ProposalTrackingTest extends TestCase
         $owner = User::factory()->create(['role' => 'student_org']);
         foreach (Project::REVIEW_STAGES as $role => $stage) {
             $project = $this->project($owner, $stage);
-            $this->actingAs($users[$role])->get(route('projects.tracking.show', $project))->assertOk()->assertSee('Review proposal');
+            $this->actingAs($users[$role])->get(route('projects.tracking.show', $project))->assertOk()->assertSee('href="'.route('projects.show_review', $project).'"', false);
             $project->update(['status' => 'csa_cleared']);
-            $this->get(route('projects.tracking.show', $project))->assertOk()->assertSee('CSA cleared — fully approved')->assertDontSee('Review proposal');
+            $this->get(route('projects.tracking.show', $project))->assertOk()->assertSee('CSA cleared — fully approved')->assertDontSee('href="'.route('projects.show_review', $project).'"', false);
             $routeKey = ['celp_secretary' => 'secretary', 'coordinator' => 'coordinator', 'celp_head' => 'celp_head', 'csa_director' => 'csa'][$role];
             $reviewUrl = route('projects.'.$routeKey.'_review.update', $project);
             $this->get(route('projects.show_review', $project))->assertOk()->assertSee('Tracking only at this stage.')

@@ -108,7 +108,7 @@
             <div>
                 <div class="csa-stat-label">Pending CSA compliance</div>
                 <div class="csa-stat-value" data-count-up="{{ $pendingCompliance }}" aria-label="{{ $pendingCompliance }}">{{ $pendingCompliance }}</div>
-                <a class="csa-stat-link" href="{{ route('projects.csa_review') }}">Open review queue</a>
+                <a class="csa-stat-link" href="{{ route('projects.csa_review') }}">Open clearance queue</a>
             </div>
         </div>
         <div class="csa-stat">
@@ -148,10 +148,10 @@
     <div class="csa-layout">
         <section class="csa-panel">
             <div class="csa-panel-head">
-                <h3>Compliance Review Queue</h3>
+                <h3>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['csa_director'] }}</h3>
                 <a href="{{ route('projects.csa_review') }}" class="csa-panel-link">View full queue</a>
             </div>
-            <p class="csa-panel-description">Proposals cleared by the CELP Head, waiting on final compliance clearance. The oldest submission is highlighted.</p>
+            <p class="csa-panel-description">Proposals approved by the CELP Head, awaiting final CSA compliance clearance. The oldest submission is highlighted.</p>
 
             @if($queue->isEmpty())
                 <div class="csa-empty">

@@ -1,6 +1,6 @@
 <a href="{{ route('projects.csa_review') }}" class="{{ request()->routeIs('projects.csa_review*') ? 'active' : '' }}">
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
-    <span>Projects</span>
+    <span>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['csa_director'] }}</span>
 </a>
 @include('partials.nav_proposal_tracking')
 <details class="nav-group" @if(request()->routeIs('activities.index', 'activities.show', 'organizations.*', 'templates.*')) open @endif>

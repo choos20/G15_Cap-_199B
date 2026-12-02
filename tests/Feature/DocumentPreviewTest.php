@@ -386,7 +386,7 @@ class DocumentPreviewTest extends TestCase
         $this->assertGreaterThan(0, $users['celp_secretary']->notifications()->count());
         foreach ([
             ['celp_secretary', 'secretary', 'endorse', 'endorsed_by_secretary', 'coordinator'],
-            ['coordinator', 'coordinator', 'approve', 'endorsed_by_coordinator', 'celp_head'],
+            ['coordinator', 'coordinator', 'endorse', 'endorsed_by_coordinator', 'celp_head'],
             ['celp_head', 'celp_head', 'approve', 'approved', 'csa_director'],
             ['csa_director', 'csa', 'clear', 'csa_cleared', null],
         ] as [$role, $route, $action, $expected, $nextRole]) {

@@ -156,7 +156,7 @@
                 <span class="chd-stat-copy">
                     <span class="chd-stat-label">Pending CELP Head review</span>
                     <span class="chd-stat-value" style="display:block" data-count-up="{{ $pendingProposals }}" aria-label="{{ $pendingProposals }}">{{ $pendingProposals }}</span>
-                    <span class="chd-stat-link">Open review queue</span>
+                    <span class="chd-stat-link">Open approval queue</span>
                 </span>
                 <span class="chd-stat-arrow" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -320,7 +320,7 @@
                     <div class="chd-attention-box">
                         <div class="chd-attention-copy">
                             <strong>{{ $pendingProposals }} {{ \Illuminate\Support\Str::plural('project', $pendingProposals) }} waiting for review</strong>
-                            <span>Coordinator-endorsed proposals are waiting for your final decision.</span>
+                            <span>Coordinator-endorsed proposals are waiting for CELP Head approval before CSA compliance review.</span>
                         </div>
                         <a class="chd-review-link chd-focus" href="{{ route('projects.celp_head_review') }}">Review now</a>
                     </div>

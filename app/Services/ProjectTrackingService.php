@@ -14,6 +14,20 @@ class ProjectTrackingService
 {
     public const STAFF_ROLES = ['celp_secretary', 'coordinator', 'celp_head', 'csa_director'];
 
+    public const REVIEW_LABELS = [
+        'celp_secretary' => 'Proposal Endorsement',
+        'coordinator' => 'Proposal Endorsement',
+        'celp_head' => 'Proposal Approval',
+        'csa_director' => 'Compliance Clearance',
+    ];
+
+    public const REVIEW_ACTIONS = [
+        'celp_secretary' => 'Endorse to Coordinator',
+        'coordinator' => 'Endorse to CELP Head',
+        'celp_head' => 'Approve for CSA Review',
+        'csa_director' => 'Clear for Compliance',
+    ];
+
     public const QUEUE_ROUTES = [
         'celp_secretary' => 'projects.secretary_review',
         'coordinator' => 'projects.coordinator_review',

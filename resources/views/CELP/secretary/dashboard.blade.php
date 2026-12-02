@@ -103,7 +103,7 @@
                 <div>
                     <div class="csd-stat-label">Pending proposals</div>
                     <div class="csd-stat-value" data-count-up="{{ $pendingProposals }}" aria-label="{{ $pendingProposals }}">{{ $pendingProposals }}</div>
-                    <a class="csd-stat-link csd-focus" href="{{ route('projects.secretary_review') }}">Open review queue</a>
+                    <a class="csd-stat-link csd-focus" href="{{ route('projects.secretary_review') }}">Open endorsement queue</a>
                 </div>
             </div>
             <div class="csd-stat">
@@ -146,10 +146,10 @@
         <div class="csd-main-grid">
             <section class="csd-panel">
                 <div class="csd-panel-head">
-                    <h3>Proposal review queue</h3>
+                    <h3>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['celp_secretary'] }}</h3>
                     <a class="csd-panel-link csd-focus" href="{{ route('projects.secretary_review') }}">Open full queue</a>
                 </div>
-                <p class="csd-panel-description">Check baseline requirements and return deficient proposals to applicants.</p>
+                <p class="csd-panel-description">Review requirements and endorse proposals to the CELP Coordinator or return them for revision.</p>
 
                 @if($queue->isEmpty())
                     <div class="csd-empty">No proposals are waiting on your initial review right now.</div>

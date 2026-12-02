@@ -14,7 +14,7 @@
         <section class="pt-next pt-next--{{ $project->trackingTone() }}" aria-label="Current status and next step">
             <div class="pt-next-icon"><x-ui-icon :name="$project->status === 'csa_cleared' ? 'check-circle' : ($project->trackingTone() === 'returned' ? 'arrow-left' : 'send')" :size="25" /></div>
             <div><span class="pt-eyebrow">{{ $project->status === 'csa_cleared' ? 'Review complete' : 'Next responsible office' }}</span><h2>{{ $project->nextOffice() }}</h2><p>{{ $project->nextAction() }}</p></div>
-            @if($canAct)<a class="pt-button pt-button--primary" href="{{ route('projects.show_review', $project) }}"><x-ui-icon name="clipboard" :size="17" /> Review proposal</a>@elseif($canResubmit)<a class="pt-button pt-button--primary" href="{{ route('projects.edit', $project) }}"><x-ui-icon name="pencil" :size="17" /> Revise and resubmit</a>@else<span class="pt-readonly"><x-ui-icon name="eye" :size="16" /> Tracking view</span>@endif
+            @if($canAct)<a class="pt-button pt-button--primary" href="{{ route('projects.show_review', $project) }}"><x-ui-icon name="clipboard" :size="17" /> Open {{ \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] }}</a>@elseif($canResubmit)<a class="pt-button pt-button--primary" href="{{ route('projects.edit', $project) }}"><x-ui-icon name="pencil" :size="17" /> Revise and resubmit</a>@else<span class="pt-readonly"><x-ui-icon name="eye" :size="16" /> Tracking view</span>@endif
         </section>
         @if(str_starts_with($project->status, 'returned_by_') && filled($project->review_comments))
             <div class="pt-notice pt-notice--returned"><strong>Changes requested</strong><p class="pt-remarks">{{ $project->review_comments }}</p></div>

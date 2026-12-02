@@ -153,11 +153,11 @@
                         <span class="cd-panel-icon" aria-hidden="true">
                             <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="19" r="2" fill="currentColor"/></svg>
                         </span>
-                        Review queue
+                        {{ \App\Services\ProjectTrackingService::REVIEW_LABELS['coordinator'] }}
                     </h3>
                     <a class="cd-panel-link cd-focus" href="{{ route('projects.coordinator_review') }}">View all</a>
                 </div>
-                <p class="cd-panel-description">Second-check proposals already cleared by the CELP Secretary.</p>
+                <p class="cd-panel-description">Review proposals endorsed by the CELP Secretary and endorse them to the CELP Head or return them for revision.</p>
 
                 @if($queue->isEmpty())
                     <div class="cd-empty">

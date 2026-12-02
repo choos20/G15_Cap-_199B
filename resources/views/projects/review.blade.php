@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'Project Submissions')
-@section('subtitle', 'Review submissions')
+@section('title', \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] ?? 'Proposal Review')
+@section('subtitle', 'Review proposals awaiting your office decision')
 
 @section('content')
     @php
         $queueTitles = [
-            'secretary' => 'Pending project submissions',
-            'coordinator' => 'Projects endorsed by CELP Secretary',
-            'celp_head' => 'Projects endorsed by CELP Coordinator',
-            'csa_director' => 'Projects approved by CELP Head',
+            'secretary' => 'Proposals awaiting Secretary endorsement',
+            'coordinator' => 'Proposals awaiting Coordinator endorsement',
+            'celp_head' => 'Proposals awaiting CELP Head approval',
+            'csa_director' => 'Proposals awaiting CSA compliance clearance',
         ];
         $queueBlurbs = [
             'secretary' => 'Check baseline requirements before endorsing a proposal to the coordinator.',
-            'coordinator' => 'Second-check proposals already cleared by the CELP Secretary.',
-            'celp_head' => 'Give final CELP clearance before a proposal moves to CSA Director review.',
+            'coordinator' => 'Review proposals endorsed by the CELP Secretary and endorse them to the CELP Head or return them for revision.',
+            'celp_head' => 'Review Coordinator-endorsed proposals and approve them for CSA compliance review or return them for revision.',
             'csa_director' => 'Give final compliance clearance so the activity can proceed.',
         ];
         $queueKey = is_string($for ?? null) ? $for : 'secretary';
@@ -38,11 +38,11 @@
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
             </div>
             <div style="flex:1; min-width:min(180px,100%)">
-                <h3 style="margin:0">{{ $queueTitles[$queueKey] ?? 'Pending project submissions' }}</h3>
+                <h3 style="margin:0">{{ $queueTitles[$queueKey] ?? 'Proposals awaiting review' }}</h3>
                 <div style="color:#52665d; margin-top:4px">{{ $queueBlurbs[$queueKey] ?? '' }}</div>
             </div>
             <div style="margin-left:auto; background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">
-                {{ $projects->count() }} {{ \Illuminate\Support\Str::plural('submission', $projects->count()) }}
+                {{ $projects->count() }} {{ \Illuminate\Support\Str::plural('proposal', $projects->count()) }}
             </div>
         </div>
     </div>
@@ -75,7 +75,7 @@
                         </div>
                     </div>
                     <a href="{{ route('projects.show_review', $p->id) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">
-                        Open
+                        Open Proposal
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </a>
                 </div>

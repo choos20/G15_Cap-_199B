@@ -399,7 +399,7 @@ class ProjectController extends Controller
 
             $this->logReview($project, $fromStatus, $request);
 
-            return redirect()->route('projects.secretary_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.secretary_review')->with('status', $project->trackingStatusLabel().'.');
         });
     }
 
@@ -409,7 +409,8 @@ class ProjectController extends Controller
             abort(403);
         }
 
-        $request->validate(['action' => 'required|in:approve,return', 'comments' => 'nullable|string']);
+        // Accept earlier forms using "approve" while new forms submit "endorse".
+        $request->validate(['action' => 'required|in:endorse,approve,return', 'comments' => 'nullable|string']);
 
         return DB::transaction(function () use ($request, $project) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
@@ -418,7 +419,7 @@ class ProjectController extends Controller
             }
             $fromStatus = $project->status;
 
-            if ($request->action === 'approve') {
+            if (in_array($request->action, ['endorse', 'approve'], true)) {
                 $project->status = 'endorsed_by_coordinator';
                 $project->review_comments = null;
                 if (Schema::hasColumn('projects', 'notification_seen_at')) {
@@ -438,7 +439,7 @@ class ProjectController extends Controller
 
             $this->logReview($project, $fromStatus, $request);
 
-            return redirect()->route('projects.coordinator_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.coordinator_review')->with('status', $project->trackingStatusLabel().'.');
         });
     }
 
@@ -578,7 +579,7 @@ class ProjectController extends Controller
 
             $this->logReview($project, $fromStatus, $request);
 
-            return redirect()->route('projects.celp_head_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.celp_head_review')->with('status', $project->trackingStatusLabel().'.');
         });
     }
 
@@ -638,7 +639,7 @@ class ProjectController extends Controller
 
             $this->logReview($project, $fromStatus, $request);
 
-            return redirect()->route('projects.csa_review')->with('status', 'Project status updated.');
+            return redirect()->route('projects.csa_review')->with('status', $project->trackingStatusLabel().'.');
         });
     }
 }
