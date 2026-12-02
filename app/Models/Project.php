@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -12,15 +12,14 @@ use App\Models\User;
  * @property string|null $description
  * @property int $created_by
  * @property string $status
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int $volunteers_count
  * @property int $hours_rendered
  * @property string|null $review_comments
- * @property \Illuminate\Support\Carbon|null $notification_seen_at
+ * @property Carbon|null $notification_seen_at
  * @property-read int|null $attachments_count
  */
-
 class Project extends Model
 {
     use HasFactory;
@@ -48,8 +47,80 @@ class Project extends Model
         return self::STATUS_LABELS[$status] ?? ucwords(str_replace('_', ' ', (string) $status));
     }
 
+    public const REVIEW_STAGES = [
+        'celp_secretary' => 'submitted',
+        'coordinator' => 'endorsed_by_secretary',
+        'celp_head' => 'endorsed_by_coordinator',
+        'csa_director' => 'approved',
+    ];
+
+    public function reference(): string
+    {
+        return 'PRP-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function trackingStatusLabel(): string
+    {
+        return match ($this->status) {
+            'approved' => 'CELP Head approved — awaiting CSA clearance',
+            'csa_cleared' => 'CSA cleared — fully approved',
+            default => self::statusLabel($this->status),
+        };
+    }
+
+    public function awaitingRole(): ?string
+    {
+        return array_search($this->status, self::REVIEW_STAGES, true) ?: null;
+    }
+
+    public function nextOffice(): string
+    {
+        return match ($this->awaitingRole()) {
+            'celp_secretary' => 'CELP Secretary',
+            'coordinator' => 'CELP Coordinator',
+            'celp_head' => 'CELP Head',
+            'csa_director' => 'CSA Director',
+            default => match (true) {
+                str_starts_with($this->status, 'returned_by_') => 'Proposal initiator',
+                $this->status === 'csa_cleared' => 'None — fully approved',
+                default => 'CELP Secretary — confirmation needed',
+            },
+        };
+    }
+
+    public function nextAction(): string
+    {
+        return match ($this->status) {
+            'submitted' => 'Secretary reviews the requirements and endorses or returns the proposal.',
+            'endorsed_by_secretary' => 'Coordinator reviews the proposal and endorses or returns it.',
+            'endorsed_by_coordinator' => 'CELP Head reviews the proposal and approves or returns it.',
+            'approved' => 'CSA Director reviews compliance and clears or returns the proposal.',
+            'csa_cleared' => 'The activity is fully approved and may proceed.',
+            default => str_starts_with($this->status, 'returned_by_')
+                ? 'The initiator revises and resubmits the proposal to the CELP Secretary.'
+                : 'Contact the CELP Secretary to confirm the next step.',
+        };
+    }
+
+    public function trackingTone(): string
+    {
+        return match (true) {
+            str_starts_with($this->status, 'returned_by_') => 'returned',
+            $this->status === 'csa_cleared' => 'cleared',
+            $this->status === 'approved' => 'clearance',
+            default => 'pending',
+        };
+    }
+
+    public function workflowHistory()
+    {
+        return $this->hasMany(AuditLog::class, 'subject_id')
+            ->where('subject_type', self::class)
+            ->whereIn('action', ['project.submitted', 'project.resubmitted', 'project.advanced', 'project.returned']);
+    }
+
     protected $fillable = [
-        'title', 'description', 'created_by', 'status', 'volunteers_count', 'hours_rendered', 'review_comments', 'notification_seen_at'
+        'title', 'description', 'created_by', 'status', 'volunteers_count', 'hours_rendered', 'review_comments', 'notification_seen_at',
     ];
 
     protected $casts = [

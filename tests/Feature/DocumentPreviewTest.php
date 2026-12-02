@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Exceptions\DocumentPreviewException;
+use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
 use App\Models\Template;
@@ -397,7 +398,7 @@ class DocumentPreviewTest extends TestCase
                 $this->assertGreaterThan(0, $users[$nextRole]->notifications()->count());
             }
         }
-        $this->assertDatabaseCount('audit_logs', 4);
+        $this->assertDatabaseCount('audit_logs', 5);
         $this->assertGreaterThanOrEqual(4, $owner->notifications()->count());
         foreach ([['celp_secretary', 'secretary', 'submitted', 'returned_by_secretary'], ['coordinator', 'coordinator', 'endorsed_by_secretary', 'returned_by_coordinator'], ['celp_head', 'celp_head', 'endorsed_by_coordinator', 'returned_by_celp_head'], ['csa_director', 'csa', 'approved', 'returned_by_csa']] as [$role, $route, $stage, $returned]) {
             $project->refresh()->update(['status' => $stage]);
@@ -424,11 +425,11 @@ class DocumentPreviewTest extends TestCase
             $project = Project::create(['title' => 'Review once '.$role, 'created_by' => $owner->id, 'status' => $initial]);
             $route = route('projects.'.$routeName.'_review.update', $project);
             $this->actingAs($reviewer)->post($route, ['action' => $action])->assertSessionHasNoErrors();
-            $auditCount = \App\Models\AuditLog::count();
+            $auditCount = AuditLog::count();
             $notificationCount = $owner->notifications()->count();
             $this->post($route, ['action' => $action])->assertSessionHasErrors('review');
             $this->assertSame($expected, $project->fresh()->status);
-            $this->assertSame($auditCount, \App\Models\AuditLog::count());
+            $this->assertSame($auditCount, AuditLog::count());
             $this->assertSame($notificationCount, $owner->notifications()->count());
         }
     }
@@ -438,7 +439,7 @@ class DocumentPreviewTest extends TestCase
         $owner = User::factory()->create(['role' => 'student_org']);
         foreach ([
             ['celp_secretary', 'submitted', 'CELP Coordinator', 'Confirm Endorsement'],
-            ['coordinator', 'endorsed_by_secretary', 'CELP Head', 'Confirm Approval'],
+            ['coordinator', 'endorsed_by_secretary', 'CELP Head', 'Confirm Endorsement'],
             ['celp_head', 'endorsed_by_coordinator', 'CSA Director', 'Confirm Approval'],
             ['csa_director', 'approved', 'fully approved', 'Confirm Clearance'],
         ] as [$role, $status, $destination, $button]) {

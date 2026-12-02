@@ -3,12 +3,13 @@
     <span>Dashboard</span>
 </a>
 
-<details class="nav-group" @if(request()->routeIs('projects.create', 'projects.edit', 'student_org.proposals', 'activities.index', 'activities.show')) open @endif>
+<details class="nav-group" @if(request()->routeIs('projects.create', 'projects.edit', 'student_org.proposals', 'projects.tracking.*', 'activities.index', 'activities.show')) open @endif>
     <summary>
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
         <span>Activities</span>
     </summary>
     <div class="nav-group-links">
+        @include('partials.nav_proposal_tracking')
         <a href="{{ route('projects.create') }}" class="{{ request()->routeIs('projects.create') || request()->routeIs('projects.edit') ? 'active' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <span>Submit proposal</span>

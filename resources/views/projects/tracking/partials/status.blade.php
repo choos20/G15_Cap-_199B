@@ -1,0 +1,1 @@
+<span class="pt-badge pt-badge--{{ $project->trackingTone() }}"><x-ui-icon :name="$project->trackingTone() === 'returned' ? 'arrow-left' : ($project->status === 'csa_cleared' ? 'check-circle' : 'clock')" :size="15" />{{ $project->trackingStatusLabel() }}</span>

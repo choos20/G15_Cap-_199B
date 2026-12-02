@@ -171,7 +171,7 @@
         }
     </style>
 </head>
-<body>
+<body @class(['announcement-center-page' => request()->routeIs('announcement_center.*')])>
 <div class="app-shell">
     <aside class="sidebar" id="mobile-sidebar">
         <div class="brand">

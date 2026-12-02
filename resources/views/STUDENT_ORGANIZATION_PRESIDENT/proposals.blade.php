@@ -157,7 +157,7 @@
                     <option value="submitted">Submitted</option>
                     <option value="celp review">CELP review</option>
                     <option value="coordinator review">Coordinator review</option>
-                    <option value="approved">Approved</option>
+                    <option value="approved">CELP Head approved / awaiting CSA</option>
                     <option value="rejected">Rejected</option>
                     @foreach(\App\Models\Project::STATUS_LABELS as $key => $label)
                         @if(! in_array($key, ['submitted', 'approved'], true))
@@ -204,10 +204,11 @@
                                     <span class="proposal-reference">Ref: PRP-{{ str_pad($project->id, 4, '0', STR_PAD_LEFT) }}</span>
                                 </td>
                                 <td>{{ $project->created_at?->format('M d, Y') ?? 'N/A' }}</td>
-                                <td><span class="badge badge-{{ $statusSlug }}">{{ ucwords($statusLabel) }}</span></td>
+                                <td><span class="badge badge-{{ $statusSlug }}">{{ $project->trackingStatusLabel() }}</span></td>
                                 <td>{{ $project->updated_at?->format('M d, Y') ?? 'N/A' }}</td>
                                 <td>
                                     @if($project->status === 'submitted' || str_starts_with($project->status, 'returned_by_'))
+                                        <a href="{{ route('projects.tracking.show', $project) }}" style="display:inline-block; color:#08694f; font-weight:600; margin-bottom:8px">Track proposal</a>
                                         <form method="POST" action="{{ route('student_org.projects.destroy', $project) }}"
                                               data-confirm
                                               data-confirm-title="Delete this proposal?"
@@ -221,7 +222,7 @@
                                             <button type="submit" class="proposal-delete">Delete</button>
                                         </form>
                                     @else
-                                        <span style="color:#5b7067">—</span>
+                                        <a href="{{ route('projects.tracking.show', $project) }}" style="color:#08694f; font-weight:600">Track proposal</a>
                                     @endif
                                 </td>
                             </tr>

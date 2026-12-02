@@ -7,16 +7,13 @@ use App\Models\Announcement;
 use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
-use App\Models\User;
-use App\Notifications\ProjectStatusChanged;
 use App\Services\DocumentPreviewService;
 use App\Services\ProjectDocumentAccess;
+use App\Services\ProjectTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +27,7 @@ class ProjectController extends Controller
     public function __construct(
         private readonly DocumentPreviewService $documents,
         private readonly ProjectDocumentAccess $documentAccess,
+        private readonly ProjectTrackingService $tracking,
     ) {}
 
     public function create(Request $request)
@@ -101,19 +99,12 @@ class ProjectController extends Controller
                 }
             }
 
+            $this->tracking->recordTransition($project, null, $user);
+
             return $project;
         });
 
         $request->session()->forget('project_submission_token');
-
-        // Notify CELP Secretary of new submission
-        $this->notify(
-            User::where('role', 'celp_secretary')->get(),
-            $project,
-            'New project submitted',
-            "{$user->name} submitted a new proposal \"{$project->title}\" for CELP Secretary review.",
-            route('projects.secretary_review')
-        );
 
         if (in_array($user->role, ['student_org', 'college_department'])) {
             return redirect()->route('student_org.dashboard')->with('proposal_success', [
@@ -195,6 +186,10 @@ class ProjectController extends Controller
 
         $attachmentsToRemove = $project->attachments()->whereIn('id', $removeIds)->get();
         DB::transaction(function () use ($request, $project, $attachmentsToRemove): void {
+            $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            abort_unless(str_starts_with($project->status, 'returned_by_'), 403, 'Only returned proposals can be resubmitted.');
+            $fromStatus = $project->status;
+            $previousReturnComments = $project->review_comments;
             $project->title = $request->title;
             $project->description = $request->description;
             $project->status = 'submitted';
@@ -207,6 +202,7 @@ class ProjectController extends Controller
             foreach ($attachmentsToRemove as $attachment) {
                 $attachment->delete();
             }
+            $this->tracking->recordTransition($project, $fromStatus, $request->user(), previousReturnComments: $previousReturnComments);
         });
         foreach ($attachmentsToRemove as $attachment) {
             $this->documents->deleteStoredFile($attachment);
@@ -287,7 +283,10 @@ class ProjectController extends Controller
     {
         abort_unless($this->documentAccess->canReview($request->user(), $project), 403);
 
-        return view('projects.show_review', ['project' => $project->load('attachments', 'creator')]);
+        return view('projects.show_review', [
+            'project' => $project->load('attachments', 'creator'),
+            'canAct' => $this->tracking->canAct($request->user(), $project),
+        ]);
     }
 
     public function previewAttachment(Request $request, ProjectAttachment $attachment)
@@ -302,6 +301,8 @@ class ProjectController extends Controller
             'previewKind' => $this->documents->previewKind($attachment->file_name),
             'contentUrl' => route('projects.attachments.preview.content', $attachment),
             'downloadUrl' => route('projects.attachments.download', $attachment),
+            'backToTracking' => $request->query('from') === 'tracking'
+                || in_array($request->user()->role, ['student_org', 'college_department'], true),
         ]);
     }
 
@@ -345,7 +346,7 @@ class ProjectController extends Controller
     {
         $project = $attachment->project()->first();
         abort_unless($project, 404);
-        abort_unless($this->documentAccess->canReview($request->user(), $project), 403);
+        abort_unless($this->documentAccess->canReadAttachment($request->user(), $project), 403);
 
         return $project;
     }
@@ -360,22 +361,7 @@ class ProjectController extends Controller
      */
     private function logReview(Project $project, string $fromStatus, Request $request): void
     {
-        $returned = str_starts_with($project->status, 'returned_by_');
-        $humanStatus = str_replace('_', ' ', $project->status);
-
-        AuditLog::record(
-            $returned ? 'project.returned' : 'project.advanced',
-            $returned
-                ? "Returned \"{$project->title}\" to the initiator."
-                : "Moved \"{$project->title}\" to {$humanStatus}.",
-            $project,
-            array_filter([
-                'from_status' => $fromStatus,
-                'to_status' => $project->status,
-                'comments' => $request->input('comments'),
-                'organization' => $project->creator->organization_name ?? $project->creator->name ?? null,
-            ], fn ($v) => $v !== null && $v !== '')
-        );
+        $this->tracking->recordTransition($project, $fromStatus, $request->user(), $request->input('comments'));
     }
 
     public function secretaryReview(Request $request, Project $project)
@@ -385,6 +371,7 @@ class ProjectController extends Controller
         }
 
         $request->validate(['action' => 'required|in:endorse,return', 'comments' => 'nullable|string']);
+
         return DB::transaction(function () use ($request, $project) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
             if ($project->status !== 'submitted') {
@@ -400,20 +387,6 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    User::where('role', 'coordinator')->get(),
-                    $project,
-                    'Project ready for coordinator review',
-                    "\"{$project->title}\" was endorsed by the CELP Secretary and is now awaiting your review.",
-                    route('projects.coordinator_review')
-                );
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal endorsed by CELP Secretary',
-                    "Your proposal \"{$project->title}\" was endorsed by the CELP Secretary and is now with the Coordinator for review.",
-                    route('student_org.proposals')
-                );
             } else {
                 $project->status = 'returned_by_secretary';
                 $project->review_comments = $request->comments;
@@ -422,13 +395,6 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal returned by CELP Secretary',
-                    "Your proposal \"{$project->title}\" was returned by the CELP Secretary".($request->comments ? ": {$request->comments}" : '.'),
-                    route('student_org.notifications')
-                );
             }
 
             $this->logReview($project, $fromStatus, $request);
@@ -444,6 +410,7 @@ class ProjectController extends Controller
         }
 
         $request->validate(['action' => 'required|in:approve,return', 'comments' => 'nullable|string']);
+
         return DB::transaction(function () use ($request, $project) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
             if ($project->status !== 'endorsed_by_secretary') {
@@ -459,20 +426,6 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    User::where('role', 'celp_head')->get(),
-                    $project,
-                    'Project ready for CELP Head review',
-                    "\"{$project->title}\" was endorsed by the Coordinator and is now awaiting your final CELP review.",
-                    route('projects.celp_head_review')
-                );
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal endorsed by Coordinator',
-                    "Your proposal \"{$project->title}\" was endorsed by the Coordinator and is now with the CELP Head for final CELP checking.",
-                    route('student_org.proposals')
-                );
             } else {
                 $project->status = 'returned_by_coordinator';
                 $project->review_comments = $request->comments;
@@ -481,13 +434,6 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal returned by Coordinator',
-                    "Your proposal \"{$project->title}\" was returned by the Coordinator".($request->comments ? ": {$request->comments}" : '.'),
-                    route('student_org.notifications')
-                );
             }
 
             $this->logReview($project, $fromStatus, $request);
@@ -604,6 +550,7 @@ class ProjectController extends Controller
         }
 
         $request->validate(['action' => 'required|in:approve,return', 'comments' => 'nullable|string']);
+
         return DB::transaction(function () use ($request, $project) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
             if ($project->status !== 'endorsed_by_coordinator') {
@@ -619,20 +566,6 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    User::where('role', 'csa_director')->get(),
-                    $project,
-                    'Project ready for CSA compliance review',
-                    "\"{$project->title}\" was approved by the CELP Head and is now awaiting CSA Director compliance clearance.",
-                    route('csa.director.dashboard')
-                );
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal approved by CELP Head',
-                    "Your proposal \"{$project->title}\" was approved by the CELP Head and is now with the CSA Director for final compliance clearance.",
-                    route('student_org.proposals')
-                );
             } else {
                 $project->status = 'returned_by_celp_head';
                 $project->review_comments = $request->comments;
@@ -641,13 +574,6 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal returned by CELP Head',
-                    "Your proposal \"{$project->title}\" was returned by the CELP Head".($request->comments ? ": {$request->comments}" : '.'),
-                    route('student_org.notifications')
-                );
             }
 
             $this->logReview($project, $fromStatus, $request);
@@ -684,6 +610,7 @@ class ProjectController extends Controller
         ], [
             'comments.required_if' => 'Please explain what changes are needed before returning this proposal.',
         ]);
+
         return DB::transaction(function () use ($request, $project, $validated) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
             if ($project->status !== 'approved') {
@@ -699,13 +626,6 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal fully approved',
-                    "Your proposal \"{$project->title}\" has been cleared by the CSA Director. Your activity is fully approved and may proceed.",
-                    route('student_org.proposals')
-                );
             } else {
                 $project->status = 'returned_by_csa';
                 $project->review_comments = $validated['comments'];
@@ -714,41 +634,11 @@ class ProjectController extends Controller
                 }
                 $project->save();
 
-                $this->notify(
-                    $project->creator,
-                    $project,
-                    'Proposal returned by CSA Director',
-                    "Your proposal \"{$project->title}\" was returned by the CSA Director: {$validated['comments']}",
-                    route('student_org.notifications')
-                );
             }
 
             $this->logReview($project, $fromStatus, $request);
 
             return redirect()->route('projects.csa_review')->with('status', 'Project status updated.');
         });
-    }
-
-    /**
-     * Send a ProjectStatusChanged notification to one user or a collection of users.
-     * Failures (e.g. mail server unavailable) are non-fatal so review actions never fail because of them.
-     */
-    private function notify($recipients, Project $project, string $title, string $body, string $url): void
-    {
-        if ($recipients instanceof Collection && $recipients->isEmpty()) {
-            return;
-        }
-
-        try {
-            Notification::send($recipients, new ProjectStatusChanged(
-                $project,
-                $title,
-                $body,
-                $url,
-                auth()->user() instanceof User ? auth()->user() : null
-            ));
-        } catch (\Exception $e) {
-            // non-fatal
-        }
     }
 }

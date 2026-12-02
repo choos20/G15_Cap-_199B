@@ -14,7 +14,7 @@
 @endphp
 
 @section('title', $editing ? 'Edit Announcement' : 'Create Announcement')
-@section('subtitle', 'Set the audience, confirm the unique recipient count, and publish safely')
+@section('subtitle', 'Write a message, choose your audience, and publish')
 
 @section('content')
     <div class="announcement-center-shell">
@@ -25,6 +25,18 @@
             </div>
         @endif
 
+        <header class="announcement-center-header">
+            <div class="announcement-center-heading">
+                <span class="announcement-center-heading__icon"><x-ui-icon name="pencil" :size="25" /></span>
+                <div>
+                    <span class="announcement-center-eyebrow">{{ $editing ? 'Refine your message' : 'Share an update' }}</span>
+                    <h3>{{ $editing ? 'Edit your announcement' : 'Create an announcement' }}</h3>
+                    <p>A clear message. The right audience. Keep your community informed.</p>
+                </div>
+            </div>
+            <a class="announcement-center-button" href="{{ route('announcement_center.manage') }}"><x-ui-icon name="arrow-left" :size="17" /> Back to announcements</a>
+        </header>
+
         <form id="announcement-center-form" class="announcement-center-form" method="POST" action="{{ $editing ? route('announcement_center.update', $announcement) : route('announcement_center.store') }}" enctype="multipart/form-data">
             @csrf
             @if($editing) @method('PUT') @endif
@@ -33,14 +45,16 @@
             <input type="hidden" name="recipient_count" id="announcement-center-recipient-count" value="">
 
             <section class="form-panel">
-                <h3>Announcement content</h3>
-                <p>Keep the message clear and readable. Human-published announcements appear under the megaphone icon only.</p>
+                <div class="announcement-form-heading">
+                    <x-ui-icon name="file" :size="22" />
+                    <div><h3>Announcement content</h3><p>Give your update a clear title and include everything your audience needs to know.</p></div>
+                </div>
                 <div class="announcement-center-form-grid">
                     <label class="field-span-2">Title
-                        <input type="text" name="title" maxlength="255" required value="{{ old('title', $announcement?->title) }}" autocomplete="off">
+                        <input type="text" name="title" maxlength="255" required placeholder="Give your announcement a clear title" value="{{ old('title', $announcement?->title) }}" autocomplete="off">
                     </label>
                     <label class="field-span-2">Message
-                        <textarea name="description" maxlength="10000" required>{{ old('description', $announcement?->description) }}</textarea>
+                        <textarea name="description" maxlength="10000" required placeholder="Write your message, including any key dates or next steps...">{{ old('description', $announcement?->description) }}</textarea>
                     </label>
                     <label>Priority
                         <select name="priority">
@@ -49,18 +63,21 @@
                             @endforeach
                         </select>
                     </label>
-                    <label>Optional attachment
+                    <label>Attachments (optional)
                         <input type="file" name="attachments[]" multiple accept="image/jpeg,image/png,application/pdf">
+                        <small class="announcement-field-help">Up to 5 files. JPG, PNG, or PDF, up to 5 MB each.</small>
                     </label>
                 </div>
                 @if($editing && $announcement->attachments->isNotEmpty())
-                    <div style="margin-top:12px; color:#52665d; font-size:.82rem"><strong>Existing attachments:</strong> {{ $announcement->attachments->pluck('original_name')->join(', ') }}</div>
+                    <div class="announcement-field-help"><strong>Existing attachments:</strong> {{ $announcement->attachments->pluck('original_name')->join(', ') }}</div>
                 @endif
             </section>
 
             <section class="form-panel">
-                <h3>Target audience</h3>
-                <p>{{ $isInitiator ? 'Choose an activity you own, then address only people connected to that activity.' : 'Select one or more audiences. Overlapping selections are deduplicated before publishing.' }}</p>
+                <div class="announcement-form-heading">
+                    <x-ui-icon name="users" :size="22" />
+                    <div><h3>Target audience</h3><p>{{ $isInitiator ? 'Choose an activity you manage, then select who should receive your update.' : 'Choose one or more audiences. Each person receives the announcement only once.' }}</p></div>
+                </div>
 
                 <div class="announcement-center-form-grid">
                     <label class="{{ $isInitiator ? 'field-span-2' : '' }}">Related activity{{ $isInitiator ? ' (required)' : ' (optional)' }}
@@ -73,7 +90,7 @@
                     </label>
                 </div>
 
-                <div class="announcement-audience-grid" style="margin-top:14px">
+                <div class="announcement-audience-grid">
                     @if($isInitiator)
                         @foreach([
                             'activity_everyone' => ['Everyone in This Activity', 'Participants, registered people, and the activity organizer.'],
@@ -104,8 +121,8 @@
                 </div>
 
                 @if(! $isInitiator)
-                    <div style="margin-top:14px">
-                        <div style="margin-bottom:7px; color:#1f3f32; font-size:.86rem; font-weight:800">Specific Student Organizations</div>
+                    <div>
+                        <div class="announcement-field-group-label">Specific Student Organizations</div>
                         <div class="announcement-audience-grid">
                             @foreach($organizationTargets as $organization)
                                 @php $specificValue = 'specific_organization:'.$organization->id; @endphp
@@ -121,17 +138,17 @@
                 <div id="announcement-center-recipient-preview" class="announcement-recipient-preview" role="status" aria-live="polite">Choose an audience to preview the unique recipient count.</div>
             </section>
 
-            <div class="announcement-center-actions">
-                <a class="announcement-center-button" href="{{ route('announcement_center.index') }}">Cancel</a>
-                <button class="announcement-center-button" type="submit" data-announcement-submit-status="draft">Save Draft</button>
-                <button class="announcement-center-button is-primary" type="submit" data-announcement-submit-status="published">{{ $editing ? 'Publish Changes' : 'Publish Announcement' }}</button>
+            <div class="announcement-center-form__footer">
+                <a class="announcement-center-button is-quiet" href="{{ route('announcement_center.index') }}"><x-ui-icon name="arrow-left" :size="17" /> Cancel</a>
+                <button class="announcement-center-button" type="submit" data-announcement-submit-status="draft"><x-ui-icon name="file" :size="17" /> Save Draft</button>
+                <button class="announcement-center-button is-primary" type="submit" data-announcement-submit-status="published"><x-ui-icon name="send" :size="17" /> {{ $editing ? 'Publish Changes' : 'Publish Announcement' }}</button>
             </div>
         </form>
 
         <dialog id="announcement-center-confirm-dialog" class="announcement-confirm-dialog" aria-labelledby="announcement-confirm-heading">
             <div class="announcement-confirm-dialog__body">
                 <h3 id="announcement-confirm-heading">Confirm publication</h3>
-                <p style="color:#52665d; font-size:.88rem">This is the final check before the announcement is published.</p>
+                <p class="announcement-field-help">Review your message and audience before sharing it.</p>
                 <dl>
                     <dt>Title</dt><dd id="announcement-confirm-title">—</dd>
                     <dt>Audience</dt><dd id="announcement-confirm-audience">—</dd>
@@ -140,7 +157,7 @@
                 </dl>
                 <div class="announcement-confirm-dialog__actions">
                     <button type="button" class="announcement-center-button" data-announcement-confirm-cancel>Cancel</button>
-                    <button type="button" class="announcement-center-button is-primary" data-announcement-confirm-publish>Publish</button>
+                    <button type="button" class="announcement-center-button is-primary" data-announcement-confirm-publish><x-ui-icon name="send" :size="17" /> Publish</button>
                 </div>
             </div>
         </dialog>

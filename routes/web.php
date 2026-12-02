@@ -23,6 +23,7 @@ use App\Http\Controllers\OrgProfileController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectTrackingController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
@@ -1104,6 +1105,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
 
     // Secretary, Coordinator, CELP Head & CSA Director review queues for projects
+    Route::get('/proposal-tracking', [ProjectTrackingController::class, 'index'])->name('projects.tracking.index');
+    Route::get('/proposal-tracking/{project}', [ProjectTrackingController::class, 'show'])->whereNumber('project')->name('projects.tracking.show');
     Route::get('/projects/review', [ProjectController::class, 'secretaryIndex'])->name('projects.secretary_review');
     Route::get('/projects/second-review', [ProjectController::class, 'coordinatorIndex'])->name('projects.coordinator_review');
     /**

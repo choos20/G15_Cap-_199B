@@ -15,6 +15,10 @@
         @case('clipboard') <rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h4"/> @break
         @case('arrow-right') <path d="M4 12h16m-6-6 6 6-6 6"/> @break
         @case('arrow-left') <path d="M20 12H4m6-6-6 6 6 6"/> @break
+        @case('plus') <path d="M12 5v14M5 12h14"/> @break
+        @case('pencil') <path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/> @break
+        @case('users') <circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/> @break
+        @case('inbox') <path d="M4 4h16l2 9v7H2v-7Zm-2 9h6l2 3h4l2-3h6"/> @break
         @case('chevron-left') <path d="m15 5-7 7 7 7"/> @break
         @case('chevron-right') <path d="m9 5 7 7-7 7"/> @break
         @case('chevron-down') <path d="m5 9 7 7 7-7"/> @break
@@ -33,6 +37,7 @@
         @case('lock') <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/> @break
         @case('user-lock') <circle cx="8.5" cy="8" r="3"/><path d="M3.5 20v-1.4A4.6 4.6 0 0 1 8.1 14h.8a4.6 4.6 0 0 1 4.6 4.6V20"/><rect x="14" y="13" width="7" height="6.5" rx="1.2"/><path d="M15.8 13v-1.4a1.7 1.7 0 0 1 3.4 0V13"/> @break
         @case('archive') <path d="M4 7h16v13H4z"/><path d="M3 4h18v3H3zM9 11h6"/> @break
+        @case('restore') <path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/> @break
         @case('building') <path d="M3 21h18M5 21V4h10v17m0-11h4v11M8 8h3m-3 4h3m-3 4h3"/> @break
         @case('file') <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8m-8 4h5"/> @break
         @case('eye') <path d="M2.5 12s3.5-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.5"/> @break

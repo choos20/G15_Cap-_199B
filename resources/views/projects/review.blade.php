@@ -20,6 +20,8 @@
         $queueKey = is_string($for ?? null) ? $for : 'secretary';
     @endphp
 
+    <a href="{{ route('projects.tracking.index') }}" style="display:inline-flex; align-items:center; gap:8px; color:#0b6a4a; font-weight:600; margin-bottom:18px; text-decoration:none"><x-ui-icon name="clock" :size="18" /> Track forwarded, returned, and completed proposals</a>
+
     @if(session('status'))
         <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
             {{ session('status') }}

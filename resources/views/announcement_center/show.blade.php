@@ -5,34 +5,53 @@
 
 @section('content')
     <div class="announcement-center-shell">
-        @if(session('status'))<div class="notification-flash" role="status">{{ session('status') }}</div>@endif
+        @if(session('status'))<div class="notification-flash" role="status"><x-ui-icon name="check-circle" :size="20" /> {{ session('status') }}</div>@endif
 
-        <div class="announcement-center-header">
-            <div>
-                <h3>{{ $announcement->title }}</h3>
-                <p>{{ $announcement->creator?->organization_name ?: $announcement->creator?->name ?: 'ProjectLink' }} · {{ $announcement->published_at?->format('M j, Y g:i A') ?? 'Draft' }}</p>
+        <header class="announcement-center-header">
+            <div class="announcement-center-heading">
+                <span class="announcement-center-heading__icon{{ $announcement->archived_at ? ' is-archived' : '' }}"><x-ui-icon :name="$announcement->archived_at ? 'archive' : 'megaphone'" :size="25" /></span>
+                <div>
+                    <span class="announcement-center-eyebrow">Announcement details</span>
+                    <h3>{{ $announcement->title }}</h3>
+                    <p>{{ $announcement->creator?->organization_name ?: $announcement->creator?->name ?: 'ProjectLink' }} &middot; {{ $announcement->published_at?->format('M j, Y g:i A') ?? 'Draft' }}</p>
+                </div>
             </div>
-            <div class="announcement-center-actions">
-                <a class="announcement-center-button" href="{{ route('announcement_center.index') }}">Back to received</a>
-                @if($canManage)<a class="announcement-center-button is-primary" href="{{ route('announcement_center.edit', $announcement) }}">Edit</a>@endif
-            </div>
-        </div>
+            <a class="announcement-center-button" href="{{ $canManage ? route('announcement_center.manage', ['archived' => $announcement->archived_at ? 1 : 0]) : route('announcement_center.index') }}"><x-ui-icon name="arrow-left" :size="17" /> Back to announcements</a>
+        </header>
 
-        <article class="announcement-center-card">
+        @if($announcement->archived_at && $canManage)
+            <div class="announcement-center-note"><x-ui-icon name="archive" :size="19" /><p>This announcement is archived and hidden from recipients. Restore it as a draft when you are ready to use it again.</p></div>
+        @endif
+
+        <article class="announcement-center-card announcement-center-detail">
             <div class="announcement-center-card__facts">
-                <span class="announcement-center-pill">{{ ucfirst($announcement->priority ?: 'normal') }} priority</span>
-                @foreach($audienceLabels as $label)<span class="announcement-center-pill">{{ $label }}</span>@endforeach
-                @if($announcement->project)<span class="announcement-center-pill">Related activity: {{ $announcement->project->title }}</span>@endif
+                @include('announcement_center.partials.status', ['announcement' => $announcement])
+                <span class="announcement-center-pill is-{{ $announcement->priority ?: 'normal' }}">{{ ucfirst($announcement->priority ?: 'normal') }} priority</span>
+                @foreach($audienceLabels as $label)<span class="announcement-center-pill"><x-ui-icon name="users" :size="14" /> {{ $label }}</span>@endforeach
+                @if($announcement->project)<span class="announcement-center-pill"><x-ui-icon name="calendar" :size="14" /> {{ $announcement->project->title }}</span>@endif
             </div>
-            <div class="announcement-center-card__body" style="margin-top:18px; font-size:1.02rem">{{ $announcement->description }}</div>
+            <div class="announcement-center-card__body">{{ $announcement->description }}</div>
 
             @if($announcement->attachments->isNotEmpty())
-                <div style="margin-top:20px; display:grid; gap:8px">
-                    <strong style="color:#123d33">Attachments</strong>
-                    @foreach($announcement->attachments as $attachment)
-                        <a href="{{ route('announcement_center.attachments.download', [$announcement, $attachment]) }}" style="color:#087c5b; font-weight:800; text-decoration:none">{{ $attachment->original_name }} <small style="color:#52665d">({{ number_format(((int) $attachment->size) / 1024, 1) }} KB)</small></a>
-                    @endforeach
-                </div>
+                <section class="announcement-center-attachments" aria-labelledby="announcement-attachments-heading">
+                    <h4 id="announcement-attachments-heading"><x-ui-icon name="paperclip" :size="18" /> Attachments <span class="announcement-center-pill">{{ $announcement->attachments->count() }}</span></h4>
+                    <div class="announcement-center-attachments__list">
+                        @foreach($announcement->attachments as $attachment)
+                            <a class="announcement-center-attachment" href="{{ route('announcement_center.attachments.download', [$announcement, $attachment]) }}">
+                                <x-ui-icon name="file" :size="24" />
+                                <span><strong>{{ $attachment->original_name }}</strong><small>{{ number_format(((int) $attachment->size) / 1024, 1) }} KB &middot; Download attachment</small></span>
+                                <x-ui-icon name="download" :size="18" />
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @if($canManage)
+                <footer class="announcement-center-card__footer">
+                    <span class="announcement-center-result-count">Manage this announcement</span>
+                    @include('announcement_center.partials.actions', ['announcement' => $announcement, 'showPreview' => false])
+                </footer>
             @endif
         </article>
     </div>
