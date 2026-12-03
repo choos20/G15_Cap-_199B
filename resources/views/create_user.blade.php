@@ -218,6 +218,30 @@
                 </div>
             </div>
 
+            <div id="participant-privacy-notice" class="cu-section" style="display:none">
+                <div class="cu-section-head">
+                    <div class="cu-section-icon" style="background:#eff6ff;color:#1d4ed8">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.8 8 10 4.6-1.2 8-5 8-10V6l-8-3Z" stroke="currentColor" stroke-width="2"/><path d="m8.5 12 2.2 2.2 4.8-5" stroke="currentColor" stroke-width="2"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="cu-section-title">Privacy Notice and Acceptable Use</h3>
+                        <div class="cu-section-sub">Show this notice to the participant before submitting their information.</div>
+                    </div>
+                </div>
+                <div style="max-height:260px;overflow:auto;border:1px solid #dbe4e9;border-radius:12px;padding:16px;background:#f8faf9;color:#33443d;font-size:.86rem;line-height:1.55">
+                    <strong>Purpose</strong><p>ProjectLink helps Holy Name University coordinate community extension activities. Account and activity records help the responsible offices resolve errors and investigate suspected misuse.</p>
+                    <strong>Information we handle</strong><p>We handle account and affiliation details, project documents, participation and attendance records, evaluations and feedback, and security activity such as sign-in and authentication events.</p>
+                    <strong>Who can access records</strong><p>Participants can view their own information. Project initiators and assigned officers handle records for activities they manage. CELP and CSA personnel access records for their assigned duties. Exported attendance lists must be protected and shared only with authorized recipients.</p>
+                    <strong>Acceptable use</strong><p>Use your own account, protect passwords and authentication codes, submit accurate information, record activities only when authorized, protect participant and exported-report data, and report exposed records or suspected unauthorized access.</p>
+                    <strong>Retention and rights</strong><p>Retention follows the University records schedule. Archived records are restricted. You may request access or correction. ProjectLink-specific retention periods are pending institutional confirmation.</p>
+                    <p>Privacy concerns or formal requests: <a href="mailto:dpo@hnu.edu.ph">dpo@hnu.edu.ph</a>. Complaints may also be raised with the Philippine National Privacy Commission.</p>
+                </div>
+                <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;color:#33443d;font-size:.88rem">
+                    <input type="checkbox" name="privacy_notice_shown" value="1" @checked(old('privacy_notice_shown') === '1') style="margin-top:3px">
+                    <span>I showed this Privacy Notice to the participant before entering their information and explained that they will personally accept it on first login.</span>
+                </label>
+            </div>
+
             <div class="cu-section">
                 <div class="cu-section-head">
                     <div class="cu-section-icon" style="background:#fef3c7; color:#92400e">
@@ -290,6 +314,7 @@
             const roleInputs = document.querySelectorAll('input[name="role"]');
             const orgFields = document.getElementById('organization-fields');
             const partFields = document.getElementById('participant-fields');
+            const privacyFields = document.getElementById('participant-privacy-notice');
             const classField = document.getElementById('classification-field');
             const adminTitle = document.getElementById('cu-admin-title');
             const orgRoles = ['student_org', 'college_department'];
@@ -310,6 +335,9 @@
 
                 show(orgFields, isOrg);
                 show(partFields, isParticipant);
+                show(privacyFields, isParticipant);
+                const privacyCheckbox = privacyFields?.querySelector('[name="privacy_notice_shown"]');
+                if (privacyCheckbox) privacyCheckbox.required = isParticipant;
                 // Only student organizations are classified co/extra-curricular.
                 show(classField, role === 'student_org');
 

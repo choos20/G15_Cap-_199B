@@ -23,6 +23,13 @@ class AccountCreationCancelTest extends TestCase
             $table->string('role')->default('participant');
             $table->string('profile_photo_path')->nullable();
             $table->boolean('must_change_password')->default(false);
+            $table->timestamp('privacy_notice_required_at')->nullable();
+            $table->timestamp('privacy_notice_prelogin_shown_at')->nullable();
+            $table->unsignedBigInteger('privacy_notice_prelogin_shown_by')->nullable();
+            $table->timestamp('privacy_notice_accepted_at')->nullable();
+            $table->string('privacy_notice_version', 20)->nullable();
+            $table->string('privacy_notice_ip', 45)->nullable();
+            $table->text('privacy_notice_user_agent')->nullable();
             $table->timestamps();
         });
 
@@ -38,7 +45,11 @@ class AccountCreationCancelTest extends TestCase
 
     public function test_csa_director_must_confirm_before_leaving_account_creation(): void
     {
-        $director = User::factory()->create(['role' => 'csa_director']);
+        $director = User::factory()->create([
+            'role' => 'csa_director',
+            'privacy_notice_accepted_at' => now(),
+            'privacy_notice_version' => '1.0',
+        ]);
 
         $this->actingAs($director)
             ->get(route('users.create'))
@@ -57,7 +68,11 @@ class AccountCreationCancelTest extends TestCase
             ->assertDontSee('onpaste="return false;"', false);
 
         foreach (['celp_head', 'coordinator', 'celp_secretary'] as $role) {
-            $creator = User::factory()->create(['role' => $role]);
+            $creator = User::factory()->create([
+                'role' => $role,
+                'privacy_notice_accepted_at' => now(),
+                'privacy_notice_version' => '1.0',
+            ]);
 
             $this->actingAs($creator)
                 ->get(route('users.create'))
@@ -71,7 +86,11 @@ class AccountCreationCancelTest extends TestCase
     public function test_manage_accounts_keeps_create_account_in_the_header_only(): void
     {
         foreach (['celp_head', 'coordinator', 'celp_secretary'] as $role) {
-            $creator = User::factory()->create(['role' => $role]);
+            $creator = User::factory()->create([
+                'role' => $role,
+                'privacy_notice_accepted_at' => now(),
+                'privacy_notice_version' => '1.0',
+            ]);
 
             $response = $this->actingAs($creator)->get(route('users.index'));
             $html = $response->getContent();
@@ -84,7 +103,11 @@ class AccountCreationCancelTest extends TestCase
             $this->assertStringNotContainsString('<span>Create account</span>', $html);
         }
 
-        $director = User::factory()->create(['role' => 'csa_director']);
+        $director = User::factory()->create([
+            'role' => 'csa_director',
+            'privacy_notice_accepted_at' => now(),
+            'privacy_notice_version' => '1.0',
+        ]);
         $response = $this->actingAs($director)->get(route('users.index'));
         $html = $response->getContent();
 
@@ -94,5 +117,70 @@ class AccountCreationCancelTest extends TestCase
             ->assertSee('Create Organization');
 
         $this->assertStringNotContainsString('<span>Create org</span>', $html);
+    }
+
+    public function test_participant_creation_shows_privacy_notice_but_does_not_record_personal_acceptance(): void
+    {
+        $creator = User::factory()->create([
+            'role' => 'celp_head',
+            'privacy_notice_accepted_at' => now(),
+            'privacy_notice_version' => '1.0',
+        ]);
+
+        $response = $this->actingAs($creator)
+            ->get(route('users.create'))
+            ->assertOk()
+            ->assertSee('participant-privacy-notice', false)
+            ->assertSee('I showed this Privacy Notice to the participant', false)
+            ->assertSee('personally accept it on first login', false);
+
+        $this->assertStringContainsString('Privacy Notice and Acceptable Use', $response->getContent());
+    }
+
+    public function test_privacy_acceptance_is_required_after_password_change_and_is_recorded(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'must_change_password' => false,
+            'privacy_notice_required_at' => now(),
+            'privacy_notice_accepted_at' => null,
+        ]);
+
+        $this->actingAs($participant)
+            ->get(route('participant.dashboard'))
+            ->assertRedirect(route('privacy.notice'));
+
+        $this->get(route('privacy.notice'))
+            ->assertOk()
+            ->assertSee('Privacy Notice and Acceptable Use')
+            ->assertSee('Agree and continue');
+
+        $this->post(route('privacy.accept'))
+            ->assertRedirect(route('participant.dashboard'))
+            ->assertSessionHas('status', 'Privacy Notice accepted.');
+
+        $participant->refresh();
+        $this->assertNotNull($participant->privacy_notice_accepted_at);
+        $this->assertSame('1.0', $participant->privacy_notice_version);
+
+        $this->get(route('privacy.notice'))
+            ->assertOk();
+    }
+
+    public function test_disagree_signs_out_and_ends_the_session(): void
+    {
+        $participant = User::factory()->create([
+            'role' => 'participant',
+            'must_change_password' => false,
+            'privacy_notice_required_at' => now(),
+            'privacy_notice_accepted_at' => null,
+        ]);
+
+        $this->actingAs($participant)
+            ->post(route('privacy.disagree'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('status');
+
+        $this->assertGuest();
     }
 }

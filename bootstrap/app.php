@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\ExpireInactiveSession;
 use App\Http\Middleware\ForcePasswordChange;
 use App\Http\Middleware\NoCacheMiddleware;
+use App\Http\Middleware\RequirePrivacyNotice;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // temporary password is still outstanding.
         $middleware->appendToGroup('web', ExpireInactiveSession::class);
         $middleware->appendToGroup('web', ForcePasswordChange::class);
+        $middleware->appendToGroup('web', RequirePrivacyNotice::class);
 
         // High-privilege users must complete TOTP MFA before entering the
         // authenticated application. Personal security pages remain available

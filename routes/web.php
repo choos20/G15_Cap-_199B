@@ -1257,6 +1257,47 @@ Route::middleware('auth')->group(function () {
     Route::get('/audit/login-activity', [LoginActivityController::class, 'audit'])
         ->name('login-audit.index');
 
+    Route::get('/account/privacy', function (Request $request) {
+        return view('privacy.notice', ['privacyAccepted' => $request->user()->privacy_notice_accepted_at !== null]);
+    })->name('privacy.notice');
+
+    Route::post('/account/privacy/accept', function (Request $request) {
+        $user = $request->user();
+        $user->forceFill([
+            'privacy_notice_accepted_at' => now(),
+            'privacy_notice_version' => '1.0',
+            'privacy_notice_ip' => $request->ip(),
+            'privacy_notice_user_agent' => substr((string) $request->userAgent(), 0, 2000),
+        ])->save();
+
+        AuditLog::record(
+            'privacy.accepted',
+            'Accepted the Privacy Notice and Acceptable Use rules.',
+            $user,
+            ['version' => '1.0']
+        );
+
+        return redirect()->route(dashboard_route_for($user))
+            ->with('status', 'Privacy Notice accepted.');
+    })->name('privacy.accept');
+
+    Route::post('/account/privacy/disagree', function (Request $request) {
+        $user = $request->user();
+        AuditLog::record(
+            'privacy.disagreed',
+            'Disagreed with the Privacy Notice and signed out.',
+            $user,
+            ['version' => '1.0']
+        );
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')
+            ->with('status', 'Privacy Notice declined. This demo session has ended.');
+    })->name('privacy.disagree');
+
     Route::get('/account/password', function () {
         return redirect()->to(route('account.security').'#password');
     })->name('account.password')->middleware('auth');
@@ -1275,6 +1316,13 @@ Route::middleware('auth')->group(function () {
         $user->password = Hash::make($request->password);
         $user->must_change_password = false;   // releases ForcePasswordChange
         $user->save();
+
+        if (Schema::hasColumn('users', 'privacy_notice_accepted_at')
+            && $user->privacy_notice_required_at !== null
+            && $user->privacy_notice_accepted_at === null) {
+            return redirect()->route('privacy.notice')
+                ->with('status', 'Password updated. Review and accept the Privacy Notice to continue.');
+        }
 
         return redirect()
             ->to(route('account.security').'#password')
@@ -1378,6 +1426,11 @@ Route::middleware('auth')->group(function () {
             'organization_name' => 'nullable|string|max:255',
             'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
             'org_description' => 'nullable|string|max:300',
+            'privacy_notice_shown' => [
+                Rule::requiredIf(fn () => $request->input('role') === 'participant'),
+                'nullable',
+                'accepted',
+            ],
 
             // Student organizations must be classified; colleges/departments must not.
             'org_classification' => [
@@ -1468,6 +1521,9 @@ Route::middleware('auth')->group(function () {
             'email' => $request->email,
             'password' => Hash::make($plainPassword),
             'must_change_password' => true,
+            'privacy_notice_required_at' => now(),
+            'privacy_notice_prelogin_shown_at' => $request->input('role') === 'participant' ? now() : null,
+            'privacy_notice_prelogin_shown_by' => $request->input('role') === 'participant' ? $user->id : null,
             'role' => $request->role,
             'created_by' => $user->id,
             'organization_name' => $request->organization_name,

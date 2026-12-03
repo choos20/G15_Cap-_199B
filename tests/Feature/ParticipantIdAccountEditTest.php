@@ -45,6 +45,13 @@ class ParticipantIdAccountEditTest extends TestCase
             $table->string('org_classification')->nullable();
             $table->text('org_description')->nullable();
             $table->boolean('must_change_password')->default(false);
+            $table->timestamp('privacy_notice_required_at')->nullable();
+            $table->timestamp('privacy_notice_prelogin_shown_at')->nullable();
+            $table->unsignedBigInteger('privacy_notice_prelogin_shown_by')->nullable();
+            $table->timestamp('privacy_notice_accepted_at')->nullable();
+            $table->string('privacy_notice_version', 20)->nullable();
+            $table->string('privacy_notice_ip', 45)->nullable();
+            $table->text('privacy_notice_user_agent')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
@@ -638,6 +645,7 @@ class ParticipantIdAccountEditTest extends TestCase
             'email' => 'catalog.student@example.com', 'email_confirmation' => 'catalog.student@example.com',
             'role' => 'participant', 'participant_type' => 'student', 'id_number' => '000765',
             'affiliation' => 'COECS', 'program' => 'BSBA',
+            'privacy_notice_shown' => '1',
         ];
         $mismatchedEmailPayload = $payload;
         $mismatchedEmailPayload['program'] = 'BSIT';

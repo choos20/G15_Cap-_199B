@@ -170,6 +170,7 @@
         </div>
         <div class="sec-actions">
             <a class="sec-btn" href="#password">Change password</a>
+            <a class="sec-btn" href="{{ route('privacy.notice') }}">Privacy notice</a>
             <a class="sec-btn" href="#login-activity">Review activity</a>
             @if($canViewAudit)
                 <a class="sec-btn sec-btn-primary" href="{{ route('login-audit.index') }}">Open audit logs</a>
@@ -251,6 +252,29 @@
                         <div class="sec-setting-meta">MFA is required for this role and cannot be disabled from this page.</div>
                     @endif
                 @endif
+            </div>
+        </section>
+
+        <section class="sec-panel" id="privacy">
+            <div class="sec-panel-head">
+                <div>
+                    <h3>Privacy Notice and Acceptable Use</h3>
+                    <p>Review how ProjectLink handles account and activity data and the rules for acceptable use.</p>
+                </div>
+            </div>
+            <div class="sec-panel-body">
+                <div class="sec-setting-summary">
+                    <div>
+                        @if(auth()->user()->privacy_notice_accepted_at)
+                            <span class="sec-status is-on"><span class="sec-status-dot"></span>Accepted</span>
+                            <p>Accepted version {{ auth()->user()->privacy_notice_version ?: '1.0' }} on {{ auth()->user()->privacy_notice_accepted_at->format('M d, Y') }}.</p>
+                        @else
+                            <span class="sec-status is-required"><span class="sec-status-dot"></span>Acceptance required</span>
+                            <p>Review and accept the notice before using the rest of the system.</p>
+                        @endif
+                    </div>
+                    <a class="sec-btn {{ auth()->user()->privacy_notice_accepted_at ? '' : 'sec-btn-primary' }}" href="{{ route('privacy.notice') }}">View notice</a>
+                </div>
             </div>
         </section>
 
