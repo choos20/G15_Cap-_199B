@@ -7,6 +7,8 @@
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
     @include('partials.typography')
+    <link rel="stylesheet" href="{{ asset('css/personal-calendar.css') }}?v={{ substr(md5_file(public_path('css/personal-calendar.css')), 0, 12) }}">
+    <script src="{{ asset('js/personal-calendar.js') }}?v={{ substr(md5_file(public_path('js/personal-calendar.js')), 0, 12) }}" defer></script>
     <link rel="stylesheet" href="{{ asset('css/notifications.css') }}?v={{ substr(md5_file(public_path('css/notifications.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/announcement-center.css') }}?v={{ substr(md5_file(public_path('css/announcement-center.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/date-range-filters.css') }}?v={{ substr(md5_file(public_path('css/date-range-filters.css')), 0, 12) }}">
@@ -169,6 +171,11 @@
             .mobile-menu-toggle,.topbar-actions a.logout{width:44px; height:44px}
             .topbar-actions button[aria-label="Notifications"]{width:44px !important; height:44px !important}
         }
+        @media (max-width:520px){
+            .topbar{flex-wrap:wrap; row-gap:8px}
+            .topbar .title-group{flex-basis:100%}
+            .topbar .announcement-dropdown{position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-height:calc(100dvh - 150px)}
+        }
     </style>
 </head>
 <body @class(['announcement-center-page' => request()->routeIs('announcement_center.*')])>
@@ -304,6 +311,7 @@
                 <div style="color:var(--muted)">@yield('subtitle','')</div>
             </div>
             <div class="topbar-actions">
+                @include('partials.calendar-header')
 
                 <div class="notif-wrapper">
                     <button type="button" id="notif-bell" class="header-icon-button" aria-label="Notifications" title="Notifications" aria-controls="notif-dropdown" aria-expanded="false">

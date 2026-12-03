@@ -1,0 +1,183 @@
+(() => {
+    'use strict';
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
+    const categories = {personal:'Personal schedule', meeting:'Meeting', deadline:'Deadline', reminder:'Reminder'};
+    const date = (value, options = {}) => new Intl.DateTimeFormat('en-PH', {timeZone:'UTC', month:'short', day:'numeric', year:'numeric', ...options}).format(new Date(value + 'T12:00:00Z'));
+    const stamp = entry => `<span class="pl-cal-stamp"><small>${esc(date(entry.start_date, {month:'short', day:undefined, year:undefined}))}</small>${Number(entry.start_date.slice(8))}</span>`;
+    const when = entry => `${date(entry.start_date)}${entry.end_date !== entry.start_date ? ' – ' + date(entry.end_date) : ''}${entry.all_day ? ' · All day' : ' · ' + entry.start_time + '–' + entry.end_time + ' PHT'}`;
+    const request = async (url, options = {}) => {
+        const response = await fetch(url, {credentials:'same-origin', ...options, headers:{Accept:'application/json', 'Content-Type':'application/json', 'X-CSRF-TOKEN':$('meta[name=csrf-token]')?.content || '', ...options.headers}});
+        if (response.status === 204) return null;
+        let body;
+        try { body = await response.json(); } catch { body = null; }
+        if (!response.ok || !body) {
+            const message = response.status === 401 || response.status === 419 || response.redirected ? 'Your session expired. Sign in again to continue.' : (body?.errors ? Object.values(body.errors).flat().join(' ') : body?.message) || 'We could not load your calendar. Please try again.';
+            const error = new Error(message); error.status = response.status; throw error;
+        }
+        return body;
+    };
+    const agendaItem = entry => `<button type="button" class="pl-cal-agenda-item" data-cal-entry="${entry.id}">${stamp(entry)}<span class="pl-cal-agenda-copy"><strong>${entry.is_complete ? '✓ ' : ''}${esc(entry.title)}</strong><small>${esc(when(entry))}${entry.location ? '<br>' + esc(entry.location) : ''}</small></span><span class="pl-cal-tag pl-cal-tone-${entry.category}">${esc(categories[entry.category])}</span></button>`;
+
+    const header = $('[data-calendar-header]');
+    if (header) {
+        const trigger = $('[data-calendar-trigger]', header), panel = $('.pl-calendar-popup', header), list = $('[data-calendar-quick-list]', header);
+        let headerRequest = 0;
+        const close = () => { panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); };
+        const load = async () => {
+            const current = ++headerRequest;
+            list.innerHTML = '<p class="pl-calendar-message">Loading your schedules…</p>';
+            try {
+                const data = await request(header.dataset.summaryUrl);
+                if (current !== headerRequest) return;
+                $('[data-calendar-today-count]', header).textContent = `${data.today_count} ${data.today_count === 1 ? 'schedule' : 'schedules'} today · Only you`;
+                list.innerHTML = data.entries.length ? data.entries.map(entry => `<a class="pl-calendar-quick-item" href="${esc(header.dataset.calendarUrl)}?date=${entry.start_date}&entry=${entry.id}"><strong>${esc(entry.title)}</strong><span>${esc(when(entry))}</span></a>`).join('') : '<p class="pl-calendar-message">No upcoming schedules. Add something you want to remember.</p>';
+            } catch (error) {
+                if (current === headerRequest) list.innerHTML = `<p class="pl-calendar-message">${esc(error.message)}</p><button type="button" class="pl-calendar-retry" data-calendar-retry>Try again</button>`;
+            }
+        };
+        trigger.addEventListener('click', () => {
+            if (!panel.hidden) { close(); return; }
+            $$('#notif-bell[aria-expanded=true], #announcement-trigger[aria-expanded=true]').forEach(button => button.click());
+            panel.style.setProperty('--calendar-popup-top', `${Math.max(8, trigger.getBoundingClientRect().bottom + 10)}px`);
+            panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); load();
+        });
+        $('[data-calendar-close]', header).addEventListener('click', () => { close(); trigger.focus(); });
+        header.addEventListener('click', event => { if (event.target.closest('[data-calendar-retry]')) load(); });
+        document.addEventListener('click', event => { if (!header.contains(event.target)) close(); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) { close(); trigger.focus(); } });
+        window.addEventListener('resize', close);
+        window.addEventListener('calendar:changed', () => { if (!panel.hidden) load(); });
+    }
+
+    const root = $('[data-personal-calendar]');
+    if (!root) return;
+    const endpoint = root.dataset.entriesUrl, today = root.dataset.today;
+    const params = new URLSearchParams(location.search);
+    const dateParam = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : today;
+    let month = new Date(`${dateParam.slice(0,7)}-01T12:00:00Z`);
+    if (!Number.isFinite(month.getTime()) || month.getUTCFullYear() < 1900 || month.getUTCFullYear() > 2100) month = new Date(`${today.slice(0,7)}-01T12:00:00Z`);
+    let entries = [], category = 'all', view = matchMedia('(max-width:700px)').matches ? 'agenda' : 'month', currentEntry = null, editing = null, feedRequest = 0, openedFromLink = false;
+    const editor = $('[data-cal-editor]', root), form = $('[data-cal-form]', root), detail = $('[data-cal-detail]', root), deletion = $('[data-cal-delete-dialog]', root), dayDialog = $('[data-cal-day-dialog]', root);
+    const iso = value => value.toISOString().slice(0,10);
+    const shiftDate = (value, days) => { const result = new Date(value); result.setUTCDate(result.getUTCDate() + days); return result; };
+    const overlapsDay = (entry, day) => entry.start_date <= day && (entry.end_date > day || entry.end_date === day && (entry.all_day || entry.end_time !== '00:00'));
+    const filtered = () => entries.filter(entry => (category === 'all' || entry.category === category) && ($('[data-cal-completed]', root).checked || !entry.is_complete) && `${entry.title} ${entry.location || ''} ${entry.notes || ''}`.toLowerCase().includes($('[data-cal-search]', root).value.trim().toLowerCase()));
+    const notify = (message, error = false) => { const box = $('[data-cal-status]', root); box.textContent = message; box.hidden = !message; box.classList.toggle('is-error', error); };
+    const range = () => {
+        const first = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), 1, 12));
+        const last = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0, 12));
+        return {first, last, start:shiftDate(first, -first.getUTCDay()), end:shiftDate(last, 6-last.getUTCDay())};
+    };
+    const closeAll = () => $$('dialog[open]', root).forEach(dialog => dialog.close());
+    const openDetails = entry => {
+        currentEntry = entry; closeAll();
+        $('[data-cal-detail-title]', root).textContent = entry.title;
+        const tag = $('[data-cal-detail-category]', root); tag.textContent = categories[entry.category]; tag.className = `pl-cal-tag pl-cal-tone-${entry.category}`;
+        $('[data-cal-detail-body]', root).innerHTML = `<dt>When</dt><dd>${esc(when(entry))}</dd><dt>Visibility</dt><dd>Private · Only you</dd><dt>Status</dt><dd>${entry.is_complete ? 'Completed' : 'Scheduled'}</dd>${entry.location ? '<dt>Location</dt><dd>' + esc(entry.location) + '</dd>' : ''}${entry.notes ? '<dt>Notes</dt><dd>' + esc(entry.notes) + '</dd>' : ''}`;
+        $('[data-cal-complete]', root).textContent = entry.is_complete ? 'Reopen schedule' : 'Mark complete';
+        detail.showModal();
+    };
+    const openDay = day => { closeAll(); $('#cal-day-title', root).textContent = date(day, {weekday:'long'}); $('[data-cal-day-list]', root).innerHTML = filtered().filter(entry => overlapsDay(entry, day)).map(agendaItem).join('') || '<p class="pl-cal-empty">No schedules for this date.</p>'; dayDialog.showModal(); };
+    const render = () => {
+        const {first, last, start, end} = range();
+        $('[data-cal-month-title]', root).textContent = date(iso(first), {month:'long', day:undefined});
+        $('[data-cal-summary-month]', root).textContent = date(iso(first), {month:'long', day:undefined});
+        $('[data-cal-jump]', root).value = iso(first).slice(0,7);
+        $('[data-cal-prev]', root).disabled = month.getUTCFullYear() === 1900 && month.getUTCMonth() === 0;
+        $('[data-cal-next]', root).disabled = month.getUTCFullYear() === 2100 && month.getUTCMonth() === 11;
+        const visible = filtered(), inMonth = visible.filter(entry => entry.start_date <= iso(last) && (entry.end_date > iso(first) || entry.end_date === iso(first) && (entry.all_day || entry.end_time !== '00:00')));
+        const grid = $('[data-cal-grid]', root), agenda = $('[data-cal-agenda]', root);
+        grid.hidden = view !== 'month'; agenda.hidden = view !== 'agenda';
+        $$('[data-cal-view]', root).forEach(button => button.setAttribute('aria-pressed', String(button.dataset.calView === view)));
+        let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => `<div class="pl-cal-weekday">${day}</div>`).join('');
+        for (let cursor = start; cursor <= end; cursor = shiftDate(cursor, 1)) {
+            const day = iso(cursor), items = visible.filter(entry => overlapsDay(entry, day));
+            html += `<div class="pl-cal-cell${cursor.getUTCMonth() !== month.getUTCMonth() ? ' is-outside' : ''}${day === today ? ' is-today' : ''}"><button type="button" class="pl-cal-date" data-cal-date="${day}" aria-label="Add schedule on ${esc(date(day, {weekday:'long'}))}"${day === today ? ' aria-current="date"' : ''}>${cursor.getUTCDate()}</button>${items.slice(0,3).map(entry => `<button type="button" class="pl-cal-entry pl-cal-tone-${entry.category}${entry.is_complete ? ' is-complete' : ''}" data-cal-entry="${entry.id}" title="${esc(entry.title + ' · ' + when(entry))}">${entry.all_day ? '' : '<small>' + entry.start_time + '</small> '}${esc(entry.title)}</button>`).join('')}${items.length > 3 ? `<button type="button" class="pl-cal-more" data-cal-day="${day}">+${items.length-3} more</button>` : ''}</div>`;
+        }
+        grid.innerHTML = html;
+        agenda.innerHTML = inMonth.length ? inMonth.map(agendaItem).join('') : '<p class="pl-cal-empty">No schedules match this month. Add a schedule or choose another category.</p>';
+        $('[data-cal-counts]', root).innerHTML = Object.entries(categories).map(([key, label]) => `<div class="pl-cal-stat"><i class="pl-cal-dot pl-cal-tone-${key}" aria-hidden="true"></i>${esc(label)}<strong>${inMonth.filter(entry => entry.category === key).length}</strong></div>`).join('');
+    };
+    const loadUpcoming = async () => {
+        try {
+            const data = await request(root.dataset.summaryUrl);
+            $('[data-cal-upcoming]', root).innerHTML = data.entries.length ? data.entries.map(entry => `<a class="pl-calendar-quick-item" href="?date=${entry.start_date}&entry=${entry.id}"><strong>${esc(entry.title)}</strong><span>${esc(when(entry))}</span></a>`).join('') : '<p class="pl-cal-empty">Your next schedules will appear here.</p>';
+        } catch { $('[data-cal-upcoming]', root).innerHTML = '<p class="pl-cal-empty">Upcoming schedules could not be loaded. Refresh to try again.</p>'; }
+    };
+    const load = async () => {
+        const current = ++feedRequest, {start, end} = range();
+        $('[data-cal-loading]', root).hidden = false;
+        try {
+            const data = await request(`${endpoint}?from=${iso(start)}&to=${iso(end)}`);
+            if (current !== feedRequest) return;
+            entries = data.entries; render();
+            if (data.truncated) notify('Showing the first 2,000 schedules in this date range.');
+            if (!openedFromLink && /^\d+$/.test(params.get('entry') || '')) {
+                openedFromLink = true; const entry = entries.find(item => String(item.id) === params.get('entry')); if (entry) openDetails(entry);
+            }
+        } catch (error) { if (current === feedRequest) { entries = []; render(); notify(error.message, true); } }
+        finally { if (current === feedRequest) $('[data-cal-loading]', root).hidden = true; }
+    };
+    const changeMonth = value => { month = value; notify(''); entries = []; render(); load(); };
+    const toggleAllDay = () => { const enabled = !form.elements.all_day.checked; $('[data-cal-time-fields]', root).hidden = !enabled; ['start_time','end_time'].forEach(name => { form.elements[name].disabled = !enabled; form.elements[name].required = enabled; }); };
+    const openEditor = (entry = null, day = today) => {
+        editing = entry; closeAll(); form.reset();
+        $('#cal-editor-title', root).textContent = entry ? 'Edit schedule' : 'Add schedule';
+        const defaults = entry || {title:'', category:'personal', start_date:day, end_date:day, start_time:'09:00', end_time:'10:00', all_day:false, location:'', notes:''};
+        ['title','category','start_date','end_date','start_time','end_time','location','notes'].forEach(name => { form.elements[name].value = defaults[name] || ''; });
+        form.elements.all_day.checked = !!defaults.all_day;
+        $('[data-cal-form-error]', root).hidden = true; toggleAllDay(); editor.showModal(); form.elements.title.focus();
+    };
+    const payload = entry => ({title:entry.title, category:entry.category, start_date:entry.start_date, end_date:entry.end_date, start_time:entry.start_time, end_time:entry.end_time, all_day:entry.all_day, location:entry.location, notes:entry.notes, version:entry.version, is_complete:entry.is_complete});
+    const changed = async message => { closeAll(); notify(message); window.dispatchEvent(new Event('calendar:changed')); await load(); loadUpcoming(); };
+    form.addEventListener('submit', async event => {
+        event.preventDefault(); const button = $('button[type=submit]', form), errorBox = $('[data-cal-form-error]', root);
+        const body = Object.fromEntries(new FormData(form)); body.all_day = form.elements.all_day.checked;
+        if (editing) { body.version = editing.version; body.is_complete = editing.is_complete; }
+        button.disabled = true; button.textContent = 'Saving…'; errorBox.hidden = true;
+        try {
+            const data = await request(editing ? `${endpoint}/${editing.id}` : endpoint, {method:editing ? 'PUT' : 'POST', body:JSON.stringify(body)});
+            month = new Date(`${data.entry.start_date.slice(0,7)}-01T12:00:00Z`); category = 'all'; $('[data-cal-search]', root).value = '';
+            $$('[data-cal-filter]', root).forEach(item => item.setAttribute('aria-pressed', String(item.dataset.calFilter === 'all')));
+            await changed(editing ? 'Schedule updated.' : 'Schedule added to your calendar.');
+        } catch (error) { errorBox.textContent = error.message; errorBox.hidden = false; }
+        finally { button.disabled = false; button.textContent = 'Save schedule'; }
+    });
+    form.elements.all_day.addEventListener('change', toggleAllDay);
+    form.elements.start_date.addEventListener('change', () => { if (form.elements.end_date.value < form.elements.start_date.value) form.elements.end_date.value = form.elements.start_date.value; });
+    $$('[data-cal-dismiss]', root).forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+    $('[data-cal-add]', root).addEventListener('click', () => openEditor());
+    $('[data-cal-edit]', root).addEventListener('click', () => openEditor(currentEntry));
+    $('[data-cal-delete]', root).addEventListener('click', () => { closeAll(); $('[data-cal-delete-name]', root).textContent = currentEntry.title; $('[data-cal-delete-error]', root).hidden = true; deletion.showModal(); });
+    $('[data-cal-confirm-delete]', root).addEventListener('click', async event => {
+        const button = event.currentTarget; button.disabled = true;
+        try { await request(`${endpoint}/${currentEntry.id}`, {method:'DELETE', body:JSON.stringify({version:currentEntry.version})}); await changed('Schedule deleted.'); }
+        catch (error) { $('[data-cal-delete-error]', root).textContent = error.message; $('[data-cal-delete-error]', root).hidden = false; }
+        finally { button.disabled = false; }
+    });
+    $('[data-cal-complete]', root).addEventListener('click', async event => {
+        const button = event.currentTarget; button.disabled = true;
+        try { await request(`${endpoint}/${currentEntry.id}`, {method:'PUT', body:JSON.stringify({...payload(currentEntry), is_complete:!currentEntry.is_complete})}); await changed(currentEntry.is_complete ? 'Schedule reopened.' : 'Schedule marked complete.'); }
+        catch (error) { closeAll(); notify(error.message, true); }
+        finally { button.disabled = false; }
+    });
+    root.addEventListener('click', event => {
+        const entryButton = event.target.closest('[data-cal-entry]'), dateButton = event.target.closest('[data-cal-date]'), dayButton = event.target.closest('[data-cal-day]');
+        if (entryButton) { const entry = entries.find(item => String(item.id) === entryButton.dataset.calEntry); if (entry) openDetails(entry); }
+        else if (dateButton) openEditor(null, dateButton.dataset.calDate);
+        else if (dayButton) openDay(dayButton.dataset.calDay);
+    });
+    $('[data-cal-prev]', root).addEventListener('click', () => changeMonth(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth()-1, 1, 12))));
+    $('[data-cal-next]', root).addEventListener('click', () => changeMonth(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth()+1, 1, 12))));
+    $('[data-cal-today]', root).addEventListener('click', () => changeMonth(new Date(`${today.slice(0,7)}-01T12:00:00Z`)));
+    $('[data-cal-jump]', root).addEventListener('change', event => { if (/^(19\d{2}|20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(event.target.value)) changeMonth(new Date(`${event.target.value}-01T12:00:00Z`)); });
+    $$('[data-cal-filter]', root).forEach(button => button.addEventListener('click', () => { category = button.dataset.calFilter; $$('[data-cal-filter]', root).forEach(item => item.setAttribute('aria-pressed', String(item === button))); render(); }));
+    $$('[data-cal-view]', root).forEach(button => button.addEventListener('click', () => { view = button.dataset.calView; render(); }));
+    $('[data-cal-search]', root).addEventListener('input', render);
+    $('[data-cal-completed]', root).addEventListener('change', render);
+    matchMedia('(max-width:700px)').addEventListener('change', event => { if (event.matches) { view = 'agenda'; render(); } });
+    render(); load(); loadUpcoming();
+    if (params.get('add') === '1') openEditor();
+})();
