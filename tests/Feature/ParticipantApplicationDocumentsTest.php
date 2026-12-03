@@ -56,6 +56,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
             $table->unsignedInteger('slots_needed')->nullable();
             $table->dateTime('application_deadline')->nullable();
             $table->timestamp('published_at')->nullable();
+            $table->timestamp('archived_at')->nullable();
             $table->timestamp('event_date')->nullable();
             $table->string('event_location')->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
@@ -77,6 +78,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
             $table->text('decision_notes')->nullable();
             $table->unsignedBigInteger('decided_by')->nullable();
             $table->timestamp('decided_at')->nullable();
+            $table->timestamp('queued_at')->nullable();
             $table->timestamps();
         });
         Schema::create('volunteer_application_attachments', function (Blueprint $table) {
@@ -87,6 +89,13 @@ class ParticipantApplicationDocumentsTest extends TestCase
             $table->string('mime_type')->nullable();
             $table->unsignedBigInteger('size')->default(0);
             $table->timestamps();
+        });
+        Schema::create('saved_activities', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id');
+            $table->foreignId('announcement_id');
+            $table->timestamps();
+            $table->unique(['user_id', 'announcement_id']);
         });
         Schema::create('attendance_sessions', function (Blueprint $table) {
             $table->id();

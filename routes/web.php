@@ -539,6 +539,18 @@ Route::get('/participant/activities', [ParticipantController::class, 'feed'])
     ->middleware('auth')
     ->name('participant.activities');
 
+Route::get('/participant/saved', [ParticipantController::class, 'feed'])
+    ->middleware('auth')
+    ->name('participant.saved');
+
+Route::post('/participant/activities/{announcement}/save', [ParticipantController::class, 'saveActivity'])
+    ->middleware('auth')
+    ->name('participant.activities.save');
+
+Route::delete('/participant/activities/{announcement}/save', [ParticipantController::class, 'unsaveActivity'])
+    ->middleware('auth')
+    ->name('participant.activities.unsave');
+
 Route::get('/participant/activities/{announcement}', [ParticipantController::class, 'show'])
     ->middleware('auth')
     ->name('participant.activities.show');

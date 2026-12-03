@@ -73,6 +73,13 @@ class AnnouncementStatusTest extends TestCase
             $table->string('status')->default('pending');
             $table->timestamps();
         });
+        Schema::create('saved_activities', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id');
+            $table->foreignId('announcement_id');
+            $table->timestamps();
+            $table->unique(['user_id', 'announcement_id']);
+        });
         Schema::create('notifications', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->string('type');
@@ -548,7 +555,7 @@ class AnnouncementStatusTest extends TestCase
         $request->setUserResolver(fn () => $participant);
 
         try {
-            app(ParticipantController::class)->apply($request, $announcement);
+            app()->call([app(ParticipantController::class), 'apply'], ['request' => $request, 'announcement' => $announcement]);
             $this->fail('Participants must not apply to a General announcement.');
         } catch (HttpException $exception) {
             $this->assertSame(404, $exception->getStatusCode());

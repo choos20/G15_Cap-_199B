@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Browse Activities')
-@section('subtitle', 'Browse volunteer opportunities')
+@section('title', $savedOnly ? 'Saved Activities' : 'Browse Activities')
+@section('subtitle', $savedOnly ? 'Opportunities you bookmarked to return to later' : 'Browse volunteer opportunities')
 
 @section('content')
     <style>
@@ -23,7 +23,12 @@
         @media(max-width:460px) { .pf-filters { grid-template-columns:1fr; } }
     </style>
 
-    <form method="GET" action="{{ route('participant.activities') }}" class="card pf-filters" style="padding:18px; margin-bottom:18px;">
+    <nav class="pf-status-tabs" aria-label="Activity lists">
+        <a class="pf-status-tab {{ !$savedOnly ? 'is-active' : '' }}" href="{{ route('participant.activities') }}" @if(!$savedOnly) aria-current="page" @endif>Browse activities</a>
+        <a class="pf-status-tab {{ $savedOnly ? 'is-active' : '' }}" href="{{ route('participant.saved') }}" @if($savedOnly) aria-current="page" @endif><x-ui-icon name="bookmark" :size="16" /> Saved Activities</a>
+    </nav>
+
+    <form method="GET" action="{{ route($feedRoute) }}" class="card pf-filters" style="padding:18px; margin-bottom:18px;">
         <div class="pf-filter-field">
             <label for="activity-search">Search opportunities</label>
             <input id="activity-search" name="q" type="search" maxlength="100" value="{{ $filters['q'] }}" placeholder="Activity, organizer, place...">
@@ -40,26 +45,30 @@
         <input type="hidden" name="status" value="{{ $filters['status'] }}">
         <button type="submit" class="pf-filter-btn">Search</button>
         @if($filters['q'] !== '' || $filters['category'] !== '' || $filters['status'] !== '')
-            <a href="{{ route('participant.activities') }}" class="pf-filter-btn" style="background:#f1f5f9; color:#334155;">Clear</a>
+            <a href="{{ route($feedRoute) }}" class="pf-filter-btn" style="background:#f1f5f9; color:#334155;">Clear</a>
         @endif
     </form>
 
     <nav class="pf-status-tabs" aria-label="Filter activities by status">
         <a class="pf-status-tab {{ $filters['status'] === '' ? 'is-active' : '' }}"
-           href="{{ route('participant.activities', request()->except('status', 'page')) }}">
+           href="{{ route($feedRoute, request()->except('status', 'page')) }}">
             All <span class="pf-status-count">{{ $statusCounts['all'] }}</span>
         </a>
         <a class="pf-status-tab {{ $filters['status'] === 'open' ? 'is-active' : '' }}"
-           href="{{ route('participant.activities', request()->except('page', 'status') + ['status' => 'open']) }}">
+           href="{{ route($feedRoute, request()->except('page', 'status') + ['status' => 'open']) }}">
             Open <span class="pf-status-count">{{ $statusCounts['open'] }}</span>
         </a>
         <a class="pf-status-tab {{ $filters['status'] === 'ongoing' ? 'is-active' : '' }}"
-           href="{{ route('participant.activities', request()->except('page', 'status') + ['status' => 'ongoing']) }}">
+           href="{{ route($feedRoute, request()->except('page', 'status') + ['status' => 'ongoing']) }}">
             Ongoing <span class="pf-status-count">{{ $statusCounts['ongoing'] }}</span>
         </a>
+        <a class="pf-status-tab {{ $filters['status'] === 'waitlist' ? 'is-active' : '' }}"
+           href="{{ route($feedRoute, request()->except('page', 'status') + ['status' => 'waitlist']) }}">
+            Waitlist open <span class="pf-status-count">{{ $statusCounts['waitlist'] }}</span>
+        </a>
         <a class="pf-status-tab {{ $filters['status'] === 'closed' ? 'is-active' : '' }}"
-           href="{{ route('participant.activities', request()->except('page', 'status') + ['status' => 'closed']) }}">
-            Closed for applications <span class="pf-status-count">{{ $statusCounts['closed'] }}</span>
+           href="{{ route($feedRoute, request()->except('page', 'status') + ['status' => 'closed']) }}">
+            Closed / full <span class="pf-status-count">{{ $statusCounts['closed'] }}</span>
         </a>
     </nav>
 
@@ -110,6 +119,9 @@
             <div style="font-size:2rem; margin-bottom:10px">{{ $filters['q'] !== '' || $filters['category'] !== '' ? '🔎' : '🔍' }}</div>
             @if($filters['q'] !== '' || $filters['category'] !== '')
                 No activities match these filters. Try another search or clear the filters.
+            @elseif($savedOnly && $filters['status'] === '')
+                You haven't saved any available activities yet. Save an opportunity while browsing to find it here later.
+                <div style="margin-top:14px"><a href="{{ route('participant.activities') }}" style="color:#0b6a4a; font-weight:700">Browse activities</a></div>
             @else
                 No activities match this status right now.
             @endif
@@ -120,7 +132,8 @@
                 @php
                     $remaining = $opportunity->remainingSlots();
                     $full = $opportunity->approved_volunteers >= $opportunity->slots_needed;
-                    $alreadyApplied = $appliedIds->contains($opportunity->id);
+                    $myStatus = $applicationStatuses->get($opportunity->id);
+                    $waitlistOpen = ($full || $opportunity->waitlisted_volunteers > 0) && $opportunity->recruitmentIsOpen();
                     $activityStatus = $opportunity->participantApplicationStatus();
                     [$statusBackground, $statusColor] = match ($activityStatus) {
                         'ongoing' => ['#eff6ff', '#1d4ed8'],
@@ -135,12 +148,13 @@
                                 <div style="font-weight:700; font-size:1.1rem; color:#0f172a">{{ $opportunity->title }}</div>
                                 <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#eef2ff; color:#4338ca">{{ $opportunity->category }}</span>
                                 <span class="pf-status-badge" style="background:{{ $statusBackground }}; color:{{ $statusColor }}">
-                                    {{ $activityStatus === 'closed' ? 'Closed for applications' : ucfirst($activityStatus) }}
+                                    {{ $waitlistOpen ? 'Waitlist open' : ($activityStatus === 'closed' ? 'Closed for applications' : ucfirst($activityStatus)) }}
                                 </span>
                                 @if($full)
                                     <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#fef2f2; color:#b91c1c">Full</span>
-                                @elseif($alreadyApplied)
-                                    <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#dcfce7; color:#166534">Applied</span>
+                                @endif
+                                @if($myStatus)
+                                    <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:{{ $myStatus === 'waitlisted' ? '#eef2ff' : '#dcfce7' }}; color:{{ $myStatus === 'waitlisted' ? '#3730a3' : '#166534' }}">{{ $myStatus === 'pending' ? 'Applied' : ucfirst($myStatus) }}</span>
                                 @endif
                             </div>
                             {{-- Organizer logo + link to their About Us profile, so a
@@ -171,10 +185,13 @@
                                 @endif
                             </div>
                         </div>
-                        <a href="{{ route('participant.activities.show', $opportunity) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">
-                            View
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </a>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+                            <x-save-activity-button :announcement="$opportunity" :saved="$savedIds->contains($opportunity->id)" />
+                            <a href="{{ route('participant.activities.show', $opportunity) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">
+                                {{ $waitlistOpen && !$myStatus ? 'Join waitlist' : 'View' }}
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </a>
+                        </div>
                     </div>
                 </div>
             @endforeach

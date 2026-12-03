@@ -32,6 +32,9 @@
                                 <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#fffbeb; color:#92400e">{{ $announcement->pending_count }} pending</span>
                             @endif
                             <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#ecfdf5; color:#065f46">{{ $announcement->approved_count }} approved</span>
+                            @if($announcement->waitlisted_count > 0)
+                                <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#eef2ff; color:#3730a3">{{ $announcement->waitlisted_count }} waitlisted</span>
+                            @endif
                         </div>
                     </div>
                     <a href="{{ route('student_org.volunteers.show', $announcement) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">

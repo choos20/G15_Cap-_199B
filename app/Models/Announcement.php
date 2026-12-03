@@ -79,6 +79,23 @@ class Announcement extends Model
         return $this->hasMany(VolunteerApplication::class);
     }
 
+    public function savedBy()
+    {
+        return $this->belongsToMany(User::class, 'saved_activities')->withTimestamps();
+    }
+
+    public function recruitmentIsOpen(): bool
+    {
+        return $this->category === 'Volunteer recruitment'
+            && $this->slots_needed > 0
+            && $this->status === 'published'
+            && $this->archived_at === null
+            && $this->project !== null
+            && in_array($this->project->status, ['approved', 'csa_cleared'], true)
+            && ($this->application_deadline === null || $this->application_deadline->gte(now()))
+            && ! $this->eventHasPassed();
+    }
+
     /**
      * The beneficiary evaluation batch for this activity, if one has been
      * opened. Created lazily the first time the initiator encodes a form.

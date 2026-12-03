@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,11 +25,18 @@ class VolunteerApplication extends Model
         'decision_notes',
         'decided_by',
         'decided_at',
+        'queued_at',
     ];
 
     protected $casts = [
         'decided_at' => 'datetime',
+        'queued_at' => 'datetime',
     ];
+
+    public function scopeInQueueOrder(Builder $query): Builder
+    {
+        return $query->orderByRaw('COALESCE(queued_at, created_at)')->orderBy('id');
+    }
 
     public function announcement()
     {

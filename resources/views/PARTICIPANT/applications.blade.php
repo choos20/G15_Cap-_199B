@@ -40,6 +40,7 @@
     @php
         $statusColors = [
             'pending' => ['#fffbeb', '#92400e'],
+            'waitlisted' => ['#eef2ff', '#3730a3'],
             'approved' => ['#ecfdf5', '#065f46'],
             'declined' => ['#fef2f2', '#991b1b'],
             'withdrawn' => ['#f1f5f9', '#475569'],
@@ -80,6 +81,9 @@
                             <a class="application-title" href="{{ route('participant.activities.show', $application->announcement) }}">{{ $application->announcement->title }}</a>
                             <span class="application-status" style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:{{ $bg }}; color:{{ $color }}">{{ ucfirst($application->status) }}</span>
                         </div>
+                        @if($application->status === 'waitlisted')
+                            <div class="application-meta">Waiting for a slot. Your place is confirmed only after organizer approval.</div>
+                        @endif
                         @if($application->announcement->creator)
                             <a class="application-organization" href="{{ route('organizations.show', $application->announcement->creator) }}">
                                 <x-organization-avatar :organization="$application->announcement->creator" :size="30" />
@@ -115,18 +119,18 @@
                                 </span>
                             </div>
                         </div>
-                    @elseif(in_array($application->status, ['pending', 'approved']))
+                    @elseif(in_array($application->status, ['pending', 'approved', 'waitlisted']))
                         <div class="application-action">
                             <form method="post" action="{{ route('participant.applications.withdraw', $application) }}"
                               data-confirm
-                              data-confirm-title="Withdraw application?"
-                              data-confirm-body="You'll be removed from {name}, and your slot will be released to other applicants."
+                               data-confirm-title="{{ $application->status === 'waitlisted' ? 'Leave waitlist?' : 'Withdraw application?' }}"
+                               data-confirm-body="{{ $application->status === 'waitlisted' ? 'You will leave the waitlist for {name}.' : 'You will be removed from {name}, and any confirmed slot will become available to other applicants.' }}"
                               data-confirm-name="{{ $application->announcement->title ?? 'this activity' }}"
-                              data-confirm-note="You can apply again while slots remain."
+                               data-confirm-note="You can apply again before enrollment closes. Rejoining places you at the end of the queue."
                               data-confirm-ok="Withdraw"
                               data-confirm-cancel="Keep application">
                             @csrf
-                            <button class="application-withdraw" type="submit">Withdraw</button>
+                            <button class="application-withdraw" type="submit">{{ $application->status === 'waitlisted' ? 'Leave waitlist' : 'Withdraw' }}</button>
                             </form>
                         </div>
                     @endif

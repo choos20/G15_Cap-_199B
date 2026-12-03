@@ -95,7 +95,7 @@
         $remaining = $isRecruitment ? $announcement->remainingSlots() : null;
         $full = $isRecruitment && $announcement->isFull();
         $deadlinePassed = $isRecruitment && $announcement->application_deadline && $announcement->application_deadline->isPast();
-        $activityStarted = $isRecruitment && $announcement->event_date && $announcement->event_date->isPast();
+        $activityStarted = $isRecruitment && $announcement->eventHasPassed();
     @endphp
 
     <div class="card" style="padding:28px">
@@ -122,6 +122,10 @@
 
         @if($announcement->description)
             <p style="margin-top:18px; color:#334155; line-height:1.7; white-space:pre-line;">{{ $announcement->description }}</p>
+        @endif
+
+        @if($isRecruitment)
+            <div style="margin-top:16px"><x-save-activity-button :announcement="$announcement" :saved="$isSaved" /></div>
         @endif
 
         @if($announcement->project)
@@ -215,6 +219,12 @@
                 <div style="padding:16px 18px; border-radius:14px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-weight:600;">
                     ⏳ Your application is pending review.
                 </div>
+            @elseif($myApplication && $myApplication->status === 'waitlisted')
+                <div role="status" style="padding:16px 18px; border-radius:14px; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3;">
+                    <strong>You are on the waitlist.</strong> Applicants are considered in queue order when a slot opens. Your place is confirmed only after organizer approval.
+                    @if($deadlinePassed || $activityStarted)<div style="margin-top:6px">Enrollment has closed for this activity.</div>@endif
+                    <div style="margin-top:8px"><a href="{{ route('participant.applications') }}" style="color:inherit; font-weight:700">Manage your application or leave the waitlist</a></div>
+                </div>
             @elseif($myApplication && $myApplication->status === 'declined')
                 <div style="padding:16px 18px; border-radius:14px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-weight:600;">
                     Your application was not approved{{ $myApplication->decision_notes ? ' — '.$myApplication->decision_notes : '' }}.
@@ -223,9 +233,13 @@
                 <div style="color:#52665d">The application deadline for this activity has passed.</div>
             @elseif($activityStarted)
                 <div style="color:#52665d">This activity has already started. Applications are closed.</div>
-            @elseif($full)
-                <div style="color:#52665d">This activity has reached its volunteer capacity.</div>
             @else
+                @php $joiningWaitlist = $full || $announcement->applications()->where('status', 'waitlisted')->exists(); @endphp
+                @if($joiningWaitlist)
+                    <div role="status" style="margin-bottom:14px; padding:14px 16px; border-radius:12px; background:#eef2ff; color:#3730a3;">
+                        <strong>{{ $full ? 'This activity is full.' : 'Applicants are waiting for a place.' }}</strong> Join the waitlist to be considered in queue order. Organizer approval is required before you have a confirmed slot.
+                    </div>
+                @endif
                 <form method="post" action="{{ route('participant.activities.apply', $announcement) }}" enctype="multipart/form-data">
                     @csrf
                     <label style="display:block; font-weight:700; margin-bottom:8px; color:#0f172a">Supporting documents</label>
@@ -235,7 +249,7 @@
                     <div id="application-documents-error" role="alert" style="display:none; color:#b91c1c; font-size:0.9rem; margin-bottom:10px"></div>
                     <ul id="application-documents-list" style="display:grid; gap:8px; list-style:none; margin:0 0 14px; padding:0"></ul>
                     @error('documents')<div style="color:#b91c1c; font-size:0.9rem; margin-bottom:14px">{{ $message }}</div>@enderror
-                    <button type="submit" style="padding:13px 24px; border-radius:12px; background:#0b6a4a; color:#fff; border:none; font-weight:700; cursor:pointer;">Apply to volunteer</button>
+                    <button type="submit" style="padding:13px 24px; border-radius:12px; background:#0b6a4a; color:#fff; border:none; font-weight:700; cursor:pointer;">{{ $joiningWaitlist ? 'Join waitlist' : 'Apply to volunteer' }}</button>
                 </form>
                 <script>
                     (() => {

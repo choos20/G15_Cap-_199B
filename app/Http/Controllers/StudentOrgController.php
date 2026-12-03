@@ -7,10 +7,9 @@ use App\Models\Project;
 use App\Models\Template;
 use App\Models\User;
 use App\Models\VolunteerApplication;
-use App\Notifications\ProjectStatusChanged;
+use App\Services\VolunteerWaitlistService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -186,6 +185,7 @@ class StudentOrgController extends Controller
             ->withCount([
                 'applications as pending_count' => fn ($q) => $q->where('status', 'pending'),
                 'applications as approved_count' => fn ($q) => $q->where('status', 'approved'),
+                'applications as waitlisted_count' => fn ($q) => $q->where('status', 'waitlisted'),
             ])
             ->orderByDesc('created_at')
             ->get();
@@ -202,19 +202,24 @@ class StudentOrgController extends Controller
         }
 
         $applications = $announcement->applications()->with('applicant', 'attachments')->orderByDesc('created_at')->get();
+        $waitlistPositions = $announcement->applications()->where('status', 'waitlisted')
+            ->inQueueOrder()->pluck('id')->flip()->map(fn ($index) => $index + 1);
+        $applications = $applications->sortBy(fn ($application) => $waitlistPositions->get($application->id, PHP_INT_MAX))->values();
 
         return view('STUDENT_ORGANIZATION_PRESIDENT.volunteer_applicants', [
             'announcement' => $announcement,
             'applications' => $applications,
+            'waitlistPositions' => $waitlistPositions,
+            'nextWaitlistedId' => $waitlistPositions->keys()->first(),
         ]);
     }
 
-    public function approveVolunteer(Request $request, VolunteerApplication $application)
+    public function approveVolunteer(Request $request, VolunteerApplication $application, VolunteerWaitlistService $waitlists)
     {
         $this->ensureOrg($request);
         $user = $request->user();
 
-        $result = DB::transaction(function () use ($application, $user): array {
+        $result = DB::transaction(function () use ($application, $user, $waitlists): array {
             $announcement = Announcement::query()
                 ->whereKey($application->announcement_id)
                 ->lockForUpdate()
@@ -230,44 +235,41 @@ class StudentOrgController extends Controller
                 ->with('applicant')
                 ->firstOrFail();
 
-            if ($lockedApplication->status !== 'pending') {
+            if (! in_array($lockedApplication->status, ['pending', 'waitlisted'], true)) {
                 return ['status' => 'decided'];
+            }
+
+            if (! $announcement->recruitmentIsOpen()) {
+                return ['status' => 'closed'];
             }
 
             if ($announcement->isFull()) {
                 return ['status' => 'full'];
             }
 
+            $nextWaitlisted = $announcement->applications()->where('status', 'waitlisted')
+                ->inQueueOrder()->lockForUpdate()->first();
+            if ($nextWaitlisted && $nextWaitlisted->id !== $lockedApplication->id) {
+                return ['status' => 'queue'];
+            }
+
             $lockedApplication->update([
                 'status' => 'approved',
+                'decision_notes' => null,
                 'decided_by' => $user->id,
                 'decided_at' => now(),
             ]);
             $lockedApplication->setRelation('announcement', $announcement->load('project'));
 
-            $declinedApplications = collect();
+            $waitlistedApplications = collect();
             if ($announcement->fresh()->isFull()) {
-                $declinedApplications = $announcement->applications()
-                    ->where('status', 'pending')
-                    ->with('applicant')
-                    ->lockForUpdate()
-                    ->get();
-
-                foreach ($declinedApplications as $pending) {
-                    $pending->update([
-                        'status' => 'declined',
-                        'decision_notes' => 'No slots available',
-                        'decided_by' => $user->id,
-                        'decided_at' => now(),
-                    ]);
-                    $pending->setRelation('announcement', $announcement);
-                }
+                $waitlistedApplications = $waitlists->queuePendingApplications($announcement);
             }
 
             return [
                 'status' => 'approved',
                 'application' => $lockedApplication,
-                'declined_applications' => $declinedApplications,
+                'waitlisted_applications' => $waitlistedApplications,
             ];
         });
 
@@ -279,51 +281,52 @@ class StudentOrgController extends Controller
             return back()->withErrors(['approve' => 'No slots remain for this activity.']);
         }
 
-        $application = $result['application'];
-        $this->notifyApplicant($application, 'Volunteer application approved', "Your application for \"{$application->announcement->title}\" has been approved.", $user);
+        if ($result['status'] === 'closed') {
+            return back()->withErrors(['approve' => 'Enrollment is closed. Check the deadline, activity schedule and publication status.']);
+        }
 
-        foreach ($result['declined_applications'] as $pending) {
-            $this->notifyApplicant($pending, 'No slots available', "\"{$application->announcement->title}\" has reached its volunteer capacity. Your application was not accepted this time.", $user);
+        if ($result['status'] === 'queue') {
+            return back()->withErrors(['approve' => 'Review the next waitlisted applicant first. You can decline an ineligible applicant to move to the next person.']);
+        }
+
+        $application = $result['application'];
+        $waitlists->notifyApplicant($application, 'Volunteer application approved', "Your application for \"{$application->announcement->title}\" has been approved.", $user);
+
+        foreach ($result['waitlisted_applications'] as $waiting) {
+            $waitlists->notifyApplicant($waiting, 'You are on the volunteer waitlist', "\"{$application->announcement->title}\" is full. You are waitlisted and will be considered in queue order if a slot opens. Organizer approval is required.", $user);
         }
 
         return back()->with('status', 'Application approved.');
     }
 
-    public function declineVolunteer(Request $request, VolunteerApplication $application)
+    public function declineVolunteer(Request $request, VolunteerApplication $application, VolunteerWaitlistService $waitlists)
     {
         $this->ensureOrg($request);
         $user = $request->user();
-        $application->load('announcement.project', 'applicant');
+        $declined = DB::transaction(function () use ($application, $user) {
+            $announcement = Announcement::whereKey($application->announcement_id)->lockForUpdate()->firstOrFail();
+            abort_unless($announcement->created_by === $user->id, 403);
+            $lockedApplication = VolunteerApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($lockedApplication->status, ['pending', 'waitlisted'], true)) {
+                return null;
+            }
+            $lockedApplication->update([
+                'status' => 'declined',
+                'decided_by' => $user->id,
+                'decided_at' => now(),
+            ]);
+            $lockedApplication->setRelation('announcement', $announcement->load('project'));
 
-        if ($application->announcement->created_by !== $user->id) {
-            abort(403);
-        }
+            return $lockedApplication;
+        });
 
-        if ($application->status !== 'pending') {
+        if (! $declined) {
             return back()->withErrors(['decline' => 'This application has already been decided.']);
         }
 
-        $application->update([
-            'status' => 'declined',
-            'decided_by' => $user->id,
-            'decided_at' => now(),
-        ]);
-
-        $this->notifyApplicant($application, 'Volunteer application update', "Your application for \"{$application->announcement->title}\" was not approved this time.", $user);
+        $waitlists->notifyApplicant($declined, 'Volunteer application update', "Your application for \"{$declined->announcement->title}\" was not approved this time.", $user);
 
         return back()->with('status', 'Application declined.');
-    }
-
-    private function notifyApplicant(VolunteerApplication $application, string $title, string $body, ?User $actor = null): void
-    {
-        try {
-            Notification::send(
-                $application->applicant,
-                new ProjectStatusChanged($application->announcement->project, $title, $body, route('participant.applications'), $actor, 'volunteer_applications')
-            );
-        } catch (\Exception $e) {
-            // non-fatal
-        }
     }
 
     public function attendance(Request $request)

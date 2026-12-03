@@ -1,6 +1,7 @@
 @php
     $participantNavigation = [
         ['route' => 'participant.activities', 'pattern' => 'participant.activities*', 'label' => 'Browse Activities', 'icon' => 'search'],
+        ['route' => 'participant.saved', 'pattern' => 'participant.saved', 'label' => 'Saved Activities', 'icon' => 'bookmark'],
         ['route' => 'organizations.index', 'pattern' => 'organizations.*', 'label' => 'Organizations', 'icon' => 'building'],
         ['route' => 'templates.index', 'pattern' => 'templates.*', 'label' => 'Forms & Requirements', 'icon' => 'file'],
         ['route' => 'participant.applications', 'pattern' => 'participant.applications*', 'label' => 'My Applications', 'icon' => 'clipboard'],

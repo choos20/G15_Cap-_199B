@@ -13,6 +13,7 @@
         @case('search') <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/> @break
         @case('qr') <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M12 8v8m-4-4h8"/> @break
         @case('clipboard') <rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h4"/> @break
+        @case('bookmark') <path d="M6 3h12v18l-6-4-6 4Z"/> @break
         @case('arrow-right') <path d="M4 12h16m-6-6 6 6-6 6"/> @break
         @case('arrow-left') <path d="M20 12H4m6-6-6 6 6 6"/> @break
         @case('plus') <path d="M12 5v14M5 12h14"/> @break

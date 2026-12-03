@@ -7,11 +7,13 @@
     @php
         $statusColors = [
             'pending' => ['#fffbeb', '#92400e'],
+            'waitlisted' => ['#eef2ff', '#3730a3'],
             'approved' => ['#ecfdf5', '#065f46'],
             'declined' => ['#fef2f2', '#991b1b'],
             'withdrawn' => ['#f1f5f9', '#475569'],
         ];
         $remaining = $announcement->remainingSlots();
+        $enrollmentOpen = $announcement->recruitmentIsOpen();
     @endphp
 
     <x-back-button href="{{ route('student_org.volunteers') }}">Back to volunteer management</x-back-button>
@@ -38,6 +40,18 @@
             </div>
             <span style="font-size:0.9rem; font-weight:700; padding:8px 16px; border-radius:999px; background:{{ $remaining > 0 ? '#ecfdf5' : '#fef2f2' }}; color:{{ $remaining > 0 ? '#065f46' : '#b91c1c' }}">{{ $remaining }} of {{ $announcement->slots_needed }} slots remaining</span>
         </div>
+        @if($waitlistPositions->isNotEmpty())
+            <div style="margin-top:16px; padding:14px 16px; border-radius:12px; background:#eef2ff; color:#3730a3" role="status">
+                <strong>{{ $waitlistPositions->count() }} {{ \Illuminate\Support\Str::plural('applicant', $waitlistPositions->count()) }} on the waitlist.</strong>
+                @if(!$enrollmentOpen)
+                    Enrollment is closed. Waitlisted applicants can no longer be approved.
+                @elseif($remaining > 0)
+                    A slot is available. Review the applicant marked Next in queue and their documents before approving.
+                @else
+                    When a participant withdraws, review applicants in queue order. Approval is required to confirm a place.
+                @endif
+            </div>
+        @endif
     </div>
 
     @if($applications->isEmpty())
@@ -47,13 +61,19 @@
     @else
         <div style="display:grid; gap:12px">
             @foreach($applications as $application)
-                @php [$bg, $color] = $statusColors[$application->status] ?? ['#f1f5f9', '#475569']; @endphp
+                @php
+                    [$bg, $color] = $statusColors[$application->status] ?? ['#f1f5f9', '#475569'];
+                    $canApprove = $enrollmentOpen && $remaining > 0 && (!$nextWaitlistedId || $nextWaitlistedId === $application->id);
+                @endphp
                 <div class="card" style="padding:18px 20px">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
                         <div>
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
                                 <div style="font-weight:700; color:#0f172a">{{ $application->applicant->name ?? 'Unknown' }}</div>
                                 <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:{{ $bg }}; color:{{ $color }}">{{ ucfirst($application->status) }}</span>
+                                @if($application->status === 'waitlisted')
+                                    <span style="font-size:.82rem; color:#3730a3; font-weight:700">Queue #{{ $waitlistPositions->get($application->id) }}{{ $nextWaitlistedId === $application->id ? ' · Next in queue' : '' }}</span>
+                                @endif
                             </div>
                             <div style="font-size:0.85rem; color:#52665d; margin-top:4px">
                                 {{ $application->applicant->email ?? '' }} · Applied {{ $application->created_at->diffForHumans() }}
@@ -62,17 +82,17 @@
                                 @endif
                             </div>
                         </div>
-                        @if($application->status === 'pending')
+                        @if(in_array($application->status, ['pending', 'waitlisted'], true))
                             <div style="display:flex; gap:10px; flex-shrink:0">
                                 <form method="post" action="{{ route('student_org.volunteers.approve', $application) }}">
                                     @csrf
-                                    <button type="submit" style="background:#0b6a4a; color:#fff; border:none; padding:9px 16px; border-radius:10px; font-weight:700; cursor:pointer;">Approve</button>
+                                    <button type="submit" @disabled(!$canApprove) title="{{ !$enrollmentOpen ? 'Enrollment has closed' : ($remaining < 1 ? 'All slots are filled' : (!$canApprove ? 'Review the next waitlisted applicant first' : 'Approve this applicant')) }}" style="background:#0b6a4a; color:#fff; border:none; padding:9px 16px; border-radius:10px; font-weight:700; cursor:{{ $canApprove ? 'pointer' : 'not-allowed' }}; opacity:{{ $canApprove ? '1' : '.5' }}">Approve</button>
                                 </form>
                                 <form method="post" action="{{ route('student_org.volunteers.decline', $application) }}" data-confirm
                                       data-confirm-title="Decline application?"
-                                      data-confirm-body="{name} will be notified that their application was not accepted, and their slot will be released."
-                                      data-confirm-name="{{ $application->user->name ?? 'This applicant' }}"
-                                      data-confirm-note="They can apply again while slots remain."
+                                      data-confirm-body="{name} will be notified that their application was not accepted."
+                                      data-confirm-name="{{ $application->applicant->name ?? 'This applicant' }}"
+                                      data-confirm-note="If they reapply before enrollment closes, they join the end of any waitlist."
                                       data-confirm-ok="Decline"
                                       data-confirm-cancel="Go back">
                                     @csrf

@@ -370,4 +370,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(VolunteerApplication::class);
     }
+
+    public function savedActivities()
+    {
+        return $this->belongsToMany(Announcement::class, 'saved_activities')->withTimestamps();
+    }
 }

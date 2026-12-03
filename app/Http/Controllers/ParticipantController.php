@@ -7,13 +7,12 @@ use App\Models\AttendanceRecord;
 use App\Models\VolunteerApplication;
 use App\Models\VolunteerApplicationAttachment;
 use App\Models\User;
-use App\Notifications\ProjectStatusChanged;
+use App\Services\VolunteerWaitlistService;
 use App\Support\NotificationSourceResolver;
 use App\Support\NotificationVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 class ParticipantController extends Controller
@@ -63,6 +62,15 @@ class ParticipantController extends Controller
                 ->orWhere('application_deadline', '>=', now());
         });
         $hasCapacity = fn ($builder) => $builder->whereRaw('announcements.slots_needed > '.$approvedCountSql, ['approved']);
+
+        if ($status === 'waitlist') {
+            $deadlineOpen($query);
+
+            return $query->where(fn ($builder) => $builder
+                ->whereRaw('announcements.slots_needed <= '.$approvedCountSql, ['approved'])
+                ->orWhereHas('applications', fn ($applications) => $applications->where('status', 'waitlisted')))
+                ->where(fn ($builder) => $builder->whereNull('event_date')->orWhere('event_date', '>', now('Asia/Manila')->format('Y-m-d H:i:s')));
+        }
 
         if ($status === 'closed') {
             return $query->where(function ($builder) use ($today, $approvedCountSql) {
@@ -217,12 +225,16 @@ class ParticipantController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:80'],
-            'status' => ['nullable', 'in:open,ongoing,closed'],
+            'status' => ['nullable', 'in:open,ongoing,closed,waitlist'],
         ]);
         $search = trim($filters['q'] ?? '');
         $today = now()->toDateString();
 
         $opportunitiesQuery = $this->participantOpportunities();
+        $savedOnly = $request->routeIs('participant.saved');
+        if ($savedOnly) {
+            $opportunitiesQuery->whereHas('savedBy', fn ($query) => $query->where('users.id', $request->user()->id));
+        }
         $categories = (clone $opportunitiesQuery)
             ->whereNotNull('category')
             ->distinct()
@@ -248,23 +260,32 @@ class ParticipantController extends Controller
             'open' => $this->filterParticipantOpportunitiesByStatus(clone $filteredOpportunities, 'open', $today)->count(),
             'ongoing' => $this->filterParticipantOpportunitiesByStatus(clone $filteredOpportunities, 'ongoing', $today)->count(),
             'closed' => $this->filterParticipantOpportunitiesByStatus(clone $filteredOpportunities, 'closed', $today)->count(),
+            'waitlist' => $this->filterParticipantOpportunitiesByStatus(clone $filteredOpportunities, 'waitlist', $today)->count(),
         ];
         $selectedStatus = $filters['status'] ?? '';
 
         $opportunities = $this->filterParticipantOpportunitiesByStatus(clone $filteredOpportunities, $selectedStatus, $today)
-            ->withCount(['applications as approved_volunteers' => fn ($query) => $query->where('status', 'approved')])
+            ->withCount([
+                'applications as approved_volunteers' => fn ($query) => $query->where('status', 'approved'),
+                'applications as waitlisted_volunteers' => fn ($query) => $query->where('status', 'waitlisted'),
+            ])
             ->with('project', 'creator')
             ->orderByDesc('published_at')
             ->paginate(9)
             ->withQueryString();
-        $appliedIds = VolunteerApplication::where('user_id', $request->user()->id)
-            ->whereIn('status', ['pending', 'approved'])
+        $applicationStatuses = VolunteerApplication::where('user_id', $request->user()->id)
+            ->whereIn('status', ['pending', 'approved', 'waitlisted'])
             ->whereIn('announcement_id', $opportunities->getCollection()->pluck('id'))
-            ->pluck('announcement_id');
+            ->pluck('status', 'announcement_id');
+        $savedIds = $request->user()->savedActivities()
+            ->whereIn('announcements.id', $opportunities->getCollection()->pluck('id'))->pluck('announcements.id');
 
         return view('PARTICIPANT.feed', [
             'opportunities' => $opportunities,
-            'appliedIds' => $appliedIds,
+            'applicationStatuses' => $applicationStatuses,
+            'savedIds' => $savedIds,
+            'savedOnly' => $savedOnly,
+            'feedRoute' => $savedOnly ? 'participant.saved' : 'participant.activities',
             'categories' => $categories,
             'statusCounts' => $statusCounts,
             'filters' => [
@@ -309,10 +330,35 @@ class ParticipantController extends Controller
         return view('PARTICIPANT.activity_show', [
             'announcement' => $announcement,
             'myApplication' => $myApplication,
+            'isSaved' => $isRecruitmentAnnouncement && $request->user()->savedActivities()->where('announcements.id', $announcement->id)->exists(),
         ]);
     }
 
-    public function apply(Request $request, Announcement $announcement)
+    public function saveActivity(Request $request, Announcement $announcement)
+    {
+        $this->ensureParticipant($request);
+        abort_unless($this->participantOpportunities()->whereKey($announcement->id)->exists(), 404);
+
+        DB::table('saved_activities')->insertOrIgnore([
+            'user_id' => $request->user()->id,
+            'announcement_id' => $announcement->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('status', 'Activity saved. Find it in Saved Activities.');
+    }
+
+    public function unsaveActivity(Request $request, Announcement $announcement)
+    {
+        $this->ensureParticipant($request);
+        DB::table('saved_activities')->where('user_id', $request->user()->id)
+            ->where('announcement_id', $announcement->id)->delete();
+
+        return back()->with('status', 'Activity removed from Saved Activities.');
+    }
+
+    public function apply(Request $request, Announcement $announcement, VolunteerWaitlistService $waitlists)
     {
         $this->ensureParticipant($request);
         $user = $request->user();
@@ -332,7 +378,7 @@ class ParticipantController extends Controller
             return back()->withErrors(['apply' => 'The application deadline for this activity has passed.']);
         }
 
-        if ($announcement->event_date && $announcement->event_date->isPast()) {
+        if ($announcement->eventHasPassed()) {
             return back()->withErrors(['apply' => 'This activity has already started. Applications are closed.']);
         }
 
@@ -340,12 +386,8 @@ class ParticipantController extends Controller
             ->where('user_id', $user->id)
             ->first();
 
-        if ($existing && in_array($existing->status, ['pending', 'approved'])) {
+        if ($existing && in_array($existing->status, ['pending', 'approved', 'waitlisted'])) {
             return back()->withErrors(['apply' => 'You have already applied to this activity.']);
-        }
-
-        if ($announcement->isFull()) {
-            return back()->withErrors(['apply' => 'No available slots remain for this activity.']);
         }
 
         $request->validate([
@@ -357,49 +399,70 @@ class ParticipantController extends Controller
             'documents.*.mimes' => 'Documents must be PDF, DOC, or DOCX files.',
         ]);
 
-        if ($existing) {
-            // Re-applying after a previous withdrawal/decline — replace the old documents.
-            foreach ($existing->attachments as $old) {
-                Storage::disk('local')->delete($old->file_path);
-                $old->delete();
-            }
-            $existing->update(['status' => 'pending', 'decision_notes' => null, 'decided_by' => null, 'decided_at' => null]);
-            $application = $existing;
-        } else {
-            $application = VolunteerApplication::create([
-                'announcement_id' => $announcement->id,
-                'user_id' => $user->id,
-                'status' => 'pending',
-            ]);
+        $newPaths = [];
+        try {
+            $result = DB::transaction(function () use ($request, $announcement, $user, &$newPaths): array {
+                // Serialize submissions, approvals and withdrawals on the same activity.
+                $lockedAnnouncement = $this->participantOpportunities()->whereKey($announcement->id)->lockForUpdate()->firstOrFail();
+                if (! $lockedAnnouncement->recruitmentIsOpen()) {
+                    return ['error' => 'Applications and the waitlist are closed for this activity.'];
+                }
+
+                $application = VolunteerApplication::where('announcement_id', $announcement->id)
+                    ->where('user_id', $user->id)->lockForUpdate()->first();
+                if ($application && in_array($application->status, ['pending', 'approved', 'waitlisted'], true)) {
+                    return ['error' => 'You have already applied to this activity.'];
+                }
+
+                $joinWaitlist = $lockedAnnouncement->isFull()
+                    || $lockedAnnouncement->applications()->where('status', 'waitlisted')->exists();
+                $oldPaths = $application ? $application->attachments()->pluck('file_path')->all() : [];
+                $application ??= new VolunteerApplication(['announcement_id' => $announcement->id, 'user_id' => $user->id]);
+                $application->fill([
+                    'status' => $joinWaitlist ? 'waitlisted' : 'pending',
+                    'queued_at' => now(),
+                    'decision_notes' => null,
+                    'decided_by' => null,
+                    'decided_at' => null,
+                ])->save();
+                $application->attachments()->delete();
+
+                foreach ($request->file('documents') as $file) {
+                    $path = $file->store('volunteer_documents', 'local');
+                    if (! $path) {
+                        throw new \RuntimeException('The supporting document could not be saved.');
+                    }
+                    $newPaths[] = $path;
+                    VolunteerApplicationAttachment::create([
+                        'volunteer_application_id' => $application->id,
+                        'original_name' => $file->getClientOriginalName(),
+                        'file_path' => $path,
+                        'mime_type' => $file->getMimeType(),
+                        'size' => $file->getSize(),
+                    ]);
+                }
+
+                $application->setRelation('announcement', $lockedAnnouncement->load('project', 'creator'));
+
+                return ['application' => $application, 'old_paths' => $oldPaths];
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($newPaths);
+            throw $exception;
         }
 
-        foreach ($request->file('documents') as $file) {
-            $path = $file->store('volunteer_documents', 'local');
-            VolunteerApplicationAttachment::create([
-                'volunteer_application_id' => $application->id,
-                'original_name' => $file->getClientOriginalName(),
-                'file_path' => $path,
-                'mime_type' => $file->getClientMimeType(),
-                'size' => $file->getSize(),
-            ]);
+        if (isset($result['error'])) {
+            return back()->withErrors(['apply' => $result['error']]);
         }
 
-        if ($announcement->creator) {
-            try {
-                Notification::send($announcement->creator, new ProjectStatusChanged(
-                    $announcement->project,
-                    'New volunteer application',
-                    "{$user->name} applied to \"{$announcement->title}\".",
-                    route('student_org.volunteers.show', $announcement),
-                    $user instanceof User ? $user : null,
-                    'volunteer_applications'
-                ));
-            } catch (\Exception $e) {
-                // non-fatal
-            }
-        }
+        Storage::disk('local')->delete($result['old_paths']);
+        $application = $result['application'];
+        $waitlists->notifyApplicationReceived($application, $user);
 
-        return redirect()->route('participant.activities.show', $announcement)->with('status', 'Application submitted. You will be notified once it is reviewed.');
+        return redirect()->route('participant.activities.show', $announcement)->with('status',
+            $application->status === 'waitlisted'
+                ? 'You joined the waitlist. A place is confirmed only after organizer approval.'
+                : 'Application submitted. You will be notified once it is reviewed.');
     }
 
     public function myApplications(Request $request)
@@ -447,11 +510,12 @@ class ParticipantController extends Controller
         return view('PARTICIPANT.attendance_history', ['records' => $records]);
     }
 
-    public function withdraw(Request $request, VolunteerApplication $application)
+    public function withdraw(Request $request, VolunteerApplication $application, VolunteerWaitlistService $waitlists)
     {
         $this->ensureParticipant($request);
 
-        $result = DB::transaction(function () use ($request, $application): string {
+        $result = DB::transaction(function () use ($request, $application): array {
+            $announcement = Announcement::whereKey($application->announcement_id)->lockForUpdate()->firstOrFail();
             $lockedApplication = VolunteerApplication::whereKey($application->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -460,28 +524,33 @@ class ParticipantController extends Controller
                 abort(403);
             }
 
-            if (! in_array($lockedApplication->status, ['pending', 'approved'], true)) {
-                return 'unavailable';
+            if (! in_array($lockedApplication->status, ['pending', 'approved', 'waitlisted'], true)) {
+                return ['status' => 'unavailable'];
             }
 
             $projectId = $lockedApplication->announcement()->value('project_id');
-            if ($projectId && $this->hasCheckInAttendance($lockedApplication->user_id, $projectId)) {
-                return 'attended';
+            if ($lockedApplication->status !== 'waitlisted' && $projectId && $this->hasCheckInAttendance($lockedApplication->user_id, $projectId)) {
+                return ['status' => 'attended'];
             }
 
+            $wasApproved = $lockedApplication->status === 'approved';
             $lockedApplication->update(['status' => 'withdrawn']);
 
-            return 'withdrawn';
+            return ['status' => 'withdrawn', 'was_approved' => $wasApproved, 'announcement' => $announcement];
         });
 
-        if ($result === 'attended') {
+        if ($result['status'] === 'attended') {
             return back()->withErrors([
                 'withdraw' => 'This application can no longer be withdrawn because attendance has been recorded for this activity.',
             ]);
         }
 
-        if ($result !== 'withdrawn') {
+        if ($result['status'] !== 'withdrawn') {
             return back()->withErrors(['withdraw' => 'This application can no longer be withdrawn.']);
+        }
+
+        if ($result['was_approved']) {
+            $waitlists->notifyVacancy($result['announcement'], $request->user());
         }
 
         return redirect()->route('participant.applications')->with('status', 'Application withdrawn.');
