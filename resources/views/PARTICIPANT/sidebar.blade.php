@@ -1,7 +1,6 @@
 @php
     $participantNavigation = [
-        ['route' => 'participant.activities', 'pattern' => 'participant.activities*', 'label' => 'Browse Activities', 'icon' => 'search'],
-        ['route' => 'participant.saved', 'pattern' => 'participant.saved', 'label' => 'Saved Activities', 'icon' => 'bookmark'],
+        ['route' => 'participant.activities', 'pattern' => ['participant.activities*', 'participant.saved'], 'label' => 'Browse Activities', 'icon' => 'search'],
         ['route' => 'organizations.index', 'pattern' => 'organizations.*', 'label' => 'Organizations', 'icon' => 'building'],
         ['route' => 'templates.index', 'pattern' => 'templates.*', 'label' => 'Forms & Requirements', 'icon' => 'file'],
         ['route' => 'participant.applications', 'pattern' => 'participant.applications*', 'label' => 'My Applications', 'icon' => 'clipboard'],
@@ -10,7 +9,7 @@
     ];
 @endphp
 @foreach($participantNavigation as $item)
-    <a href="{{ route($item['route']) }}" class="{{ request()->routeIs($item['pattern']) ? 'active' : '' }}">
+    <a href="{{ route($item['route']) }}" class="{{ request()->routeIs(...(array) $item['pattern']) ? 'active' : '' }}">
         <x-ui-icon :name="$item['icon']" :size="19" />
         <span>{{ $item['label'] }}</span>
     </a>
