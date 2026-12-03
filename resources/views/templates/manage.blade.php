@@ -8,12 +8,13 @@
     @php
         $templateCount = $templates->count();
         $pdfCount = $templates->filter(fn ($template) => strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)) === 'pdf')->count();
-        $wordCount = $templateCount - $pdfCount;
+        $wordCount = $templates->filter(fn ($template) => in_array(strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)), ['doc', 'docx'], true))->count();
+        $excelCount = $templates->filter(fn ($template) => in_array(strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)), ['xls', 'xlsx'], true))->count();
     @endphp
 
     <style>
         .tpl-manage { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
-        .tpl-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+        .tpl-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
         .tpl-summary-card { display:flex; align-items:center; gap:13px; min-height:82px; padding:15px 17px; border:1px solid #e5eaf0; border-radius:13px; background:#fff; }
         .tpl-summary-icon { display:flex; align-items:center; justify-content:center; width:40px; height:40px; flex:0 0 40px; border-radius:11px; background:#edf7f2; color:#08734e; }
         .tpl-summary-card:nth-child(2) .tpl-summary-icon { background:#fff6e8; color:#d97706; }
@@ -32,7 +33,7 @@
         .tpl-dropzone-icon { color:#0b8961; }
         .tpl-dropzone strong { display:block; margin-bottom:3px; color:#0f172a; font-size:0.98rem; }
         .tpl-dropzone-text { margin:0; color:#52665d; font-size:0.88rem; line-height:1.5; }
-        .tpl-file-types { display:flex; gap:6px; margin-top:3px; }
+        .tpl-file-types { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:3px; }
         .tpl-file-type { padding:3px 8px; border-radius:999px; background:#eef2f4; color:#475569; font-size:0.7rem; font-weight:800; }
         .tpl-selected-file { display:none; align-items:center; gap:14px; margin-top:10px; padding:12px 14px; border:1px solid #e5e7eb; border-radius:11px; background:#f8fafc; }
         .tpl-selected-icon { display:flex; align-items:center; justify-content:center; width:42px; height:42px; flex:0 0 42px; border-radius:11px; background:#eff5ff; color:#2563eb; }
@@ -58,6 +59,7 @@
         .tpl-row-main { display:flex; align-items:center; gap:12px; flex:1; min-width:240px; }
         .tpl-row-icon { display:flex; align-items:center; justify-content:center; width:40px; height:40px; flex:0 0 40px; border-radius:10px; background:#eff5ff; color:#2563eb; }
         .tpl-row-icon.is-word { background:#edf7f2; color:#08734e; }
+        .tpl-row-icon.is-excel { background:#eaf7ef; color:#157c45; }
         .tpl-row-title { color:#172f2a; font-size:0.9rem; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
         .tpl-row-meta { margin-top:3px; color:#52665d; font-size:0.78rem; line-height:1.4; }
         .tpl-row-tags { display:flex; gap:6px; margin-top:6px; }
@@ -79,7 +81,7 @@
         .tpl-remove-btn:hover { background:#fef2f2; }
         .tpl-empty { padding:34px 20px; border:1px dashed #d5e4dc; border-radius:12px; background:#f9fcfa; color:#52665d; text-align:center; }
         @media(max-width:700px) {
-            .tpl-summary { gap:8px; }
+            .tpl-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
             .tpl-summary-card { align-items:flex-start; flex-direction:column; gap:9px; padding:13px; }
             .tpl-summary-icon { width:34px; height:34px; flex-basis:34px; }
             .tpl-toolbar { align-items:stretch; flex-direction:column; }
@@ -116,6 +118,10 @@
                 <span class="tpl-summary-icon" aria-hidden="true"><x-document-type-icon file-name="summary.docx" :size="40" /></span>
                 <div><div class="tpl-summary-value">{{ $wordCount }}</div><div class="tpl-summary-label">Word documents</div></div>
             </div>
+            <div class="tpl-summary-card">
+                <span class="tpl-summary-icon" aria-hidden="true"><x-document-type-icon file-name="summary.xlsx" :size="40" /></span>
+                <div><div class="tpl-summary-value">{{ $excelCount }}</div><div class="tpl-summary-label">Excel spreadsheets</div></div>
+            </div>
         </section>
 
         @if($errors->any())
@@ -132,16 +138,16 @@
         <section class="tpl-upload-card" aria-labelledby="tpl-upload-title">
             <div class="tpl-section-heading">
                 <span class="tpl-section-heading-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                <div><h3 id="tpl-upload-title">Upload a template</h3><p>PDF, DOC, or DOCX · Maximum 10 MB</p></div>
+                <div><h3 id="tpl-upload-title">Upload a template</h3><p>PDF, DOC, DOCX, XLS, or XLSX · Maximum 10 MB</p></div>
             </div>
             <form method="post" action="{{ route('templates.store') }}" enctype="multipart/form-data">
                 @csrf
-                <input id="tpl-file-input" type="file" name="template" accept=".pdf,.doc,.docx" style="display:none">
+                <input id="tpl-file-input" type="file" name="template" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none">
                 <div id="tpl-dropzone" class="tpl-dropzone" tabindex="0" role="button" aria-label="Choose or drop a template file">
                     <div class="tpl-dropzone-inner">
                         <svg class="tpl-dropzone-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <div><strong>Drag and drop your file here</strong><p class="tpl-dropzone-text">or click to browse your computer</p></div>
-                        <div class="tpl-file-types"><span class="tpl-file-type">PDF</span><span class="tpl-file-type">DOC</span><span class="tpl-file-type">DOCX</span></div>
+                        <div class="tpl-file-types"><span class="tpl-file-type">PDF</span><span class="tpl-file-type">DOC</span><span class="tpl-file-type">DOCX</span><span class="tpl-file-type">XLS</span><span class="tpl-file-type">XLSX</span></div>
                     </div>
                 </div>
                 <div id="tpl-selected-file" class="tpl-selected-file">
@@ -185,7 +191,7 @@
                         @endphp
                         <div class="tpl-row" data-template-row data-source="{{ $sourceValue }}" data-search="{{ $searchValue }}">
                             <div class="tpl-row-main">
-                                <div class="tpl-row-icon {{ $ext === 'PDF' ? '' : 'is-word' }}" aria-hidden="true">
+                                <div @class(['tpl-row-icon', 'is-word' => in_array($ext, ['DOC', 'DOCX'], true), 'is-excel' => in_array($ext, ['XLS', 'XLSX'], true)]) aria-hidden="true">
                                     <x-document-type-icon :file-name="$t->original_name" :size="40" />
                                 </div>
                                 <div style="min-width:0">
@@ -225,7 +231,7 @@
                                     <form method="POST" action="{{ route('templates.replace', $t->id) }}" enctype="multipart/form-data" style="margin:0" id="tpl-replace-{{ $t->id }}">
                                         @csrf
                                         <input type="hidden" name="current_version" value="{{ $t->current_version ?? 1 }}">
-                                        <input type="file" name="template" accept=".pdf,.doc,.docx" style="display:none" onchange="this.form.submit()">
+                                        <input type="file" name="template" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="this.form.submit()">
                                         <button type="button" class="tpl-replace-btn" title="The previous version will be preserved in History" onclick="document.querySelector('#tpl-replace-{{ $t->id }} input[type=file]').click()">Replace</button>
                                     </form>
                                     <button type="button" class="tpl-archive-btn" data-open-archive data-archive-url="{{ route('templates.archive', $t) }}" data-template-name="{{ $t->original_name }}" data-template-id="{{ $t->id }}">Archive</button>
@@ -306,16 +312,22 @@
             const documentIconAssets = {
                 pdf: @json(asset('images/document-icons/pdf.png')),
                 word: @json(asset('images/document-icons/word.png')),
+                excel: @json(asset('images/document-icons/excel.svg')),
             };
 
-            const iconFor = (name) => name.split('.').pop().toLowerCase() === 'pdf' ? 'pdf' : 'word';
+            const iconFor = (name) => {
+                const extension = name.split('.').pop().toLowerCase();
+                if (extension === 'pdf') return 'pdf';
+                return ['xls', 'xlsx'].includes(extension) ? 'excel' : 'word';
+            };
+            const documentIconLabels = {pdf: 'PDF document', word: 'Word document', excel: 'Excel spreadsheet'};
 
             const showFile = (file) => {
                 const iconType = iconFor(file.name);
                 selectedIcon.innerHTML = '';
                 const iconImage = document.createElement('img');
                 iconImage.src = documentIconAssets[iconType];
-                iconImage.alt = iconType === 'pdf' ? 'PDF document' : 'Word document';
+                iconImage.alt = documentIconLabels[iconType];
                 iconImage.width = 42;
                 iconImage.height = 42;
                 iconImage.style.cssText = 'display:block;width:42px;height:42px;object-fit:contain;';

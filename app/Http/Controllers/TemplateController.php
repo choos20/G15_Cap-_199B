@@ -28,19 +28,20 @@ class TemplateController extends Controller
     /**
      * Upload rules, shared by store() and replace().
      *
-     * `mimes` alone trusts the extension, so a renamed .exe would pass. The
-     * `mimetypes` rule inspects the file's actual content type, and both must
-     * agree before the file is stored.
+     * Check both the filename extension and the detected content type.
+     * Office packages are also checked by validateTemplateUpload().
      */
     private const UPLOAD_RULES = [
         'required', 'file', 'max:10240',
-        'mimes:pdf,doc,docx',
-        'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'extensions:pdf,doc,docx,xls,xlsx',
+        'mimes:pdf,doc,docx,xls,xlsx',
+        'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
 
     private const UPLOAD_MESSAGES = [
-        'template.mimes' => 'Templates must be a PDF, DOC or DOCX file.',
-        'template.mimetypes' => 'That file is not a real PDF, DOC or DOCX, whatever its extension says.',
+        'template.extensions' => 'Templates must be a PDF, DOC, DOCX, XLS or XLSX file.',
+        'template.mimes' => 'Templates must be a PDF, DOC, DOCX, XLS or XLSX file.',
+        'template.mimetypes' => 'The file contents must be a PDF, Word document or Excel spreadsheet.',
         'template.max' => 'Templates must be 10MB or smaller.',
         'template.required' => 'Please choose a file to upload.',
     ];

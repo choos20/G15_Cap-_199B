@@ -49,6 +49,12 @@ final class DocumentFixtures
         }
     }
 
+    public static function xls(): string
+    {
+        // BIFF8 workbook generated with SheetJS from the same cells as xlsx().
+        return file_get_contents(__DIR__.'/../Fixtures/budget.xls');
+    }
+
     public static function xlsx(): string
     {
         $path = tempnam(sys_get_temp_dir(), 'projectlink-xlsx-');

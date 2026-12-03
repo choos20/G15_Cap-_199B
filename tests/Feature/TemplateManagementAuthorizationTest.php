@@ -8,6 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\DocumentFixtures;
 use Tests\TestCase;
 
@@ -62,6 +63,110 @@ class TemplateManagementAuthorizationTest extends TestCase
             $table->timestamps();
         });
         (require database_path('migrations/2026_12_02_000001_add_template_archives_and_history.php'))->up();
+    }
+
+    public static function spreadsheetFormats(): array
+    {
+        return [
+            'Excel 97-2003' => ['xls', 'application/vnd.ms-excel'],
+            'Excel workbook' => ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+            'Uppercase extension' => ['XLSX', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+        ];
+    }
+
+    #[DataProvider('spreadsheetFormats')]
+    public function test_excel_templates_can_be_uploaded_previewed_and_downloaded(string $extension, string $mime): void
+    {
+        $officer = User::factory()->create(['role' => 'coordinator']);
+        $bytes = strtolower($extension) === 'xls' ? DocumentFixtures::xls() : DocumentFixtures::xlsx();
+        $name = 'activity-budget.'.$extension;
+        $this->actingAs($officer)->post(route('templates.store'), [
+            'template' => $this->templateUpload($name, $bytes),
+        ])->assertRedirect(route('templates.manage'))->assertSessionHasNoErrors();
+
+        $template = Template::sole();
+        $this->assertSame($name, $template->original_name);
+        $this->assertSame($mime, $template->file_mime);
+        $this->assertSame($bytes, $template->file_data);
+        $this->assertSame(strlen($bytes), $template->file_size);
+        $this->assertSame(hash('sha256', $bytes), $template->file_sha256);
+        $this->assertSame($bytes, Storage::disk('local')->get($template->file_path));
+        $this->get(route('templates.manage'))->assertOk()
+            ->assertSee('accept=".pdf,.doc,.docx,.xls,.xlsx"', false)
+            ->assertSeeInOrder(['1</div><div class="tpl-summary-label">Excel spreadsheets'], false)
+            ->assertSeeInOrder(['0</div><div class="tpl-summary-label">Word documents'], false);
+
+        $this->actingAs(User::factory()->create(['role' => 'participant']));
+        $this->get(route('templates.index'))->assertOk()->assertSee($name)->assertSee('Excel spreadsheet');
+        $this->get(route('templates.preview', $template))->assertOk()->assertSee('data-preview-kind="spreadsheet"', false);
+        $this->get(route('templates.preview.content', $template))->assertOk()->assertHeader('Content-Type', $mime)->assertContent($bytes);
+        $this->get(route('templates.download', $template))->assertOk()->assertHeader('Content-Type', $mime)->assertContent($bytes);
+    }
+
+    public function test_excel_replacements_preserve_preview_and_download_of_each_previous_version(): void
+    {
+        $officer = User::factory()->create(['role' => 'celp_secretary']);
+        $this->actingAs($officer)->post(route('templates.store'), [
+            'template' => $this->templateUpload('original.pdf', DocumentFixtures::pdf()),
+        ])->assertSessionHasNoErrors();
+        $template = Template::sole();
+        $files = [
+            ['budget.xls', DocumentFixtures::xls(), 'application/vnd.ms-excel'],
+            ['budget.xlsx', DocumentFixtures::xlsx(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+            ['revised.pdf', DocumentFixtures::pdf(), 'application/pdf'],
+        ];
+
+        foreach ($files as $index => [$name, $bytes, $mime]) {
+            $previous = $template->fresh();
+            $this->post(route('templates.replace', $template), [
+                'template' => $this->templateUpload($name, $bytes),
+                'current_version' => $previous->current_version,
+            ])->assertRedirect(route('templates.manage'))->assertSessionHasNoErrors();
+            $template->refresh();
+            $this->assertSame($index + 2, $template->current_version);
+            $this->assertSame($officer->id, $template->uploaded_by);
+            $version = $template->versions()->where('version_number', $previous->current_version)->sole();
+            $this->assertSame($previous->original_name, $version->original_name);
+            $this->assertSame($previous->file_data, $version->file_data);
+            $this->get(route('templates.download', $template))->assertOk()->assertHeader('Content-Type', $mime)->assertContent($bytes);
+            $this->get(route('templates.versions.preview', [$template, $version]))->assertOk();
+            $this->get(route('templates.versions.content', [$template, $version]))->assertOk()
+                ->assertHeader('Content-Type', $previous->file_mime)->assertContent($previous->file_data);
+            $this->get(route('templates.versions.download', [$template, $version]))->assertOk()->assertContent($previous->file_data);
+        }
+
+        $this->get(route('templates.history', $template))->assertOk()->assertSee('budget.xls')->assertSee('budget.xlsx');
+    }
+
+    public function test_invalid_or_oversized_excel_files_are_rejected_without_changing_templates_or_history(): void
+    {
+        $officer = User::factory()->create(['role' => 'coordinator']);
+        $original = DocumentFixtures::pdf();
+        $this->actingAs($officer)->post(route('templates.store'), [
+            'template' => $this->templateUpload('original.pdf', $original),
+        ])->assertSessionHasNoErrors();
+        $template = Template::sole();
+        $storedFiles = Storage::disk('local')->allFiles();
+
+        $invalidFiles = [
+            $this->templateUpload('renamed.xls', 'This is plain text, not a workbook.'),
+            $this->templateUpload('renamed.xlsx', 'This is plain text, not a workbook.'),
+            $this->templateUpload('word-document.xlsx', DocumentFixtures::docx()),
+            $this->templateUpload('workbook.exe', DocumentFixtures::xlsx()),
+            UploadedFile::fake()->createWithContent('oversized.xlsx', DocumentFixtures::xlsx())->size(10241),
+        ];
+        foreach ($invalidFiles as $file) {
+            foreach ([route('templates.store'), route('templates.replace', $template)] as $url) {
+                $this->from(route('templates.manage'))->post($url, ['template' => $file])->assertRedirect(route('templates.manage'));
+                $this->assertTrue(session('errors')?->has('template') ?? false, 'Unexpectedly accepted '.$file->getClientOriginalName().' at '.$url);
+                $this->assertDatabaseCount('templates', 1);
+                $this->assertDatabaseCount('template_versions', 0);
+                $this->assertDatabaseCount('template_events', 0);
+                $this->assertSame($original, $template->fresh()->file_data);
+                $this->assertSame(1, $template->fresh()->current_version);
+                $this->assertSame($storedFiles, Storage::disk('local')->allFiles());
+            }
+        }
     }
 
     public function test_celp_staff_can_replace_the_heads_templates_and_preserve_the_original_file_and_uploader(): void
@@ -306,6 +411,13 @@ class TemplateManagementAuthorizationTest extends TestCase
         $this->get(route('templates.preview', $template))->assertRedirect(route('login'));
         $this->get(route('templates.preview.content', $template))->assertRedirect(route('login'));
         $this->get(route('templates.download', $template))->assertRedirect(route('login'));
+    }
+
+    private function templateUpload(string $name, string $bytes): UploadedFile
+    {
+        // Laravel's fake normally guesses MIME from the name, bypassing content detection.
+        return UploadedFile::fake()->createWithContent($name, $bytes)
+            ->mimeType((new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes));
     }
 
     private function templateUploadedBy(User $uploader): Template
