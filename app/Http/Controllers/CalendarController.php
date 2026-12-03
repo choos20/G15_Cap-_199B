@@ -75,7 +75,12 @@ class CalendarController extends Controller
             $updated = DB::transaction(function () use ($request, $entry, $version, $attributes) {
                 $record = $this->owned($request, $entry, true);
                 abort_unless($record->version === (int) $version, 409, 'This schedule changed on another device. Refresh your calendar and try again.');
+                $reminderChanged = $record->category !== $attributes['category']
+                    || $record->starts_at->utc()->format('Y-m-d H:i:s') !== $attributes['starts_at'];
                 $record->fill($attributes);
+                if ($reminderChanged) {
+                    $record->reminder_sent_at = null;
+                }
                 if ($request->has('is_complete')) {
                     $record->completed_at = $request->boolean('is_complete') ? ($record->completed_at ?? now()) : null;
                 }

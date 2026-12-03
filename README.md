@@ -26,6 +26,12 @@ Screens shared by multiple roles stay in feature folders such as `activities/`, 
 
 The sidebar partials are in each role folder; `layouts/admin.blade.php` selects the appropriate one. Backend request handling remains in `app/Http/Controllers`, and URL definitions remain in `routes/web.php`.
 
+## Calendar reminders
+
+Timed personal calendar entries in the Reminder category create a private notification at their start time (Philippine time). Laravel schedules `calendar:send-reminders` every minute; the command is idempotent and stores notifications in the database, so they appear in the existing notification bell.
+
+On DigitalOcean App Platform, configure a dedicated worker component to run `php artisan schedule:work` with the same application build, environment, database, and persistent cache as the web component. On a Droplet, configure a cron entry to run `php artisan schedule:run` once per minute from the application directory. Apply database migrations during deployment before starting the scheduler.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

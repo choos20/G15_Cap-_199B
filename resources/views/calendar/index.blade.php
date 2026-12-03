@@ -26,6 +26,7 @@
         <form data-cal-form>
             <label>Title <input name="title" maxlength="120" required placeholder="For example, activity planning meeting"></label>
             <label>Category <select name="category">@foreach(\App\Models\CalendarEntry::CATEGORIES as $category => $label)<option value="{{ $category }}">{{ $label }}</option>@endforeach</select></label>
+            <p class="pl-cal-muted" data-cal-reminder-help hidden>Timed reminders appear in your notification bell at the start time (Philippine time). All-day reminders are not supported.</p>
             <label class="pl-cal-checkbox"><input type="checkbox" name="all_day"> All-day schedule</label>
             <div class="pl-cal-fields"><label>Start date <input type="date" name="start_date" min="1900-01-01" max="2100-12-31" required></label><label>End date <input type="date" name="end_date" min="1900-01-01" max="2100-12-31" required></label></div>
             <div class="pl-cal-fields" data-cal-time-fields><label>Start time <input type="time" name="start_time" required></label><label>End time <input type="time" name="end_time" required></label></div>

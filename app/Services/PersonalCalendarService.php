@@ -55,6 +55,10 @@ class PersonalCalendarService
         ])->validate();
 
         $allDay = (bool) $validated['all_day'];
+        if ($validated['category'] === 'reminder' && $allDay) {
+            throw ValidationException::withMessages(['all_day' => 'Timed reminders need a start time and cannot be all-day.']);
+        }
+
         $start = CarbonImmutable::createFromFormat('!Y-m-d H:i', $validated['start_date'].' '.($allDay ? '00:00' : $validated['start_time']), self::TIMEZONE);
         $end = CarbonImmutable::createFromFormat('!Y-m-d H:i', $validated['end_date'].' '.($allDay ? '00:00' : $validated['end_time']), self::TIMEZONE);
         if ($allDay) {

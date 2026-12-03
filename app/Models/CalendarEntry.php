@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CalendarEntry extends Model
 {
@@ -24,8 +25,14 @@ class CalendarEntry extends Model
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
+            'reminder_sent_at' => 'immutable_datetime',
             'all_day' => 'boolean',
             'version' => 'integer',
         ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

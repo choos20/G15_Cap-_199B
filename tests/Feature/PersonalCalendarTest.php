@@ -32,6 +32,7 @@ class PersonalCalendarTest extends TestCase
             $table->text('data'); $table->timestamp('read_at')->nullable(); $table->timestamps();
         });
         (require database_path('migrations/2026_12_03_000003_create_personal_calendar_tables.php'))->up();
+        (require database_path('migrations/2026_12_03_000004_add_reminder_sent_at_to_calendar_entries.php'))->up();
     }
 
     protected function tearDown(): void
@@ -114,10 +115,50 @@ class PersonalCalendarTest extends TestCase
         $this->putJson(route('calendar.update', $id), [...$this->schedule(), 'version' => 2, 'is_complete' => false])->assertOk()->assertJsonPath('entry.is_complete', false);
     }
 
+    public function test_due_timed_reminders_notify_only_their_owners_once_and_reschedule_after_time_changes(): void
+    {
+        $owner = User::factory()->create(['role' => 'participant']);
+        $other = User::factory()->create(['role' => 'celp_head']);
+        $entryId = $this->actingAs($owner)->postJson(route('calendar.store'), [
+            ...$this->schedule(), 'category' => 'reminder', 'start_time' => '08:00', 'end_time' => '09:00',
+        ])->assertCreated()->json('entry.id');
+        $otherEntryId = $this->actingAs($other)->postJson(route('calendar.store'), [
+            ...$this->schedule(), 'category' => 'reminder', 'start_time' => '07:00', 'end_time' => '08:00',
+        ])->assertCreated()->json('entry.id');
+        $this->actingAs($owner)->postJson(route('calendar.store'), [
+            ...$this->schedule(), 'title' => 'Ordinary meeting', 'start_time' => '06:00', 'end_time' => '07:00',
+        ])->assertCreated();
+        $this->postJson(route('calendar.store'), [
+            ...$this->schedule(), 'title' => 'Completed reminder', 'category' => 'reminder',
+            'start_time' => '05:00', 'end_time' => '06:00', 'is_complete' => true,
+        ])->assertCreated();
+        $this->postJson(route('calendar.store'), [
+            ...$this->schedule(), 'title' => 'Future reminder', 'category' => 'reminder',
+            'start_time' => '09:00', 'end_time' => '10:00',
+        ])->assertCreated();
+
+        $this->artisan('calendar:send-reminders')->assertSuccessful();
+        $this->artisan('calendar:send-reminders')->assertSuccessful();
+
+        $ownerNotification = $owner->notifications()->firstOrFail();
+        $this->assertSame('calendar_reminder', $ownerNotification->data['category']);
+        $this->assertSame($entryId, $ownerNotification->data['calendar_entry_id']);
+        $this->assertSame('/calendar?date=2026-12-03&entry='.$entryId, $ownerNotification->data['url']);
+        $this->assertSame(1, $owner->notifications()->count());
+        $this->assertSame($otherEntryId, $other->notifications()->firstOrFail()->data['calendar_entry_id']);
+        $this->assertDatabaseHas('calendar_entries', ['id' => $entryId, 'reminder_sent_at' => '2026-12-03 00:00:00']);
+
+        $this->actingAs($owner)->putJson(route('calendar.update', $entryId), [
+            ...$this->schedule(), 'category' => 'reminder', 'start_time' => '06:30', 'end_time' => '07:30', 'version' => 1,
+        ])->assertOk();
+        $this->artisan('calendar:send-reminders')->assertSuccessful();
+        $this->assertSame(2, $owner->notifications()->count());
+    }
+
     public function test_invalid_dates_fields_and_duplicate_entries_are_rejected(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'participant']));
-        foreach ([['title' => '  '], ['category' => 'shared'], ['start_date' => '2026-02-30'], ['start_date' => '1899-12-31'], ['end_date' => '2026-12-02'], ['end_time' => '08:00'], ['start_time' => ''], ['notes' => str_repeat('a', 2001)], ['all_day' => ['bad']]] as $invalid) {
+        foreach ([['title' => '  '], ['category' => 'shared'], ['start_date' => '2026-02-30'], ['start_date' => '1899-12-31'], ['end_date' => '2026-12-02'], ['end_time' => '08:00'], ['start_time' => ''], ['notes' => str_repeat('a', 2001)], ['all_day' => ['bad']], ['category' => 'reminder', 'all_day' => true, 'start_time' => '', 'end_time' => '']] as $invalid) {
             $this->postJson(route('calendar.store'), [...$this->schedule(), ...$invalid])->assertUnprocessable();
         }
         $this->assertDatabaseCount('calendar_entries', 0);

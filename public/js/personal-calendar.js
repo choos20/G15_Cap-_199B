@@ -122,13 +122,20 @@
     };
     const changeMonth = value => { month = value; notify(''); entries = []; render(); load(); };
     const toggleAllDay = () => { const enabled = !form.elements.all_day.checked; $('[data-cal-time-fields]', root).hidden = !enabled; ['start_time','end_time'].forEach(name => { form.elements[name].disabled = !enabled; form.elements[name].required = enabled; }); };
+    const toggleReminderHelp = () => {
+        const isReminder = form.elements.category.value === 'reminder';
+        const allDay = form.elements.all_day;
+        if (isReminder && allDay.checked) { allDay.checked = false; toggleAllDay(); }
+        allDay.disabled = isReminder;
+        $('[data-cal-reminder-help]', root).hidden = !isReminder;
+    };
     const openEditor = (entry = null, day = today) => {
         editing = entry; closeAll(); form.reset();
         $('#cal-editor-title', root).textContent = entry ? 'Edit schedule' : 'Add schedule';
         const defaults = entry || {title:'', category:'personal', start_date:day, end_date:day, start_time:'09:00', end_time:'10:00', all_day:false, location:'', notes:''};
         ['title','category','start_date','end_date','start_time','end_time','location','notes'].forEach(name => { form.elements[name].value = defaults[name] || ''; });
         form.elements.all_day.checked = !!defaults.all_day;
-        $('[data-cal-form-error]', root).hidden = true; toggleAllDay(); editor.showModal(); form.elements.title.focus();
+        $('[data-cal-form-error]', root).hidden = true; toggleAllDay(); toggleReminderHelp(); editor.showModal(); form.elements.title.focus();
     };
     const payload = entry => ({title:entry.title, category:entry.category, start_date:entry.start_date, end_date:entry.end_date, start_time:entry.start_time, end_time:entry.end_time, all_day:entry.all_day, location:entry.location, notes:entry.notes, version:entry.version, is_complete:entry.is_complete});
     const changed = async message => { closeAll(); notify(message); window.dispatchEvent(new Event('calendar:changed')); await load(); loadUpcoming(); };
@@ -146,6 +153,7 @@
         finally { button.disabled = false; button.textContent = 'Save schedule'; }
     });
     form.elements.all_day.addEventListener('change', toggleAllDay);
+    form.elements.category.addEventListener('change', toggleReminderHelp);
     form.elements.start_date.addEventListener('change', () => { if (form.elements.end_date.value < form.elements.start_date.value) form.elements.end_date.value = form.elements.start_date.value; });
     $$('[data-cal-dismiss]', root).forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
     $('[data-cal-add]', root).addEventListener('click', () => openEditor());
