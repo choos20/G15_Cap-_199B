@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @include('partials.typography')
     <link rel="stylesheet" href="{{ asset('css/notifications.css') }}?v={{ substr(md5_file(public_path('css/notifications.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/announcement-center.css') }}?v={{ substr(md5_file(public_path('css/announcement-center.css')), 0, 12) }}">
     <link rel="stylesheet" href="{{ asset('css/date-range-filters.css') }}?v={{ substr(md5_file(public_path('css/date-range-filters.css')), 0, 12) }}">
@@ -21,7 +21,7 @@
         :root{--sidebar-width:260px;--sidebar:#0b2926;--sidebar-deep:#08211f;--accent:#13b886;--muted:#334155;--text-secondary:#334155;--text-muted:#475569;--card:#ffffff;--text:#16352d}
         *{box-sizing:border-box}
         html{min-width:0; overflow-x:hidden; scrollbar-gutter:stable}
-        body{font-family:"Segoe UI",Inter,system-ui,-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif; margin:0; background:#f6f7fb; color:var(--text); font-size:17px; line-height:1.6; min-width:0; overflow-x:hidden}
+        body{font-family:var(--font-sans); margin:0; background:#f6f7fb; color:var(--text); font-size:17px; line-height:1.6; min-width:0; overflow-x:hidden}
         body.nav-open{overflow:hidden}
         .app-shell{min-height:100vh}
         .sidebar{position:fixed; inset:0 auto 0 0; z-index:100; width:var(--sidebar-width); height:auto; overflow:hidden; background:radial-gradient(ellipse at 15% 0%,#12463d 0%,transparent 42%),linear-gradient(180deg,var(--sidebar) 0%,var(--sidebar-deep) 100%); color:#e6f7f2; padding:22px 16px 16px; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.06);}

@@ -5,14 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    @include('partials.typography')
     <link rel="stylesheet" href="{{ asset('css/password-policy.css') }}?v={{ substr(md5_file(public_path('css/password-policy.css')), 0, 12) }}">
 
     <style>
         :root {
-            --font-sans: 'Segoe UI', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
             --bg-start: #8de9bd;
             --bg-mid: #f5f5f5;
             --bg-end: #27a96b;
@@ -139,7 +136,7 @@
         .brand-name {
             position: relative;
             z-index: 1;
-            font-family: 'Space Grotesk', var(--font-sans);
+            font-family: var(--font-sans);
             font-size: 1.9rem;
             font-weight: 700;
             letter-spacing: -0.04em;

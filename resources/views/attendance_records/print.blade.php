@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendance Records | ProjectLink</title>
+    @include('partials.typography')
     <link rel="stylesheet" href="{{ asset('css/attendance-records.css') }}?v={{ substr(md5_file(public_path('css/attendance-records.css')), 0, 12) }}">
 </head>
 <body class="ar-print">

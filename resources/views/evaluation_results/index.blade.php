@@ -84,13 +84,13 @@
     .er-filter-form { display:grid; gap:13px; padding:17px 18px 18px; }
     .er-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
     .er-field { display:grid; gap:5px; min-width:0; }
-    .er-field label { margin:0; color:#475569; font-size:.76rem; font-weight:800; letter-spacing:.03em; text-transform:uppercase; }
+    .er-field label { margin:0; color:#475569; font-size:.8125rem; font-weight:600; letter-spacing:.03em; text-transform:uppercase; }
     .er-field input,.er-field select { width:100%; min-height:42px; padding:9px 11px; border:1px solid #dbe5e1; border-radius:9px; color:#0f172a; background:#fff; font:inherit; font-size:.9rem; }
     .er-field input:focus,.er-field select:focus { border-color:#12b886; box-shadow:0 0 0 3px rgba(18,184,134,.12); outline:0; }
     .er-filter-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:9px; }
     .er-quick-filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-    .er-quick-label { color:#52665d; font-size:.78rem; font-weight:850; letter-spacing:.03em; text-transform:uppercase; }
-    .er-quick-chip { display:inline-flex; align-items:center; min-height:34px; padding:6px 11px; border:1px solid #d7e4dd; border-radius:999px; background:#fff; color:#315247; font-size:.78rem; font-weight:750; text-decoration:none; transition:background 160ms ease,border-color 160ms ease,color 160ms ease,transform 160ms ease; }
+    .er-quick-label { color:#52665d; font-size:.8125rem; font-weight:600; letter-spacing:.03em; text-transform:uppercase; }
+    .er-quick-chip { display:inline-flex; align-items:center; min-height:34px; padding:6px 11px; border:1px solid #d7e4dd; border-radius:999px; background:#fff; color:#315247; font-size:.875rem; font-weight:600; line-height:1.4; text-decoration:none; transition:background 160ms ease,border-color 160ms ease,color 160ms ease,transform 160ms ease; }
     .er-quick-chip:hover { border-color:#9ed7bf; background:#f0fdf7; color:#0b6a4a; transform:translateY(-1px); }
     .er-quick-chip.is-active { border-color:#0b6a4a; background:#0b6a4a; color:#fff; }
     .er-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:8px 14px; border:1px solid #d7e4dd; border-radius:9px; background:#fff; color:#315247; font:inherit; font-size:.86rem; font-weight:800; text-decoration:none; cursor:pointer; }
