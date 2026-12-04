@@ -20,7 +20,6 @@
                 <h1>{{ $archived ? 'Archived proposals' : 'Submitted proposals' }}</h1>
                 <p>{{ $archived ? 'Your saved proposals, documents, and history. Restore a proposal to continue its review.' : 'Open a proposal to follow its review, feedback, and clearance.' }}</p>
             </div>
-            <a class="pt-button pt-button--primary" href="{{ route('projects.create') }}"><x-ui-icon name="plus" :size="18" /> Submit proposal</a>
         </header>
 
         <section class="pt-card mp-list" aria-label="Your submitted proposals">

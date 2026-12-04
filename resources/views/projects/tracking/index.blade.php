@@ -16,8 +16,6 @@
             </div>
             @if($queueRoute)
                 <a class="pt-button pt-button--primary" href="{{ route($queueRoute) }}"><x-ui-icon name="inbox" :size="17" /> {{ \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] }}</a>
-            @else
-                <a class="pt-button pt-button--primary" href="{{ route('projects.create') }}"><x-ui-icon name="plus" :size="17" /> Submit proposal</a>
             @endif
         </header>
 
