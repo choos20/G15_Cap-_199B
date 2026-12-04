@@ -7,14 +7,6 @@
         $isInitiator = in_array(auth()->user()?->role, ['student_org', 'college_department'], true);
         $submittedAt = $project->created_at?->copy()->timezone('Asia/Manila');
         $updatedAt = $project->updated_at?->copy()->timezone('Asia/Manila');
-        $stageIndex = match ($project->status) {
-            'submitted', 'returned_by_secretary' => 0,
-            'endorsed_by_secretary', 'returned_by_coordinator' => 1,
-            'endorsed_by_coordinator', 'returned_by_celp_head' => 2,
-            'approved', 'returned_by_csa' => 3,
-            'csa_cleared' => 4,
-            default => -1,
-        };
         $returned = str_starts_with($project->status, 'returned_by_');
         $roleNames = ['celp_secretary' => 'CELP Secretary', 'coordinator' => 'CELP Coordinator', 'celp_head' => 'CELP Head', 'csa_director' => 'CSA Director', 'student_org' => 'Project initiator', 'college_department' => 'Project initiator'];
     @endphp
@@ -56,20 +48,7 @@
             <div class="pt-notice pt-notice--returned"><strong>Changes requested</strong><p class="pt-remarks">{{ $project->review_comments }}</p></div>
         @endif
 
-        <section class="pt-card pt-workflow" aria-labelledby="workflow-title">
-            <div class="pt-section-heading">
-                <div><h2 id="workflow-title"><x-ui-icon name="clipboard" :size="20" /> Current review cycle</h2><p>{{ $project->trashed() ? 'Review is paused while this proposal is archived.' : 'Returned proposals restart with the Secretary after resubmission.' }}</p></div>
-                @if($stageIndex >= 0)<span class="pt-count">{{ min($stageIndex, 4) }} of 4 steps passed</span>@endif
-            </div>
-            <ol class="pt-stages">
-                @foreach(['Secretary endorsement', 'Coordinator endorsement', 'CELP Head approval', 'CSA clearance'] as $stage)
-                    <li @class(['pt-stage', 'pt-stage--done' => $loop->index < $stageIndex, 'pt-stage--current' => $loop->index === $stageIndex, 'pt-stage--returned' => $returned && $loop->index === $stageIndex]) @if($loop->index === $stageIndex) aria-current="step" @endif>
-                        <span class="pt-stage-number">@if($loop->index < $stageIndex)<x-ui-icon name="check-circle" :size="20" />@else{{ $loop->iteration }}@endif</span>
-                        <div><strong>{{ $stage }}</strong><span>{{ $loop->index < $stageIndex ? 'Passed' : ($loop->index === $stageIndex ? ($project->trashed() ? 'Paused while archived' : ($returned ? 'Returned for revision' : 'Awaiting review')) : 'Pending') }}</span></div>
-                    </li>
-                @endforeach
-            </ol>
-        </section>
+        @include('projects.tracking.partials.review-progress', ['project' => $project])
 
         <div class="pt-detail-grid">
             <section class="pt-card pt-history-card" aria-labelledby="history-title">

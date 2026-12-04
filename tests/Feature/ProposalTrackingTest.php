@@ -155,7 +155,7 @@ class ProposalTrackingTest extends TestCase
             $this->assertSame(1, $xpath->query('//form[@action="'.route('student_org.projects.archive', $deletable).'"]')->length);
 
             $detail = $this->get(route('projects.tracking.show', $selected))->assertOk()
-                ->assertSee($selected->reference())->assertSee($selected->title)->assertSee('Current review cycle')
+                ->assertSee($selected->reference())->assertSee($selected->title)->assertSee('Proposal review progress')
                 ->assertSee('Proposal history')->assertSee('Nov 28, 2026 · 8:22 PM PHT')
                 ->assertSee('Nov 29, 2026 · 12:32 AM PHT')->assertSee('Back to My Proposals')
                 ->assertDontSee('Back to proposal tracking');
@@ -178,6 +178,55 @@ class ProposalTrackingTest extends TestCase
         $this->assertSame(1, $xpath->query('//nav//a[@href="'.route('projects.tracking.index').'"]')->length);
     }
 
+    public function test_review_progress_shows_the_current_office_completed_outcomes_and_remaining_stages(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $outcomes = ['Endorsed', 'Endorsed', 'Approved', 'Cleared'];
+        foreach ([
+            ['submitted', 0, 'Awaiting CELP Secretary endorsement.'],
+            ['endorsed_by_secretary', 1, 'Awaiting CELP Coordinator endorsement.'],
+            ['endorsed_by_coordinator', 2, 'Awaiting CELP Head approval.'],
+            ['approved', 3, 'Awaiting CSA clearance.'],
+            ['csa_cleared', 4, 'CSA clearance complete — proposal fully approved.'],
+            ['returned_by_secretary', 0, 'Returned by CELP Secretary — awaiting initiator revisions.'],
+            ['returned_by_coordinator', 1, 'Returned by CELP Coordinator — awaiting initiator revisions.'],
+            ['returned_by_celp_head', 2, 'Returned by CELP Head — awaiting initiator revisions.'],
+            ['returned_by_csa', 3, 'Returned by CSA Director — awaiting initiator revisions.'],
+        ] as [$status, $complete, $subtitle]) {
+            $project = $this->project($owner, $status);
+            $response = $this->actingAs($owner)->get(route('projects.tracking.show', $project))->assertOk()
+                ->assertSee($subtitle)->assertSee($complete.' of 4 complete')
+                ->assertSee('Resubmitted proposals return to the Secretary for review.');
+            $xpath = $this->trackingDocument($response->getContent());
+            $tracker = $xpath->query('//section[@aria-labelledby="workflow-title"]')->item(0);
+            $done = $xpath->query('.//li[contains(@class,"pt-stage--done")]/div/span', $tracker);
+            $this->assertSame(array_slice($outcomes, 0, $complete), array_map(fn ($node) => trim($node->textContent), iterator_to_array($done)), $status);
+            $this->assertSame(1, $xpath->query('.//progress[@max="4" and @value="'.$complete.'"]', $tracker)->length, $status);
+            $current = $xpath->query('.//li[@aria-current="step"]', $tracker);
+            $this->assertSame($complete < 4 ? 1 : 0, $current->length, $status);
+            if ($complete < 4) {
+                $this->assertStringContainsString(str_starts_with($status, 'returned_by_') ? 'Returned for revision' : 'Awaiting review', $current->item(0)->textContent, $status);
+                $this->assertSame($complete, $xpath->query('./preceding-sibling::li', $current->item(0))->length, $status);
+            }
+            $this->assertSame(max(0, 3 - $complete), $xpath->query('.//span[@class="pt-stage-status" and normalize-space()="Pending"]', $tracker)->length, $status);
+        }
+    }
+
+    public function test_review_progress_distinguishes_archived_and_unconfirmed_states(): void
+    {
+        $owner = User::factory()->create(['role' => 'college_department']);
+        $project = $this->project($owner, 'returned_by_coordinator');
+        $project->forceFill(['archived_at' => now()])->save();
+        $response = $this->actingAs($owner)->get(route('projects.tracking.show', $project))->assertOk()
+            ->assertSee('Archived — restore this proposal to continue review.')->assertSee('1 of 4 complete')->assertSee('Paused while archived');
+        $xpath = $this->trackingDocument($response->getContent());
+        $this->assertSame(1, $xpath->query('//section[@aria-labelledby="workflow-title"]//li[contains(@class,"pt-stage--paused")]')->length);
+        $legacy = $this->project($owner, 'legacy_unknown');
+        $response = $this->get(route('projects.tracking.show', $legacy))->assertOk()->assertSee('Progress unavailable');
+        $xpath = $this->trackingDocument($response->getContent());
+        $this->assertSame(0, $xpath->query('//section[@aria-labelledby="workflow-title"]//progress | //section[@aria-labelledby="workflow-title"]//li[@aria-current="step"]')->length);
+    }
+
     public function test_returns_and_resubmissions_preserve_history_and_previous_offices_access(): void
     {
         $users = $this->reviewers();
@@ -196,6 +245,12 @@ class ProposalTrackingTest extends TestCase
         $this->assertSame('submitted', $project->fresh()->status);
         $this->assertDatabaseCount('audit_logs', 6);
         $this->assertDatabaseHas('audit_logs', ['subject_id' => $project->id, 'action' => 'project.resubmitted', 'actor_id' => $owner->id]);
+
+        // Old endorsements and returns stay in history without completing the new cycle.
+        $reset = $this->get(route('projects.tracking.show', $project))->assertOk()
+            ->assertSee('0 of 4 complete')->assertSee('Awaiting CELP Secretary endorsement.');
+        $xpath = $this->trackingDocument($reset->getContent());
+        $this->assertSame(0, $xpath->query('//section[@aria-labelledby="workflow-title"]//li[contains(@class,"pt-stage--done")]')->length);
 
         // A later Secretary return must not remove an office that already saw it.
         $this->actingAs($users['celp_secretary'])->post(route('projects.secretary_review.update', $project), ['action' => 'return', 'comments' => 'Clarify the venue.'])->assertSessionHasNoErrors();
