@@ -177,6 +177,7 @@
             .topbar .announcement-dropdown{position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-height:calc(100dvh - 150px)}
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/sidebar-navigation.css') }}?v={{ substr(md5_file(public_path('css/sidebar-navigation.css')), 0, 12) }}">
 </head>
 <body @class(['announcement-center-page' => request()->routeIs('announcement_center.*'), 'personal-calendar-page' => request()->routeIs('calendar.index')])>
 <div class="app-shell">
@@ -209,7 +210,7 @@
             @endphp
 
             @unless(in_array($userRole, ['student_org', 'college_department'], true))
-                <a href="{{ $dashboardRoute }}" class="{{ request()->routeIs('*dashboard') ? 'active' : '' }}">
+                <a href="{{ $dashboardRoute }}" class="{{ request()->routeIs('*dashboard') ? 'active' : '' }}" @if(request()->routeIs('*dashboard')) aria-current="page" @endif>
                     @if($userRole === 'participant')
                         <x-ui-icon name="home" :size="19" />
                     @else
@@ -244,10 +245,9 @@
                     </a>
                 @endif
 
-                <a href="{{ route('account.security') }}" class="{{ request()->routeIs('account.*', 'login-audit.*') ? 'active' : '' }}">
-                    <x-ui-icon name="user-lock" :size="19" />
-                    <span>Security</span>
-                </a>
+                <x-sidebar-link route="account.security" icon="user-lock"
+                    :label="in_array($userRole, ['student_org', 'college_department'], true) ? 'Account Security' : 'Security'"
+                    :patterns="['account.*', 'login-audit.*']" />
         </nav>
 
         <div class="sidebar-footer">

@@ -1,0 +1,31 @@
+.nav a:focus-visible,
+.nav .nav-group summary:focus-visible {
+    outline: 2px solid #a7f3d0;
+    outline-offset: -3px;
+}
+
+.nav .nav-group--initiator > summary {
+    min-height: 46px;
+    line-height: 1.4;
+}
+
+.nav .nav-group--current > summary {
+    background: rgba(255, 255, 255, .045);
+    color: #e2f4ec;
+}
+
+.nav .nav-group--initiator .nav-group-links a.active {
+    border-color: rgba(110, 231, 183, .32);
+    background: linear-gradient(100deg, #087c5b, #0c6a51);
+    color: #fff;
+    box-shadow: 0 5px 14px rgba(2, 8, 8, .14);
+    font-weight: 750;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav a,
+    .nav .nav-group summary,
+    .nav .nav-group summary::after {
+        transition: none;
+    }
+}

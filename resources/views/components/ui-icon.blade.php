@@ -19,6 +19,7 @@
         @case('plus') <path d="M12 5v14M5 12h14"/> @break
         @case('pencil') <path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/> @break
         @case('users') <circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/> @break
+        @case('star') <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/> @break
         @case('inbox') <path d="M4 4h16l2 9v7H2v-7Zm-2 9h6l2 3h4l2-3h6"/> @break
         @case('chevron-left') <path d="m15 5-7 7 7 7"/> @break
         @case('chevron-right') <path d="m9 5 7 7-7 7"/> @break

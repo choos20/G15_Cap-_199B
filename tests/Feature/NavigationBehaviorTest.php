@@ -7,7 +7,10 @@ use App\Models\User;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class NavigationBehaviorTest extends TestCase
@@ -68,6 +71,12 @@ class NavigationBehaviorTest extends TestCase
             $xpath = $this->document((string) $response->getContent());
             $navigation = $xpath->query('//nav[contains(concat(" ", normalize-space(@class), " "), " nav ")]//a');
             $this->assertGreaterThan(3, $navigation->length, $role);
+            if (! in_array($role, ['student_org', 'college_department'], true)) {
+                $this->assertSame(0, $xpath->query('//nav//details[contains(@class, "nav-group--initiator")]')->length, $role);
+                foreach (['projects.create', 'student_org.volunteers', 'org.about.edit', 'student_org.reports'] as $initiatorRoute) {
+                    $this->assertSame(0, $xpath->query('//nav//a[@href="'.route($initiatorRoute).'"]')->length, $role);
+                }
+            }
 
             // Normal anchors and forms retain native navigation and history.
             foreach ($xpath->query('//a | //form | //button') as $element) {
@@ -101,6 +110,85 @@ class NavigationBehaviorTest extends TestCase
         $this->assertSame(1, $xpath->query('//a[@data-file-preview and @data-preview-url="'.route('templates.preview.content', $template).'"]')->length);
         $this->assertSame(1, $xpath->query('//a[@href="'.route('templates.download', $template).'" and not(@data-file-preview)]')->length);
         $this->assertSame(0, $xpath->query('//form[@target and @target!="_self"] | //button[@formtarget and @formtarget!="_self"]')->length);
+    }
+
+    public function test_both_initiator_roles_get_the_requested_workflow_order(): void
+    {
+        foreach (['student_org', 'college_department'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $response = $this->actingAs($user)->get(route('templates.index'))->assertOk();
+            $xpath = $this->document($response->getContent());
+            $nav = $xpath->query('//nav[contains(concat(" ", normalize-space(@class), " "), " nav ")]')->item(0);
+            $topLevel = $xpath->query('./a/span | ./details/summary/span', $nav);
+            $this->assertSame([
+                'Dashboard', 'Proposals', 'Activities & Volunteers', 'Organizations', 'Reports', 'Account Security',
+            ], array_map(fn ($node) => trim($node->textContent), iterator_to_array($topLevel)), $role);
+
+            foreach ([
+                'initiator-proposal-links' => ['Forms & Requirements', 'Submit Proposal', 'My Proposals', 'Proposal Tracking'],
+                'initiator-activity-links' => ['Browse Activities', 'Volunteer Applications', 'Attendance', 'Evaluations'],
+                'initiator-organization-links' => ['My Organization Profile', 'Browse Organizations'],
+            ] as $id => $expected) {
+                $labels = $xpath->query('//*[@id="'.$id.'"]/a/span');
+                $this->assertSame($expected, array_map(fn ($node) => trim($node->textContent), iterator_to_array($labels)), $role);
+                $this->assertSame(1, $xpath->query('//details/summary[@aria-controls="'.$id.'"]')->length);
+            }
+            $this->assertSame(1, $xpath->query('//nav//a[@aria-current="page"]')->length);
+            $this->assertSame(1, $xpath->query('//nav//details[@open]')->length);
+        }
+    }
+
+    public function test_navigation_keeps_related_pages_in_one_current_group(): void
+    {
+        $cases = [
+            ['student_org.dashboard', 'Dashboard', null],
+            ['templates.index', 'Forms & Requirements', 'Proposals'],
+            ['projects.create', 'Submit Proposal', 'Proposals'],
+            ['student_org.proposals', 'My Proposals', 'Proposals'],
+            ['projects.edit', 'My Proposals', 'Proposals'],
+            ['projects.show_review', 'My Proposals', 'Proposals'],
+            ['projects.tracking.show', 'Proposal Tracking', 'Proposals'],
+            ['projects.attachments.preview', 'Proposal Tracking', 'Proposals'],
+            ['activities.show', 'Browse Activities', 'Activities & Volunteers'],
+            ['student_org.volunteers', 'Volunteer Applications', 'Activities & Volunteers'],
+            ['student_org.volunteers.show', 'Volunteer Applications', 'Activities & Volunteers'],
+            ['volunteer_applications.documents.view', 'Volunteer Applications', 'Activities & Volunteers'],
+            ['student_org.attendance.records', 'Attendance', 'Activities & Volunteers'],
+            ['evaluations.encode', 'Evaluations', 'Activities & Volunteers'],
+            ['org.about.edit', 'My Organization Profile', 'Organizations'],
+            ['organizations.show', 'Browse Organizations', 'Organizations'],
+            ['student_org.reports.show', 'Reports', null],
+            ['account.security', 'Account Security', null],
+        ];
+        foreach (['student_org', 'college_department'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+            foreach ($cases as [$routeName, $expectedLink, $expectedGroup]) {
+                $route = Route::getRoutes()->getByName($routeName);
+                $this->assertNotNull($route, $routeName);
+                // Render the real shared layout with the named route context,
+                // without coupling navigation checks to each page's data tables.
+                $this->app['request']->setRouteResolver(fn () => $route);
+                $xpath = $this->document(view('layouts.admin', ['errors' => new ViewErrorBag])->render());
+                $context = $role.' on '.$routeName;
+                $current = $xpath->query('//nav//a[@aria-current="page"]');
+                $this->assertSame(1, $current->length, $context);
+                $this->assertSame($expectedLink, trim($xpath->query('./span', $current->item(0))->item(0)->textContent), $context);
+                $this->assertStringContainsString('active', $current->item(0)->getAttribute('class'), $context);
+                $openGroups = $xpath->query('//nav//details[@open]/summary/span');
+                $this->assertSame($expectedGroup === null ? [] : [$expectedGroup], array_map(fn ($node) => trim($node->textContent), iterator_to_array($openGroups)), $context);
+            }
+        }
+    }
+
+    public function test_navigation_hides_a_group_when_no_links_are_permitted(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'participant']));
+        $html = Blade::render(
+            '<x-sidebar-group id="restricted-proposals" label="Proposals" icon="file" :items="$items" />',
+            ['items' => [['route' => 'projects.create', 'patterns' => ['projects.create'], 'label' => 'Submit Proposal', 'icon' => 'plus']]],
+        );
+        $this->assertStringNotContainsString('<details', $html);
+        $this->assertStringNotContainsString(route('projects.create'), $html);
     }
 
     private function document(string $html): DOMXPath
