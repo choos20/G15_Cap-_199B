@@ -1,61 +1,53 @@
 @extends('layouts.admin')
-@section('title', 'My Calendar')
-@section('subtitle', 'Your personal schedules, meetings, and deadlines')
+@section('title', 'My calendar')
+@section('topbar-title', 'ProjectLink')
 @section('content')
 @php
     $calendarToday = \Carbon\CarbonImmutable::parse($today, 'Asia/Manila');
     $calendarMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 @endphp
-<div class="pl-cal" data-personal-calendar data-entries-url="{{ route('calendar.entries') }}" data-summary-url="{{ route('calendar.summary') }}" data-today="{{ $today }}">
-    <header class="pl-cal-hero">
-        <div class="pl-cal-hero-copy">
-            <span class="pl-cal-eyebrow"><x-ui-icon name="calendar" :size="17" /> ProjectLink calendar</span>
-            <h1>Make time for what matters.</h1>
-            <p>A little clarity for your days. Keep your plans, meetings, and deadlines together.</p>
-            <span class="pl-cal-private"><x-ui-icon name="user-lock" :size="15" /> Private · Only you can see these entries</span>
+<div class="pl-cal" aria-label="ProjectLink calendar" data-personal-calendar data-entries-url="{{ route('calendar.entries') }}" data-summary-url="{{ route('calendar.summary') }}" data-today="{{ $today }}">
+    <header class="pl-cal-heading">
+        <h1>My calendar</h1>
+        <div class="pl-cal-heading-meta">
+            <span class="pl-cal-private"><x-ui-icon name="lock" :size="17" /> Private calendar</span>
+            <time datetime="{{ $today }}" title="Current date in the Philippines">{{ $calendarToday->format('l, F j') }} <span aria-hidden="true">·</span> PHT</time>
         </div>
-        <div class="pl-cal-hero-side">
-            <div class="pl-cal-today-card">
-                <span class="pl-cal-today-number">{{ $calendarToday->format('d') }}</span>
-                <div><span class="pl-cal-today-label">Today · {{ $calendarToday->format('l') }}</span><strong>{{ $calendarToday->format('F Y') }}</strong><span>Philippine time · PHT</span></div>
-            </div>
-            <button type="button" class="pl-cal-button pl-cal-button-primary" data-cal-add><x-ui-icon name="plus" :size="18" /> Add schedule</button>
-        </div>
+        <button type="button" class="pl-cal-button pl-cal-button-primary" data-cal-add><x-ui-icon name="plus" :size="18" /> Add schedule</button>
     </header>
-    <p class="pl-cal-status" data-cal-status role="status" hidden></p>
+    <div class="pl-cal-status" data-cal-status role="status" hidden><x-ui-icon name="check-circle" :size="20" /><span data-cal-status-message></span><button type="button" data-cal-status-dismiss aria-label="Dismiss message">×</button></div>
     <div class="pl-cal-layout">
         <section class="pl-cal-panel pl-cal-main-panel" aria-label="Personal calendar">
             <div class="pl-cal-toolbar">
-                <div class="pl-cal-month-heading"><span class="pl-cal-section-label">Your month, at a glance</span><h2 data-cal-month-title aria-live="polite" aria-atomic="true">{{ $calendarToday->format('F Y') }}</h2></div>
-                <div class="pl-cal-navigation" role="group" aria-label="Navigate calendar months">
-                    <button type="button" class="pl-cal-button pl-cal-arrow" data-cal-prev aria-label="Previous month"><x-ui-icon name="chevron-left" :size="18" /></button>
-                    <button type="button" class="pl-cal-button pl-cal-today-button" data-cal-today>Today</button>
-                    <button type="button" class="pl-cal-button pl-cal-arrow" data-cal-next aria-label="Next month"><x-ui-icon name="chevron-right" :size="18" /></button>
-                </div>
-            </div>
-            <div class="pl-cal-period-row">
+                <h2 class="pl-cal-sr-only" data-cal-month-title aria-live="polite" aria-atomic="true">{{ $calendarToday->format('F Y') }}</h2>
                 <div class="pl-cal-period" role="group" aria-label="Jump to a month and year">
-                    <label class="pl-cal-period-field"><span>Month</span><select data-cal-month aria-label="Month">@foreach($calendarMonths as $number => $monthLabel)<option value="{{ $number }}" @selected($calendarToday->month === $number + 1)>{{ $monthLabel }}</option>@endforeach</select></label>
-                    <label class="pl-cal-period-field pl-cal-year-field"><span>Year</span><select data-cal-year aria-label="Year">@for($year = 1900; $year <= 2100; $year++)<option value="{{ $year }}" @selected($calendarToday->year === $year)>{{ $year }}</option>@endfor</select></label>
+                    <label class="pl-cal-period-field"><span class="pl-cal-sr-only">Month</span><select data-cal-month aria-label="Month">@foreach($calendarMonths as $number => $monthLabel)<option value="{{ $number }}" @selected($calendarToday->month === $number + 1)>{{ $monthLabel }}</option>@endforeach</select></label>
+                    <label class="pl-cal-period-field pl-cal-year-field"><span class="pl-cal-sr-only">Year</span><select data-cal-year aria-label="Year">@for($year = 1900; $year <= 2100; $year++)<option value="{{ $year }}" @selected($calendarToday->year === $year)>{{ $year }}</option>@endfor</select></label>
+                </div>
+                <div class="pl-cal-navigation" role="group" aria-label="Navigate calendar months">
+                    <button type="button" class="pl-cal-button" data-cal-prev aria-label="Previous month"><x-ui-icon name="chevron-left" :size="15" /><span>Previous</span></button>
+                    <button type="button" class="pl-cal-button pl-cal-today-button" data-cal-today>Today</button>
+                    <button type="button" class="pl-cal-button" data-cal-next aria-label="Next month"><span>Next</span><x-ui-icon name="chevron-right" :size="15" /></button>
                 </div>
                 <div class="pl-cal-view" role="group" aria-label="Calendar view"><button type="button" data-cal-view="month" aria-pressed="true"><x-ui-icon name="calendar" :size="16" /> Month</button><button type="button" data-cal-view="agenda" aria-pressed="false"><x-ui-icon name="clipboard" :size="16" /> Agenda</button></div>
             </div>
-            <div class="pl-cal-tools"><div class="pl-cal-filters" role="group" aria-label="Schedule categories"><button type="button" data-cal-filter="all" aria-pressed="true">All schedules</button>@foreach(\App\Models\CalendarEntry::CATEGORIES as $category => $label)<button type="button" data-cal-filter="{{ $category }}" aria-pressed="false"><i class="pl-cal-dot pl-cal-tone-{{ $category }}" aria-hidden="true"></i>{{ $label }}</button>@endforeach</div></div>
-            <div class="pl-cal-search-row"><label class="pl-cal-search"><x-ui-icon name="search" :size="18" /><input type="search" placeholder="Find a schedule…" aria-label="Search your schedules" data-cal-search maxlength="120"></label><label class="pl-cal-checkbox"><input type="checkbox" data-cal-completed checked> Show completed</label></div>
-            <p class="pl-cal-muted" data-cal-loading role="status">Loading your calendar…</p>
+            <div class="pl-cal-tools">
+                <label class="pl-cal-search"><x-ui-icon name="search" :size="17" /><input type="search" placeholder="Find a schedule…" aria-label="Search your schedules" data-cal-search maxlength="120"></label>
+                <div class="pl-cal-filters" role="group" aria-label="Schedule categories"><button type="button" data-cal-filter="all" aria-pressed="true">All</button>@foreach(\App\Models\CalendarEntry::CATEGORIES as $category => $label)<button type="button" data-cal-filter="{{ $category }}" aria-pressed="false"><i class="pl-cal-dot pl-cal-tone-{{ $category }}" aria-hidden="true"></i>{{ $category === 'personal' ? 'Personal' : $label }}</button>@endforeach</div>
+                <label class="pl-cal-checkbox"><input type="checkbox" data-cal-completed checked> Show completed</label>
+            </div>
             <div class="pl-cal-grid" data-cal-grid></div>
             <div class="pl-cal-agenda" data-cal-agenda hidden></div>
-            <footer class="pl-cal-grid-footer"><span><i class="pl-cal-today-dot" aria-hidden="true"></i> Today</span><span>Choose a date to add a schedule</span></footer>
+            <footer class="pl-cal-grid-footer"><span data-cal-grid-key><i class="pl-cal-today-dot" aria-hidden="true"></i> Today</span><span data-cal-loading role="status" hidden>Updating calendar…</span><span data-cal-grid-hint>Choose a date to add a schedule</span></footer>
         </section>
         <aside class="pl-cal-rail">
+            <section class="pl-cal-panel pl-cal-upcoming-panel" aria-labelledby="cal-upcoming-title"><div class="pl-cal-rail-heading"><x-ui-icon name="calendar" :size="23" /><h2 id="cal-upcoming-title">Coming up</h2></div><div data-cal-upcoming><p class="pl-cal-upcoming-message" role="status">Loading your next schedules…</p></div></section>
             <section class="pl-cal-panel pl-cal-summary">
-                <div class="pl-cal-rail-heading"><span class="pl-cal-rail-icon"><x-ui-icon name="chart" :size="20" /></span><h2>Month at a glance</h2></div>
+                <div class="pl-cal-rail-heading"><x-ui-icon name="chart" :size="22" /><h2>Month summary</h2></div>
                 <p class="pl-cal-muted" data-cal-summary-month>{{ $calendarToday->format('F Y') }}</p>
-                <div class="pl-cal-month-total"><strong data-cal-total>0</strong><span data-cal-total-label>schedules in view</span></div>
                 <div data-cal-counts></div>
+                <p class="pl-cal-summary-total"><strong data-cal-total>0</strong> <span data-cal-total-label>schedules in view</span></p>
             </section>
-            <section class="pl-cal-panel pl-cal-upcoming-panel"><div class="pl-cal-rail-heading"><span class="pl-cal-rail-icon"><x-ui-icon name="clock" :size="20" /></span><h2>Coming up</h2></div><p class="pl-cal-muted">Your next plans in the next 90 days</p><div data-cal-upcoming></div></section>
-            <p class="pl-cal-rail-note"><x-ui-icon name="user-lock" :size="16" /> A little space that's just for you.<br>Your schedules stay private to your account.</p>
         </aside>
     </div>
 
