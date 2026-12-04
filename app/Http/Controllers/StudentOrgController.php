@@ -211,6 +211,7 @@ class StudentOrgController extends Controller
             'applications' => $applications,
             'waitlistPositions' => $waitlistPositions,
             'nextWaitlistedId' => $waitlistPositions->keys()->first(),
+            'enrollmentOpen' => $announcement->recruitmentIsOpen(),
         ]);
     }
 
@@ -282,7 +283,7 @@ class StudentOrgController extends Controller
         }
 
         if ($result['status'] === 'closed') {
-            return back()->withErrors(['approve' => 'Enrollment is closed. Check the deadline, activity schedule and publication status.']);
+            return back()->withErrors(['approve' => 'Recruitment is closed. Applicant records are read-only.']);
         }
 
         if ($result['status'] === 'queue') {
@@ -303,12 +304,15 @@ class StudentOrgController extends Controller
     {
         $this->ensureOrg($request);
         $user = $request->user();
-        $declined = DB::transaction(function () use ($application, $user) {
+        $result = DB::transaction(function () use ($application, $user): array {
             $announcement = Announcement::whereKey($application->announcement_id)->lockForUpdate()->firstOrFail();
             abort_unless($announcement->created_by === $user->id, 403);
             $lockedApplication = VolunteerApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
             if (! in_array($lockedApplication->status, ['pending', 'waitlisted'], true)) {
-                return null;
+                return ['status' => 'decided'];
+            }
+            if (! $announcement->recruitmentIsOpen()) {
+                return ['status' => 'closed'];
             }
             $lockedApplication->update([
                 'status' => 'declined',
@@ -317,13 +321,18 @@ class StudentOrgController extends Controller
             ]);
             $lockedApplication->setRelation('announcement', $announcement->load('project'));
 
-            return $lockedApplication;
+            return ['status' => 'declined', 'application' => $lockedApplication];
         });
 
-        if (! $declined) {
+        if ($result['status'] === 'decided') {
             return back()->withErrors(['decline' => 'This application has already been decided.']);
         }
 
+        if ($result['status'] === 'closed') {
+            return back()->withErrors(['decline' => 'Recruitment is closed. Applicant records are read-only.']);
+        }
+
+        $declined = $result['application'];
         $waitlists->notifyApplicant($declined, 'Volunteer application update', "Your application for \"{$declined->announcement->title}\" was not approved this time.", $user);
 
         return back()->with('status', 'Application declined.');

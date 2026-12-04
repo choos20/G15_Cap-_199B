@@ -12,10 +12,10 @@ use Illuminate\Support\Carbon;
  * @property int|null $project_id
  * @property int $created_by
  * @property string $status
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $event_location
- * @property \Illuminate\Support\Carbon|null $event_date
+ * @property Carbon|null $event_date
  * @property-read int|null $approved_volunteers
  */
 class Announcement extends Model
@@ -125,14 +125,18 @@ class Announcement extends Model
         return $this->slots_needed !== null && $this->remainingSlots() <= 0;
     }
 
-    public function eventHasPassed(): bool
+    public function eventStartsAt(): ?Carbon
     {
         $eventDate = $this->getRawOriginal('event_date')
             ?? $this->getAttributes()['event_date']
             ?? null;
 
-        return $eventDate !== null
-            && Carbon::parse($eventDate, 'Asia/Manila')->lte(now());
+        return $eventDate !== null ? Carbon::parse($eventDate, 'Asia/Manila') : null;
+    }
+
+    public function eventHasPassed(): bool
+    {
+        return $this->eventStartsAt()?->lte(now()) ?? false;
     }
 
     public function participantApplicationStatus(): string

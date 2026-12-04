@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\VolunteerApplication;
 use App\Models\VolunteerApplicationAttachment;
@@ -14,12 +15,14 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\DocumentFixtures;
 use Tests\Support\ParticipantOpportunityFixtures;
 use Tests\TestCase;
 
 class VolunteerWaitlistTest extends TestCase
 {
-    use RefreshDatabase, ParticipantOpportunityFixtures;
+    use ParticipantOpportunityFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -180,6 +183,122 @@ class VolunteerWaitlistTest extends TestCase
         $this->assertSame('waitlisted', $waiting->fresh()->status);
     }
 
+    public static function closedRecruitmentCases(): array
+    {
+        $cases = [];
+        foreach (['student_org', 'college_department'] as $role) {
+            foreach (['started', 'past', 'deadline', 'archived', 'draft', 'unapproved'] as $reason) {
+                $cases[$role.' '.$reason] = [$role, $reason];
+            }
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('closedRecruitmentCases')]
+    public function test_closed_recruitment_is_read_only_and_rejects_decision_requests(string $role, string $reason): void
+    {
+        $owner = $this->account($role);
+        $activity = $this->opportunity($owner, ['slots_needed' => 3]);
+        match ($reason) {
+            'started' => $activity->update(['event_date' => now('Asia/Manila')->format('Y-m-d H:i:s')]),
+            'past' => $activity->update(['event_date' => now('Asia/Manila')->subDay()->format('Y-m-d H:i:s')]),
+            'deadline' => $activity->update(['application_deadline' => now()->subSecond()]),
+            'archived' => $activity->forceFill(['archived_at' => now()])->save(),
+            'draft' => $activity->update(['status' => 'draft']),
+            'unapproved' => $activity->project->update(['status' => 'submitted']),
+        };
+        $pending = $this->application($activity);
+        $waiting = $this->application($activity, 'waitlisted');
+        $approved = $this->application($activity, 'approved');
+        $original = collect([$pending, $waiting, $approved])->mapWithKeys(fn ($application) => [$application->id => $application->fresh()->getAttributes()]);
+
+        $list = $this->actingAs($owner)->get(route('student_org.volunteers'))->assertOk()
+            ->assertSee('Recruitment closed')->assertSee('View applicants')->assertDontSee('Review applicants')
+            ->assertSee('3 total slots')->assertDontSee('slots remaining');
+        $startsAt = $activity->fresh()->eventStartsAt();
+        $list->assertSee($startsAt->format('M j, Y · g:i A').' PHT');
+        $this->get(route('student_org.volunteers.show', $activity))->assertOk()
+            ->assertSee('Recruitment closed — applications are read-only.')
+            ->assertSee($pending->applicant->name)->assertSee($waiting->applicant->name)
+            ->assertSee($approved->applicant->name)->assertDontSee('Next in queue')
+            ->assertDontSee('action="'.route('student_org.volunteers.approve', $pending).'"', false)
+            ->assertDontSee('action="'.route('student_org.volunteers.decline', $pending).'"', false)
+            ->assertDontSee('action="'.route('student_org.volunteers.approve', $waiting).'"', false)
+            ->assertDontSee('action="'.route('student_org.volunteers.decline', $waiting).'"', false);
+
+        foreach ([$pending, $waiting] as $application) {
+            foreach (['approve', 'decline'] as $decision) {
+                $this->post(route('student_org.volunteers.'.$decision, $application))
+                    ->assertRedirect()->assertSessionHasErrors([$decision => 'Recruitment is closed. Applicant records are read-only.']);
+            }
+        }
+        foreach ([$pending, $waiting, $approved] as $application) {
+            $this->assertSame($original[$application->id], $application->fresh()->getAttributes());
+        }
+        Notification::assertNothingSent();
+    }
+
+    public static function initiatorRoles(): array
+    {
+        return ['student organization' => ['student_org'], 'college department' => ['college_department']];
+    }
+
+    #[DataProvider('initiatorRoles')]
+    public function test_a_page_opened_before_the_activity_starts_cannot_submit_a_late_decision(string $role): void
+    {
+        $owner = $this->account($role);
+        $startsAt = now('Asia/Manila')->addMinute();
+        $activity = $this->opportunity($owner, ['event_date' => $startsAt->format('Y-m-d H:i:s')]);
+        $application = $this->application($activity);
+        $response = $this->actingAs($owner)->get(route('student_org.volunteers.show', $activity))->assertOk();
+        $response->assertSee('action="'.route('student_org.volunteers.approve', $application).'"', false)
+            ->assertSee('action="'.route('student_org.volunteers.decline', $application).'"', false);
+
+        $this->travelTo($startsAt);
+        foreach (['approve', 'decline'] as $decision) {
+            $this->post(route('student_org.volunteers.'.$decision, $application))->assertSessionHasErrors($decision);
+        }
+        $this->assertSame('pending', $application->fresh()->status);
+        $this->assertNull($application->fresh()->decided_at);
+        Notification::assertNothingSent();
+    }
+
+    #[DataProvider('initiatorRoles')]
+    public function test_past_applicant_records_and_original_documents_remain_available_only_to_their_owners(string $role): void
+    {
+        $owner = $this->account($role);
+        $activity = $this->opportunity($owner, ['event_date' => now('Asia/Manila')->subDay()->format('Y-m-d H:i:s')]);
+        $application = $this->application($activity);
+        $attachments = [];
+        foreach (['pdf', 'xlsx'] as $extension) {
+            $bytes = DocumentFixtures::{$extension}();
+            $path = 'volunteer_documents/retained.'.$extension;
+            Storage::disk('local')->put($path, $bytes);
+            $attachments[] = [$application->attachments()->create([
+                'original_name' => 'retained.'.$extension, 'file_path' => $path, 'size' => strlen($bytes),
+            ]), $bytes];
+        }
+        $this->actingAs($owner)->get(route('student_org.volunteers.show', $activity))->assertOk()
+            ->assertSee('Recruitment closed')->assertSee('retained.pdf')->assertSee('retained.xlsx');
+        foreach ([$owner, $application->applicant] as $user) {
+            foreach ($attachments as [$attachment, $bytes]) {
+                $this->actingAs($user)->get(route('volunteer_applications.documents.view', $attachment))->assertOk();
+                $this->get(route('volunteer_applications.documents.content', $attachment))->assertOk()->assertContent($bytes);
+                $this->get(route('volunteer_applications.documents.download', $attachment))
+                    ->assertDownload($attachment->original_name)->assertStreamedContent($bytes);
+            }
+        }
+        $outsider = $this->account($role);
+        $this->actingAs($outsider)->get(route('student_org.volunteers.show', $activity))->assertForbidden();
+        foreach (['view', 'content', 'download'] as $action) {
+            $this->get(route('volunteer_applications.documents.'.$action, $attachments[0][0]))->assertForbidden();
+        }
+        $this->post(route('student_org.volunteers.decline', $application))->assertForbidden();
+        $this->assertSame('pending', $application->fresh()->status);
+        $this->assertSame(2, $application->attachments()->count());
+    }
+
     public function test_waitlisted_applicants_do_not_qualify_for_attendance(): void
     {
         $activity = $this->opportunity($this->account('student_org'));
@@ -210,7 +329,7 @@ class VolunteerWaitlistTest extends TestCase
             'latitude' => 14.5995, 'longitude' => 120.9842, 'radius_meters' => 50,
             'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(), 'status' => 'open',
         ]);
-        $record = \App\Models\AttendanceRecord::create([
+        $record = AttendanceRecord::create([
             'session_id' => $session->id, 'user_id' => $waiting->user_id,
             'status' => 'valid', 'attendance_source' => 'qr', 'check_in_at' => now(),
         ]);

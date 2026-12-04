@@ -1,10 +1,11 @@
 @extends('layouts.admin')
 
 @section('title', $announcement->title)
-@section('subtitle', 'Review volunteer applications')
+@section('subtitle', $enrollmentOpen ? 'Review volunteer applications' : 'View volunteer application records')
 
 @section('content')
     <link rel="stylesheet" href="{{ asset('css/volunteer-documents.css') }}?v={{ substr(md5_file(public_path('css/volunteer-documents.css')), 0, 12) }}">
+    <link rel="stylesheet" href="{{ asset('css/volunteer-management.css') }}?v={{ substr(md5_file(public_path('css/volunteer-management.css')), 0, 12) }}">
     @php
         $statusColors = [
             'pending' => ['#fffbeb', '#92400e'],
@@ -14,7 +15,6 @@
             'withdrawn' => ['#f1f5f9', '#475569'],
         ];
         $remaining = $announcement->remainingSlots();
-        $enrollmentOpen = $announcement->recruitmentIsOpen();
     @endphp
 
     <x-back-button href="{{ route('student_org.volunteers') }}">Back to volunteer management</x-back-button>
@@ -38,15 +38,23 @@
             <div>
                 <h3 style="margin:0">{{ $announcement->title }}</h3>
                 <div style="color:#52665d; margin-top:6px">{{ $announcement->project->title ?? '—' }}</div>
+                <x-volunteer-recruitment-status :announcement="$announcement" :open="$enrollmentOpen" />
             </div>
-            <span style="font-size:0.9rem; font-weight:700; padding:8px 16px; border-radius:999px; background:{{ $remaining > 0 ? '#ecfdf5' : '#fef2f2' }}; color:{{ $remaining > 0 ? '#065f46' : '#b91c1c' }}">{{ $remaining }} of {{ $announcement->slots_needed }} slots remaining</span>
+            <span style="font-size:0.9rem; font-weight:700; padding:8px 16px; border-radius:999px; background:{{ !$enrollmentOpen ? '#edf1f5' : ($remaining > 0 ? '#ecfdf5' : '#fef2f2') }}; color:{{ !$enrollmentOpen ? '#415467' : ($remaining > 0 ? '#065f46' : '#b91c1c') }}">{{ $enrollmentOpen ? $remaining.' of '.$announcement->slots_needed.' slots remaining' : $announcement->slots_needed.' total slots' }}</span>
         </div>
-        @if($waitlistPositions->isNotEmpty())
+        @if(!$enrollmentOpen)
+            <div class="volunteer-recruitment-notice" role="status">
+                <x-ui-icon name="lock" :size="18" />
+                <div>
+                    <strong>Recruitment closed — applications are read-only.</strong>
+                    <p>Approval and decline actions are unavailable. You can still view applicant records and supporting documents.</p>
+                </div>
+            </div>
+        @endif
+        @if($enrollmentOpen && $waitlistPositions->isNotEmpty())
             <div style="margin-top:16px; padding:14px 16px; border-radius:12px; background:#eef2ff; color:#3730a3" role="status">
                 <strong>{{ $waitlistPositions->count() }} {{ \Illuminate\Support\Str::plural('applicant', $waitlistPositions->count()) }} on the waitlist.</strong>
-                @if(!$enrollmentOpen)
-                    Enrollment is closed. Waitlisted applicants can no longer be approved.
-                @elseif($remaining > 0)
+                @if($remaining > 0)
                     A slot is available. Review the applicant marked Next in queue and their documents before approving.
                 @else
                     When a participant withdraws, review applicants in queue order. Approval is required to confirm a place.
@@ -73,7 +81,7 @@
                                 <div style="font-weight:700; color:#0f172a">{{ $application->applicant->name ?? 'Unknown' }}</div>
                                 <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:{{ $bg }}; color:{{ $color }}">{{ ucfirst($application->status) }}</span>
                                 @if($application->status === 'waitlisted')
-                                    <span style="font-size:.82rem; color:#3730a3; font-weight:700">Queue #{{ $waitlistPositions->get($application->id) }}{{ $nextWaitlistedId === $application->id ? ' · Next in queue' : '' }}</span>
+                                    <span style="font-size:.82rem; color:#3730a3; font-weight:700">Queue #{{ $waitlistPositions->get($application->id) }}{{ $enrollmentOpen && $nextWaitlistedId === $application->id ? ' · Next in queue' : '' }}</span>
                                 @endif
                             </div>
                             <div style="font-size:0.85rem; color:#52665d; margin-top:4px">
@@ -83,7 +91,7 @@
                                 @endif
                             </div>
                         </div>
-                        @if(in_array($application->status, ['pending', 'waitlisted'], true))
+                        @if($enrollmentOpen && in_array($application->status, ['pending', 'waitlisted'], true))
                             <div style="display:flex; gap:10px; flex-shrink:0">
                                 <form method="post" action="{{ route('student_org.volunteers.approve', $application) }}">
                                     @csrf

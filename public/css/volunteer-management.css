@@ -1,0 +1,108 @@
+.volunteer-recruitment-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 12px;
+}
+
+.volunteer-recruitment-badge,
+.volunteer-recruitment-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .78rem;
+    line-height: 1.5;
+}
+
+.volunteer-recruitment-badge {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.volunteer-recruitment-badge--open {
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.volunteer-recruitment-badge--closed {
+    background: #edf1f5;
+    color: #415467;
+}
+
+.volunteer-recruitment-date {
+    color: #52665d;
+}
+
+.volunteer-recruitment-date svg,
+.volunteer-recruitment-notice > svg {
+    flex-shrink: 0;
+}
+
+.volunteer-review-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 8px;
+    min-height: 46px;
+    padding: 11px 18px;
+    border: 1px solid #0b6a4a;
+    border-radius: 12px;
+    background: #0b6a4a;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.volunteer-review-link:hover {
+    background: #085438;
+}
+
+.volunteer-review-link--readonly {
+    border-color: #cedbd3;
+    background: #fff;
+    color: #294c3d;
+}
+
+.volunteer-review-link--readonly:hover {
+    background: #f0f6f2;
+}
+
+.volunteer-review-link:focus-visible {
+    outline: 3px solid #8fc9ad;
+    outline-offset: 3px;
+}
+
+.volunteer-recruitment-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 18px;
+    padding: 14px 16px;
+    border: 1px solid #dce5e0;
+    border-radius: 12px;
+    background: #f6f9f7;
+    color: #41574c;
+    font-size: .88rem;
+}
+
+.volunteer-recruitment-notice > svg {
+    margin-top: 3px;
+}
+
+.volunteer-recruitment-notice strong {
+    display: block;
+    color: #294c3d;
+}
+
+.volunteer-recruitment-notice p {
+    margin: 4px 0 0;
+}
+
+@media (max-width: 600px) {
+    .volunteer-review-link {
+        width: 100%;
+    }
+}
