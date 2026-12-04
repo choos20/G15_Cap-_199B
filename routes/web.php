@@ -25,7 +25,6 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\CalendarController;
-use App\Http\Controllers\CalendarImportController;
 use App\Http\Controllers\ProjectTrackingController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ReportController;
@@ -403,10 +402,6 @@ Route::middleware('auth')->prefix('calendar')->name('calendar.')->group(function
     Route::get('/', [CalendarController::class, 'index'])->name('index');
     Route::get('/entries', [CalendarController::class, 'entries'])->name('entries');
     Route::get('/summary', [CalendarController::class, 'summary'])->name('summary');
-    Route::get('/import', [CalendarImportController::class, 'index'])->name('import');
-    Route::get('/import/template', [CalendarImportController::class, 'template'])->name('import.template');
-    Route::post('/imports/preview', [CalendarImportController::class, 'preview'])->middleware('throttle:20,1')->name('imports.preview');
-    Route::post('/imports/{import}/confirm', [CalendarImportController::class, 'confirm'])->whereUuid('import')->name('imports.confirm');
     Route::post('/entries', [CalendarController::class, 'store'])->middleware('throttle:60,1')->name('store');
     Route::put('/entries/{entry}', [CalendarController::class, 'update'])->whereNumber('entry')->name('update');
     Route::delete('/entries/{entry}', [CalendarController::class, 'destroy'])->whereNumber('entry')->name('destroy');

@@ -12,7 +12,6 @@ export default defineConfig({
                 'resources/js/document-viewer.js',
                 'resources/js/proposal-upload-preview.js',
                 'resources/js/proposal-success-modal.js',
-                'resources/js/calendar-import.js',
             ],
             refresh: true,
         }),

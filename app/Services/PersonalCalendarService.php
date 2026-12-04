@@ -13,10 +13,6 @@ class PersonalCalendarService
 {
     public const TIMEZONE = 'Asia/Manila';
 
-    public const MAX_IMPORT_ROWS = 500;
-
-    public const IMPORT_HEADERS = ['Title', 'Category', 'Start date', 'Start time', 'End date', 'End time', 'All day', 'Location', 'Notes'];
-
     /** Convert local dates into UTC; all-day intervals end at the following midnight. */
     public function attributes(array $input): array
     {

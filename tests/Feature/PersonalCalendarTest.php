@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\CalendarEntry;
-use App\Models\CalendarImport;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
@@ -55,7 +53,6 @@ class PersonalCalendarTest extends TestCase
         $user = User::factory()->create(['role' => $role, 'participant_type' => $type]);
         $this->actingAs($user)->get(route('calendar.index'))->assertOk()->assertSee('ProjectLink calendar')
             ->assertSee('aria-label="Calendar"', false)->assertDontSee('PQARM');
-        $this->get(route('calendar.import'))->assertOk()->assertSee('Excel (.xlsx or .xls) or CSV');
         $response = $this->postJson(route('calendar.store'), $this->schedule())->assertCreated();
         $id = $response->json('entry.id');
         $this->assertDatabaseHas('calendar_entries', ['id' => $id, 'user_id' => $user->id, 'starts_at' => '2026-12-03 01:00:00', 'ends_at' => '2026-12-03 02:00:00']);
@@ -65,15 +62,13 @@ class PersonalCalendarTest extends TestCase
         $this->assertDatabaseCount('calendar_entries', 0);
     }
 
-    public function test_guests_cannot_read_write_preview_or_confirm_personal_schedules(): void
+    public function test_guests_cannot_read_or_write_personal_schedules(): void
     {
         $this->get(route('calendar.index'))->assertRedirect(route('login'));
-        foreach (['calendar.entries', 'calendar.summary', 'calendar.import', 'calendar.import.template'] as $name) $this->getJson(route($name))->assertUnauthorized();
+        foreach (['calendar.entries', 'calendar.summary'] as $name) $this->getJson(route($name))->assertUnauthorized();
         $this->postJson(route('calendar.store'), $this->schedule())->assertUnauthorized();
         $this->putJson(route('calendar.update', 1), $this->schedule())->assertUnauthorized();
         $this->deleteJson(route('calendar.destroy', 1))->assertUnauthorized();
-        $this->postJson(route('calendar.imports.preview'), ['rows' => [$this->schedule()]])->assertUnauthorized();
-        $this->postJson(route('calendar.imports.confirm', '00000000-0000-4000-8000-000000000001'))->assertUnauthorized();
     }
 
     public function test_personal_entries_are_private_even_from_the_celp_head_and_cannot_be_reassigned(): void
@@ -168,46 +163,13 @@ class PersonalCalendarTest extends TestCase
         $this->getJson(route('calendar.entries', ['from' => '2026-01-01', 'to' => '2026-12-31']))->assertUnprocessable();
     }
 
-    public function test_import_preview_flags_invalid_and_duplicate_rows_without_saving_any_entries(): void
-    {
-        $this->actingAs(User::factory()->create(['role' => 'student_org']));
-        $this->postJson(route('calendar.store'), $this->schedule())->assertCreated();
-        $new = [...$this->schedule(), 'title' => 'Personal planning', 'row_number' => 4];
-        $preview = $this->postJson(route('calendar.imports.preview'), ['source_name' => 'schedule.xlsx', 'rows' => [$this->schedule(), $new, $new, [...$new, 'start_date' => 'bad']]])
-            ->assertOk()->assertJsonPath('counts.ready', 1)->assertJsonPath('counts.duplicate', 2)->assertJsonPath('counts.invalid', 1)->assertJsonPath('rows.1.row', 4)->json();
-        $this->assertDatabaseCount('calendar_entries', 1);
-        $this->postJson(route('calendar.imports.confirm', $preview['id']), ['rows' => [[...$new, 'title' => 'Tampered']]])->assertOk()->assertJsonPath('created', 1)->assertJsonPath('skipped', 3);
-        $this->assertDatabaseHas('calendar_entries', ['title' => 'Personal planning']);
-        $this->assertDatabaseMissing('calendar_entries', ['title' => 'Tampered']);
-        $this->postJson(route('calendar.imports.confirm', $preview['id']))->assertConflict();
-        $this->assertDatabaseCount('calendar_entries', 2);
-    }
-
-    public function test_imports_are_private_expire_and_recheck_duplicates_at_confirmation(): void
-    {
-        $owner = User::factory()->create(['role' => 'participant']); $other = User::factory()->create(['role' => 'celp_head']);
-        $id = $this->actingAs($owner)->postJson(route('calendar.imports.preview'), ['source_name' => 'my.csv', 'rows' => [$this->schedule()]])->assertOk()->json('id');
-        $this->actingAs($other)->postJson(route('calendar.imports.confirm', $id))->assertNotFound();
-        $this->assertDatabaseCount('calendar_entries', 0);
-        $this->actingAs($owner)->postJson(route('calendar.store'), $this->schedule())->assertCreated();
-        $this->postJson(route('calendar.imports.confirm', $id))->assertOk()->assertJsonPath('created', 0)->assertJsonPath('skipped', 1);
-        $expired = $this->postJson(route('calendar.imports.preview'), ['source_name' => 'my.csv', 'rows' => [[...$this->schedule(), 'title' => 'Expired']]])->json('id');
-        CalendarImport::findOrFail($expired)->update(['expires_at' => now()->subMinute()]);
-        $this->postJson(route('calendar.imports.confirm', $expired))->assertGone();
-        $this->assertDatabaseCount('calendar_entries', 1);
-    }
-
-    public function test_import_limits_and_unexpected_ownership_fields_are_rejected(): void
+    public function test_schedule_import_endpoints_are_unavailable(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'participant']));
-        $this->postJson(route('calendar.imports.preview'), ['source_name' => 'empty.csv', 'rows' => []])->assertUnprocessable();
-        $this->postJson(route('calendar.imports.preview'), ['source_name' => 'many.csv', 'rows' => array_fill(0, 501, $this->schedule())])->assertUnprocessable();
-        $this->postJson(route('calendar.imports.preview'), ['source_name' => 'bad.csv', 'rows' => [[...$this->schedule(), 'user_id' => 99]]])->assertUnprocessable();
-        $this->assertDatabaseCount('calendar_imports', 0);
-        $id = $this->postJson(route('calendar.imports.preview'), ['source_name' => 'bad.csv', 'rows' => [[...$this->schedule(), 'title' => '']]])->assertOk()->json('id');
-        $this->postJson(route('calendar.imports.confirm', $id))->assertUnprocessable();
-        $this->assertDatabaseCount('calendar_entries', 0);
-        $this->get(route('calendar.import.template'))->assertOk()->assertDownload('projectlink-schedule-template.csv');
+        $this->get('/calendar/import')->assertNotFound();
+        $this->get('/calendar/import/template')->assertNotFound();
+        $this->postJson('/calendar/imports/preview', ['rows' => [$this->schedule()]])->assertNotFound();
+        $this->postJson('/calendar/imports/00000000-0000-4000-8000-000000000001/confirm')->assertNotFound();
     }
 
     private function schedule(): array

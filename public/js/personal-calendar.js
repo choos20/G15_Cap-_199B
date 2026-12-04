@@ -84,17 +84,22 @@
         const {first, last, start, end} = range();
         $('[data-cal-month-title]', root).textContent = date(iso(first), {month:'long', day:undefined});
         $('[data-cal-summary-month]', root).textContent = date(iso(first), {month:'long', day:undefined});
-        $('[data-cal-jump]', root).value = iso(first).slice(0,7);
+        $('[data-cal-month]', root).value = String(month.getUTCMonth());
+        $('[data-cal-year]', root).value = String(month.getUTCFullYear());
         $('[data-cal-prev]', root).disabled = month.getUTCFullYear() === 1900 && month.getUTCMonth() === 0;
         $('[data-cal-next]', root).disabled = month.getUTCFullYear() === 2100 && month.getUTCMonth() === 11;
         const visible = filtered(), inMonth = visible.filter(entry => entry.start_date <= iso(last) && (entry.end_date > iso(first) || entry.end_date === iso(first) && (entry.all_day || entry.end_time !== '00:00')));
+        $('[data-cal-total]', root).textContent = inMonth.length;
+        $('[data-cal-total-label]', root).textContent = `${inMonth.length === 1 ? 'schedule' : 'schedules'} in view`;
         const grid = $('[data-cal-grid]', root), agenda = $('[data-cal-agenda]', root);
         grid.hidden = view !== 'month'; agenda.hidden = view !== 'agenda';
+        $('.pl-cal-grid-footer', root).hidden = view !== 'month';
         $$('[data-cal-view]', root).forEach(button => button.setAttribute('aria-pressed', String(button.dataset.calView === view)));
-        let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => `<div class="pl-cal-weekday">${day}</div>`).join('');
+        let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day, index) => `<div class="pl-cal-weekday${index === 0 || index === 6 ? ' is-weekend' : ''}">${day}</div>`).join('');
         for (let cursor = start; cursor <= end; cursor = shiftDate(cursor, 1)) {
             const day = iso(cursor), items = visible.filter(entry => overlapsDay(entry, day));
-            html += `<div class="pl-cal-cell${cursor.getUTCMonth() !== month.getUTCMonth() ? ' is-outside' : ''}${day === today ? ' is-today' : ''}"><button type="button" class="pl-cal-date" data-cal-date="${day}" aria-label="Add schedule on ${esc(date(day, {weekday:'long'}))}"${day === today ? ' aria-current="date"' : ''}>${cursor.getUTCDate()}</button>${items.slice(0,3).map(entry => `<button type="button" class="pl-cal-entry pl-cal-tone-${entry.category}${entry.is_complete ? ' is-complete' : ''}" data-cal-entry="${entry.id}" title="${esc(entry.title + ' · ' + when(entry))}">${entry.all_day ? '' : '<small>' + entry.start_time + '</small> '}${esc(entry.title)}</button>`).join('')}${items.length > 3 ? `<button type="button" class="pl-cal-more" data-cal-day="${day}">+${items.length-3} more</button>` : ''}</div>`;
+            const inSupportedRange = day >= '1900-01-01' && day <= '2100-12-31';
+            html += `<div class="pl-cal-cell${cursor.getUTCDay() === 0 || cursor.getUTCDay() === 6 ? ' is-weekend' : ''}${cursor.getUTCMonth() !== month.getUTCMonth() ? ' is-outside' : ''}${day === today ? ' is-today' : ''}"><button type="button" class="pl-cal-date" data-cal-date="${day}" aria-label="Add schedule on ${esc(date(day, {weekday:'long'}))}"${inSupportedRange ? '' : ' disabled'}${day === today ? ' aria-current="date"' : ''}>${cursor.getUTCDate()}</button>${items.slice(0,3).map(entry => `<button type="button" class="pl-cal-entry pl-cal-tone-${entry.category}${entry.is_complete ? ' is-complete' : ''}" data-cal-entry="${entry.id}" title="${esc(entry.title + ' · ' + when(entry))}">${entry.all_day ? '' : '<small>' + entry.start_time + '</small> '}${esc(entry.title)}</button>`).join('')}${items.length > 3 ? `<button type="button" class="pl-cal-more" data-cal-day="${day}">+${items.length-3} more</button>` : ''}</div>`;
         }
         grid.innerHTML = html;
         agenda.innerHTML = inMonth.length ? inMonth.map(agendaItem).join('') : '<p class="pl-cal-empty">No schedules match this month. Add a schedule or choose another category.</p>';
@@ -120,7 +125,10 @@
         } catch (error) { if (current === feedRequest) { entries = []; render(); notify(error.message, true); } }
         finally { if (current === feedRequest) $('[data-cal-loading]', root).hidden = true; }
     };
-    const changeMonth = value => { month = value; notify(''); entries = []; render(); load(); };
+    const changeMonth = value => {
+        if (!Number.isFinite(value.getTime()) || value.getUTCFullYear() < 1900 || value.getUTCFullYear() > 2100) return;
+        month = value; notify(''); entries = []; render(); load();
+    };
     const toggleAllDay = () => { const enabled = !form.elements.all_day.checked; $('[data-cal-time-fields]', root).hidden = !enabled; ['start_time','end_time'].forEach(name => { form.elements[name].disabled = !enabled; form.elements[name].required = enabled; }); };
     const toggleReminderHelp = () => {
         const isReminder = form.elements.category.value === 'reminder';
@@ -180,7 +188,9 @@
     $('[data-cal-prev]', root).addEventListener('click', () => changeMonth(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth()-1, 1, 12))));
     $('[data-cal-next]', root).addEventListener('click', () => changeMonth(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth()+1, 1, 12))));
     $('[data-cal-today]', root).addEventListener('click', () => changeMonth(new Date(`${today.slice(0,7)}-01T12:00:00Z`)));
-    $('[data-cal-jump]', root).addEventListener('change', event => { if (/^(19\d{2}|20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(event.target.value)) changeMonth(new Date(`${event.target.value}-01T12:00:00Z`)); });
+    const selectPeriod = () => changeMonth(new Date(Date.UTC(Number($('[data-cal-year]', root).value), Number($('[data-cal-month]', root).value), 1, 12)));
+    $('[data-cal-month]', root).addEventListener('change', selectPeriod);
+    $('[data-cal-year]', root).addEventListener('change', selectPeriod);
     $$('[data-cal-filter]', root).forEach(button => button.addEventListener('click', () => { category = button.dataset.calFilter; $$('[data-cal-filter]', root).forEach(item => item.setAttribute('aria-pressed', String(item === button))); render(); }));
     $$('[data-cal-view]', root).forEach(button => button.addEventListener('click', () => { view = button.dataset.calView; render(); }));
     $('[data-cal-search]', root).addEventListener('input', render);
