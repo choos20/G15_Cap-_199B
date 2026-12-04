@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\DocumentPreviewException;
 use App\Models\Announcement;
-use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
 use App\Services\DocumentPreviewService;
@@ -209,42 +208,6 @@ class ProjectController extends Controller
         }
 
         return redirect()->route('student_org.notifications')->with('status', 'Proposal updated and resubmitted. CELP Secretary will be notified.');
-    }
-
-    public function destroyOwnProposal(Request $request, Project $project)
-    {
-        $user = $request->user();
-        abort_unless(in_array($user->role, ['student_org', 'college_department'], true), 403);
-        abort_unless($project->created_by === $user->id, 403, 'You may only delete your own proposals.');
-        abort_unless(
-            $project->status === 'submitted' || str_starts_with($project->status, 'returned_by_'),
-            403,
-            'Only submitted or returned proposals can be deleted.'
-        );
-
-        if (Announcement::where('project_id', $project->id)->exists() || $project->attendanceSessions()->exists()) {
-            return redirect()->route('student_org.proposals')->withErrors([
-                'proposal' => 'This proposal has linked activity or attendance records and cannot be deleted.',
-            ]);
-        }
-
-        $attachments = $project->attachments()->get();
-        foreach ($attachments as $attachment) {
-            if (! $this->documents->deleteStoredFile($attachment)) {
-                throw new \RuntimeException("Could not remove proposal attachment [{$attachment->file_path}].");
-            }
-        }
-
-        DB::transaction(fn () => $project->delete());
-
-        AuditLog::record(
-            'project.deleted',
-            "Deleted the proposal \"{$project->title}\".",
-            $project,
-            ['status' => $project->status, 'reference' => 'PRP-'.str_pad((string) $project->id, 4, '0', STR_PAD_LEFT)]
-        );
-
-        return redirect()->route('student_org.proposals')->with('status', 'Proposal deleted.');
     }
 
     // Secretary: list projects awaiting initial review

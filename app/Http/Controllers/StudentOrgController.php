@@ -157,11 +157,16 @@ class StudentOrgController extends Controller
     {
         $this->ensureOrg($request);
 
+        $archived = $request->boolean('archived');
+        $owned = Project::withTrashed()->where('created_by', $request->user()->id);
+        $activeCount = (clone $owned)->whereNull('archived_at')->count();
+        $archivedCount = (clone $owned)->whereNotNull('archived_at')->count();
         $projects = Project::where('created_by', $request->user()->id)
+            ->when($archived, fn ($query) => $query->onlyTrashed())
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('STUDENT_ORGANIZATION_PRESIDENT.proposals', ['projects' => $projects]);
+        return view('STUDENT_ORGANIZATION_PRESIDENT.proposals', compact('projects', 'archived', 'activeCount', 'archivedCount'));
     }
 
     public function announcements(Request $request)

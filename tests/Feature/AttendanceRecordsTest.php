@@ -29,6 +29,7 @@ class AttendanceRecordsTest extends TestCase
             $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table): void {
+            $table->softDeletes('archived_at');
             $table->id();
             $table->string('title');
             $table->foreignId('created_by');

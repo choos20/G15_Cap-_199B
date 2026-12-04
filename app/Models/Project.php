@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $archived_at
  * @property int $volunteers_count
  * @property int $hours_rendered
  * @property string|null $review_comments
@@ -23,6 +25,9 @@ use Illuminate\Support\Carbon;
 class Project extends Model
 {
     use HasFactory;
+    use SoftDeletes;
+
+    public const DELETED_AT = 'archived_at';
 
     /**
      * Every status a project can hold, in pipeline order. Drives the browse
@@ -70,11 +75,19 @@ class Project extends Model
 
     public function awaitingRole(): ?string
     {
+        if ($this->trashed()) {
+            return null;
+        }
+
         return array_search($this->status, self::REVIEW_STAGES, true) ?: null;
     }
 
     public function nextOffice(): string
     {
+        if ($this->trashed()) {
+            return 'Proposal initiator';
+        }
+
         return match ($this->awaitingRole()) {
             'celp_secretary' => 'CELP Secretary',
             'coordinator' => 'CELP Coordinator',
@@ -90,6 +103,10 @@ class Project extends Model
 
     public function nextAction(): string
     {
+        if ($this->trashed()) {
+            return 'Review is paused. The initiator can restore this proposal to continue from its saved review stage.';
+        }
+
         return match ($this->status) {
             'submitted' => 'Secretary reviews the requirements and endorses or returns the proposal.',
             'endorsed_by_secretary' => 'Coordinator reviews the proposal and endorses or returns it.',
@@ -105,6 +122,7 @@ class Project extends Model
     public function trackingTone(): string
     {
         return match (true) {
+            $this->trashed() => 'archived',
             str_starts_with($this->status, 'returned_by_') => 'returned',
             $this->status === 'csa_cleared' => 'cleared',
             $this->status === 'approved' => 'clearance',
@@ -116,7 +134,7 @@ class Project extends Model
     {
         return $this->hasMany(AuditLog::class, 'subject_id')
             ->where('subject_type', self::class)
-            ->whereIn('action', ['project.submitted', 'project.resubmitted', 'project.advanced', 'project.returned']);
+            ->whereIn('action', ['project.submitted', 'project.resubmitted', 'project.advanced', 'project.returned', 'project.archived', 'project.restored']);
     }
 
     protected $fillable = [

@@ -30,6 +30,7 @@ class CelpRoleDashboardMetricsTest extends TestCase
             $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table) {
+            $table->softDeletes('archived_at');
             $table->id();
             $table->string('title');
             $table->foreignId('created_by');

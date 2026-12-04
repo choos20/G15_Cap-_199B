@@ -24,6 +24,7 @@ use App\Http\Controllers\OrgProfileController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectArchiveController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ProjectTrackingController;
 use App\Http\Controllers\ProposalController;
@@ -473,9 +474,14 @@ Route::get('/student-org/proposals', [StudentOrgController::class, 'proposals'])
     ->middleware('auth')
     ->name('student_org.proposals');
 
-Route::delete('/student-org/projects/{project}', [ProjectController::class, 'destroyOwnProposal'])
+Route::post('/student-org/projects/{project}/archive', [ProjectArchiveController::class, 'store'])
     ->middleware('auth')
-    ->name('student_org.projects.destroy');
+    ->name('student_org.projects.archive');
+
+Route::post('/student-org/projects/{project}/restore', [ProjectArchiveController::class, 'restore'])
+    ->middleware('auth')
+    ->withTrashed()
+    ->name('student_org.projects.restore');
 
 Route::get('/student-org/announcements', [AnnouncementController::class, 'index'])
     ->middleware('auth')
@@ -1137,7 +1143,7 @@ Route::middleware('auth')->group(function () {
 
     // Secretary, Coordinator, CELP Head & CSA Director review queues for projects
     Route::get('/proposal-tracking', [ProjectTrackingController::class, 'index'])->name('projects.tracking.index');
-    Route::get('/proposal-tracking/{project}', [ProjectTrackingController::class, 'show'])->whereNumber('project')->name('projects.tracking.show');
+    Route::get('/proposal-tracking/{project}', [ProjectTrackingController::class, 'show'])->withTrashed()->whereNumber('project')->name('projects.tracking.show');
     Route::get('/projects/review', [ProjectController::class, 'secretaryIndex'])->name('projects.secretary_review');
     Route::get('/projects/second-review', [ProjectController::class, 'coordinatorIndex'])->name('projects.coordinator_review');
     /**

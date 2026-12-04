@@ -32,6 +32,7 @@ class TemplateManagementAuthorizationTest extends TestCase
         });
 
         Schema::create('projects', function (Blueprint $table): void {
+            $table->softDeletes('archived_at');
             $table->id();
             $table->foreignId('created_by')->nullable();
             $table->string('title')->default('');

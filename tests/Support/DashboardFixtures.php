@@ -34,6 +34,7 @@ trait DashboardFixtures
             $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table): void {
+            $table->softDeletes('archived_at');
             $table->id();
             $table->string('title');
             $table->text('description')->nullable();

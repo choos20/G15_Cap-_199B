@@ -17,13 +17,17 @@
         <header class="pt-header mp-header">
             <div>
                 <span class="pt-eyebrow"><x-ui-icon name="clipboard" :size="16" /> Activity proposals</span>
-                <h1>Submitted proposals</h1>
-                <p>Open a proposal to follow its review, feedback, and clearance.</p>
+                <h1>{{ $archived ? 'Archived proposals' : 'Submitted proposals' }}</h1>
+                <p>{{ $archived ? 'Your saved proposals, documents, and history. Restore a proposal to continue its review.' : 'Open a proposal to follow its review, feedback, and clearance.' }}</p>
             </div>
             <a class="pt-button pt-button--primary" href="{{ route('projects.create') }}"><x-ui-icon name="plus" :size="18" /> Submit proposal</a>
         </header>
 
         <section class="pt-card mp-list" aria-label="Your submitted proposals">
+            <nav class="mp-tabs" aria-label="Proposal lists">
+                <a href="{{ route('student_org.proposals') }}" @if(! $archived) aria-current="page" @endif><x-ui-icon name="clipboard" :size="17" /> Active <span>{{ $activeCount }}</span></a>
+                <a href="{{ route('student_org.proposals', ['archived' => 1]) }}" @if($archived) aria-current="page" @endif><x-ui-icon name="archive" :size="17" /> Archived <span>{{ $archivedCount }}</span></a>
+            </nav>
             <div class="mp-toolbar">
                 <div class="pt-field mp-search">
                     <label for="proposal-search">Search proposals</label>
@@ -53,41 +57,46 @@
                 <span id="proposal-summary-count" role="status" aria-live="polite">Showing {{ $projects->count() }} proposal{{ $projects->count() === 1 ? '' : 's' }}.</span>
                 <span><x-ui-icon name="clock" :size="14" /> Philippine time (PHT)</span>
             </div>
-            <div class="mp-chart-context" data-proposal-chart-context hidden><span></span> <a href="{{ route('student_org.proposals') }}">Clear chart filters</a></div>
+            <div class="mp-chart-context" data-proposal-chart-context hidden><span></span> <a href="{{ route('student_org.proposals', $archived ? ['archived' => 1] : []) }}">Clear chart filters</a></div>
 
             @if($projects->isEmpty())
-                <div class="pt-empty"><x-ui-icon name="file" :size="34" /><h2>No proposals yet</h2><p>Submit your first activity proposal to start following its progress here.</p></div>
+                <div class="pt-empty"><x-ui-icon :name="$archived ? 'archive' : 'file'" :size="34" /><h2>{{ $archived ? 'No archived proposals' : 'No active proposals' }}</h2><p>{{ $archived ? 'Proposals you archive will appear here with their attachments and history.' : 'Submit a proposal to start following its progress, or check Archived for saved proposals.' }}</p></div>
             @else
                 <table class="proposal-table" id="proposal-table">
                     <caption class="pt-sr-only">Your activity proposals, current status, and tracking actions. Dates and times are in PHT.</caption>
-                    <thead><tr><th scope="col">Proposal</th><th scope="col">Submitted</th><th scope="col">Current status</th><th scope="col">Last updated</th><th scope="col">Actions</th></tr></thead>
+                    <thead><tr><th scope="col">Proposal</th><th scope="col">Submitted</th><th scope="col">Current status</th><th scope="col">{{ $archived ? 'Archived' : 'Last updated' }}</th><th scope="col">Actions</th></tr></thead>
                     <tbody>
                         @foreach($projects as $project)
                             @php
                                 $statusLabel = str_replace('_', ' ', $project->status);
                                 $submittedAt = $project->created_at?->copy()->timezone('Asia/Manila');
-                                $updatedAt = $project->updated_at?->copy()->timezone('Asia/Manila');
+                                $updatedAt = ($archived ? $project->archived_at : $project->updated_at)?->copy()->timezone('Asia/Manila');
                             @endphp
                             <tr data-title="{{ strtolower($project->title) }}" data-status="{{ strtolower($statusLabel) }}" data-month="{{ $project->created_at?->format('Y-m') }}">
                                 <td data-label="Proposal"><span class="proposal-reference">{{ $project->reference() }}</span><span class="proposal-title">{{ $project->title }}</span></td>
                                 <td data-label="Submitted">@if($submittedAt)<time datetime="{{ $submittedAt->toIso8601String() }}">{{ $submittedAt->format('M d, Y') }}<span class="mp-time">{{ $submittedAt->format('g:i A') }} PHT</span></time>@else<span class="pt-muted">Not recorded</span>@endif</td>
                                 <td data-label="Current status">@include('projects.tracking.partials.status', ['project' => $project])</td>
-                                <td data-label="Last updated">@if($updatedAt)<time datetime="{{ $updatedAt->toIso8601String() }}">{{ $updatedAt->format('M d, Y') }}<span class="mp-time">{{ $updatedAt->format('g:i A') }} PHT</span></time>@else<span class="pt-muted">Not recorded</span>@endif</td>
+                                <td data-label="{{ $archived ? 'Archived' : 'Last updated' }}">@if($updatedAt)<time datetime="{{ $updatedAt->toIso8601String() }}">{{ $updatedAt->format('M d, Y') }}<span class="mp-time">{{ $updatedAt->format('g:i A') }} PHT</span></time>@else<span class="pt-muted">Not recorded</span>@endif</td>
                                 <td class="mp-action-cell" data-label="Actions">
                                     <div class="mp-row-actions">
                                         <a class="pt-button pt-button--primary mp-track" href="{{ route('projects.tracking.show', $project) }}" aria-label="Track proposal: {{ $project->title }}"><x-ui-icon name="clock" :size="17" /> Track proposal</a>
-                                        @if($project->status === 'submitted' || str_starts_with($project->status, 'returned_by_'))
-                                            <form method="POST" action="{{ route('student_org.projects.destroy', $project) }}"
+                                        @if($archived)
+                                            <form method="POST" action="{{ route('student_org.projects.restore', $project) }}">
+                                                @csrf
+                                                <button type="submit" class="pt-button mp-restore" aria-label="Restore proposal: {{ $project->title }}"><x-ui-icon name="restore" :size="16" /> Restore</button>
+                                            </form>
+                                        @elseif($project->status === 'submitted' || str_starts_with($project->status, 'returned_by_'))
+                                            <form method="POST" action="{{ route('student_org.projects.archive', $project) }}"
                                                   data-confirm
-                                                  data-confirm-title="Delete this proposal?"
-                                                  data-confirm-body="{name} will be permanently removed along with its attachments. Proposals currently in review or already approved cannot be deleted."
+                                                  data-confirm-tone="warning"
+                                                  data-confirm-title="Archive this proposal?"
+                                                  data-confirm-body="{name} will move to Archived. Its attachments and review history will be kept. Review will pause until you restore it."
                                                   data-confirm-name="{{ $project->title }}"
-                                                  data-confirm-note="This cannot be undone."
-                                                  data-confirm-ok="Delete proposal"
+                                                  data-confirm-note="You can restore this proposal from Archived at any time."
+                                                  data-confirm-ok="Archive proposal"
                                                   data-confirm-cancel="Keep proposal">
                                                 @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="pt-button mp-delete" aria-label="Delete proposal: {{ $project->title }}"><x-ui-icon name="trash" :size="16" /> Delete</button>
+                                                <button type="submit" class="pt-button mp-archive" aria-label="Archive proposal: {{ $project->title }}"><x-ui-icon name="archive" :size="16" /> Archive</button>
                                             </form>
                                         @endif
                                     </div>

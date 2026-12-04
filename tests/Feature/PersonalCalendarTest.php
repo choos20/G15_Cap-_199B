@@ -23,6 +23,7 @@ class PersonalCalendarTest extends TestCase
             $table->string('role'); $table->string('participant_type')->nullable(); $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table): void {
+            $table->softDeletes('archived_at');
             $table->id(); $table->foreignId('created_by'); $table->string('status'); $table->timestamps();
         });
         Schema::create('notifications', function (Blueprint $table): void {

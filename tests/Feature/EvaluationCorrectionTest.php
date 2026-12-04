@@ -14,7 +14,7 @@ class EvaluationCorrectionTest extends TestCase
     {
         parent::setUp();
         Schema::create('users', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('email')->unique(); $t->timestamp('email_verified_at')->nullable(); $t->string('password'); $t->string('role'); $t->rememberToken(); $t->timestamps(); });
-        Schema::create('projects', function (Blueprint $t) { $t->id(); $t->string('status'); $t->timestamps(); });
+        Schema::create('projects', function (Blueprint $t) { $t->softDeletes('archived_at'); $t->id(); $t->string('status'); $t->timestamps(); });
         Schema::create('announcements', function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('created_by'); $t->unsignedBigInteger('project_id'); $t->string('title'); $t->dateTime('event_date'); $t->timestamps(); });
         Schema::create('evaluations', function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('announcement_id'); $t->unsignedInteger('expected_beneficiaries')->nullable(); $t->unsignedInteger('paper_beneficiary_count')->nullable(); $t->unsignedInteger('paper_implementer_count')->nullable(); $t->boolean('correction_in_progress')->default(false); $t->timestamp('submitted_at')->nullable(); $t->unsignedBigInteger('submitted_by')->nullable(); $t->timestamps(); });
         Schema::create('evaluation_responses', function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('evaluation_id'); $t->string('respondent_type'); $t->timestamps(); });

@@ -58,7 +58,8 @@ class ProjectTrackingController extends Controller
             'history' => $project->workflowHistory()->orderBy('created_at')->orderBy('id')->get(),
             'tracking' => $this->tracking,
             'canAct' => $this->tracking->canAct($request->user(), $project),
-            'canResubmit' => in_array($request->user()->role, ['student_org', 'college_department'], true)
+            'canResubmit' => ! $project->trashed()
+                && in_array($request->user()->role, ['student_org', 'college_department'], true)
                 && (int) $request->user()->id === (int) $project->created_by
                 && str_starts_with($project->status, 'returned_by_'),
         ]);

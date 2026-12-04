@@ -39,6 +39,7 @@ class ProposalTrackingTest extends TestCase
             $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table): void {
+            $table->softDeletes('archived_at');
             $table->id();
             $table->string('title');
             $table->text('description')->nullable();
@@ -150,8 +151,8 @@ class ProposalTrackingTest extends TestCase
             $xpath = $this->trackingDocument($list->getContent());
             $this->assertSame(1, $xpath->query('//table//a[@href="'.route('projects.tracking.show', $selected).'"]')->length);
             $this->assertSame(0, $xpath->query('//table//a[@href="'.route('projects.tracking.index').'"]')->length);
-            $this->assertSame(0, $xpath->query('//form[@action="'.route('student_org.projects.destroy', $selected).'"]')->length);
-            $this->assertSame(1, $xpath->query('//form[@action="'.route('student_org.projects.destroy', $deletable).'"]')->length);
+            $this->assertSame(0, $xpath->query('//form[@action="'.route('student_org.projects.archive', $selected).'"]')->length);
+            $this->assertSame(1, $xpath->query('//form[@action="'.route('student_org.projects.archive', $deletable).'"]')->length);
 
             $detail = $this->get(route('projects.tracking.show', $selected))->assertOk()
                 ->assertSee($selected->reference())->assertSee($selected->title)->assertSee('Current review cycle')

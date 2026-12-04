@@ -83,12 +83,13 @@ class ProjectTrackingService
             return true;
         }
 
-        return $this->visibleTo($user)->whereKey($project->id)->exists();
+        return $this->visibleTo($user)->withTrashed()->whereKey($project->id)->exists();
     }
 
     public function canAct(User $user, Project $project): bool
     {
-        return isset(Project::REVIEW_STAGES[$user->role])
+        return ! $project->trashed()
+            && isset(Project::REVIEW_STAGES[$user->role])
             && Project::REVIEW_STAGES[$user->role] === $project->status;
     }
 
@@ -136,6 +137,8 @@ class ProjectTrackingService
         return match ($action) {
             'project.submitted' => 'Proposal submitted',
             'project.resubmitted' => 'Proposal revised and resubmitted',
+            'project.archived' => 'Proposal archived',
+            'project.restored' => 'Proposal restored',
             default => match ($status) {
                 'endorsed_by_secretary' => 'Endorsed by CELP Secretary',
                 'endorsed_by_coordinator' => 'Endorsed by CELP Coordinator',

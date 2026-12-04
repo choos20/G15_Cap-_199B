@@ -36,6 +36,7 @@ class NotificationFiltersTest extends TestCase
             $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table) {
+            $table->softDeletes('archived_at');
             $table->id();
             $table->unsignedBigInteger('created_by');
             $table->string('title');
