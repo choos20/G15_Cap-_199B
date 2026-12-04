@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Announcement;
 use App\Models\AttendanceRecord;
+use App\Models\User;
 use App\Models\VolunteerApplication;
 use App\Models\VolunteerApplicationAttachment;
-use App\Models\User;
+use App\Services\DocumentPreviewService;
 use App\Services\VolunteerWaitlistService;
 use App\Support\NotificationSourceResolver;
 use App\Support\NotificationVisibility;
@@ -392,11 +393,11 @@ class ParticipantController extends Controller
 
         $request->validate([
             'documents' => 'required|array|min:1|max:3',
-            'documents.*' => 'file|mimes:pdf,doc,docx|max:5120',
+            'documents.*' => 'file|mimes:pdf,doc,docx,xls,xlsx|max:5120',
         ], [
             'documents.required' => 'Please upload at least one supporting document (e.g. parental consent form).',
             'documents.max' => 'You may upload up to 3 documents.',
-            'documents.*.mimes' => 'Documents must be PDF, DOC, or DOCX files.',
+            'documents.*.mimes' => 'Documents must be PDF, DOC, DOCX, XLS, or XLSX files.',
         ]);
 
         $newPaths = [];
@@ -620,8 +621,37 @@ class ParticipantController extends Controller
     /**
      * Supporting documents (e.g. parental consent) are private — only the
      * applicant themselves or the org reviewing their application may
-     * download them. Not gated to the participant role since orgs need it too.
+     * view or download them. Not gated to the participant role since orgs need it too.
      */
+    public function viewDocument(Request $request, VolunteerApplicationAttachment $attachment, DocumentPreviewService $documents)
+    {
+        $application = $attachment->application()->with('announcement', 'applicant')->first();
+        $this->authorizeDocumentAccess($application, $request->user()->id);
+
+        $isReviewingOrg = $application->announcement?->created_by === $request->user()->id;
+
+        return response()->view('volunteer_applications.document_preview', [
+            'attachment' => $attachment,
+            'application' => $application,
+            'extension' => strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION)),
+            'previewKind' => $documents->previewKind($attachment->original_name),
+            'contentUrl' => route('volunteer_applications.documents.content', $attachment),
+            'downloadUrl' => route('volunteer_applications.documents.download', $attachment),
+            'backUrl' => $isReviewingOrg
+                ? route('student_org.volunteers.show', $application->announcement)
+                : route('participant.applications'),
+            'backLabel' => $isReviewingOrg ? 'Back to applicants' : 'Back to my applications',
+        ], 200, ['Cache-Control' => 'private, no-store, max-age=0']);
+    }
+
+    public function documentContent(Request $request, VolunteerApplicationAttachment $attachment, DocumentPreviewService $documents)
+    {
+        $application = $attachment->application()->with('announcement')->first();
+        $this->authorizeDocumentAccess($application, $request->user()->id);
+
+        return $documents->response($attachment);
+    }
+
     public function downloadDocument(Request $request, VolunteerApplicationAttachment $attachment)
     {
         $user = $request->user();
@@ -633,7 +663,10 @@ class ParticipantController extends Controller
             abort(404);
         }
 
-        return Storage::disk('local')->download($attachment->file_path, $attachment->original_name);
+        return Storage::disk('local')->download($attachment->file_path, $attachment->original_name, [
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function authorizeDocumentAccess(?VolunteerApplication $application, int $userId): void

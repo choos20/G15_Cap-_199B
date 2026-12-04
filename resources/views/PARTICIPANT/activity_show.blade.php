@@ -243,8 +243,8 @@
                 <form method="post" action="{{ route('participant.activities.apply', $announcement) }}" enctype="multipart/form-data">
                     @csrf
                     <label style="display:block; font-weight:700; margin-bottom:8px; color:#0f172a">Supporting documents</label>
-                    <div style="color:#52665d; font-size:0.9rem; margin-bottom:10px">Upload 1–3 files the organizer needs to review your application — e.g. a parental consent form or ID. PDF, DOC, or DOCX, max 5MB each.</div>
-                    <input id="application-documents" type="file" name="documents[]" multiple accept=".pdf,.doc,.docx" required style="width:100%; margin-bottom:8px;">
+                    <div style="color:#52665d; font-size:0.9rem; margin-bottom:10px">Upload 1–3 files the organizer needs to review your application — e.g. a parental consent form, ID, or Excel spreadsheet. PDF, DOC, DOCX, XLS, or XLSX, max 5MB each.</div>
+                    <input id="application-documents" type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx" required style="width:100%; margin-bottom:8px;">
                     <div id="application-documents-count" style="color:#52665d; font-size:0.85rem; margin-bottom:8px" aria-live="polite">0 of 3 documents selected</div>
                     <div id="application-documents-error" role="alert" style="display:none; color:#b91c1c; font-size:0.9rem; margin-bottom:10px"></div>
                     <ul id="application-documents-list" style="display:grid; gap:8px; list-style:none; margin:0 0 14px; padding:0"></ul>
@@ -309,14 +309,14 @@
                             const tooMany = files.length > 3;
                             const invalidFile = files.find((file) => {
                                 const extension = file.name.split('.').pop().toLowerCase();
-                                return !['pdf', 'doc', 'docx'].includes(extension) || file.size > 5 * 1024 * 1024;
+                                return !['pdf', 'doc', 'docx', 'xls', 'xlsx'].includes(extension) || file.size > 5 * 1024 * 1024;
                             });
 
                             if (tooMany || invalidFile) {
                                 input.value = '';
                                 error.textContent = tooMany
                                     ? 'You may select no more than 3 documents.'
-                                    : `${invalidFile.name} is not a PDF, DOC, or DOCX file under 5MB.`;
+                                    : `${invalidFile.name} must be a PDF, DOC, DOCX, XLS, or XLSX file, no larger than 5MB.`;
                                 error.style.display = 'block';
                             } else {
                                 error.style.display = 'none';

@@ -593,6 +593,14 @@ Route::get('/volunteer-applications/documents/{attachment}', [ParticipantControl
     ->middleware('auth')
     ->name('volunteer_applications.documents.download');
 
+Route::get('/volunteer-applications/documents/{attachment}/preview', [ParticipantController::class, 'viewDocument'])
+    ->middleware('auth')
+    ->name('volunteer_applications.documents.view');
+
+Route::get('/volunteer-applications/documents/{attachment}/preview/content', [ParticipantController::class, 'documentContent'])
+    ->middleware('auth')
+    ->name('volunteer_applications.documents.content');
+
 Route::get('/student-org/attendance', [AttendanceController::class, 'index'])
     ->middleware('auth')
     ->name('student_org.attendance');

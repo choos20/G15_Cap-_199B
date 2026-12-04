@@ -4,6 +4,7 @@
 @section('subtitle', 'Review volunteer applications')
 
 @section('content')
+    <link rel="stylesheet" href="{{ asset('css/volunteer-documents.css') }}?v={{ substr(md5_file(public_path('css/volunteer-documents.css')), 0, 12) }}">
     @php
         $statusColors = [
             'pending' => ['#fffbeb', '#92400e'],
@@ -107,11 +108,44 @@
                         @if($application->attachments->isEmpty())
                             <div style="color:#b91c1c; font-size:0.88rem;">⚠️ No documents submitted.</div>
                         @else
-                            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                            <div class="volunteer-documents">
                                 @foreach($application->attachments as $doc)
-                                    <a href="{{ route('volunteer_applications.documents.download', $doc) }}" style="display:flex; align-items:center; gap:8px; padding:9px 14px; border-radius:10px; border:1px solid #e5e7eb; background:#f8fafc; text-decoration:none; color:#0f172a; font-size:0.88rem; font-weight:600;">
-                                        📄 {{ $doc->original_name }}
-                                    </a>
+                                    @php
+                                        $extension = strtolower(pathinfo($doc->original_name, PATHINFO_EXTENSION));
+                                        $canPreview = in_array($extension, ['pdf', 'docx', 'xls', 'xlsx'], true);
+                                        $fileSize = $doc->size >= 1048576
+                                            ? number_format($doc->size / 1048576, 1).' MB'
+                                            : number_format($doc->size / 1024, 1).' KB';
+                                    @endphp
+                                    <div class="volunteer-document">
+                                        <div class="volunteer-document__info">
+                                            <x-document-type-icon :file-name="$doc->original_name" :size="36" />
+                                            <div class="volunteer-document__description">
+                                                <div class="volunteer-document__name">{{ $doc->original_name }}</div>
+                                                <div class="volunteer-document__meta">
+                                                    {{ strtoupper($extension) ?: 'File' }} &middot; {{ $fileSize }}
+                                                    @unless($canPreview) <span>&middot; Download to open</span> @endunless
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="volunteer-document__actions">
+                                            @if($canPreview)
+                                                <a class="volunteer-document__action volunteer-document__action--view"
+                                                   href="{{ route('volunteer_applications.documents.view', $doc) }}"
+                                                   target="_blank" rel="noopener noreferrer"
+                                                   aria-label="View {{ $doc->original_name }} (opens in a new tab)">
+                                                    <x-ui-icon name="eye" :size="17" />
+                                                    <span>View</span>
+                                                </a>
+                                            @endif
+                                            <a class="volunteer-document__action"
+                                               href="{{ route('volunteer_applications.documents.download', $doc) }}"
+                                               aria-label="Download {{ $doc->original_name }}">
+                                                <x-ui-icon name="download" :size="17" />
+                                                <span>Download</span>
+                                            </a>
+                                        </div>
+                                    </div>
                                 @endforeach
                             </div>
                         @endif

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\DocumentPreviewException;
 use App\Models\ProjectAttachment;
+use App\Models\VolunteerApplicationAttachment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -115,7 +116,8 @@ class DocumentPreviewService
             throw new DocumentPreviewException('empty', 'The stored document is empty. An administrator can check for an intact backup.');
         }
 
-        if ($document->file_size !== null && (int) $document->file_size > 0 && strlen($bytes) !== (int) $document->file_size) {
+        $recordedSize = $document instanceof VolunteerApplicationAttachment ? $document->size : $document->file_size;
+        if ($recordedSize !== null && (int) $recordedSize > 0 && strlen($bytes) !== (int) $recordedSize) {
             throw new DocumentPreviewException('size_mismatch', 'The stored document does not match its recorded file size. An administrator can check for an intact copy.');
         }
 
@@ -309,7 +311,11 @@ class DocumentPreviewService
         if (! $document->file_path) {
             return;
         }
-        foreach (array_unique(array_filter([$document->file_disk, 'local', 'public'])) as $disk) {
+        // Applicant documents have always been private; never look for them on the public disk.
+        $disks = $document instanceof VolunteerApplicationAttachment
+            ? ['local']
+            : array_unique(array_filter([$document->file_disk, 'local', 'public']));
+        foreach ($disks as $disk) {
             if (Storage::disk($disk)->exists($document->file_path)) {
                 yield Storage::disk($disk)->get($document->file_path);
             }
