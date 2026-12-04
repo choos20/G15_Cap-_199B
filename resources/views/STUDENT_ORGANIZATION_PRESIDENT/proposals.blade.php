@@ -80,6 +80,9 @@
                                 <td class="mp-action-cell" data-label="Actions">
                                     <div class="mp-row-actions">
                                         <a class="pt-button pt-button--primary mp-track" href="{{ route('projects.tracking.show', $project) }}" aria-label="Track proposal: {{ $project->title }}"><x-ui-icon name="clock" :size="17" /> Track proposal</a>
+                                        @if(! $archived && in_array($project->status, ['approved', 'csa_cleared'], true))
+                                            <a class="pt-button" href="{{ route('projects.csa_compliance.show', $project) }}" aria-label="CSA compliance: {{ $project->title }}"><x-ui-icon name="shield" :size="16" /> {{ $project->status === 'csa_cleared' || $project->csa_state === 'submitted' ? 'CSA submission' : 'CSA requirements' }}</a>
+                                        @endif
                                         @if($archived)
                                             <form method="POST" action="{{ route('student_org.projects.restore', $project) }}">
                                                 @csrf

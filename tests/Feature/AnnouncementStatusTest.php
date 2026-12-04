@@ -14,6 +14,7 @@ use Illuminate\Routing\Redirector;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -152,7 +153,7 @@ class AnnouncementStatusTest extends TestCase
         try {
             app(AnnouncementController::class)->store($duplicateRequest);
             $this->fail('A project must not have a second recruitment announcement.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('project_id', $exception->errors());
         }
 
@@ -268,7 +269,7 @@ class AnnouncementStatusTest extends TestCase
             try {
                 app(AnnouncementController::class)->update($request, $announcement);
                 $this->fail('A recruitment announcement must remain attached to its original activity.');
-            } catch (\Illuminate\Validation\ValidationException $exception) {
+            } catch (ValidationException $exception) {
                 $this->assertArrayHasKey('category', $exception->errors());
             }
         }
@@ -282,7 +283,7 @@ class AnnouncementStatusTest extends TestCase
 
     public function test_expired_or_full_recruitment_is_not_mislabeled_as_invisible(): void
     {
-        $project = new Project(['status' => 'approved']);
+        $project = new Project(['status' => 'csa_cleared']);
         $announcement = new Announcement([
             'category' => 'Volunteer recruitment',
             'project_id' => 1,
@@ -386,7 +387,7 @@ class AnnouncementStatusTest extends TestCase
             try {
                 app(AnnouncementController::class)->store($request);
                 $this->fail('Volunteer recruitment must require at least one whole-number slot.');
-            } catch (\Illuminate\Validation\ValidationException $exception) {
+            } catch (ValidationException $exception) {
                 $this->assertArrayHasKey('slots_needed', $exception->errors());
             }
         }
@@ -647,10 +648,35 @@ class AnnouncementStatusTest extends TestCase
     {
         return (int) DB::table('projects')->insertGetId([
             'created_by' => $owner->id,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    public function test_recruitment_drafts_are_allowed_after_celp_but_publishing_requires_csa_clearance(): void
+    {
+        $owner = User::factory()->create(['role' => 'college_department']);
+        $projectId = $this->createProject($owner);
+        DB::table('projects')->where('id', $projectId)->update(['status' => 'approved']);
+        $this->mockAnnouncementRedirect();
+        $data = ['title' => 'Recruitment awaiting CSA', 'category' => 'Volunteer recruitment', 'project_id' => $projectId, 'slots_needed' => 5, 'status' => 'draft'];
+        $request = Request::create('/student-org/announcements', 'POST', $data);
+        $request->setUserResolver(fn () => $owner);
+        app(AnnouncementController::class)->store($request);
+        $draft = Announcement::where('project_id', $projectId)->firstOrFail();
+        $this->assertSame('draft', $draft->status);
+        $this->assertFalse($draft->recruitmentIsOpen());
+        $this->mockBackRedirect();
+        $publish = Request::create('/student-org/announcements/'.$draft->id.'/status', 'PATCH', ['status' => 'published']);
+        $publish->setUserResolver(fn () => $owner);
+        app(AnnouncementController::class)->updateStatus($publish, $draft);
+        $this->assertSame('draft', $draft->fresh()->status);
+        DB::table('projects')->where('id', $projectId)->update(['status' => 'csa_cleared']);
+        $this->mockAnnouncementRedirect();
+        app(AnnouncementController::class)->updateStatus($publish, $draft);
+        $this->assertSame('published', $draft->fresh()->status);
+        $this->assertTrue($draft->fresh()->recruitmentIsOpen());
     }
 
     private function mockAnnouncementRedirect(): void

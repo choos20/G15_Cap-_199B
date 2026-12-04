@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -28,6 +29,29 @@ class Project extends Model
     use SoftDeletes;
 
     public const DELETED_AT = 'archived_at';
+
+    public const ACTIVITY_READY_STATUS = 'csa_cleared';
+
+    public function canConductActivity(): bool
+    {
+        return ! $this->trashed() && $this->status === self::ACTIVITY_READY_STATUS;
+    }
+
+    public function scopeClearedForActivity(Builder $query): Builder
+    {
+        return $query->where('status', self::ACTIVITY_READY_STATUS);
+    }
+
+    public function csaStatusLabel(): string
+    {
+        return match ($this->csa_state) {
+            'submitted' => 'Submitted to CSA',
+            'changes_requested' => 'Additional documents requested',
+            'cleared' => 'CSA cleared',
+            'amendment_required' => 'Proposal amendment requested',
+            default => 'Awaiting PI compliance',
+        };
+    }
 
     /**
      * Every status a project can hold, in pipeline order. Drives the browse
@@ -67,7 +91,7 @@ class Project extends Model
     public function trackingStatusLabel(): string
     {
         return match ($this->status) {
-            'approved' => 'CELP Head approved — awaiting CSA clearance',
+            'approved' => $this->csa_state ? 'CELP endorsed — '.$this->csaStatusLabel() : 'CELP Head approved — awaiting CSA clearance',
             'csa_cleared' => 'CSA cleared — fully approved',
             default => self::statusLabel($this->status),
         };
@@ -76,6 +100,10 @@ class Project extends Model
     public function awaitingRole(): ?string
     {
         if ($this->trashed()) {
+            return null;
+        }
+
+        if ($this->status === 'approved' && $this->csa_state !== 'submitted') {
             return null;
         }
 
@@ -94,6 +122,7 @@ class Project extends Model
             'celp_head' => 'CELP Head',
             'csa_director' => 'CSA Director',
             default => match (true) {
+                $this->status === 'approved' => 'Project initiator',
                 str_starts_with($this->status, 'returned_by_') => 'Proposal initiator',
                 $this->status === 'csa_cleared' => 'None — fully approved',
                 default => 'CELP Secretary — confirmation needed',
@@ -111,7 +140,11 @@ class Project extends Model
             'submitted' => 'Secretary reviews the requirements and endorses or returns the proposal.',
             'endorsed_by_secretary' => 'Coordinator reviews the proposal and endorses or returns it.',
             'endorsed_by_coordinator' => 'CELP Head reviews the proposal and approves or returns it.',
-            'approved' => 'CSA Director reviews compliance and clears or returns the proposal.',
+            'approved' => match ($this->csa_state) {
+                'submitted' => 'CSA reviews the submitted documents before granting final clearance.',
+                'changes_requested' => 'Complete the requested documents and resubmit them directly to CSA. CELP endorsements remain valid.',
+                default => 'Complete the CSA requirements checklist and submit it for final clearance.',
+            },
             'csa_cleared' => 'The activity is fully approved and may proceed.',
             default => str_starts_with($this->status, 'returned_by_')
                 ? 'The initiator revises and resubmits the proposal to the CELP Secretary.'
@@ -134,7 +167,8 @@ class Project extends Model
     {
         return $this->hasMany(AuditLog::class, 'subject_id')
             ->where('subject_type', self::class)
-            ->whereIn('action', ['project.submitted', 'project.resubmitted', 'project.advanced', 'project.returned', 'project.archived', 'project.restored']);
+            ->whereIn('action', ['project.submitted', 'project.resubmitted', 'project.advanced', 'project.returned', 'project.archived', 'project.restored',
+                'project.csa_submitted', 'project.csa_documents_requested', 'project.csa_requirement_requested', 'project.csa_review_saved']);
     }
 
     protected $fillable = [

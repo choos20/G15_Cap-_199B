@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\AttendanceController;
 use App\Models\AttendanceSession;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AttendanceSessionCreationTest extends TestCase
@@ -125,8 +128,28 @@ class AttendanceSessionCreationTest extends TestCase
         return Project::create([
             'title' => 'Community Activity',
             'created_by' => $organizer->id,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
         ]);
+    }
+
+    public function test_both_initiator_roles_must_have_csa_clearance_before_creating_or_using_attendance(): void
+    {
+        foreach (['student_org', 'college_department'] as $role) {
+            $organizer = User::factory()->create(['role' => $role, 'must_change_password' => false]);
+            $project = $this->createApprovedProject($organizer);
+            $project->update(['status' => 'approved']);
+            $this->actingAs($organizer)->post(route('student_org.attendance.store'), $this->sessionData($project, now()->addHour()->format('Y-m-d H:i:s'), now()->addHours(2)->format('Y-m-d H:i:s')))->assertNotFound();
+            $request = Request::create('/student-org/attendance');
+            $request->setUserResolver(fn () => $organizer);
+            $view = app(AttendanceController::class)->index($request);
+            $this->assertTrue($view->getData()['approvedProjects']->isEmpty());
+            $session = AttendanceSession::create(['project_id' => $project->id, 'latitude' => 14.5995, 'longitude' => 120.9842, 'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(), 'status' => 'open']);
+            $this->assertFalse($session->isActive());
+            $this->post(route('student_org.attendance.regenerate', $session))->assertForbidden();
+            $this->post(route('student_org.attendance.confirm', $session), ['preview_token' => (string) Str::uuid()])->assertForbidden();
+            $project->update(['status' => 'csa_cleared']);
+            $this->assertTrue($session->fresh()->isActive());
+        }
     }
 
     private function sessionData(Project $project, string $opensAt, string $closesAt): array

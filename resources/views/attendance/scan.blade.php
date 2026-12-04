@@ -83,7 +83,7 @@
             @endif
 
             <div class="scan-status" id="scan-message" role="status" aria-live="polite">QR code validated. Preparing your attendance action.</div>
-            <div class="scan-status" id="attendance-state" style="margin-top:12px">{{ $canCheckOut ? 'Checked in — check-out available' : ($canCheckIn ? 'Not checked in' : 'Attendance already recorded') }}</div>
+            <div class="scan-status" id="attendance-state" style="margin-top:12px">{{ $attendanceUnavailableReason ?? ($canCheckOut ? 'Checked in — check-out available' : ($canCheckIn ? 'Not checked in' : 'Attendance already recorded')) }}</div>
             <div class="scan-data">
                 <div><strong>Checking in as:</strong> {{ auth()->user()->name }} ({{ auth()->user()->email }})</div>
                 <div><strong>Session:</strong> {{ $session->project->title }}</div>

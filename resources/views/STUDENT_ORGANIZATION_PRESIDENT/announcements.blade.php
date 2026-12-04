@@ -201,6 +201,7 @@
                     </select>
                     <div class="ann-create-help" id="announcement-project-help">Select the approved activity participants will apply to.</div>
                     <div class="ann-create-help" id="existing-recruitment-notice" role="status" aria-live="polite" hidden></div>
+                    <p class="ann-create-help">Recruitment can be saved as a draft while CSA compliance is pending. Publishing requires CSA clearance.</p>
                     @error('project_id')<div role="alert" style="color:#b91c1c; font-size:.88rem; margin-top:6px">{{ $message }}</div>@enderror
                 </div>
 

@@ -3,7 +3,7 @@
         $proposalLinks = [
             ['route' => 'templates.index', 'patterns' => ['templates.*'], 'label' => 'Forms & Requirements', 'icon' => 'file'],
             ['route' => 'projects.create', 'patterns' => ['projects.create'], 'label' => 'Submit Proposal', 'icon' => 'plus'],
-            ['route' => 'student_org.proposals', 'patterns' => ['student_org.proposals', 'projects.edit', 'projects.show_review', 'projects.tracking.*', 'projects.attachments.*'], 'label' => 'My Proposals', 'icon' => 'clipboard'],
+            ['route' => 'student_org.proposals', 'patterns' => ['student_org.proposals', 'projects.edit', 'projects.show_review', 'projects.tracking.*', 'projects.attachments.*', 'projects.csa_compliance.*', 'csa.documents.*'], 'label' => 'My Proposals', 'icon' => 'clipboard'],
         ];
         $activityLinks = [
             ['route' => 'activities.index', 'patterns' => ['activities.index', 'activities.show'], 'label' => 'Browse Activities', 'icon' => 'location'],

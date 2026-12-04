@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Announcement;
 use App\Models\ActivityParticipant;
+use App\Models\Announcement;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\AuditLog;
@@ -47,7 +47,7 @@ class AttendanceController extends Controller
         })->pluck('project_id');
 
         $approvedProjects = Project::where('created_by', $user->id)
-            ->whereIn('status', ['approved', 'csa_cleared'])
+            ->clearedForActivity()
             ->whereNotIn('id', $projectsWithSessions)
             ->orderBy('updated_at', 'desc')
             ->get();
@@ -88,7 +88,7 @@ class AttendanceController extends Controller
             'opens_at' => 'required|date|after_or_equal:'.$minOpenAt,
             'closes_at' => 'required|date|after:opens_at|before_or_equal:'.$maxCloseAt,
         ], [
-            'project_id.required' => 'Please select an approved activity.',
+            'project_id.required' => 'Please select a CSA-cleared activity.',
             'latitude.required' => 'Activity latitude is required.',
             'longitude.required' => 'Activity longitude is required.',
             'opens_at.required' => 'Opening time is required.',
@@ -100,25 +100,26 @@ class AttendanceController extends Controller
 
         $project = Project::where('id', $data['project_id'])
             ->where('created_by', $request->user()->id)
-            ->whereIn('status', ['approved', 'csa_cleared'])
+            ->clearedForActivity()
             ->firstOrFail();
 
         DB::transaction(function () use ($project, $data) {
-            Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $lockedProject = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedProject->canConductActivity(), 403, 'CSA clearance is required before opening attendance.');
             if (AttendanceSession::where('project_id', $project->id)->exists()) {
                 throw ValidationException::withMessages([
                     'project_id' => 'This activity already has an attendance session. Once it is closed, a new session cannot be created.',
                 ]);
             }
             AttendanceSession::create([
-            'project_id' => $project->id,
-            'qr_token' => Str::random(40),
-            'latitude' => $data['latitude'],
-            'longitude' => $data['longitude'],
-            'radius_meters' => AttendanceSession::RADIUS_METERS,
-            'opens_at' => $data['opens_at'],
-            'closes_at' => $data['closes_at'],
-            'status' => 'open',
+                'project_id' => $project->id,
+                'qr_token' => Str::random(40),
+                'latitude' => $data['latitude'],
+                'longitude' => $data['longitude'],
+                'radius_meters' => AttendanceSession::RADIUS_METERS,
+                'opens_at' => $data['opens_at'],
+                'closes_at' => $data['closes_at'],
+                'status' => 'open',
             ]);
         });
 
@@ -132,6 +133,7 @@ class AttendanceController extends Controller
         abort_unless($attendanceSession->project && $attendanceSession->project->created_by === $request->user()->id, 403);
         DB::transaction(function () use ($attendanceSession) {
             $session = AttendanceSession::whereKey($attendanceSession->id)->lockForUpdate()->firstOrFail();
+            abort_unless($session->project?->canConductActivity(), 403, 'CSA clearance is required before using attendance.');
             abort_if($session->isClosed() || ! $session->closes_at || now()->greaterThanOrEqualTo($session->closes_at), 403, 'Closed or expired sessions cannot be modified.');
             $session->update(['qr_token' => Str::random(40)]);
         });
@@ -422,9 +424,9 @@ class AttendanceController extends Controller
     }
 
     /**
-     * @param Collection<string, Collection<int, object>> $participantsById
-     * @param Collection<string, int> $participantIdCounts
-     * @param Collection<int, bool> $qrAttendance
+     * @param  Collection<string, Collection<int, object>>  $participantsById
+     * @param  Collection<string, int>  $participantIdCounts
+     * @param  Collection<int, bool>  $qrAttendance
      */
     private function reviewAttendanceImportRow(
         array $row,
@@ -509,6 +511,7 @@ class AttendanceController extends Controller
     {
         $this->ensureOrg($request);
         $this->assertSessionOwner($request, $attendanceSession);
+        abort_unless($attendanceSession->project?->canConductActivity(), 403, 'CSA clearance is required before recording attendance.');
         $validated = $request->validate([
             'preview_token' => ['required', 'uuid'],
         ]);
@@ -556,6 +559,8 @@ class AttendanceController extends Controller
 
         $changes = [];
         $savedCount = DB::transaction(function () use ($validRows, $attendanceSession, $accountUserIds, &$changes): int {
+            $project = Project::whereKey($attendanceSession->project_id)->lockForUpdate()->firstOrFail();
+            abort_unless($project->canConductActivity(), 403, 'CSA clearance is required before recording attendance.');
             $lockedSession = AttendanceSession::whereKey($attendanceSession->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -956,9 +961,12 @@ class AttendanceController extends Controller
         return view('attendance.scan', [
             'session' => $session,
             'scanChallenge' => $this->issueScanChallenge($request, $session),
-            'canCheckIn' => ! $attendanceRecord,
-            'canCheckOut' => (bool) ($hasCheckIn && ! $hasCheckOut && $isQrRecord),
+            'canCheckIn' => $session->isActive() && ! $attendanceRecord,
+            'canCheckOut' => $session->isActive() && (bool) ($hasCheckIn && ! $hasCheckOut && $isQrRecord),
             'attendanceRecord' => $attendanceRecord,
+            'attendanceUnavailableReason' => ! $session->project?->canConductActivity()
+                ? 'Attendance is available after this activity receives CSA clearance.'
+                : (! $session->isActive() ? 'This attendance session is not open.' : null),
         ]);
     }
 

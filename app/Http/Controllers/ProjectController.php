@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\DocumentPreviewException;
-use App\Models\Announcement;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
+use App\Services\CsaComplianceService;
 use App\Services\DocumentPreviewService;
 use App\Services\ProjectDocumentAccess;
 use App\Services\ProjectTrackingService;
@@ -27,6 +27,7 @@ class ProjectController extends Controller
         private readonly DocumentPreviewService $documents,
         private readonly ProjectDocumentAccess $documentAccess,
         private readonly ProjectTrackingService $tracking,
+        private readonly CsaComplianceService $compliance,
     ) {}
 
     public function create(Request $request)
@@ -245,6 +246,10 @@ class ProjectController extends Controller
     public function showForReview(Request $request, Project $project)
     {
         abort_unless($this->documentAccess->canReview($request->user(), $project), 403);
+
+        if ($request->user()->role === 'csa_director') {
+            return redirect()->route('projects.csa_compliance.show', $project);
+        }
 
         return view('projects.show_review', [
             'project' => $project->load('attachments', 'creator'),
@@ -524,6 +529,8 @@ class ProjectController extends Controller
 
             if ($request->action === 'approve') {
                 $project->status = 'approved';
+                $project->csa_review_cycle = ($project->csa_review_cycle ?? 0) + 1;
+                $project->csa_state = 'awaiting_submission';
                 $project->review_comments = null;
                 if (Schema::hasColumn('projects', 'notification_seen_at')) {
                     $project->notification_seen_at = null;
@@ -541,6 +548,10 @@ class ProjectController extends Controller
             }
 
             $this->logReview($project, $fromStatus, $request);
+
+            if ($project->status === 'approved') {
+                $this->compliance->openCycle($project);
+            }
 
             return redirect()->route('projects.celp_head_review')->with('status', $project->trackingStatusLabel().'.');
         });
@@ -570,6 +581,7 @@ class ProjectController extends Controller
 
         $validated = $request->validate([
             'action' => 'required|in:clear,return',
+            'edit_token' => ['required', 'uuid'],
             'comments' => ['required_if:action,return', 'string', 'max:2000'],
         ], [
             'comments.required_if' => 'Please explain what changes are needed before returning this proposal.',
@@ -580,27 +592,8 @@ class ProjectController extends Controller
             if ($project->status !== 'approved') {
                 return redirect()->route('projects.csa_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
-            $fromStatus = $project->status;
-
-            if ($request->action === 'clear') {
-                $project->status = 'csa_cleared';
-                $project->review_comments = null;
-                if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                    $project->notification_seen_at = null;
-                }
-                $project->save();
-
-            } else {
-                $project->status = 'returned_by_csa';
-                $project->review_comments = $validated['comments'];
-                if (Schema::hasColumn('projects', 'notification_seen_at')) {
-                    $project->notification_seen_at = null;
-                }
-                $project->save();
-
-            }
-
-            $this->logReview($project, $fromStatus, $request);
+            $this->compliance->review($project, $request->user(), $validated['edit_token'],
+                $request->action === 'return' ? 'amendment' : 'clear', [], $validated['comments'] ?? null);
 
             return redirect()->route('projects.csa_review')->with('status', $project->trackingStatusLabel().'.');
         });

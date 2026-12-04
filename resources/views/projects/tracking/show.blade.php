@@ -11,6 +11,7 @@
         $roleNames = ['celp_secretary' => 'CELP Secretary', 'coordinator' => 'CELP Coordinator', 'celp_head' => 'CELP Head', 'csa_director' => 'CSA Director', 'student_org' => 'Project initiator', 'college_department' => 'Project initiator'];
     @endphp
     <link rel="stylesheet" href="{{ asset('css/proposal-tracking.css') }}?v={{ substr(md5_file(public_path('css/proposal-tracking.css')), 0, 12) }}">
+    <link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
     <div class="pt-page pt-detail-page">
         <div class="pt-detail-topline">
             <a class="pt-back" href="{{ route($isInitiator ? 'student_org.proposals' : 'projects.tracking.index', $isInitiator && $project->trashed() ? ['archived' => 1] : []) }}"><x-ui-icon name="arrow-left" :size="17" /> {{ $isInitiator ? 'Back to My Proposals' : 'Back to proposal tracking' }}</a>
@@ -34,7 +35,11 @@
                 <p>{{ $project->nextAction() }}</p>
                 @if($project->archived_at)<p class="pt-archived-date">Archived <time datetime="{{ $project->archived_at->toIso8601String() }}">{{ $project->archived_at->copy()->timezone('Asia/Manila')->format('M d, Y · g:i A') }} PHT</time></p>@endif
             </div>
-            @if($canAct)
+            @if($isInitiator && ! $project->trashed() && $project->status === 'approved')
+                <a class="pt-button pt-button--primary" href="{{ route('projects.csa_compliance.show', $project) }}"><x-ui-icon name="shield" :size="17" /> {{ $project->csa_state === 'submitted' ? 'View CSA submission' : 'Submit CSA requirements' }}</a>
+            @elseif(auth()->user()->role === 'csa_director' && ! $project->trashed() && $project->status === 'approved')
+                <a class="pt-button pt-button--primary" href="{{ route('projects.csa_compliance.show', $project) }}"><x-ui-icon name="clipboard" :size="17" /> Open CSA checklist</a>
+            @elseif($canAct)
                 <a class="pt-button pt-button--primary" href="{{ route('projects.show_review', $project) }}"><x-ui-icon name="clipboard" :size="17" /> Open {{ \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] }}</a>
             @elseif($canResubmit)
                 <a class="pt-button pt-button--primary" href="{{ route('projects.edit', $project) }}"><x-ui-icon name="pencil" :size="17" /> Revise and resubmit</a>
@@ -48,6 +53,7 @@
             <div class="pt-notice pt-notice--returned"><strong>Changes requested</strong><p class="pt-remarks">{{ $project->review_comments }}</p></div>
         @endif
 
+        @include('projects.compliance.partials.tabs', ['activeTab' => 'proposal'])
         @include('projects.tracking.partials.review-progress', ['project' => $project])
 
         <div class="pt-detail-grid">

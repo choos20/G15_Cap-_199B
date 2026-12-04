@@ -21,6 +21,8 @@
         $isArchived => 'Archived — restore this proposal to continue review.',
         $isReturned => $project->trackingStatusLabel().' — awaiting initiator revisions.',
         $stageIndex === 4 => 'CSA clearance complete — proposal fully approved.',
+        $stageIndex === 3 && $project->csa_state === 'awaiting_submission' => 'Awaiting CSA requirements from the project initiator.',
+        $stageIndex === 3 && $project->csa_state === 'changes_requested' => 'Awaiting additional CSA documents from the project initiator.',
         $stageIndex >= 0 => $reviewStages[$stageIndex]['awaiting'],
         default => 'Contact the CELP Secretary to confirm the current review stage.',
     };
@@ -54,11 +56,11 @@
                 </span>
                 <div class="pt-stage-copy">
                     <strong>{{ $stage['name'] }}</strong>
-                    <span class="pt-stage-status">{{ $isDone ? $stage['outcome'] : ($isCurrent ? ($isArchived ? 'Paused while archived' : ($isReturned ? 'Returned for revision' : 'Awaiting review')) : 'Pending') }}</span>
+                    <span class="pt-stage-status">{{ $isDone ? $stage['outcome'] : ($isCurrent ? ($isArchived ? 'Paused while archived' : ($isReturned ? 'Returned for revision' : ($stageIndex === 3 && in_array($project->csa_state, ['awaiting_submission', 'changes_requested'], true) ? 'Awaiting PI documents' : 'Awaiting review'))) : 'Pending') }}</span>
                 </div>
             </li>
         @endforeach
     </ol>
 
-    <div class="pt-progress-note"><x-ui-icon name="restore" :size="17" /><p>Resubmitted proposals return to the Secretary for review.</p></div>
+    <div class="pt-progress-note"><x-ui-icon name="restore" :size="17" /><p>{{ $stageIndex === 3 && $project->csa_state ? 'CSA document corrections return directly to CSA. Proposal amendments require a new CELP review.' : 'Resubmitted proposals return to the Secretary for review.' }}</p></div>
 </section>

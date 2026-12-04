@@ -4,22 +4,28 @@ namespace Tests\Feature;
 
 use App\Exceptions\DocumentPreviewException;
 use App\Models\AuditLog;
+use App\Models\CsaRequirement;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\CsaComplianceService;
 use App\Services\DocumentPreviewService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesCsaComplianceSchema;
 use Tests\Support\DocumentFixtures;
 use Tests\TestCase;
 
 class DocumentPreviewTest extends TestCase
 {
+    use CreatesCsaComplianceSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -94,6 +100,7 @@ class DocumentPreviewTest extends TestCase
             $table->json('context')->nullable();
             $table->timestamps();
         });
+        $this->createCsaComplianceSchema();
     }
 
     public static function reviewers(): array
@@ -188,9 +195,13 @@ class DocumentPreviewTest extends TestCase
                 ->assertHeader('X-Content-Type-Options', 'nosniff');
         }
         $this->get(route('projects.attachments.download', $attachment))->assertDownload('same-proposal.docx');
-        $this->get(route('projects.show_review', $project))->assertOk()
-            ->assertSee(route('projects.attachments.preview', $attachment), false)
-            ->assertSee(route('projects.attachments.download', $attachment), false)->assertDontSee('target="_blank"', false);
+        if ($role === 'csa_director') {
+            $this->get(route('projects.show_review', $project))->assertRedirect(route('projects.csa_compliance.show', $project));
+        } else {
+            $this->get(route('projects.show_review', $project))->assertOk()
+                ->assertSee(route('projects.attachments.preview', $attachment), false)
+                ->assertSee(route('projects.attachments.download', $attachment), false)->assertDontSee('target="_blank"', false);
+        }
         $this->get(route('projects.attachments.preview', $attachment))->assertOk()
             ->assertSee('Back to Review')->assertSee('same-proposal.docx')->assertSee('DOCX')
             ->assertSee('Proposal Applicant')->assertSee('Preview Test Organization')->assertSee('Shared preview proposal')
@@ -222,6 +233,11 @@ class DocumentPreviewTest extends TestCase
                 $document->project->update(['status' => $stage]);
                 $this->actingAs($user);
                 foreach ($urls as $url) {
+                    if ($role === 'csa_director' && in_array($stage, $stages, true) && $url === $urls[0]) {
+                        $this->get($url)->assertRedirect(route('projects.csa_compliance.show', $document->project));
+
+                        continue;
+                    }
                     $this->get($url)->assertStatus(in_array($stage, $stages, true) ? 200 : 403);
                 }
             }
@@ -393,19 +409,26 @@ class DocumentPreviewTest extends TestCase
             ['csa_director', 'csa', 'clear', 'csa_cleared', null],
         ] as [$role, $route, $action, $expected, $nextRole]) {
             $this->actingAs($users[$role])->get(route('projects.attachments.preview.content', $document))->assertOk()->assertContent($bytes);
-            $this->post(route('projects.'.$route.'_review.update', $project), ['action' => $action])->assertSessionHasNoErrors()->assertRedirect();
+            $extra = $role === 'csa_director' ? $this->prepareCsaReview($owner, $project) : [];
+            $this->actingAs($users[$role])->post(route('projects.'.$route.'_review.update', $project), ['action' => $action] + $extra)->assertSessionHasNoErrors()->assertRedirect();
             $this->assertSame($expected, $project->fresh()->status);
             $this->assertSame($bytes, $document->fresh()->file_data);
             if ($nextRole) {
                 $this->assertGreaterThan(0, $users[$nextRole]->notifications()->count());
             }
         }
-        $this->assertDatabaseCount('audit_logs', 5);
+        $this->assertDatabaseCount('audit_logs', 6);
         $this->assertGreaterThanOrEqual(4, $owner->notifications()->count());
         foreach ([['celp_secretary', 'secretary', 'submitted', 'returned_by_secretary'], ['coordinator', 'coordinator', 'endorsed_by_secretary', 'returned_by_coordinator'], ['celp_head', 'celp_head', 'endorsed_by_coordinator', 'returned_by_celp_head'], ['csa_director', 'csa', 'approved', 'returned_by_csa']] as [$role, $route, $stage, $returned]) {
             $project->refresh()->update(['status' => $stage]);
+            $extra = [];
+            if ($role === 'csa_director') {
+                $project->forceFill(['csa_state' => 'awaiting_submission', 'csa_review_cycle' => $project->csa_review_cycle + 1])->save();
+                $submission = DB::transaction(fn () => app(CsaComplianceService::class)->openCycle($project));
+                $extra['edit_token'] = $submission->edit_token;
+            }
             $beforeNotifications = $owner->notifications()->count();
-            $this->actingAs($users[$role])->post(route('projects.'.$route.'_review.update', $project), ['action' => 'return', 'comments' => 'Please revise the project schedule.'])->assertSessionHasNoErrors()->assertRedirect();
+            $this->actingAs($users[$role])->post(route('projects.'.$route.'_review.update', $project), ['action' => 'return', 'comments' => 'Please revise the project schedule.'] + $extra)->assertSessionHasNoErrors()->assertRedirect();
             $this->assertSame($returned, $project->fresh()->status);
             $this->assertGreaterThan($beforeNotifications, $owner->notifications()->count());
             $this->actingAs($owner)->post(route('projects.update', $project), ['title' => 'Revised workflow proposal', 'description' => 'Updated description'])->assertSessionHasNoErrors()->assertRedirect();
@@ -426,10 +449,11 @@ class DocumentPreviewTest extends TestCase
             $reviewer = User::factory()->create(['role' => $role]);
             $project = Project::create(['title' => 'Review once '.$role, 'created_by' => $owner->id, 'status' => $initial]);
             $route = route('projects.'.$routeName.'_review.update', $project);
-            $this->actingAs($reviewer)->post($route, ['action' => $action])->assertSessionHasNoErrors();
+            $extra = $role === 'csa_director' ? $this->prepareCsaReview($owner, $project) : [];
+            $this->actingAs($reviewer)->post($route, ['action' => $action] + $extra)->assertSessionHasNoErrors();
             $auditCount = AuditLog::count();
             $notificationCount = $owner->notifications()->count();
-            $this->post($route, ['action' => $action])->assertSessionHasErrors('review');
+            $this->post($route, ['action' => $action] + $extra)->assertSessionHasErrors('review');
             $this->assertSame($expected, $project->fresh()->status);
             $this->assertSame($auditCount, AuditLog::count());
             $this->assertSame($notificationCount, $owner->notifications()->count());
@@ -447,6 +471,11 @@ class DocumentPreviewTest extends TestCase
         ] as [$role, $status, $destination, $button]) {
             $reviewer = User::factory()->create(['role' => $role]);
             $project = Project::create(['title' => 'Confirmation '.$role, 'created_by' => $owner->id, 'status' => $status]);
+            if ($role === 'csa_director') {
+                $this->actingAs($reviewer)->get(route('projects.show_review', $project))->assertRedirect(route('projects.csa_compliance.show', $project));
+
+                continue;
+            }
             $this->actingAs($reviewer)->get(route('projects.show_review', $project))
                 ->assertOk()->assertSee($destination)->assertSee($button)
                 ->assertSee('Return this proposal?')->assertSee('Confirm Return')
@@ -475,5 +504,18 @@ class DocumentPreviewTest extends TestCase
             'project_id' => $project->id, 'file_name' => $name, 'file_path' => 'project_attachments/'.Str::uuid().'/'.$name,
             'file_data' => $bytes, 'file_size' => strlen($bytes), 'file_sha256' => hash('sha256', $bytes), 'file_disk' => 'local',
         ]);
+    }
+
+    private function prepareCsaReview(User $owner, Project $project): array
+    {
+        $service = app(CsaComplianceService::class);
+        $submission = DB::transaction(fn () => $service->openCycle($project->fresh()));
+        $requirement = CsaRequirement::create(['project_id' => $project->id, 'review_cycle' => $project->fresh()->csa_review_cycle, 'title' => 'CSA confirmation', 'is_required' => true]);
+        DB::transaction(fn () => $service->save($project->fresh(), $owner, $submission->edit_token,
+            [$requirement->id => UploadedFile::fake()->createWithContent('csa-confirmation.pdf', DocumentFixtures::pdf())], true));
+        $submission = $service->latest($project->fresh());
+        $submission->currentDocuments()->update(['review_status' => 'accepted']);
+
+        return ['edit_token' => $submission->edit_token];
     }
 }

@@ -131,7 +131,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
         $project = Project::create([
             'title' => 'Community Activity',
             'created_by' => $organizer->id,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
         ]);
         $announcement = Announcement::create([
             'project_id' => $project->id,
@@ -355,7 +355,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
     {
         $organizer = User::factory()->create(['role' => $organizerRole, 'must_change_password' => false]);
         $participant = User::factory()->create(['role' => 'participant', 'must_change_password' => false]);
-        $project = Project::create(['title' => 'Community Activity', 'created_by' => $organizer->id, 'status' => 'approved']);
+        $project = Project::create(['title' => 'Community Activity', 'created_by' => $organizer->id, 'status' => 'csa_cleared']);
         $announcement = Announcement::create([
             'project_id' => $project->id, 'created_by' => $organizer->id, 'title' => 'Volunteer Opportunity',
             'category' => 'Volunteer recruitment', 'status' => 'published', 'slots_needed' => 10,

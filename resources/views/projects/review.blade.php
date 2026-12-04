@@ -21,6 +21,9 @@
     @endphp
 
     <a href="{{ route('projects.tracking.index') }}" style="display:inline-flex; align-items:center; gap:8px; color:#0b6a4a; font-weight:600; margin-bottom:18px; text-decoration:none"><x-ui-icon name="clock" :size="18" /> Track forwarded, returned, and completed proposals</a>
+    @if($queueKey === 'csa_director')
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px"><p style="margin:0;font-size:.88rem;color:#52665d">Review packages submitted by initiators, or open an activity to request its compliance documents.</p><a href="{{ route('csa.requirements.index') }}" style="color:#07533c;font-size:.88rem;font-weight:650;display:inline-flex;align-items:center;gap:7px"><x-ui-icon name="clipboard" :size="17" /> Manage standard checklist</a></div>
+    @endif
 
     @if(session('status'))
         <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
@@ -59,6 +62,7 @@
                     <div style="flex:1; min-width:min(260px,100%)">
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
                             <div style="font-weight:700; font-size:1.05rem; color:#0f172a">{{ $p->title }}</div>
+                            @if($queueKey === 'csa_director')<span style="font-size:.75rem;font-weight:650;padding:3px 8px;border-radius:4px;background:{{ $p->csa_state === 'submitted' ? '#e5efef' : '#f3f0e5' }};color:{{ $p->csa_state === 'submitted' ? '#205f61' : '#765d2b' }}">{{ $p->csaStatusLabel() }}</span>@endif
                             <span style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; padding:4px 10px; border-radius:999px; background:{{ $p->attachments_count > 0 ? '#dcfce7' : '#fef3c7' }}; color:{{ $p->attachments_count > 0 ? '#166534' : '#92400e' }}">
                                 {{ $p->attachments_count }} {{ \Illuminate\Support\Str::plural('file', $p->attachments_count) }}
                             </span>
@@ -74,8 +78,8 @@
                             <span>🕒 Submitted {{ $p->created_at->diffForHumans() }}</span>
                         </div>
                     </div>
-                    <a href="{{ route('projects.show_review', $p->id) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">
-                        Open Proposal
+                    <a href="{{ route($queueKey === 'csa_director' ? 'projects.csa_compliance.show' : 'projects.show_review', $p->id) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:6px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">
+                        {{ $queueKey === 'csa_director' ? ($p->csa_state === 'submitted' ? 'Review compliance' : 'Open checklist') : 'Open Proposal' }}
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </a>
                 </div>

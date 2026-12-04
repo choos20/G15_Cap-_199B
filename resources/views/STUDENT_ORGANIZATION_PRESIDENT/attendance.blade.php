@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title','Attendance Sessions')
-@section('subtitle','Open a session for an approved activity and generate a secure QR check-in link.')
+@section('subtitle','Open a session for a CSA-cleared activity and generate its QR check-in link.')
 
 @section('content')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />

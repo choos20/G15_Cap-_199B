@@ -1,27 +1,29 @@
 @extends('layouts.admin')
 
-@section('title', 'Submit Project')
-@section('subtitle', 'Create and submit a project (organization accounts only)')
+@section('title', 'Submit proposal')
+@section('subtitle', 'Submit a proposal to CELP or continue an endorsed activity’s CSA requirements')
 
 @section('content')
+    <link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
     <style>
         .upload-page {
             min-height:calc(100vh - 100px);
-            background:linear-gradient(180deg, #f8fafc 0%, #eef2ff 40%, #ffffff 100%);
-            padding:40px 20px 60px;
+            background:#f7f7f1;
+            padding:24px 16px 48px;
         }
         .upload-card {
             max-width:840px;
             margin:auto;
             background:#ffffff;
             border:1px solid #e2e8f0;
-            border-radius:32px;
-            box-shadow:0 28px 64px rgba(15, 23, 42, 0.08);
-            padding:36px;
+            border-radius:8px;
+            box-shadow:none;
+            padding:28px;
         }
         .upload-card h3 {
             margin:0 0 8px;
             font-size:1.9rem;
+            font-family:Georgia,'Times New Roman',serif;
             letter-spacing:-0.02em;
             color:#0f172a;
         }
@@ -45,9 +47,9 @@
         .textarea-field {
             width:100%;
             padding:16px 18px;
-            border-radius:16px;
+            border-radius:6px;
             border:1px solid #d1d5db;
-            background:#f8fafc;
+            background:#fffefb;
             color:#0f172a;
             font-size:1rem;
             transition:all 180ms ease;
@@ -55,9 +57,9 @@
         .text-input:focus,
         .textarea-field:focus,
         .dropzone:focus {
-            border-color:#3b82f6;
+            border-color:#4a8060;
             outline:none;
-            box-shadow:0 0 0 4px rgba(59,130,246,0.12);
+            box-shadow:0 0 0 3px rgba(7,83,60,0.1);
         }
         .textarea-field {
             min-height:150px;
@@ -221,13 +223,12 @@
             background:#eef2ff;
         }
         .button-primary {
-            background:#0fbf91;
+            background:#07533c;
             color:#ffffff;
-            box-shadow:0 12px 30px rgba(15, 89, 72, 0.16);
+            box-shadow:none;
         }
         .button-primary:hover {
-            transform:translateY(-1px);
-            background:#10b981;
+            background:#043f2b;
         }
         .error-text {
             color:#b91c1c;
@@ -242,16 +243,17 @@
             .button-secondary, .button-primary { width:100%; min-width:0; }
         }
     </style>
-    <div class="upload-page">
+    <div class="upload-page cc-page">
         <div class="upload-card">
+            <nav class="cc-tabs" aria-label="Submission purpose"><a href="{{ route('projects.create') }}" aria-current="page"><x-ui-icon name="file" :size="17" /> Proposal to CELP</a><a href="{{ route('student_org.proposals', ['status' => 'approved']) }}"><x-ui-icon name="shield" :size="17" /> CSA compliance requirements</a></nav>
             <div class="proposal-form-header">
                 <a class="proposal-back-link" href="{{ route('student_org.dashboard') }}">
                     <x-ui-icon name="arrow-left" :size="17" />
                     <span>Back to Dashboard</span>
                 </a>
             </div>
-            <h3>Submit a new project</h3>
-            <p class="intro">Upload your proposal documents clearly and securely. Remove any wrong files before submission so your package is complete and compliant.</p>
+            <h3>Submit a proposal to CELP</h3>
+            <p class="intro">Provide the proposal and supporting documents for CELP review. After CELP Head endorsement, submit CSA requirements from the same activity in My Proposals.</p>
             <form method="post" action="{{ route('projects.store') }}" enctype="multipart/form-data"
                   data-proposal-upload-form
                   data-max-files="{{ \App\Http\Controllers\ProjectController::MAX_ATTACHMENTS }}"
@@ -300,7 +302,7 @@
                     @error('attachments.*')<div class="error-text">{{ $message }}</div>@enderror
                 </div>
                 <div class="upload-actions">
-                    <button type="submit" class="button-primary">Submit</button>
+                    <button type="submit" class="button-primary">Submit to CELP</button>
                 </div>
             </form>
             <script>

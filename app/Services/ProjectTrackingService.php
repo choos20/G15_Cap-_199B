@@ -89,8 +89,29 @@ class ProjectTrackingService
     public function canAct(User $user, Project $project): bool
     {
         return ! $project->trashed()
+            && ($user->role !== 'csa_director' || $project->csa_state === 'submitted')
             && isset(Project::REVIEW_STAGES[$user->role])
             && Project::REVIEW_STAGES[$user->role] === $project->status;
+    }
+
+    public function recordComplianceEvent(Project $project, User $actor, string $action, ?string $comments, array $context = [], bool $notify = true): void
+    {
+        $title = $this->eventLabel($action, $project->status);
+        AuditLog::create([
+            'actor_id' => $actor->id, 'actor_name' => $actor->name, 'actor_role' => $actor->role,
+            'action' => $action, 'subject_type' => Project::class, 'subject_id' => $project->id,
+            'subject_label' => $project->title, 'summary' => $title.': '.$project->reference(),
+            'context' => $context + ['to_status' => $project->status, 'csa_state' => $project->csa_state, 'comments' => $comments],
+        ]);
+        if ($notify) {
+            DB::afterCommit(function () use ($project, $actor, $title): void {
+                try {
+                    $this->notifyChange($project, $actor, $title);
+                } catch (\Throwable $error) {
+                    report($error);
+                }
+            });
+        }
     }
 
     /** Persist history in the same transaction as the status change. */
@@ -139,6 +160,10 @@ class ProjectTrackingService
             'project.resubmitted' => 'Proposal revised and resubmitted',
             'project.archived' => 'Proposal archived',
             'project.restored' => 'Proposal restored',
+            'project.csa_submitted' => 'Requirements submitted to CSA',
+            'project.csa_documents_requested' => 'Additional CSA documents requested',
+            'project.csa_requirement_requested' => 'CSA requirement added',
+            'project.csa_review_saved' => 'CSA document review updated',
             default => match ($status) {
                 'endorsed_by_secretary' => 'Endorsed by CELP Secretary',
                 'endorsed_by_coordinator' => 'Endorsed by CELP Coordinator',

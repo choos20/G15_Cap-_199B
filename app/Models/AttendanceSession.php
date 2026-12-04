@@ -7,8 +7,10 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -18,13 +20,13 @@ use Illuminate\Support\Str;
  * @property numeric-string $latitude
  * @property numeric-string $longitude
  * @property int $radius_meters
- * @property \Illuminate\Support\Carbon|null $opens_at
- * @property \Illuminate\Support\Carbon|null $closes_at
+ * @property Carbon|null $opens_at
+ * @property Carbon|null $closes_at
  * @property string $status
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read Project|null $project
- * @property-read \Illuminate\Database\Eloquent\Collection<int, AttendanceRecord> $records
+ * @property-read Collection<int, AttendanceRecord> $records
  * @property-read string $scan_url
  * @property-read string $qr_code_data_uri
  */
@@ -88,7 +90,7 @@ class AttendanceSession extends Model
                 $renderer = new GDLibRenderer(240);
                 $writer = new Writer($renderer);
 
-                return 'data:image/png;base64,' . base64_encode($writer->writeString($payload));
+                return 'data:image/png;base64,'.base64_encode($writer->writeString($payload));
             }
         } catch (\Throwable) {
             // Fall through to SVG generation.
@@ -97,12 +99,12 @@ class AttendanceSession extends Model
         try {
             $renderer = new ImageRenderer(
                 new RendererStyle(240),
-                new SvgImageBackEnd()
+                new SvgImageBackEnd
             );
             $writer = new Writer($renderer);
             $svg = $writer->writeString($payload);
 
-            return 'data:image/svg+xml;base64,' . base64_encode($svg);
+            return 'data:image/svg+xml;base64,'.base64_encode($svg);
         } catch (\Throwable) {
             return '';
         }
@@ -115,7 +117,8 @@ class AttendanceSession extends Model
 
     public function isActive(): bool
     {
-        return $this->status === 'open' && now()->between($this->opens_at, $this->closes_at);
+        return $this->status === 'open' && $this->project?->canConductActivity()
+            && now()->between($this->opens_at, $this->closes_at);
     }
 
     public function isClosed(): bool

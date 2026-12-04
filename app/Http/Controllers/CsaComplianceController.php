@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exceptions\DocumentPreviewException;
+use App\Models\CsaDocument;
+use App\Models\CsaRequirement;
+use App\Models\CsaSubmission;
+use App\Models\Project;
+use App\Models\Template;
+use App\Services\CsaComplianceService;
+use App\Services\DocumentPreviewService;
+use App\Services\ProjectTrackingService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class CsaComplianceController extends Controller
+{
+    public function __construct(
+        private readonly CsaComplianceService $compliance,
+        private readonly ProjectTrackingService $tracking,
+        private readonly DocumentPreviewService $documents,
+    ) {}
+
+    public function show(Request $request, Project $project)
+    {
+        abort_unless($this->tracking->canTrack($request->user(), $project), 403);
+        $request->validate(['version' => ['nullable', 'integer', 'min:1']]);
+        $project->load('creator');
+        $current = $this->compliance->latest($project);
+        $submission = $request->filled('version')
+            ? CsaSubmission::where('project_id', $project->id)->where('version', $request->integer('version'))->firstOrFail()
+            : $current;
+        $isOwner = in_array($request->user()->role, ['student_org', 'college_department'], true)
+            && (int) $request->user()->id === (int) $project->created_by;
+        $isCsa = $request->user()->role === 'csa_director';
+        $isCurrent = $submission && $current && $submission->id === $current->id;
+        $requirements = $this->compliance->requirements($project);
+        if ($submission && ! $isCurrent) {
+            $ids = $submission->checklist_snapshot ?? $submission->currentDocuments()->pluck('requirement_id')->all();
+            $requirements = CsaRequirement::whereIn('id', $ids)->with('template', 'templateVersion')->orderBy('id')->get();
+        }
+        $documents = $submission && ($isOwner || $submission->submitted_at !== null)
+            ? $submission->currentDocuments()->with('submission')->get()->keyBy('requirement_id') : collect();
+        $canEdit = $isOwner && $isCurrent && ! $project->trashed() && $project->status === 'approved'
+            && in_array($project->csa_state, ['awaiting_submission', 'changes_requested'], true);
+        $canReview = $isCsa && $isCurrent && ! $project->trashed() && $project->status === 'approved'
+            && $project->csa_state === 'submitted' && $submission->status === 'submitted';
+
+        return view('projects.compliance.show', [
+            'project' => $project, 'submission' => $submission, 'currentSubmission' => $current,
+            'requirements' => $requirements, 'documents' => $documents,
+            'isOwner' => $isOwner, 'isCsa' => $isCsa, 'isCurrent' => $isCurrent,
+            'canEdit' => $canEdit, 'canReview' => $canReview,
+            'canManage' => $isCsa && ! $project->trashed() && $project->status === 'approved' && (! $submission || $isCurrent),
+            'versions' => CsaSubmission::where('project_id', $project->id)->orderByDesc('version')->get(),
+            'endorsedDocuments' => $submission ? CsaDocument::whereIn('id', $submission->endorsement_snapshot['document_ids'] ?? [])->get() : collect(),
+            'history' => $project->workflowHistory()->orderBy('created_at')->orderBy('id')->get(),
+            'tracking' => $this->tracking,
+            'templates' => $isCsa ? Template::where('source', 'csa')->orderBy('original_name')->get() : collect(),
+        ]);
+    }
+
+    public function start(Request $request, Project $project)
+    {
+        if ($request->user()->role !== 'csa_director') {
+            $this->compliance->assertOwner($request->user(), $project);
+        }
+        DB::transaction(function () use ($project): void {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->compliance->openCycle($locked);
+        });
+
+        return redirect()->route('projects.csa_compliance.show', $project);
+    }
+
+    public function save(Request $request, Project $project)
+    {
+        $this->compliance->assertOwner($request->user(), $project);
+        $validated = $request->validate([
+            'edit_token' => ['required', 'uuid'], 'action' => ['required', 'in:save,submit'],
+            'documents' => ['nullable', 'array', 'max:30'],
+            'documents.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip', 'max:5120'],
+        ]);
+        foreach ($request->file('documents', []) as $requirementId => $file) {
+            try {
+                $this->documents->validateUpload($file);
+            } catch (DocumentPreviewException $error) {
+                if ($error->getStatusCode() >= 500) {
+                    throw $error;
+                }
+
+                throw ValidationException::withMessages([
+                    'documents.'.$requirementId => basename($file->getClientOriginalName()).': '.$error->getMessage(),
+                ]);
+            }
+        }
+        DB::transaction(function () use ($request, $project, $validated): void {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->compliance->save($locked, $request->user(), $validated['edit_token'], $request->file('documents', []), $validated['action'] === 'submit');
+        });
+
+        return redirect()->route('projects.csa_compliance.show', $project)
+            ->with('status', $validated['action'] === 'submit' ? 'Requirements submitted to CSA.' : 'Draft saved. Your documents are ready to continue later.');
+    }
+
+    public function review(Request $request, Project $project)
+    {
+        abort_unless($request->user()->role === 'csa_director', 403);
+        $validated = $request->validate([
+            'edit_token' => ['required', 'uuid'],
+            'action' => ['required', 'in:save_review,request_documents,clear,amendment'],
+            'comments' => ['required_if:action,request_documents,amendment', 'nullable', 'string', 'max:2000'],
+            'decisions' => ['nullable', 'array', 'max:1000'],
+            'decisions.*.status' => ['required', 'in:pending,accepted,needs_correction'],
+            'decisions.*.comments' => ['nullable', 'string', 'max:2000'],
+        ]);
+        DB::transaction(function () use ($request, $project, $validated): void {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->compliance->review($locked, $request->user(), $validated['edit_token'], $validated['action'],
+                $validated['decisions'] ?? [], $validated['comments'] ?? null);
+        });
+
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', match ($validated['action']) {
+            'clear' => 'CSA clearance granted. The activity is fully approved.',
+            'request_documents' => 'Document request sent to the project initiator.',
+            'amendment' => 'Proposal returned for amendment and a new CELP review.',
+            default => 'Document review saved.',
+        });
+    }
+
+    public function addRequirement(Request $request, Project $project)
+    {
+        abort_unless($request->user()->role === 'csa_director', 403);
+        $request->validate(['edit_token' => ['required', 'uuid']]);
+        $attributes = $this->requirementAttributes($request, true);
+        DB::transaction(function () use ($request, $project, $attributes): void {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->compliance->addRequirement($locked, $request->user(), $request->string('edit_token')->toString(), $attributes);
+        });
+
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', 'Requirement added. The project initiator has been notified.');
+    }
+
+    public function checklist(Request $request)
+    {
+        abort_unless($request->user()->role === 'csa_director', 403);
+
+        return view('projects.compliance.checklist', [
+            'requirements' => CsaRequirement::whereNull('project_id')->with('template')->orderBy('id')->get(),
+            'templates' => Template::where('source', 'csa')->orderBy('original_name')->get(),
+        ]);
+    }
+
+    public function applyStandard(Request $request, Project $project)
+    {
+        abort_unless($request->user()->role === 'csa_director', 403);
+        $validated = $request->validate(['edit_token' => ['required', 'uuid']]);
+        $count = DB::transaction(function () use ($request, $project, $validated): int {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+
+            return $this->compliance->applyStandard($locked, $request->user(), $validated['edit_token']);
+        });
+
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', $count.' standard requirement(s) added. The initiator has been notified.');
+    }
+
+    public function storeStandard(Request $request)
+    {
+        abort_unless($request->user()->role === 'csa_director', 403);
+        CsaRequirement::create($this->requirementAttributes($request) + ['created_by' => $request->user()->id]);
+
+        return redirect()->route('csa.requirements.index')->with('status', 'Standard requirement added for future endorsements.');
+    }
+
+    public function updateStandard(Request $request, CsaRequirement $requirement)
+    {
+        abort_unless($request->user()->role === 'csa_director' && $requirement->project_id === null, 403);
+        $requirement->update($this->requirementAttributes($request));
+
+        return redirect()->route('csa.requirements.index')->with('status', 'Standard checklist updated. Existing activity checklists keep their recorded requirements.');
+    }
+
+    private function requirementAttributes(Request $request, bool $additional = false): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'instructions' => [$additional ? 'required' : 'nullable', 'string', 'max:2000'],
+            'is_required' => ['required', 'boolean'],
+            'is_active' => [$additional ? 'exclude' : 'required', 'boolean'],
+            'template_id' => ['nullable', 'integer', Rule::exists('templates', 'id')->where('source', 'csa')->whereNull('archived_at')],
+            'due_date' => [$additional ? 'nullable' : 'exclude', 'date_format:Y-m-d', 'after_or_equal:'.now('Asia/Manila')->format('Y-m-d')],
+        ]);
+    }
+
+    private function readableDocument(Request $request, CsaDocument $document): Project
+    {
+        $submission = $document->submission()->firstOrFail();
+        $project = $submission->project()->firstOrFail();
+        abort_unless($this->tracking->canTrack($request->user(), $project), 403);
+        abort_if($document->requirement_id !== null && ($submission->submitted_at === null || $document->replaced_at !== null)
+            && (int) $request->user()->id !== (int) $project->created_by, 403, 'Draft documents are visible only to their submitting organization.');
+
+        return $project;
+    }
+
+    public function preview(Request $request, CsaDocument $document)
+    {
+        $project = $this->readableDocument($request, $document);
+
+        return view('projects.compliance.preview', [
+            'document' => $document, 'project' => $project,
+            'previewKind' => $this->documents->previewKind($document->original_name),
+        ]);
+    }
+
+    public function content(Request $request, CsaDocument $document)
+    {
+        $this->readableDocument($request, $document);
+
+        return $this->documents->response($document);
+    }
+
+    public function download(Request $request, CsaDocument $document)
+    {
+        $this->readableDocument($request, $document);
+
+        return $this->documents->response($document, true);
+    }
+
+    public function form(Request $request, CsaRequirement $requirement)
+    {
+        if ($requirement->project_id !== null) {
+            $project = Project::withTrashed()->findOrFail($requirement->project_id);
+            abort_unless($this->tracking->canTrack($request->user(), $project), 403);
+        }
+        $form = $requirement->templateVersion ?? $requirement->template;
+        abort_unless($form, 404, 'This requirement does not have an attached form.');
+
+        return $this->documents->response($form, true);
+    }
+}

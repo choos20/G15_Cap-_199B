@@ -48,7 +48,7 @@ class ActivityDirectoryController extends Controller
                 $query->where('category', 'Volunteer recruitment')
                     ->orWhereNull('category');
             })
-            ->whereHas('project', fn ($q) => $q->whereIn('status', ['approved', 'csa_cleared']));
+            ->whereHas('project', fn ($q) => $q->clearedForActivity());
     }
 
     public function index(Request $request)

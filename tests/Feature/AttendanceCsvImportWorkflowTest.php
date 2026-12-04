@@ -142,7 +142,7 @@ class AttendanceCsvImportWorkflowTest extends TestCase
         $project = Project::create([
             'title' => 'Community Outreach',
             'created_by' => $organizer->id,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
         ]);
         $eventDate = now()->addWeek();
         $announcement = Announcement::create([

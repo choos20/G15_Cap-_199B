@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Announcement;
 use App\Models\AttendanceRecord;
-use App\Models\User;
+use App\Models\AttendanceSession;
 use App\Models\VolunteerApplication;
 use App\Models\VolunteerApplicationAttachment;
 use App\Services\DocumentPreviewService;
@@ -32,7 +32,7 @@ class ParticipantController extends Controller
             ->whereNotNull('slots_needed')
             ->where('category', 'Volunteer recruitment')
             ->where('status', 'published')
-            ->whereHas('project', fn ($query) => $query->whereIn('status', ['approved', 'csa_cleared']));
+            ->whereHas('project', fn ($query) => $query->clearedForActivity());
     }
 
     private function participantAnnouncements()
@@ -58,7 +58,7 @@ class ParticipantController extends Controller
         $approvedCountSql = '(SELECT COUNT(*) FROM volunteer_applications
             WHERE volunteer_applications.announcement_id = announcements.id
             AND volunteer_applications.status = ?)';
-        $deadlineOpen = fn ($builder) => $builder->where(function ($builder) use ($today) {
+        $deadlineOpen = fn ($builder) => $builder->where(function ($builder) {
             $builder->whereNull('application_deadline')
                 ->orWhere('application_deadline', '>=', now());
         });
@@ -309,7 +309,7 @@ class ParticipantController extends Controller
         $isRecruitmentAnnouncement = $announcement->category === 'Volunteer recruitment'
             && $announcement->project_id !== null
             && $announcement->project
-            && in_array($announcement->project->status, ['approved', 'csa_cleared'], true);
+            && $announcement->project->canConductActivity();
 
         $isParticipantApplication = VolunteerApplication::where('announcement_id', $announcement->id)
             ->where('user_id', $request->user()->id)
@@ -370,7 +370,7 @@ class ParticipantController extends Controller
             || $announcement->category !== 'Volunteer recruitment'
             || $announcement->project_id === null
             || $announcement->slots_needed === null
-            || ! $announcement->project()->whereIn('status', ['approved', 'csa_cleared'])->exists()
+            || ! $announcement->project()->clearedForActivity()->exists()
         ) {
             abort(404);
         }
@@ -610,7 +610,7 @@ class ParticipantController extends Controller
         }
 
         if (preg_match('/^[a-zA-Z0-9]{40}$/', $token)
-            && \App\Models\AttendanceSession::where('qr_token', $token)->exists()) {
+            && AttendanceSession::where('qr_token', $token)->exists()) {
             return redirect()->route('attendance.scan.view', ['token' => $token]);
         }
 

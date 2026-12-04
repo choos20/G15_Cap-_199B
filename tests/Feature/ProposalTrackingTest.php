@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\CsaRequirement;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
 use App\Models\User;
+use App\Services\CsaComplianceService;
 use App\Services\ProjectTrackingService;
 use DOMDocument;
 use DOMXPath;
@@ -16,10 +18,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesCsaComplianceSchema;
 use Tests\TestCase;
 
 class ProposalTrackingTest extends TestCase
 {
+    use CreatesCsaComplianceSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -85,6 +90,7 @@ class ProposalTrackingTest extends TestCase
             $table->timestamp('read_at')->nullable();
             $table->timestamps();
         });
+        $this->createCsaComplianceSchema();
     }
 
     public function test_tracking_visibility_is_scoped_by_role_stage_and_owner(): void
@@ -240,7 +246,8 @@ class ProposalTrackingTest extends TestCase
         foreach ([['celp_secretary', 'secretary', 'endorse'], ['coordinator', 'coordinator', 'approve'], ['celp_head', 'celp_head', 'approve']] as [$role, $route, $action]) {
             $this->actingAs($users[$role])->post(route('projects.'.$route.'_review.update', $project), ['action' => $action, 'comments' => 'Reviewed by '.$role])->assertSessionHasNoErrors()->assertRedirect();
         }
-        $this->actingAs($users['csa_director'])->post(route('projects.csa_review.update', $project), ['action' => 'return', 'comments' => 'Please revise <script>unsafe()</script> schedule.'])->assertSessionHasNoErrors();
+        $submission = app(CsaComplianceService::class)->latest($project->fresh());
+        $this->actingAs($users['csa_director'])->post(route('projects.csa_compliance.review', $project), ['action' => 'amendment', 'edit_token' => $submission->edit_token, 'comments' => 'Please revise <script>unsafe()</script> schedule.'])->assertSessionHasNoErrors();
         $this->actingAs($owner)->post(route('projects.update', $project), ['title' => $project->title, 'description' => 'Revised schedule.'])->assertSessionHasNoErrors();
         $this->assertSame('submitted', $project->fresh()->status);
         $this->assertDatabaseCount('audit_logs', 6);
@@ -317,14 +324,23 @@ class ProposalTrackingTest extends TestCase
         $owner = User::factory()->create(['role' => 'student_org']);
         foreach (Project::REVIEW_STAGES as $role => $stage) {
             $project = $this->project($owner, $stage);
-            $this->actingAs($users[$role])->get(route('projects.tracking.show', $project))->assertOk()->assertSee('href="'.route('projects.show_review', $project).'"', false);
+            if ($role === 'csa_director') {
+                $project->forceFill(['csa_state' => 'submitted'])->save();
+            }
+            $expectedAction = $role === 'csa_director' ? 'projects.csa_compliance.show' : 'projects.show_review';
+            $this->actingAs($users[$role])->get(route('projects.tracking.show', $project))->assertOk()->assertSee('href="'.route($expectedAction, $project).'"', false);
             $project->update(['status' => 'csa_cleared']);
             $this->get(route('projects.tracking.show', $project))->assertOk()->assertSee('CSA cleared — fully approved')->assertDontSee('href="'.route('projects.show_review', $project).'"', false);
             $routeKey = ['celp_secretary' => 'secretary', 'coordinator' => 'coordinator', 'celp_head' => 'celp_head', 'csa_director' => 'csa'][$role];
             $reviewUrl = route('projects.'.$routeKey.'_review.update', $project);
-            $this->get(route('projects.show_review', $project))->assertOk()->assertSee('Tracking only at this stage.')
-                ->assertDontSee('action="'.$reviewUrl.'"', false);
-            $this->post($reviewUrl, ['action' => $role === 'celp_secretary' ? 'endorse' : ($role === 'csa_director' ? 'clear' : 'approve')])->assertSessionHasErrors('review');
+            if ($role === 'csa_director') {
+                $this->get(route('projects.show_review', $project))->assertRedirect(route('projects.csa_compliance.show', $project));
+                $this->post($reviewUrl, ['action' => 'clear'])->assertSessionHasErrors('edit_token');
+            } else {
+                $this->get(route('projects.show_review', $project))->assertOk()->assertSee('Tracking only at this stage.')
+                    ->assertDontSee('action="'.$reviewUrl.'"', false);
+                $this->post($reviewUrl, ['action' => $role === 'celp_secretary' ? 'endorse' : 'approve'])->assertSessionHasErrors('review');
+            }
             $this->assertSame('csa_cleared', $project->fresh()->status);
         }
         $project = $this->project($owner, 'approved');
@@ -344,7 +360,21 @@ class ProposalTrackingTest extends TestCase
         foreach ([['celp_head', 'endorsed_by_coordinator', 'celp_head', 'approve', 'approved'], ['celp_head', 'endorsed_by_coordinator', 'celp_head', 'return', 'returned_by_celp_head'], ['csa_director', 'approved', 'csa', 'clear', 'csa_cleared'], ['csa_director', 'approved', 'csa', 'return', 'returned_by_csa']] as [$actorRole, $stage, $routeKey, $action, $expected]) {
             DB::table('notifications')->delete();
             $project = $this->project($owner, $stage);
-            $this->actingAs($users[$actorRole])->post(route('projects.'.$routeKey.'_review.update', $project), ['action' => $action, 'comments' => 'Decision details.'])->assertSessionHasNoErrors();
+            $extra = [];
+            if ($actorRole === 'csa_director') {
+                $service = app(CsaComplianceService::class);
+                $submission = DB::transaction(fn () => $service->openCycle($project));
+                if ($action === 'clear') {
+                    CsaRequirement::create(['project_id' => $project->id, 'title' => 'Required confirmation', 'is_required' => true]);
+                    $requirement = $service->requirements($project)->firstOrFail();
+                    DB::transaction(fn () => $service->save($project, $owner, $submission->edit_token, [$requirement->id => UploadedFile::fake()->createWithContent('confirmation.pdf', '%PDF-1.4 confirmation')], true));
+                    $submission = $service->latest($project->fresh());
+                    $submission->currentDocuments()->update(['review_status' => 'accepted']);
+                }
+                $extra['edit_token'] = $submission->fresh()->edit_token;
+                DB::table('notifications')->delete();
+            }
+            $this->actingAs($users[$actorRole])->post(route('projects.'.$routeKey.'_review.update', $project), ['action' => $action, 'comments' => 'Decision details.'] + $extra)->assertSessionHasNoErrors();
             $this->assertSame($expected, $project->fresh()->status);
             $recipients = [$users['celp_secretary'], $users['coordinator'], $owner];
             if ($expected === 'approved') {

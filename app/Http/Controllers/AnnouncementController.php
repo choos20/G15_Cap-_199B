@@ -8,11 +8,11 @@ use App\Models\AuditLog;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AnnouncementController extends Controller
 {
@@ -64,6 +64,9 @@ class AnnouncementController extends Controller
         $category = $request->input('category');
         $isRecruitment = $category === 'Volunteer recruitment';
 
+        $allowedProjectStatuses = $isRecruitment && $request->input('status') === 'published'
+            ? [Project::ACTIVITY_READY_STATUS] : ['approved', Project::ACTIVITY_READY_STATUS];
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:300',
@@ -73,7 +76,7 @@ class AnnouncementController extends Controller
                 'integer',
                 Rule::exists('projects', 'id')->where(fn ($query) => $query
                     ->where('created_by', $user->id)
-                    ->whereIn('status', ['approved', 'csa_cleared'])),
+                    ->whereIn('status', $allowedProjectStatuses)),
             ],
             'slots_needed' => [Rule::excludeIf(! $isRecruitment), Rule::requiredIf($isRecruitment), 'integer', 'min:1'],
             'application_deadline' => [
@@ -113,11 +116,11 @@ class AnnouncementController extends Controller
             $validated['published_at'] = now();
         }
 
-        $announcement = DB::transaction(function () use ($validated, $isRecruitment, $user): Announcement {
+        $announcement = DB::transaction(function () use ($validated, $isRecruitment, $user, $allowedProjectStatuses): Announcement {
             if ($isRecruitment) {
                 Project::query()
                     ->where('created_by', $user->id)
-                    ->whereIn('status', ['approved', 'csa_cleared'])
+                    ->whereIn('status', $allowedProjectStatuses)
                     ->lockForUpdate()
                     ->findOrFail($validated['project_id']);
 
@@ -175,6 +178,8 @@ class AnnouncementController extends Controller
         $user = $request->user();
         $category = $request->input('category');
         $isRecruitment = $category === 'Volunteer recruitment';
+        $allowedProjectStatuses = $isRecruitment && $announcement->status === 'published'
+            ? [Project::ACTIVITY_READY_STATUS] : ['approved', Project::ACTIVITY_READY_STATUS];
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -185,7 +190,7 @@ class AnnouncementController extends Controller
                 'integer',
                 Rule::exists('projects', 'id')->where(fn ($query) => $query
                     ->where('created_by', $user->id)
-                    ->whereIn('status', ['approved', 'csa_cleared'])),
+                    ->whereIn('status', $allowedProjectStatuses)),
             ],
             'slots_needed' => [Rule::excludeIf(! $isRecruitment), Rule::requiredIf($isRecruitment), 'integer', 'min:1'],
             'application_deadline' => [
@@ -227,13 +232,18 @@ class AnnouncementController extends Controller
                 ->withInput();
         }
 
-        DB::transaction(function () use ($announcement, $validated, $isRecruitment, $user): void {
+        DB::transaction(function () use ($announcement, $validated, $isRecruitment, $user, $allowedProjectStatuses): void {
             $projectId = $validated['project_id'] ?? null;
+
+            if ($isRecruitment && $announcement->status === 'published') {
+                $activity = Project::whereKey($projectId)->where('created_by', $user->id)->lockForUpdate()->firstOrFail();
+                abort_unless($activity->canConductActivity(), 403, 'CSA clearance is required before publishing volunteer recruitment.');
+            }
 
             if ($isRecruitment && $announcement->category !== 'Volunteer recruitment') {
                 Project::query()
                     ->where('created_by', $user->id)
-                    ->whereIn('status', ['approved', 'csa_cleared'])
+                    ->whereIn('status', $allowedProjectStatuses)
                     ->lockForUpdate()
                     ->findOrFail($projectId);
 
@@ -302,7 +312,7 @@ class AnnouncementController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($announcement->project_id);
 
-                if (! in_array($project->status, ['approved', 'csa_cleared'], true)) {
+                if (! $project->canConductActivity()) {
                     return 'project_not_approved';
                 }
 
@@ -330,7 +340,7 @@ class AnnouncementController extends Controller
         }
         if ($updateResult === 'project_not_approved') {
             return back()->withErrors([
-                'status' => 'This activity must pass CELP/CSA approval before its recruitment announcement can be published.',
+                'status' => 'This activity needs CSA clearance before volunteer recruitment can be published. You can keep preparing it as a draft.',
             ]);
         }
 

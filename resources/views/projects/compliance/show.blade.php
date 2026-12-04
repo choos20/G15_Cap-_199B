@@ -1,0 +1,133 @@
+@extends('layouts.admin')
+@section('title', 'CSA Compliance')
+@section('subtitle', $project->reference())
+@section('content')
+<link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
+<div class="cc-page">
+    <a class="cc-back" href="{{ route($isOwner ? 'student_org.proposals' : ($isCsa ? 'projects.csa_review' : 'projects.tracking.index')) }}"><x-ui-icon name="arrow-left" :size="16" /> {{ $isOwner ? 'Back to My Proposals' : ($isCsa ? 'Back to compliance review' : 'Back to proposal tracking') }}</a>
+    <header class="cc-heading">
+        <div><span class="cc-reference">{{ $project->reference() }}</span><h1>{{ $project->title }}</h1><p>{{ $project->creator?->organization_name ?: $project->creator?->name }}</p></div>
+        <span class="cc-status cc-status--{{ $project->csa_state }}">{{ $project->status === 'csa_cleared' ? 'CSA cleared' : ($project->status === 'approved' ? 'CELP endorsed · '.$project->csaStatusLabel() : $project->trackingStatusLabel()) }}</span>
+    </header>
+    @include('projects.compliance.partials.tabs', ['activeTab' => 'compliance'])
+    @include('projects.compliance.partials.feedback')
+    @if($submission && ! $isCurrent)
+        <div class="cc-notice cc-notice--neutral"><x-ui-icon name="clock" :size="18" /><span>You are viewing the saved record for version {{ $submission->version }}. <a href="{{ route('projects.csa_compliance.show', $project) }}">Return to the current checklist</a>.</span></div>
+    @endif
+    @if($project->trashed())<div class="cc-notice cc-notice--neutral"><x-ui-icon name="archive" :size="18" /><span>This proposal is archived. Its documents and review history are kept here for reference.</span></div>@endif
+
+    <div class="cc-grid">
+        <div class="cc-main">
+            <section class="cc-card" aria-labelledby="compliance-title">
+                <div class="cc-section-head"><div><h2 id="compliance-title">CSA compliance</h2><p class="cc-intro">{{ $canReview ? 'Review the submitted documents before granting final clearance.' : 'Submit the required documents for CSA clearance.' }}</p></div>@if($submission)<span>Version {{ $submission->version }}@if($isCurrent) &middot; {{ $submission->label() }}@endif</span>@endif</div>
+
+                @if(! $submission)
+                    <div class="cc-empty">
+                        <x-ui-icon :name="$project->status === 'approved' ? 'clipboard' : 'shield'" :size="30" />
+                        @if($project->status === 'approved' && ! $project->trashed())
+                            <h3>Prepare the CSA checklist</h3><p>The endorsed proposal and its review record will be kept with this compliance submission.</p>
+                            @if($isOwner || $canManage)<form method="POST" action="{{ route('projects.csa_compliance.start', $project) }}">@csrf<button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="clipboard" :size="17" /> Prepare checklist</button></form>@endif
+                        @elseif($project->status === 'csa_cleared')
+                            <h3>CSA clearance is recorded</h3><p>This activity was cleared before the compliance checklist was introduced. Its existing clearance and proposal history are retained.</p>
+                        @else
+                            <h3>CELP endorsement comes first</h3><p>The CSA checklist becomes available after the CELP Head endorses this proposal.</p>
+                        @endif
+                    </div>
+                @else
+                    @if($submission->review_comments && in_array($submission->status, ['changes_requested', 'amendment_required'], true))
+                        <div class="cc-notice cc-notice--warning"><x-ui-icon name="circle-help" :size="18" /><div><strong>{{ $submission->status === 'amendment_required' ? 'Proposal amendment requested' : 'CSA requested an update' }}</strong><p style="white-space:pre-line">{{ $submission->review_comments }}</p></div></div>
+                    @endif
+                    @if($project->csa_state === 'submitted' && $isOwner && $isCurrent)<div class="cc-notice cc-notice--neutral"><x-ui-icon name="clock" :size="18" /><span>Your documents are with CSA for review. You can update them if CSA requests corrections.</span></div>@endif
+                    @if($submission->submitted_at === null && ! $isOwner)<div class="cc-notice cc-notice--neutral"><x-ui-icon name="lock" :size="18" /><span>Draft attachments become available to reviewers after submission.</span></div>@endif
+
+                    @if($canEdit || $canReview)
+                        <form method="POST" action="{{ route($canEdit ? 'projects.csa_compliance.save' : 'projects.csa_compliance.review', $project) }}" data-confirm-processing data-confirm-navigation data-confirm-title="Leave this checklist?" data-confirm-body="You have unsaved changes. Save your draft or review before leaving." data-confirm-ok="Leave page" data-confirm-cancel="Keep editing" @if($canEdit) enctype="multipart/form-data" @endif>
+                            @csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}">
+                    @endif
+
+                    @if($requirements->isEmpty())
+                        <div class="cc-empty"><x-ui-icon name="clipboard" :size="28" /><h3>{{ $isCsa ? 'Set this activity’s requirements' : 'Waiting for the CSA checklist' }}</h3><p>{{ $isCsa ? 'Add the documents this activity needs below, or configure a standard checklist for future endorsements.' : 'CSA has not published the document checklist for this activity yet. You will be notified when requirements are added.' }}</p>@if($isCsa)<a href="{{ route('csa.requirements.index') }}">Manage the standard checklist</a>@endif</div>
+                    @else
+                    <table class="cc-table">
+                        <caption class="cc-sr-only">CSA requirements and attachments for {{ $project->reference() }}</caption>
+                        <thead><tr><th scope="col">Document</th><th scope="col">Status</th><th scope="col">Attachment</th><th scope="col">{{ $canReview ? 'Review' : 'Action' }}</th></tr></thead>
+                        <tbody>
+                            @foreach($requirements as $requirement)
+                                @php($document = $documents->get($requirement->id))
+                                <tr>
+                                    <td>
+                                        <div @class(['cc-document-title', 'is-accepted' => $document?->review_status === 'accepted'])><x-ui-icon :name="$document?->review_status === 'accepted' ? 'check-circle' : 'file'" :size="18" /> {{ $requirement->title }}</div>
+                                        @if($requirement->instructions)<span class="cc-document-info">{{ $requirement->instructions }}</span>@endif
+                                        <div class="cc-document-meta"><span>{{ $requirement->is_required ? 'Required' : 'Optional' }}</span>@if($requirement->due_date)<strong>Due {{ $requirement->due_date->format('M j, Y') }} PHT</strong>@endif @if($requirement->template_id)<a class="cc-form-link" href="{{ route('csa.requirements.form', $requirement) }}"><x-ui-icon name="download" :size="12" /> Download form</a>@endif</div>
+                                    </td>
+                                    <td data-label="Status"><span class="cc-status cc-status--{{ $document?->review_status }}">{{ $document?->label() ?? 'Not submitted' }}</span>@if($document?->review_comments)<span class="cc-review-note">{{ $document->review_comments }}</span>@endif</td>
+                                    <td data-label="Attachment">
+                                        @if($document)
+                                            <span class="cc-file-name">{{ $document->original_name }}</span><span class="cc-file-meta">{{ number_format(($document->file_size ?? 0) / 1024) }} KB</span>
+                                            <div class="cc-file-actions"><a href="{{ route('csa.documents.preview', $document) }}" aria-label="View {{ $document->original_name }}"><x-ui-icon name="eye" :size="14" /> View</a><a href="{{ route('csa.documents.download', $document) }}" aria-label="Download {{ $document->original_name }}"><x-ui-icon name="download" :size="14" /> Download</a></div>
+                                        @else<span class="cc-dash">&mdash;</span>@endif
+                                    </td>
+                                    <td data-label="{{ $canReview ? 'Review' : 'Action' }}">
+                                        @if($canEdit)
+                                            <label class="cc-button cc-button--small cc-file-picker"><x-ui-icon name="paperclip" :size="14" /> {{ $document ? 'Replace' : 'Attach' }}<input type="file" name="documents[{{ $requirement->id }}]" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip" aria-label="Attach {{ $requirement->title }}" data-cc-file="selected-{{ $requirement->id }}"></label><span class="cc-selected-file" id="selected-{{ $requirement->id }}" aria-live="polite"></span>
+                                        @elseif($canReview && $document)
+                                            <div class="cc-review-control"><label class="cc-sr-only" for="decision-{{ $document->id }}">Review {{ $requirement->title }}</label><select id="decision-{{ $document->id }}" name="decisions[{{ $document->id }}][status]"><option value="pending" @selected($document->review_status === 'pending')>Awaiting review</option><option value="accepted" @selected($document->review_status === 'accepted')>Accept document</option><option value="needs_correction" @selected($document->review_status === 'needs_correction')>Needs correction</option></select><label class="cc-sr-only" for="note-{{ $document->id }}">Correction instructions for {{ $requirement->title }}</label><textarea id="note-{{ $document->id }}" name="decisions[{{ $document->id }}][comments]" maxlength="2000" placeholder="Note (required for corrections)">{{ $document->review_comments }}</textarea></div>
+                                        @else<span class="cc-dash">&mdash;</span>@endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @endif
+
+                    @if($canEdit)
+                        <div class="cc-footer"><div class="cc-footer-note"><x-ui-icon name="circle-help" :size="16" /><span>Attach every required document before submitting. Saved drafts stay with your organization.</span></div><div class="cc-footer-actions"><button class="cc-button" name="action" value="save" type="submit">Save draft</button><button class="cc-button cc-button--primary" name="action" value="submit" type="submit" @disabled($requirements->isEmpty())><x-ui-icon name="send" :size="17" /> Submit for CSA clearance</button></div></div>
+                        <p class="cc-help">PDF, Word, Excel, images, or ZIP &middot; Up to 5 MB per document.</p>
+                    @elseif($canReview)
+                        <div class="cc-field cc-review-comments"><label for="csa-review-comments">Message to the project initiator</label><textarea id="csa-review-comments" name="comments" maxlength="2000" placeholder="Explain any additional documents or corrections needed.">{{ old('comments') }}</textarea></div>
+                        <div class="cc-footer"><div class="cc-footer-note"><x-ui-icon name="shield" :size="16" /><span>Accept every required document before granting clearance.</span></div><div class="cc-footer-actions"><button class="cc-button" type="submit" name="action" value="save_review">Save review</button><button class="cc-button cc-button--warning" type="submit" name="action" value="request_documents">Request corrections</button><button class="cc-button cc-button--primary" type="submit" name="action" value="clear" data-confirm data-confirm-title="Grant CSA clearance?" data-confirm-body="Clearance for {name} will allow the activity to proceed. Confirm that all required documents have been accepted." data-confirm-name="{{ $project->title }}" data-confirm-ok="Confirm clearance" data-confirm-cancel="Keep reviewing" data-confirm-tone="success"><x-ui-icon name="shield" :size="17" /> Grant CSA clearance</button></div></div>
+                    @else
+                        <div class="cc-footer"><div class="cc-footer-note"><x-ui-icon name="shield" :size="16" /><span>{{ $project->status === 'csa_cleared' ? 'CSA clearance is complete. This submission is kept as the approved record.' : 'CELP endorsements remain recorded while compliance documents are reviewed.' }}</span></div></div>
+                    @endif
+                    @if($canEdit || $canReview)</form>@endif
+
+                    @if($canManage && $currentSubmission)
+                        <form method="POST" action="{{ route('projects.csa_compliance.apply_standard', $project) }}" class="cc-disclosure">@csrf<input type="hidden" name="edit_token" value="{{ $currentSubmission->edit_token }}"><div class="cc-inline-actions"><button class="cc-button cc-button--small" type="submit"><x-ui-icon name="clipboard" :size="15" /> Add standard requirements</button><a class="cc-button cc-button--small" href="{{ route('csa.requirements.index') }}">Manage standard checklist</a></div><p class="cc-help">Add newly published standard items to this activity. Existing requirements and document reviews are kept.</p></form>
+                        <details class="cc-disclosure"><summary><x-ui-icon name="plus" :size="17" /> Request another document</summary>
+                            <form method="POST" action="{{ route('projects.csa_compliance.requirements', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $currentSubmission->edit_token }}">
+                                @include('projects.compliance.partials.requirement-fields', ['prefix' => 'additional', 'additional' => true, 'item' => null])
+                                <div class="cc-footer"><div class="cc-footer-note">This request goes directly to the initiator. CELP endorsements are preserved.</div><button class="cc-button" type="submit"><x-ui-icon name="send" :size="16" /> Send requirement request</button></div>
+                            </form>
+                        </details>
+                    @endif
+                @endif
+            </section>
+
+            @if($canManage && $currentSubmission)
+                <details class="cc-card cc-amendment"><summary>Does the endorsed activity itself need to change?</summary><div class="cc-disclosure">
+                    <h3>Request a proposal amendment</h3><p>Use this for changes to the activity’s scope, date, venue, or budget. The PI must revise the proposal and obtain a new CELP endorsement. Additional compliance documents belong in the checklist above.</p>
+                    <form method="POST" action="{{ route('projects.csa_compliance.review', $project) }}" data-confirm data-confirm-processing data-confirm-title="Return for proposal amendment?" data-confirm-body="The initiator must revise {name} and obtain a new CELP endorsement. Previous documents and decisions will remain in the history." data-confirm-name="{{ $project->title }}" data-confirm-ok="Confirm amendment request" data-confirm-cancel="Keep reviewing" data-confirm-tone="warning">@csrf<input type="hidden" name="edit_token" value="{{ $currentSubmission->edit_token }}"><input type="hidden" name="action" value="amendment"><div class="cc-field"><label for="amendment-reason">What must change in the proposal?</label><textarea id="amendment-reason" name="comments" required maxlength="2000"></textarea></div><div class="cc-footer"><button class="cc-button cc-button--warning" type="submit"><x-ui-icon name="restore" :size="16" /> Return for proposal amendment</button></div></form>
+                </div></details>
+            @endif
+
+            @if($project->status === 'returned_by_csa' && $isOwner && ! $project->trashed())<div class="cc-notice cc-notice--warning cc-amendment"><x-ui-icon name="pencil" :size="18" /><div><strong>Revise the proposal for a new CELP review.</strong><p>The previous endorsement and CSA submissions remain in the history.</p><a class="cc-button cc-button--small" href="{{ route('projects.edit', $project) }}">Revise proposal</a></div></div>@endif
+        </div>
+
+        <aside class="cc-aside">
+            <section class="cc-card" aria-labelledby="submission-history-title"><h2 id="submission-history-title">Submission history</h2>
+                <ol class="cc-timeline">
+                    @forelse($history->reject(fn($event) => $event->action === 'project.csa_review_saved')->take(-8) as $event)
+                        @php($isRequest = in_array($event->action, ['project.returned', 'project.csa_documents_requested', 'project.csa_requirement_requested'], true))
+                        <li @class(['is-request' => $isRequest, 'is-complete' => ! $isRequest])><span class="cc-timeline-marker"><x-ui-icon :name="$isRequest ? 'circle-help' : 'check-circle'" :size="13" /></span><div><strong>{{ $tracking->eventLabel($event->action, $event->context['to_status'] ?? null) }}</strong><small>{{ $event->actor_name }}</small><time datetime="{{ $event->created_at?->toIso8601String() }}">{{ $event->created_at?->copy()->timezone('Asia/Manila')->format('M j, Y · g:i A') }} PHT</time>@if($event->context['requirement_title'] ?? null)<p>{{ $event->context['requirement_title'] }}</p>@endif</div></li>
+                    @empty<li><span class="cc-timeline-marker"><x-ui-icon name="clock" :size="12" /></span><div><strong>Earlier history is unavailable</strong><small>Only recorded actions are shown.</small></div></li>@endforelse
+                    <li><span class="cc-timeline-marker"><x-ui-icon name="shield" :size="12" /></span><div><strong>CSA clearance</strong><small>{{ $project->status === 'csa_cleared' ? 'Clearance complete' : $project->csaStatusLabel() }}</small></div></li>
+                </ol>
+                <a class="cc-history-link" href="{{ route('projects.tracking.show', $project) }}">View complete proposal history</a>
+            </section>
+            @if($versions->isNotEmpty())<section class="cc-card"><h2>Submission versions</h2><ul class="cc-version-list">@foreach($versions as $version)<li><a href="{{ route('projects.csa_compliance.show', ['project' => $project, 'version' => $version->version]) }}" @if($submission?->id === $version->id) aria-current="page" @endif>Version {{ $version->version }}</a> <span class="cc-status cc-status--{{ $version->status }}">{{ $version->label() }}</span><small>{{ $version->submitted_at ? $version->submitted_at->copy()->timezone('Asia/Manila')->format('M j, Y · g:i A').' PHT' : 'Not submitted' }}</small></li>@endforeach</ul></section>@endif
+            @if($submission)<section class="cc-card cc-endorsement"><h2>CELP-endorsed proposal</h2><p>The proposal files recorded for this endorsement are preserved here.</p>@forelse($endorsedDocuments as $endorsed)<div class="cc-endorsement-file"><span class="cc-file-name">{{ $endorsed->original_name }}</span><div class="cc-file-actions"><a href="{{ route('csa.documents.preview', $endorsed) }}"><x-ui-icon name="eye" :size="14" /> View</a><a href="{{ route('csa.documents.download', $endorsed) }}"><x-ui-icon name="download" :size="14" /> Download</a></div></div>@empty<p>No proposal attachment was recorded for this endorsement.</p>@endforelse</section>@endif
+        </aside>
+    </div>
+</div>
+<script src="{{ asset('js/csa-compliance.js') }}" defer></script>
+@endsection

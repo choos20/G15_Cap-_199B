@@ -118,7 +118,7 @@ class UnenrolledAttendanceScanTest extends TestCase
     {
         $organizer = User::factory()->create(['role' => 'student_org']);
         $participant = User::factory()->create(['role' => 'participant']);
-        $projectId = DB::table('projects')->insertGetId(['title' => 'Activity', 'created_by' => $organizer->id, 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
+        $projectId = DB::table('projects')->insertGetId(['title' => 'Activity', 'created_by' => $organizer->id, 'status' => 'csa_cleared', 'created_at' => now(), 'updated_at' => now()]);
         $announcementId = DB::table('announcements')->insertGetId(['project_id' => $projectId, 'created_by' => $organizer->id, 'title' => 'Opportunity', 'status' => 'published', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('volunteer_applications')->insert(['announcement_id' => $announcementId, 'user_id' => $participant->id, 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
         $session = AttendanceSession::create(['project_id' => $projectId, 'latitude' => 14.5995, 'longitude' => 120.9842, 'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(), 'status' => 'open']);
@@ -129,6 +129,7 @@ class UnenrolledAttendanceScanTest extends TestCase
             DB::table('attendance_scan_challenges')->insert(['attendance_session_id' => $target->id, 'user_id' => $participant->id, 'challenge_hash' => hash('sha256', $challenge), 'expires_at' => now()->addMinutes(2), 'created_at' => now(), 'updated_at' => now()]);
             $request = Request::create('/attendance/scan/'.$target->qr_token, 'POST', ['action' => $action, 'scan_challenge' => $challenge, 'latitude' => $latitude, 'longitude' => 120.9842]);
             $request->setUserResolver(fn () => $participant);
+
             return app(AttendanceController::class)->scan($request, $target->qr_token)->getData(true);
         };
         $outside = $scan($session, 'check_in', 14.59969);
@@ -152,7 +153,7 @@ class UnenrolledAttendanceScanTest extends TestCase
         $projectId = DB::table('projects')->insertGetId([
             'title' => 'Community Activity',
             'created_by' => $organizer->id,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

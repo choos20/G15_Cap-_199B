@@ -91,7 +91,7 @@ class Announcement extends Model
             && $this->status === 'published'
             && $this->archived_at === null
             && $this->project !== null
-            && in_array($this->project->status, ['approved', 'csa_cleared'], true)
+            && $this->project->canConductActivity()
             && ($this->application_deadline === null || $this->application_deadline->gte(now()))
             && ! $this->eventHasPassed();
     }
@@ -183,7 +183,7 @@ class Announcement extends Model
             return 'Draft — publish it to make the recruitment visible to volunteers.';
         }
 
-        if (! $this->project || ! in_array($this->project->status, ['approved', 'csa_cleared'])) {
+        if (! $this->project || ! $this->project->canConductActivity()) {
             $projectTitle = $this->project?->title ?? 'the linked activity';
 
             return "Not visible — \"{$projectTitle}\" has not finished CELP/CSA approval.";
@@ -200,7 +200,7 @@ class Announcement extends Model
             || $this->project_id === null
             || $this->status !== 'published'
             || ! $this->project
-            || ! in_array($this->project->status, ['approved', 'csa_cleared'])
+            || ! $this->project->canConductActivity()
         ) {
             return null;
         }

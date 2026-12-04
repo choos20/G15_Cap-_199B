@@ -1,0 +1,2 @@
+@if(session('status'))<div class="cc-notice" role="status" data-cc-feedback><x-ui-icon name="check-circle" :size="18" /><span>{{ session('status') }}</span><button type="button" class="cc-dismiss" aria-label="Dismiss message" data-cc-dismiss>&times;</button></div>@endif
+@if($errors->any())<div class="cc-notice cc-notice--error" role="alert"><x-ui-icon name="circle-help" :size="18" /><div><strong>Please check the following.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>@endif

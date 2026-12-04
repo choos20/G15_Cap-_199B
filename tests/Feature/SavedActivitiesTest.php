@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 class SavedActivitiesTest extends TestCase
 {
-    use RefreshDatabase, ParticipantOpportunityFixtures;
+    use ParticipantOpportunityFixtures, RefreshDatabase;
 
     public function test_saving_is_idempotent_private_and_independent_of_applications(): void
     {
@@ -54,7 +54,7 @@ class SavedActivitiesTest extends TestCase
         $activity->forceFill(['archived_at' => null])->save();
         $activity->project->update(['status' => 'pending']);
         $this->post(route('participant.activities.save', $activity))->assertNotFound();
-        $activity->project->update(['status' => 'approved']);
+        $activity->project->update(['status' => 'csa_cleared']);
         $activity->update(['category' => 'General']);
         $this->post(route('participant.activities.save', $activity))->assertNotFound();
     }

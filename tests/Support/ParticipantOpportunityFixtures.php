@@ -21,7 +21,7 @@ trait ParticipantOpportunityFixtures
     private function opportunity(User $organizer, array $attributes = []): Announcement
     {
         $project = Project::create([
-            'title' => 'Community project', 'created_by' => $organizer->id, 'status' => 'approved',
+            'title' => 'Community project', 'created_by' => $organizer->id, 'status' => 'csa_cleared',
         ]);
 
         return Announcement::create(array_merge([

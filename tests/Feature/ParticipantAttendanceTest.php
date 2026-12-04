@@ -215,7 +215,7 @@ class ParticipantAttendanceTest extends TestCase
         $otherProject = Project::create([
             'title' => 'Another Activity',
             'created_by' => $session->project->created_by,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
         ]);
         $otherSession = AttendanceSession::create([
             'project_id' => $otherProject->id,
@@ -261,7 +261,7 @@ class ParticipantAttendanceTest extends TestCase
         $project = Project::create([
             'title' => 'Community Activity',
             'created_by' => $organizer->id,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
         ]);
         $announcement = Announcement::create([
             'project_id' => $project->id,
