@@ -5,6 +5,9 @@
 @section('content')
     <link rel="stylesheet" href="{{ asset('css/proposal-tracking.css') }}?v={{ substr(md5_file(public_path('css/proposal-tracking.css')), 0, 12) }}">
     <div class="pt-page">
+        @if(in_array(auth()->user()?->role, ['student_org', 'college_department'], true))
+            <a class="pt-back" href="{{ route('student_org.proposals') }}"><x-ui-icon name="arrow-left" :size="17" /> Back to My Proposals</a>
+        @endif
         <header class="pt-header">
             <div>
                 <span class="pt-eyebrow"><x-ui-icon name="clipboard" :size="16" /> Proposal workflow</span>
@@ -51,7 +54,7 @@
                                 <td data-label="Initiator"><span class="pt-cell-title">{{ $project->creator?->organization_name ?: ($project->creator?->name ?? 'Unknown initiator') }}</span>@if($project->creator?->organization_name)<span class="pt-muted">{{ $project->creator->name }}</span>@endif</td>
                                 <td data-label="Current status">@include('projects.tracking.partials.status', ['project' => $project])</td>
                                 <td data-label="Next office"><span class="pt-cell-title">{{ $project->nextOffice() }}</span></td>
-                                <td data-label="Last update"><time datetime="{{ $project->updated_at?->toIso8601String() }}">{{ $project->updated_at?->format('M d, Y') ?? 'Not recorded' }}</time><span class="pt-muted">{{ $project->updated_at?->format('g:i A T') }}</span></td>
+                                <td data-label="Last update">@if($project->updated_at)<time datetime="{{ $project->updated_at->copy()->timezone('Asia/Manila')->toIso8601String() }}">{{ $project->updated_at->copy()->timezone('Asia/Manila')->format('M d, Y') }}<span class="pt-muted">{{ $project->updated_at->copy()->timezone('Asia/Manila')->format('g:i A') }} PHT</span></time>@else<span class="pt-muted">Not recorded</span>@endif</td>
                                 <td class="pt-table-action"><a class="pt-button" href="{{ route('projects.tracking.show', $project) }}" aria-label="Track {{ $project->reference() }}"><x-ui-icon name="eye" :size="16" /> Track</a></td>
                             </tr>
                         @endforeach

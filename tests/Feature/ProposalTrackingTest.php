@@ -7,6 +7,8 @@ use App\Models\Project;
 use App\Models\ProjectAttachment;
 use App\Models\User;
 use App\Services\ProjectTrackingService;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Events\MessageSending;
@@ -126,6 +128,53 @@ class ProposalTrackingTest extends TestCase
         $project = $this->project($owner);
         $this->getJson(route('projects.tracking.index'))->assertUnauthorized();
         $this->getJson(route('projects.tracking.show', $project))->assertUnauthorized();
+    }
+
+    public function test_initiators_open_the_selected_timeline_from_my_proposals_and_return_to_their_list(): void
+    {
+        foreach (['student_org', 'college_department'] as $role) {
+            $owner = User::factory()->create(['role' => $role]);
+            $selected = $this->project($owner, 'endorsed_by_coordinator', 'Selected proposal for '.$role);
+            $deletable = $this->project($owner, 'returned_by_secretary', 'Proposal to revise');
+            $outsider = $this->project(User::factory()->create(['role' => $role]), 'submitted', 'Another initiator private proposal');
+            DB::table('projects')->where('id', $selected->id)->update(['created_at' => '2026-11-28 12:22:00', 'updated_at' => '2026-11-28 16:32:00']);
+            $entry = AuditLog::create([
+                'actor_id' => $owner->id, 'actor_name' => $owner->name, 'actor_role' => $role,
+                'action' => 'project.submitted', 'subject_type' => Project::class, 'subject_id' => $selected->id,
+                'summary' => 'Proposal submitted', 'context' => ['to_status' => 'submitted'],
+            ]);
+            DB::table('audit_logs')->where('id', $entry->id)->update(['created_at' => '2026-11-28 12:22:00']);
+
+            $list = $this->actingAs($owner)->get(route('student_org.proposals'))->assertOk()
+                ->assertSee($selected->title)->assertDontSee($outsider->title)->assertSee('8:22 PM PHT')->assertSee('12:32 AM PHT');
+            $xpath = $this->trackingDocument($list->getContent());
+            $this->assertSame(1, $xpath->query('//table//a[@href="'.route('projects.tracking.show', $selected).'"]')->length);
+            $this->assertSame(0, $xpath->query('//table//a[@href="'.route('projects.tracking.index').'"]')->length);
+            $this->assertSame(0, $xpath->query('//form[@action="'.route('student_org.projects.destroy', $selected).'"]')->length);
+            $this->assertSame(1, $xpath->query('//form[@action="'.route('student_org.projects.destroy', $deletable).'"]')->length);
+
+            $detail = $this->get(route('projects.tracking.show', $selected))->assertOk()
+                ->assertSee($selected->reference())->assertSee($selected->title)->assertSee('Current review cycle')
+                ->assertSee('Proposal history')->assertSee('Nov 28, 2026 · 8:22 PM PHT')
+                ->assertSee('Nov 29, 2026 · 12:32 AM PHT')->assertSee('Back to My Proposals')
+                ->assertDontSee('Back to proposal tracking');
+            $xpath = $this->trackingDocument($detail->getContent());
+            $this->assertSame(1, $xpath->query('//a[contains(@class,"pt-back") and @href="'.route('student_org.proposals').'"]')->length);
+            $this->assertSame(1, $xpath->query('//nav//a[@aria-current="page" and @href="'.route('student_org.proposals').'"]')->length);
+            $this->assertSame(0, $xpath->query('//nav//a[@href="'.route('projects.tracking.index').'"]')->length);
+            $this->assertDatabaseHas('projects', ['id' => $selected->id, 'created_at' => '2026-11-28 12:22:00', 'updated_at' => '2026-11-28 16:32:00']);
+        }
+    }
+
+    public function test_staff_tracking_keeps_its_overview_back_link_and_navigation(): void
+    {
+        $staff = User::factory()->create(['role' => 'celp_head']);
+        $project = $this->project(User::factory()->create(['role' => 'student_org']), 'endorsed_by_coordinator');
+        $response = $this->actingAs($staff)->get(route('projects.tracking.show', $project))->assertOk()
+            ->assertSee('Back to proposal tracking')->assertDontSee('Back to My Proposals');
+        $xpath = $this->trackingDocument($response->getContent());
+        $this->assertSame(1, $xpath->query('//a[contains(@class,"pt-back") and @href="'.route('projects.tracking.index').'"]')->length);
+        $this->assertSame(1, $xpath->query('//nav//a[@href="'.route('projects.tracking.index').'"]')->length);
     }
 
     public function test_returns_and_resubmissions_preserve_history_and_previous_offices_access(): void
@@ -315,6 +364,20 @@ class ProposalTrackingTest extends TestCase
             foreach ($urls as $url) {
                 $this->actingAs($user)->get($url)->assertForbidden();
             }
+        }
+    }
+
+    private function trackingDocument(string $html): DOMXPath
+    {
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document = new DOMDocument;
+            $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+
+            return new DOMXPath($document);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
         }
     }
 

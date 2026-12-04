@@ -77,6 +77,8 @@ class NavigationBehaviorTest extends TestCase
                     $this->assertSame(0, $xpath->query('//nav//a[@href="'.route($initiatorRoute).'"]')->length, $role);
                 }
             }
+            $this->assertSame(in_array($role, ['celp_secretary', 'coordinator', 'celp_head', 'csa_director'], true) ? 1 : 0,
+                $xpath->query('//nav//a[@href="'.route('projects.tracking.index').'"]')->length, $role);
 
             // Normal anchors and forms retain native navigation and history.
             foreach ($xpath->query('//a | //form | //button') as $element) {
@@ -125,7 +127,7 @@ class NavigationBehaviorTest extends TestCase
             ], array_map(fn ($node) => trim($node->textContent), iterator_to_array($topLevel)), $role);
 
             foreach ([
-                'initiator-proposal-links' => ['Forms & Requirements', 'Submit Proposal', 'My Proposals', 'Proposal Tracking'],
+                'initiator-proposal-links' => ['Forms & Requirements', 'Submit Proposal', 'My Proposals'],
                 'initiator-activity-links' => ['Browse Activities', 'Volunteer Applications', 'Attendance', 'Evaluations'],
                 'initiator-organization-links' => ['My Organization Profile', 'Browse Organizations'],
             ] as $id => $expected) {
@@ -147,8 +149,9 @@ class NavigationBehaviorTest extends TestCase
             ['student_org.proposals', 'My Proposals', 'Proposals'],
             ['projects.edit', 'My Proposals', 'Proposals'],
             ['projects.show_review', 'My Proposals', 'Proposals'],
-            ['projects.tracking.show', 'Proposal Tracking', 'Proposals'],
-            ['projects.attachments.preview', 'Proposal Tracking', 'Proposals'],
+            ['projects.tracking.index', 'My Proposals', 'Proposals'],
+            ['projects.tracking.show', 'My Proposals', 'Proposals'],
+            ['projects.attachments.preview', 'My Proposals', 'Proposals'],
             ['activities.show', 'Browse Activities', 'Activities & Volunteers'],
             ['student_org.volunteers', 'Volunteer Applications', 'Activities & Volunteers'],
             ['student_org.volunteers.show', 'Volunteer Applications', 'Activities & Volunteers'],
