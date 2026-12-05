@@ -169,6 +169,23 @@ class StudentOrgController extends Controller
         return view('STUDENT_ORGANIZATION_PRESIDENT.proposals', compact('projects', 'archived', 'activeCount', 'archivedCount'));
     }
 
+    public function csaCompliance(Request $request)
+    {
+        $this->ensureOrg($request);
+
+        $projects = Project::where('created_by', $request->user()->id)
+            ->whereIn('status', ['approved', 'csa_cleared'])
+            ->orderByRaw("CASE WHEN status = 'approved' THEN 0 ELSE 1 END")
+            ->orderByDesc('updated_at')
+            ->get();
+
+        if ($projects->count() === 1) {
+            return redirect()->route('projects.csa_compliance.show', $projects->first());
+        }
+
+        return view('STUDENT_ORGANIZATION_PRESIDENT.csa_compliance', compact('projects'));
+    }
+
     public function announcements(Request $request)
     {
         $this->ensureOrg($request);

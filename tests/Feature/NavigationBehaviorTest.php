@@ -128,7 +128,7 @@ class NavigationBehaviorTest extends TestCase
             ], array_map(fn ($node) => trim($node->textContent), iterator_to_array($topLevel)), $role);
 
             foreach ([
-                'initiator-proposal-links' => ['Forms & Requirements', 'Submit Proposal', 'My Proposals'],
+                'initiator-proposal-links' => ['Forms & Requirements', 'Submit Proposal', 'CSA Compliance', 'My Proposals'],
                 'initiator-activity-links' => ['Browse Activities', 'Volunteer Applications', 'Attendance', 'Evaluations'],
                 'initiator-organization-links' => ['My Organization Profile', 'Browse Organizations'],
             ] as $id => $expected) {
@@ -147,6 +147,8 @@ class NavigationBehaviorTest extends TestCase
             ['student_org.dashboard', 'Dashboard', null],
             ['templates.index', 'Forms & Requirements', 'Proposals'],
             ['projects.create', 'Submit Proposal', 'Proposals'],
+            ['student_org.csa_compliance', 'CSA Compliance', 'Proposals'],
+            ['projects.csa_compliance.show', 'CSA Compliance', 'Proposals'],
             ['student_org.proposals', 'My Proposals', 'Proposals'],
             ['projects.edit', 'My Proposals', 'Proposals'],
             ['projects.show_review', 'My Proposals', 'Proposals'],

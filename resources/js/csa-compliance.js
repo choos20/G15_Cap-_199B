@@ -1,0 +1,124 @@
+import { renderPreviewBlob } from './document-preview-renderer';
+
+const previewKind = (name) => {
+    switch (name.toLowerCase().split('.').pop()) {
+        case 'docx': return 'docx';
+        case 'pdf': return 'pdf';
+        case 'png':
+        case 'jpg':
+        case 'jpeg':
+        case 'webp': return 'image';
+        case 'xls':
+        case 'xlsx': return 'spreadsheet';
+        default: return 'unsupported';
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-cc-dismiss]').forEach((button) => {
+        button.addEventListener('click', () => button.closest('[data-cc-feedback]')?.remove());
+    });
+
+    const dialog = document.querySelector('[data-cc-preview-dialog]');
+    if (!dialog) return;
+
+    const title = dialog.querySelector('[data-cc-preview-title]');
+    const kindLabel = dialog.querySelector('[data-cc-preview-kind]');
+    const requirement = dialog.querySelector('[data-cc-preview-requirement]');
+    const loading = dialog.querySelector('[data-cc-preview-loading]');
+    const stage = dialog.querySelector('[data-cc-preview-stage]');
+    const error = dialog.querySelector('[data-cc-preview-error]');
+    const errorMessage = dialog.querySelector('[data-cc-preview-error-message]');
+    const docxStyles = dialog.querySelector('[data-cc-preview-docx-styles]');
+    const docxBody = dialog.querySelector('[data-cc-preview-docx-body]');
+    const pdfPreview = dialog.querySelector('[data-cc-preview-pdf]');
+    const imagePreview = dialog.querySelector('[data-cc-preview-image]');
+    const spreadsheetBody = dialog.querySelector('[data-cc-preview-spreadsheet]');
+    let objectUrl = null;
+
+    const resetContent = () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+        docxStyles?.replaceChildren();
+        docxBody?.replaceChildren();
+        spreadsheetBody?.replaceChildren();
+        if (pdfPreview) {
+            pdfPreview.removeAttribute('src');
+            pdfPreview.hidden = true;
+        }
+        if (imagePreview) {
+            imagePreview.removeAttribute('src');
+            imagePreview.hidden = true;
+        }
+        if (docxBody) docxBody.hidden = true;
+        if (spreadsheetBody) spreadsheetBody.hidden = true;
+        if (stage) stage.hidden = true;
+        if (error) error.hidden = true;
+        if (loading) loading.hidden = true;
+    };
+
+    const closePreview = () => {
+        if (dialog.open) dialog.close();
+        resetContent();
+    };
+
+    const openPreview = async (file, requirementTitle) => {
+        resetContent();
+        if (title) title.textContent = `Preview: ${file.name}`;
+        if (requirement) requirement.textContent = requirementTitle || 'New attachment';
+
+        const kind = previewKind(file.name);
+        if (kindLabel) kindLabel.textContent = file.name.split('.').pop()?.toUpperCase() || 'FILE';
+        if (loading) loading.hidden = false;
+        dialog.showModal();
+
+        try {
+            objectUrl = await renderPreviewBlob({
+                kind,
+                blob: file,
+                docxBody,
+                docxStyles,
+                spreadsheetBody,
+                nativePreview: kind === 'image' ? imagePreview : pdfPreview,
+            });
+
+            if (kind === 'docx' && docxBody) docxBody.hidden = false;
+            if (kind === 'spreadsheet' && spreadsheetBody) spreadsheetBody.hidden = false;
+            if (loading) loading.hidden = true;
+            if (stage) stage.hidden = false;
+        } catch (renderError) {
+            if (loading) loading.hidden = true;
+            if (errorMessage) {
+                errorMessage.textContent = renderError instanceof Error
+                    ? renderError.message
+                    : 'The file could not be rendered in the browser.';
+            }
+            if (error) error.hidden = false;
+        }
+    };
+
+    dialog.querySelector('[data-cc-preview-close]')?.addEventListener('click', closePreview);
+    dialog.addEventListener('close', resetContent);
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) closePreview();
+    });
+
+    document.querySelectorAll('[data-cc-file]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const file = input.files?.[0] || null;
+            const output = document.getElementById(input.dataset.ccFile);
+            const trigger = document.querySelector(`[data-cc-preview-trigger="${input.id}"]`);
+
+            if (output) output.textContent = file ? `New file: ${file.name}` : '';
+            if (trigger) trigger.hidden = !file;
+        });
+    });
+
+    document.querySelectorAll('[data-cc-preview-trigger]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const input = document.getElementById(trigger.dataset.ccPreviewTrigger);
+            const file = input?.files?.[0];
+            if (file) openPreview(file, trigger.dataset.ccPreviewRequirement);
+        });
+    });
+});

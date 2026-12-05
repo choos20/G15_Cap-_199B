@@ -475,6 +475,10 @@ Route::get('/student-org/proposals', [StudentOrgController::class, 'proposals'])
     ->middleware('auth')
     ->name('student_org.proposals');
 
+Route::get('/student-org/csa-compliance', [StudentOrgController::class, 'csaCompliance'])
+    ->middleware('auth')
+    ->name('student_org.csa_compliance');
+
 Route::post('/student-org/projects/{project}/archive', [ProjectArchiveController::class, 'store'])
     ->middleware('auth')
     ->name('student_org.projects.archive');

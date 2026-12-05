@@ -120,10 +120,35 @@ class CsaComplianceTest extends TestCase
             $this->assertSame('draft', $submission->status);
             $this->assertCount(1, $submission->endorsement_snapshot['document_ids']);
             $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()
-                ->assertSee('CSA cover sheet')->assertSee('Save draft')->assertSee('Submission history')->assertSee('Proposal &amp; endorsement', false);
+                ->assertSee('CSA cover sheet')->assertSee('Save draft')->assertSee('Submission history')->assertSee('Preview new file')->assertSee('Proposal &amp; endorsement', false);
             $this->get(route('projects.tracking.show', $project))->assertOk()->assertSee('3 of 4 complete')->assertSee('Awaiting CSA requirements from the project initiator.');
             $this->post(route('projects.update', $project), ['title' => 'Changed endorsed title', 'description' => 'Changed'])->assertForbidden();
         }
+    }
+
+    public function test_pi_csa_entry_opens_the_existing_checklist_or_lets_the_pi_choose_an_activity(): void
+    {
+        $this->standard();
+        [$owner, $project] = $this->endorsed();
+
+        $this->actingAs($owner)->get(route('student_org.csa_compliance'))
+            ->assertRedirect(route('projects.csa_compliance.show', $project));
+
+        $second = Project::create([
+            'title' => 'Second endorsed activity',
+            'description' => 'Another endorsed activity.',
+            'created_by' => $owner->id,
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($owner)->get(route('student_org.csa_compliance'))
+            ->assertOk()
+            ->assertSee('Community outreach')
+            ->assertSee('Second endorsed activity')
+            ->assertSee('Open CSA requirements');
+
+        $this->actingAs($this->user('participant'))->get(route('student_org.csa_compliance'))->assertForbidden();
+        $this->assertDatabaseHas('projects', ['id' => $second->id, 'status' => 'approved']);
     }
 
     public function test_unendorsed_and_other_organizations_cannot_submit_and_participants_have_no_access(): void

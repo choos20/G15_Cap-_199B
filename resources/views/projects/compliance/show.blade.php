@@ -3,6 +3,7 @@
 @section('subtitle', $project->reference())
 @section('content')
 <link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
+<link rel="stylesheet" href="{{ asset('css/document-viewer.css') }}?v={{ substr(md5_file(public_path('css/document-viewer.css')), 0, 12) }}">
 <div class="cc-page">
     <a class="cc-back" href="{{ route($isOwner ? 'student_org.proposals' : ($isCsa ? 'projects.csa_review' : 'projects.tracking.index')) }}"><x-ui-icon name="arrow-left" :size="16" /> {{ $isOwner ? 'Back to My Proposals' : ($isCsa ? 'Back to compliance review' : 'Back to proposal tracking') }}</a>
     <header class="cc-heading">
@@ -64,12 +65,12 @@
                                     <td data-label="Attachment">
                                         @if($document)
                                             <span class="cc-file-name">{{ $document->original_name }}</span><span class="cc-file-meta">{{ number_format(($document->file_size ?? 0) / 1024) }} KB</span>
-                                            <div class="cc-file-actions"><a href="{{ route('csa.documents.preview', $document) }}" aria-label="View {{ $document->original_name }}"><x-ui-icon name="eye" :size="14" /> View</a><a href="{{ route('csa.documents.download', $document) }}" aria-label="Download {{ $document->original_name }}"><x-ui-icon name="download" :size="14" /> Download</a></div>
+                                            <div class="cc-file-actions"><a href="{{ route('csa.documents.preview', $document) }}" aria-label="Preview {{ $document->original_name }}"><x-ui-icon name="eye" :size="14" /> Preview</a><a href="{{ route('csa.documents.download', $document) }}" aria-label="Download {{ $document->original_name }}"><x-ui-icon name="download" :size="14" /> Download</a></div>
                                         @else<span class="cc-dash">&mdash;</span>@endif
                                     </td>
                                     <td data-label="{{ $canReview ? 'Review' : 'Action' }}">
                                         @if($canEdit)
-                                            <label class="cc-button cc-button--small cc-file-picker"><x-ui-icon name="paperclip" :size="14" /> {{ $document ? 'Replace' : 'Attach' }}<input type="file" name="documents[{{ $requirement->id }}]" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip" aria-label="Attach {{ $requirement->title }}" data-cc-file="selected-{{ $requirement->id }}"></label><span class="cc-selected-file" id="selected-{{ $requirement->id }}" aria-live="polite"></span>
+                                            <label class="cc-button cc-button--small cc-file-picker"><x-ui-icon name="paperclip" :size="14" /> {{ $document ? 'Replace' : 'Attach' }}<input id="cc-file-{{ $requirement->id }}" type="file" name="documents[{{ $requirement->id }}]" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip" aria-label="Attach {{ $requirement->title }}" data-cc-file="selected-{{ $requirement->id }}"></label><button type="button" class="cc-button cc-button--small cc-preview-selected" data-cc-preview-trigger="cc-file-{{ $requirement->id }}" data-cc-preview-requirement="{{ $requirement->title }}" hidden><x-ui-icon name="eye" :size="14" /> Preview new file</button><span class="cc-selected-file" id="selected-{{ $requirement->id }}" aria-live="polite"></span>
                                         @elseif($canReview && $document)
                                             <div class="cc-review-control"><label class="cc-sr-only" for="decision-{{ $document->id }}">Review {{ $requirement->title }}</label><select id="decision-{{ $document->id }}" name="decisions[{{ $document->id }}][status]"><option value="pending" @selected($document->review_status === 'pending')>Awaiting review</option><option value="accepted" @selected($document->review_status === 'accepted')>Accept document</option><option value="needs_correction" @selected($document->review_status === 'needs_correction')>Needs correction</option></select><label class="cc-sr-only" for="note-{{ $document->id }}">Correction instructions for {{ $requirement->title }}</label><textarea id="note-{{ $document->id }}" name="decisions[{{ $document->id }}][comments]" maxlength="2000" placeholder="Note (required for corrections)">{{ $document->review_comments }}</textarea></div>
                                         @else<span class="cc-dash">&mdash;</span>@endif
@@ -125,9 +126,42 @@
                 <a class="cc-history-link" href="{{ route('projects.tracking.show', $project) }}">View complete proposal history</a>
             </section>
             @if($versions->isNotEmpty())<section class="cc-card"><h2>Submission versions</h2><ul class="cc-version-list">@foreach($versions as $version)<li><a href="{{ route('projects.csa_compliance.show', ['project' => $project, 'version' => $version->version]) }}" @if($submission?->id === $version->id) aria-current="page" @endif>Version {{ $version->version }}</a> <span class="cc-status cc-status--{{ $version->status }}">{{ $version->label() }}</span><small>{{ $version->submitted_at ? $version->submitted_at->copy()->timezone('Asia/Manila')->format('M j, Y · g:i A').' PHT' : 'Not submitted' }}</small></li>@endforeach</ul></section>@endif
-            @if($submission)<section class="cc-card cc-endorsement"><h2>CELP-endorsed proposal</h2><p>The proposal files recorded for this endorsement are preserved here.</p>@forelse($endorsedDocuments as $endorsed)<div class="cc-endorsement-file"><span class="cc-file-name">{{ $endorsed->original_name }}</span><div class="cc-file-actions"><a href="{{ route('csa.documents.preview', $endorsed) }}"><x-ui-icon name="eye" :size="14" /> View</a><a href="{{ route('csa.documents.download', $endorsed) }}"><x-ui-icon name="download" :size="14" /> Download</a></div></div>@empty<p>No proposal attachment was recorded for this endorsement.</p>@endforelse</section>@endif
+            @if($submission)<section class="cc-card cc-endorsement"><h2>CELP-endorsed proposal</h2><p>The proposal files recorded for this endorsement are preserved here.</p>@forelse($endorsedDocuments as $endorsed)<div class="cc-endorsement-file"><span class="cc-file-name">{{ $endorsed->original_name }}</span><div class="cc-file-actions"><a href="{{ route('csa.documents.preview', $endorsed) }}" aria-label="Preview {{ $endorsed->original_name }}"><x-ui-icon name="eye" :size="14" /> Preview</a><a href="{{ route('csa.documents.download', $endorsed) }}" aria-label="Download {{ $endorsed->original_name }}"><x-ui-icon name="download" :size="14" /> Download</a></div></div>@empty<p>No proposal attachment was recorded for this endorsement.</p>@endforelse</section>@endif
         </aside>
     </div>
-</div>
-<script src="{{ asset('js/csa-compliance.js') }}" defer></script>
+ </div>
+<dialog class="cc-preview-dialog" data-cc-preview-dialog aria-labelledby="cc-preview-title">
+    <div class="cc-preview-shell">
+        <header class="cc-preview-header">
+            <div>
+                <span class="cc-reference">DOCUMENT PREVIEW</span>
+                <h2 id="cc-preview-title" data-cc-preview-title>Preview</h2>
+            </div>
+            <button type="button" class="cc-preview-close" data-cc-preview-close aria-label="Close preview">&times;</button>
+        </header>
+        <div class="cc-preview-meta" aria-label="Selected document details">
+            <span class="cc-status" data-cc-preview-kind></span>
+            <span data-cc-preview-requirement></span>
+        </div>
+        <div class="cc-preview-loading" data-cc-preview-loading role="status" aria-live="polite">
+            <span class="tpl-viewer-spinner" aria-hidden="true"></span>
+            <span>Loading document preview...</span>
+        </div>
+        <div class="cc-preview-stage" data-cc-preview-stage hidden>
+            <div class="cc-preview-paper">
+                <div data-cc-preview-docx-styles aria-hidden="true"></div>
+                <div class="tpl-viewer-docx-body" data-cc-preview-docx-body hidden></div>
+                <iframe class="tpl-viewer-native" data-cc-preview-pdf title="PDF preview" hidden></iframe>
+                <img class="tpl-viewer-image" data-cc-preview-image alt="Selected image preview" hidden>
+                <div class="tpl-viewer-spreadsheet" data-cc-preview-spreadsheet hidden></div>
+            </div>
+        </div>
+        <div class="cc-preview-error" data-cc-preview-error role="alert" hidden>
+            <x-ui-icon name="circle-help" :size="22" />
+            <p data-cc-preview-error-message>We could not render this file in the browser.</p>
+        </div>
+    </div>
+</dialog>
+
+@vite('resources/js/csa-compliance.js')
 @endsection

@@ -13,7 +13,7 @@
             'secretary' => route('student_org.proposals', ['status' => 'submitted']),
             'coordinator' => route('student_org.proposals', ['status' => 'endorsed_by_secretary']),
             'celp_head' => route('student_org.proposals', ['status' => 'endorsed_by_coordinator']),
-            'csa' => route('student_org.proposals', ['status' => 'approved']),
+            'csa' => route('student_org.csa_compliance'),
             'approved' => route('student_org.proposals', ['status' => 'csa_cleared']),
             'returned' => route('student_org.proposals', ['status_group' => 'returned']),
         ];
