@@ -302,13 +302,14 @@
     <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
 
     <main class="main">
-        <div class="topbar">
+        <div class="topbar @yield('topbar-class')">
             <div class="title-group" style="display:flex; align-items:center; gap:14px">
                 <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Open navigation" aria-controls="mobile-sidebar" aria-expanded="false">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
                 <h2 style="margin:0">@yield('topbar-title', $__env->yieldContent('title'))</h2>
-                <div style="color:var(--muted)">@yield('subtitle','')</div>
+                @hasSection('subtitle')<div style="color:var(--muted)">@yield('subtitle')</div>@endif
+                @yield('topbar-meta')
             </div>
             <div class="topbar-actions">
                 @include('partials.calendar-header')

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
 
     <div class="cc-page">
-        <a class="cc-back" href="{{ route('projects.create') }}"><x-ui-icon name="arrow-left" :size="16" /> Back to Submit Proposal</a>
+        <x-back-button href="{{ route('projects.create') }}">Back to submit proposal</x-back-button>
 
         <header class="cc-heading">
             <div>

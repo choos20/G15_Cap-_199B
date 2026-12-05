@@ -1,0 +1,5 @@
+a.pl-back-button { display:inline-flex; align-items:center; justify-content:flex-start; gap:8px; min-height:44px; max-width:100%; box-sizing:border-box; margin:0 0 16px; padding:8px 6px; border:1px solid transparent; border-radius:6px; background:transparent; color:#24543d; font:600 .9375rem/1.45 var(--font-sans,sans-serif); text-decoration:none; vertical-align:middle; }
+a.pl-back-button:hover { color:#075f45; background:#f0f5f2; text-decoration:underline; text-underline-offset:3px; }
+a.pl-back-button:focus-visible { outline:3px solid #0b7656; outline-offset:3px; }
+.pl-back-button svg { flex:0 0 18px; width:18px; height:18px; }
+.pl-back-button span { min-width:0; overflow-wrap:anywhere; text-align:left; }

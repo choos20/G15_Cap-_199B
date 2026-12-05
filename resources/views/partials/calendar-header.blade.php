@@ -1,6 +1,6 @@
 <div class="pl-calendar-header" data-calendar-header data-summary-url="{{ route('calendar.summary') }}" data-calendar-url="{{ route('calendar.index') }}">
     <button class="header-icon-button" type="button" data-calendar-trigger aria-label="Calendar" title="My calendar" aria-controls="calendar-quick-panel" aria-expanded="false">
-        <img src="{{ asset('images/calendar.png') }}" alt="" width="22" height="22">
+        <x-ui-icon name="calendar" :size="20" />
     </button>
     <section class="pl-calendar-popup" id="calendar-quick-panel" aria-labelledby="calendar-quick-title" hidden>
         <div class="pl-calendar-popup-heading"><div><h3 id="calendar-quick-title">My schedule</h3><p data-calendar-today-count>Private · Only you</p></div><button type="button" class="pl-calendar-close" data-calendar-close aria-label="Close calendar panel">×</button></div>

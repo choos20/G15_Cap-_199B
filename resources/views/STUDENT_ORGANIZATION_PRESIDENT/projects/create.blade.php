@@ -247,10 +247,7 @@
         <div class="upload-card">
             <nav class="cc-tabs" aria-label="Submission purpose"><a href="{{ route('projects.create') }}" aria-current="page"><x-ui-icon name="file" :size="17" /> Proposal to CELP</a><a href="{{ route('student_org.csa_compliance') }}"><x-ui-icon name="shield" :size="17" /> CSA compliance requirements</a></nav>
             <div class="proposal-form-header">
-                <a class="proposal-back-link" href="{{ route('student_org.dashboard') }}">
-                    <x-ui-icon name="arrow-left" :size="17" />
-                    <span>Back to Dashboard</span>
-                </a>
+                <x-back-button href="{{ route('student_org.dashboard') }}">Back to dashboard</x-back-button>
             </div>
             <h3>Submit a proposal to CELP</h3>
             <p class="intro">Provide the proposal and supporting documents for CELP review. After CELP Head endorsement, submit CSA requirements from the same activity in My Proposals.</p>
