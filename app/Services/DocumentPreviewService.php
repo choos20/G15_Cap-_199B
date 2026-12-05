@@ -157,8 +157,19 @@ class DocumentPreviewService
         }
         $this->validateUpload($file);
 
-        if (! Schema::hasColumn($document->getTable(), 'file_data')) {
-            throw new DocumentPreviewException('storage_not_ready', 'Document storage needs the latest database migration. No attachment was accepted.', 503);
+        $missingColumns = collect(['file_data', 'file_mime'])
+            ->reject(fn (string $column): bool => Schema::hasColumn($document->getTable(), $column))
+            ->values()
+            ->all();
+        if ($missingColumns !== []) {
+            Log::error('Document upload blocked by an incomplete storage schema.', [
+                'table' => $document->getTable(), 'missing_columns' => $missingColumns,
+            ]);
+            throw new DocumentPreviewException(
+                'storage_not_ready',
+                'Document storage is not ready on the server. The latest database migration must be applied before attachments can be saved.',
+                503
+            );
         }
 
         $name = str_replace(["\r", "\n", "\0"], '', basename(str_replace('\\', '/', $file->getClientOriginalName())));
