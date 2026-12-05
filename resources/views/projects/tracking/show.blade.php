@@ -10,8 +10,8 @@
         $returned = str_starts_with($project->status, 'returned_by_');
         $roleNames = ['celp_secretary' => 'CELP Secretary', 'coordinator' => 'CELP Coordinator', 'celp_head' => 'CELP Head', 'csa_director' => 'CSA Director', 'student_org' => 'Project initiator', 'college_department' => 'Project initiator'];
     @endphp
-    <link rel="stylesheet" href="{{ asset('css/proposal-tracking.css') }}?v={{ substr(md5_file(public_path('css/proposal-tracking.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/proposal-tracking.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
     <div class="pt-page pt-detail-page">
         <div class="pt-detail-topline">
             <a class="pt-back" href="{{ route($isInitiator ? 'student_org.proposals' : 'projects.tracking.index', $isInitiator && $project->trashed() ? ['archived' => 1] : []) }}"><x-ui-icon name="arrow-left" :size="17" /> {{ $isInitiator ? 'Back to My Proposals' : 'Back to proposal tracking' }}</a>

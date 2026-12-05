@@ -4,7 +4,7 @@
 @section('subtitle', 'Submit a proposal to CELP or continue an endorsed activity’s CSA requirements')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
     <style>
         .upload-page {
             min-height:calc(100vh - 100px);

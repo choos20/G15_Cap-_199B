@@ -4,8 +4,8 @@
 @section('subtitle', 'Manage your activity proposals and follow their progress')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/proposal-tracking.css') }}?v={{ substr(md5_file(public_path('css/proposal-tracking.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/my-proposals.css') }}?v={{ substr(md5_file(public_path('css/my-proposals.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/proposal-tracking.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/my-proposals.css')">
     <div class="pt-page mp-page">
         @if(session('status'))
             <div class="mp-feedback" role="status"><x-ui-icon name="check-circle" :size="20" /> {{ session('status') }}</div>

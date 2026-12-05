@@ -539,7 +539,7 @@
         </div>
     </div>
 
-    <script src="{{ asset('js/profile-change-detection.js') }}?v={{ substr(md5_file(public_path('js/profile-change-detection.js')), 0, 12) }}" defer></script>
+    <script src="@versionedAsset('js/profile-change-detection.js')" defer></script>
     <script>
         function abEditOfficer(id) {
             const form = document.getElementById('ab-edit-' + id);

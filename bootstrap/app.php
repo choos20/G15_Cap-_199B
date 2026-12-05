@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FrontendVersionController;
 use App\Http\Middleware\EnsureCanManageTemplates;
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\ExpireInactiveSession;
@@ -9,12 +10,18 @@ use App\Http\Middleware\RequirePrivacyNotice;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // Keep background update checks outside the web/session middleware.
+            // The global no-cache middleware still covers this public hash.
+            Route::get('/app/version', FrontendVersionController::class)->name('app.version');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // DigitalOcean terminates the public request at its proxy and sends

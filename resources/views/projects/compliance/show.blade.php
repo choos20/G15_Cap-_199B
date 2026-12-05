@@ -2,8 +2,8 @@
 @section('title', 'CSA Compliance')
 @section('subtitle', $project->reference())
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
-<link rel="stylesheet" href="{{ asset('css/document-viewer.css') }}?v={{ substr(md5_file(public_path('css/document-viewer.css')), 0, 12) }}">
+<link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
+<link rel="stylesheet" href="@versionedAsset('css/document-viewer.css')">
 <div class="cc-page">
     <a class="cc-back" href="{{ route($isOwner ? 'student_org.proposals' : ($isCsa ? 'projects.csa_review' : 'projects.tracking.index')) }}"><x-ui-icon name="arrow-left" :size="16" /> {{ $isOwner ? 'Back to My Proposals' : ($isCsa ? 'Back to compliance review' : 'Back to proposal tracking') }}</a>
     <header class="cc-heading">

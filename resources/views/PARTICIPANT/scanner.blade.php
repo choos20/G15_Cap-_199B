@@ -179,5 +179,5 @@
         @media(prefers-reduced-motion:reduce){.qs-detected-icon{animation:none}.qs-detected{transition:none}}
     </style>
     <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" crossorigin="anonymous"></script>
-    <script src="{{ asset('js/attendance-scanner.js') }}?v=5" data-resolve="{{ route('participant.scanner.resolve') }}" defer></script>
+    <script src="@versionedAsset('js/attendance-scanner.js')" data-resolve="{{ route('participant.scanner.resolve') }}" defer></script>
 @endsection

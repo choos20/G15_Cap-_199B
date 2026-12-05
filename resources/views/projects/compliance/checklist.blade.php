@@ -2,7 +2,7 @@
 @section('title', 'CSA requirements')
 @section('subtitle', 'Manage the standard compliance checklist')
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
+<link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
 <div class="cc-page">
     <a class="cc-back" href="{{ route('projects.csa_review') }}"><x-ui-icon name="arrow-left" :size="16" /> Back to compliance review</a>
     <header class="cc-heading"><div><span class="cc-reference">CSA OFFICE</span><h1>Standard requirements</h1><p>Set the checklist project initiators receive after CELP Head endorsement.</p></div></header>
@@ -27,5 +27,5 @@
         </section>
     </div>
 </div>
-<script src="{{ asset('js/csa-compliance.js') }}" defer></script>
+@vite('resources/js/csa-compliance.js')
 @endsection

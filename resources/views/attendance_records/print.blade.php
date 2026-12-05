@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendance Records | ProjectLink</title>
     @include('partials.typography')
-    <link rel="stylesheet" href="{{ asset('css/attendance-records.css') }}?v={{ substr(md5_file(public_path('css/attendance-records.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/attendance-records.css')">
 </head>
 <body class="ar-print">
     <div class="ar-print-actions"><button class="ar-button ar-button--primary" type="button" onclick="window.print()">Print / Save as PDF</button><a class="ar-button" href="{{ url()->current() }}?{{ http_build_query(\Illuminate\Support\Arr::except(request()->query(), ['format'])) }}">Back to attendance records</a></div>

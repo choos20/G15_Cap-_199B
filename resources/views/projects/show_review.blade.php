@@ -4,7 +4,7 @@
 @section('subtitle', $project->reference())
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/project-review.css') }}">
+    <link rel="stylesheet" href="@versionedAsset('css/project-review.css')">
 
     <div class="review-page">
         <a href="{{ route('projects.tracking.show', $project) }}" class="review-button" style="display:inline-flex; margin-bottom:16px; background:#fff; color:#155b43; border:1px solid #d1e1d7"><x-ui-icon name="clock" :size="17" /> View proposal tracking and history</a>

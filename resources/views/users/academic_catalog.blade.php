@@ -31,7 +31,7 @@
             ] : null,
         ];
     @endphp
-    <link rel="stylesheet" href="{{ asset('css/academic-catalog.css') }}?v={{ filemtime(public_path('css/academic-catalog.css')) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/academic-catalog.css')">
 
     <div class="ac-page" data-academic-catalog>
         <div class="ac-page-intro">
@@ -200,5 +200,5 @@
         </div>
         <script type="application/json" data-catalog-data>@json($catalogData)</script>
     </div>
-    <script src="{{ asset('js/academic-catalog.js') }}?v={{ filemtime(public_path('js/academic-catalog.js')) }}" defer></script>
+    <script src="@versionedAsset('js/academic-catalog.js')" defer></script>
 @endsection

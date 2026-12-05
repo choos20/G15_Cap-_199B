@@ -3,7 +3,7 @@
 @section('subtitle', 'View attendance across activities, participants, programs, and departments')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/attendance-records.css') }}?v={{ substr(md5_file(public_path('css/attendance-records.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/attendance-records.css')">
     @php
         $linkFilters = \Illuminate\Support\Arr::except($filters, ['format', 'participant_kind', 'participant_id', 'view']);
         $backFilters = \Illuminate\Support\Arr::except($linkFilters, $context && $context['kind'] === 'activity' ? ['project'] : []);

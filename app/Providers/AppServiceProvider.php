@@ -4,11 +4,13 @@ namespace App\Providers;
 
 use App\Models\Project;
 use App\Services\AnnouncementCenterService;
-use App\Support\NotificationVisibility;
+use App\Support\FrontendAssets;
 use App\Support\NotificationSourceResolver;
+use App\Support\NotificationVisibility;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
@@ -23,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(FrontendAssets::class, fn () => new FrontendAssets(base_path(), public_path()));
     }
 
     /**
@@ -31,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Blade::directive('versionedAsset', fn (string $expression) => "<?php echo e(app(\\App\\Support\\FrontendAssets::class)->url($expression)); ?>"
+        );
+
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }

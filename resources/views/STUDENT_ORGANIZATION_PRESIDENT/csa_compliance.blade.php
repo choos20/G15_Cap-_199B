@@ -4,7 +4,7 @@
 @section('subtitle', 'Complete compliance requirements for endorsed activities')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/csa-compliance.css') }}?v={{ substr(md5_file(public_path('css/csa-compliance.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
 
     <div class="cc-page">
         <a class="cc-back" href="{{ route('projects.create') }}"><x-ui-icon name="arrow-left" :size="16" /> Back to Submit Proposal</a>

@@ -305,7 +305,7 @@
         </div>
     </form>
 
-    <script src="{{ asset('js/participant-academics.js') }}?v={{ filemtime(public_path('js/participant-academics.js')) }}" defer></script>
+    <script src="@versionedAsset('js/participant-academics.js')" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             // Selected by name, not by class: .cu-role-input now styles every

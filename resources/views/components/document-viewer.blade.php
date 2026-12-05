@@ -2,7 +2,7 @@
 
 @once
     @vite('resources/js/document-viewer.js')
-    <link rel="stylesheet" href="{{ asset('css/document-viewer.css') }}?v={{ substr(md5_file(public_path('css/document-viewer.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/document-viewer.css')">
 @endonce
 
 <div class="tpl-viewer" data-document-viewer data-preview-kind="{{ $previewKind }}" data-content-url="{{ $contentUrl }}" aria-busy="true">

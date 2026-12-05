@@ -1,8 +1,8 @@
 @props(['items' => [], 'overall' => [], 'showType' => true])
 
 @once
-    <link rel="stylesheet" href="{{ asset('css/evaluation-ratings.css') }}?v={{ substr(md5_file(public_path('css/evaluation-ratings.css')), 0, 12) }}">
-    <script src="{{ asset('js/evaluation-ratings.js') }}?v={{ substr(md5_file(public_path('js/evaluation-ratings.js')), 0, 12) }}" defer></script>
+    <link rel="stylesheet" href="@versionedAsset('css/evaluation-ratings.css')">
+    <script src="@versionedAsset('js/evaluation-ratings.js')" defer></script>
 @endonce
 
 @php

@@ -3,7 +3,7 @@
 @section('subtitle', 'Follow each proposal through review and clearance')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/proposal-tracking.css') }}?v={{ substr(md5_file(public_path('css/proposal-tracking.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/proposal-tracking.css')">
     <div class="pt-page">
         @if(in_array(auth()->user()?->role, ['student_org', 'college_department'], true))
             <a class="pt-back" href="{{ route('student_org.proposals') }}"><x-ui-icon name="arrow-left" :size="17" /> Back to My Proposals</a>

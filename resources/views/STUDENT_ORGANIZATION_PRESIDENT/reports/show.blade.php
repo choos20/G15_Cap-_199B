@@ -4,7 +4,7 @@
 @section('subtitle', $reportInfo['description'])
 
 @section('content')
-    @if($report === 'attendance')<script src="{{ asset('js/attendance-report-filters.js') }}" defer></script>@endif
+    @if($report === 'attendance')<script src="@versionedAsset('js/attendance-report-filters.js')" defer></script>@endif
     @php
         $termLabel = $filters['term']
             ? (\App\Support\AcademicPeriod::TERMS[$filters['term']] ?? $filters['term'])

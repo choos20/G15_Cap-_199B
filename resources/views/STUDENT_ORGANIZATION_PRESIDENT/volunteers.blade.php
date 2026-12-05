@@ -4,7 +4,7 @@
 @section('subtitle', 'Review applications and manage slots for your volunteer recruitment posts')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/volunteer-management.css') }}?v={{ substr(md5_file(public_path('css/volunteer-management.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/volunteer-management.css')">
     @if(session('status'))
         <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
             {{ session('status') }}

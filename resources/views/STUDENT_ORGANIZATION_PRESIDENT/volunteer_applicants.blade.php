@@ -4,8 +4,8 @@
 @section('subtitle', $enrollmentOpen ? 'Review volunteer applications' : 'View volunteer application records')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/volunteer-documents.css') }}?v={{ substr(md5_file(public_path('css/volunteer-documents.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/volunteer-management.css') }}?v={{ substr(md5_file(public_path('css/volunteer-management.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/volunteer-documents.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/volunteer-management.css')">
     @php
         $statusColors = [
             'pending' => ['#fffbeb', '#92400e'],

@@ -4,7 +4,7 @@
 @section('subtitle', 'Your community, at a glance')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/participant-dashboard.css') }}?v={{ filemtime(public_path('css/participant-dashboard.css')) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/participant-dashboard.css')">
     <div class="participant-home">
         @if(session('status'))
             <div class="ph-notice" role="status">{{ session('status') }}</div>

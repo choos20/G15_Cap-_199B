@@ -361,8 +361,8 @@
         </div>
     @endif
 
-    @if($user->role === 'participant' && $canEditAcademics)<script src="{{ asset('js/participant-academics.js') }}?v={{ filemtime(public_path('js/participant-academics.js')) }}" defer></script>@endif
-    <script src="{{ asset('js/profile-change-detection.js') }}?v={{ substr(md5_file(public_path('js/profile-change-detection.js')), 0, 12) }}" defer></script>
+    @if($user->role === 'participant' && $canEditAcademics)<script src="@versionedAsset('js/participant-academics.js')" defer></script>@endif
+    <script src="@versionedAsset('js/profile-change-detection.js')" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const logoInput = document.getElementById('org_logo');

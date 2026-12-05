@@ -17,7 +17,7 @@
             default => 'All activity dates',
         };
     @endphp
-    <link rel="stylesheet" href="{{ asset('css/activity-directory-filters.css') }}?v={{ substr(md5_file(public_path('css/activity-directory-filters.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/activity-directory-filters.css')">
 
     <form method="GET" action="{{ route('activities.index') }}" class="ad-filter-card" aria-labelledby="ad-filter-heading" data-activity-filters>
         <div class="ad-filter-heading">
@@ -167,5 +167,5 @@
             {{ $activities->links('partials.pagination') }}
         </div>
     @endif
-    <script src="{{ asset('js/activity-directory-filters.js') }}?v={{ filemtime(public_path('js/activity-directory-filters.js')) }}" defer></script>
+    <script src="@versionedAsset('js/activity-directory-filters.js')" defer></script>
 @endsection

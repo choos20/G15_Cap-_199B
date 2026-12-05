@@ -1,0 +1,9 @@
+.app-update { position:fixed; right:20px; bottom:20px; z-index:120; display:flex; flex-wrap:wrap; align-items:center; gap:14px; width:min(470px,calc(100% - 40px)); box-sizing:border-box; padding:17px 19px; border:1px solid #bad8cb; border-left:4px solid #087c5b; border-radius:12px; background:#fff; color:#173c34; box-shadow:0 8px 32px #08211f26; font:400 .94rem/1.5 var(--font-sans,sans-serif); }
+.app-update[hidden] { display:none; }
+.app-update__message { flex:1 1 230px; min-width:0; }
+.app-update__message strong { display:block; font-weight:700; }
+.app-update__message p { margin:4px 0 0; color:#52665f; font-size:.88rem; }
+.app-update__actions { display:flex; flex-wrap:wrap; gap:8px; }
+.app-update__actions button { min-height:44px; padding:8px 13px; border:1px solid #087c5b; border-radius:8px; background:#087c5b; color:#fff; font:600 .88rem/1.4 var(--font-sans,sans-serif); cursor:pointer; }
+.app-update__actions .app-update__later { border-color:#cddbd4; background:#fff; color:#315f4d; }
+.app-update__actions button:focus-visible { outline:3px solid #0b8d76; outline-offset:3px; }

@@ -4,7 +4,7 @@
 @section('subtitle', 'Manage office forms, archives, and version history')
 
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/template-lifecycle.css') }}?v={{ substr(md5_file(public_path('css/template-lifecycle.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/template-lifecycle.css')">
     @php
         $templateCount = $templates->count();
         $pdfCount = $templates->filter(fn ($template) => strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)) === 'pdf')->count();

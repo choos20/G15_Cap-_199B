@@ -6,7 +6,7 @@
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
     @include('partials.typography')
-    <link rel="stylesheet" href="{{ asset('css/password-policy.css') }}?v={{ substr(md5_file(public_path('css/password-policy.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/password-policy.css')">
 
     <style>
         :root {
@@ -349,8 +349,9 @@
         @yield('content')
     </div>
 
-    <script src="{{ asset('js/password-policy.js') }}?v={{ substr(md5_file(public_path('js/password-policy.js')), 0, 12) }}"></script>
+    <script src="@versionedAsset('js/password-policy.js')"></script>
     @stack('scripts')
     @auth @include('partials.session-timeout') @endauth
+    @include('partials.app-update')
 </body>
 </html>

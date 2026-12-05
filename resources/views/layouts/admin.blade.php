@@ -7,16 +7,16 @@
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
     @include('partials.typography')
-    <link rel="stylesheet" href="{{ asset('css/personal-calendar.css') }}?v={{ substr(md5_file(public_path('css/personal-calendar.css')), 0, 12) }}">
-    <script src="{{ asset('js/personal-calendar.js') }}?v={{ substr(md5_file(public_path('js/personal-calendar.js')), 0, 12) }}" defer></script>
-    <link rel="stylesheet" href="{{ asset('css/notifications.css') }}?v={{ substr(md5_file(public_path('css/notifications.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/announcement-center.css') }}?v={{ substr(md5_file(public_path('css/announcement-center.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/date-range-filters.css') }}?v={{ substr(md5_file(public_path('css/date-range-filters.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/password-policy.css') }}?v={{ substr(md5_file(public_path('css/password-policy.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/proposal-upload-preview.css') }}?v={{ substr(md5_file(public_path('css/proposal-upload-preview.css')), 0, 12) }}">
-    <link rel="stylesheet" href="{{ asset('css/rating-stars.css') }}?v={{ substr(md5_file(public_path('css/rating-stars.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/personal-calendar.css')">
+    <script src="@versionedAsset('js/personal-calendar.js')" defer></script>
+    <link rel="stylesheet" href="@versionedAsset('css/notifications.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/announcement-center.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/date-range-filters.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/password-policy.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/proposal-upload-preview.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/rating-stars.css')">
     @if(session()->has('proposal_success'))
-        <link rel="stylesheet" href="{{ asset('css/proposal-success-modal.css') }}?v={{ substr(md5_file(public_path('css/proposal-success-modal.css')), 0, 12) }}">
+        <link rel="stylesheet" href="@versionedAsset('css/proposal-success-modal.css')">
     @endif
     @vite('resources/js/proposal-upload-preview.js')
     <style>
@@ -177,7 +177,7 @@
             .topbar .announcement-dropdown{position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-height:calc(100dvh - 150px)}
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/sidebar-navigation.css') }}?v={{ substr(md5_file(public_path('css/sidebar-navigation.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
 </head>
 <body @class(['announcement-center-page' => request()->routeIs('announcement_center.*'), 'personal-calendar-page' => request()->routeIs('calendar.index')])>
 <div class="app-shell">
@@ -555,8 +555,9 @@
 
 @include('partials.confirm_modal')
     @include('partials.session-timeout')
-    <script src="{{ asset('js/notifications.js') }}?v={{ filemtime(public_path('js/notifications.js')) }}" defer></script>
-    <script src="{{ asset('js/announcement-center.js') }}?v={{ filemtime(public_path('js/announcement-center.js')) }}" defer></script>
-    <script src="{{ asset('js/password-policy.js') }}?v={{ substr(md5_file(public_path('js/password-policy.js')), 0, 12) }}"></script>
+    <script src="@versionedAsset('js/notifications.js')" defer></script>
+    <script src="@versionedAsset('js/announcement-center.js')" defer></script>
+    <script src="@versionedAsset('js/password-policy.js')"></script>
+    @include('partials.app-update')
 </body>
 </html>

@@ -32,6 +32,10 @@ Timed personal calendar entries in the Reminder category create a private notifi
 
 On DigitalOcean App Platform, configure a dedicated worker component to run `php artisan schedule:work` with the same application build, environment, database, and persistent cache as the web component. On a Droplet, configure a cron entry to run `php artisan schedule:run` once per minute from the application directory. Apply database migrations during deployment before starting the scheduler.
 
+## Frontend updates
+
+Local CSS and JavaScript links use `@versionedAsset('css/example.css')` in Blade so their URLs change with the file contents, including deployments that preserve timestamps. Continue using `@vite` for bundled entry points. Page HTML and the stateless `/app/version` endpoint are sent with no-store headers. Shared layouts check the frontend fingerprint once per minute while visible and show a dismissible update notice; users save their work and choose when to refresh. Checks send no session cookies, do not extend inactivity deadlines, and retry quietly after connection failures. The fingerprint covers frontend sources, Blade views, and the Vite manifest; uploaded documents do not affect it.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

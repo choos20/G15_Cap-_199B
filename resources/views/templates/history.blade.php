@@ -2,7 +2,7 @@
 @section('title', 'Template History')
 @section('subtitle', 'Versions and office actions')
 @section('content')
-    <link rel="stylesheet" href="{{ asset('css/template-lifecycle.css') }}?v={{ substr(md5_file(public_path('css/template-lifecycle.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/template-lifecycle.css')">
     <div class="th-page">
         <header class="th-heading">
             <div>

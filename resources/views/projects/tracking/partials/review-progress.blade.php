@@ -30,7 +30,7 @@
 
 @once
     {{-- A separate asset path keeps cached tracking styles from retaining old stage colors. --}}
-    <link rel="stylesheet" href="{{ asset('css/proposal-review-progress.css') }}?v={{ substr(md5_file(public_path('css/proposal-review-progress.css')), 0, 12) }}">
+    <link rel="stylesheet" href="@versionedAsset('css/proposal-review-progress.css')">
 @endonce
 
 <section class="pt-card pt-workflow" aria-labelledby="workflow-title">
