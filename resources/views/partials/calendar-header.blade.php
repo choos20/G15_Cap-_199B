@@ -3,9 +3,13 @@
         <x-ui-icon name="calendar" :size="20" />
     </button>
     <section class="pl-calendar-popup" id="calendar-quick-panel" aria-labelledby="calendar-quick-title" hidden>
-        <div class="pl-calendar-popup-heading"><div><h3 id="calendar-quick-title">My schedule</h3><p data-calendar-today-count>Private · Only you</p></div><button type="button" class="pl-calendar-close" data-calendar-close aria-label="Close calendar panel">×</button></div>
-        <div data-calendar-quick-list aria-live="polite"><p class="pl-calendar-message">Open your calendar to view your schedules.</p></div>
-        <div class="pl-calendar-popup-actions"><a href="{{ route('calendar.index', ['add' => 1]) }}">+ Add schedule</a></div>
-        <a class="pl-calendar-open" href="{{ route('calendar.index') }}">Open full calendar <span aria-hidden="true">→</span></a>
+        <div class="pl-calendar-popup-heading"><div><h3 id="calendar-quick-title">My schedule</h3><p><x-ui-icon name="lock" :size="14" /> Only you</p></div><x-ui-icon name="calendar" :size="96" class="pl-calendar-heading-art" /><button type="button" class="pl-calendar-close" data-calendar-close aria-label="Close calendar panel">×</button></div>
+        <div class="pl-calendar-popup-body">
+            <p class="pl-calendar-today" data-calendar-today-count aria-live="polite">Loading today's schedules…</p>
+            <h4 class="pl-calendar-upcoming-title">Upcoming</h4>
+            <div data-calendar-quick-list aria-live="polite"><p class="pl-calendar-message">Open your calendar to view your schedules.</p></div>
+            <div class="pl-calendar-popup-actions"><a href="{{ route('calendar.index', ['add' => 1]) }}">+ Add schedule</a></div>
+            <a class="pl-calendar-open" href="{{ route('calendar.index') }}">Open full calendar <span aria-hidden="true">→</span></a>
+        </div>
     </section>
 </div>

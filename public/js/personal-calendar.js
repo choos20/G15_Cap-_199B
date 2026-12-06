@@ -31,8 +31,8 @@
             try {
                 const data = await request(header.dataset.summaryUrl);
                 if (current !== headerRequest) return;
-                $('[data-calendar-today-count]', header).textContent = `${data.today_count} ${data.today_count === 1 ? 'schedule' : 'schedules'} today · Only you`;
-                list.innerHTML = data.entries.length ? data.entries.map(entry => `<a class="pl-calendar-quick-item" href="${esc(header.dataset.calendarUrl)}?date=${entry.start_date}&entry=${entry.id}"><strong>${esc(entry.title)}</strong><span>${esc(when(entry))}</span></a>`).join('') : '<p class="pl-calendar-message">No upcoming schedules. Add something you want to remember.</p>';
+                $('[data-calendar-today-count]', header).textContent = data.today_count ? `${data.today_count} ${data.today_count === 1 ? 'schedule' : 'schedules'} today` : 'No schedules today';
+                list.innerHTML = data.entries.length ? data.entries.map(entry => `<a class="pl-calendar-quick-item" href="${esc(header.dataset.calendarUrl)}?date=${encodeURIComponent(entry.start_date)}&entry=${encodeURIComponent(entry.id)}">${stamp(entry)}<span class="pl-calendar-quick-copy"><strong>${esc(entry.title)}</strong><small>${esc(when(entry))}</small></span></a>`).join('') : '<p class="pl-calendar-message">No upcoming schedules. Add something you want to remember.</p>';
             } catch (error) {
                 if (current === headerRequest) list.innerHTML = `<p class="pl-calendar-message">${esc(error.message)}</p><button type="button" class="pl-calendar-retry" data-calendar-retry>Try again</button>`;
             }

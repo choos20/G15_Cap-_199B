@@ -1,21 +1,31 @@
 .pl-calendar-header{position:relative;flex:0 0 auto}
 .pl-calendar-header .header-icon-button img{width:23px;height:23px;object-fit:contain}
-.pl-calendar-popup{position:absolute;top:calc(100% + 12px);right:0;z-index:80;width:360px;max-width:calc(100vw - 28px);padding:20px;border:1px solid #dce8e2;border-radius:18px;background:#fff;box-shadow:0 18px 50px #123d3026;color:#193d32;max-height:min(650px,calc(100dvh - 110px));overflow:auto}
+.pl-calendar-popup{position:absolute;top:calc(100% + 12px);right:0;z-index:80;width:390px;max-width:calc(100vw - 28px);border:1px solid #dce8e2;border-radius:18px;background:#fff;box-shadow:0 18px 50px #123d3026;color:#193d32;max-height:min(650px,calc(100dvh - 110px));overflow:auto}
 .pl-calendar-popup[hidden],.pl-cal [hidden]{display:none!important}
-.pl-calendar-popup-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.pl-calendar-popup h3{margin:0;font-size:18px;font-weight:700}
-.pl-calendar-popup p{margin:5px 0;color:#5d7468;font-size:14px}
+.pl-calendar-popup-heading{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;overflow:hidden;padding:22px 24px;background:#064f30;color:#fff}
+.pl-calendar-popup h3{position:relative;margin:0;font-family:Georgia,serif;font-size:28px;line-height:1.1;color:#fff}
+.pl-calendar-popup-heading p{position:relative;display:flex;align-items:center;gap:6px;margin:8px 0 0;color:#e4f4e9;font-size:13px}
+.pl-calendar-heading-art{position:absolute;right:45px;top:18px;opacity:.13;transform:rotate(-8deg)}
+.pl-calendar-popup-heading .pl-calendar-close{position:relative;border-color:transparent;background:transparent;color:#fff}
+.pl-calendar-popup-heading .pl-calendar-close:hover{background:#ffffff20}
+.pl-calendar-popup-body{padding:0 24px 20px}
+.pl-calendar-today{display:flex;align-items:center;gap:10px;margin:0;padding:20px 0;color:#203c2f;font-size:14px}
+.pl-calendar-today::before{content:'';width:9px;height:9px;flex:none;border-radius:50%;background:#08734e}
+.pl-calendar-upcoming-title{margin:4px 0 0;padding-bottom:14px;border-bottom:1px solid #dfe9e2;font:700 21px Georgia,serif;color:#064f30}
 .pl-calendar-close{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #dce7e0;border-radius:10px;background:#fff;color:#3b5c4b;font:inherit;font-size:24px;line-height:1;cursor:pointer}
 .pl-calendar-close:hover{background:#edf7f2;border-color:#a6cebc}
-.pl-calendar-quick-item{display:block;padding:15px 0;border-bottom:1px solid #e9efeb;color:#214f3a;text-decoration:none;transition:background 150ms ease}
+.pl-calendar-quick-item{display:flex;align-items:center;gap:15px;padding:12px 0;border-bottom:1px solid #e1eae4;color:#193d32;text-decoration:none;transition:background 150ms ease}
 .pl-calendar-quick-item:hover{background:#f5faf7}
-.pl-calendar-quick-item:last-child{border-bottom:0}
-.pl-calendar-quick-item strong{display:block;font-size:15px;font-weight:650;overflow-wrap:anywhere}
-.pl-calendar-quick-item span{display:block;margin-top:5px;color:#61776a;font-size:13px;line-height:1.55}
-.pl-calendar-popup-actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.pl-calendar-quick-item .pl-cal-stamp{flex:0 0 58px;min-height:55px;background:#e7f2e6;color:#075332}
+.pl-calendar-quick-copy{min-width:0}
+.pl-calendar-quick-item strong{display:block;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.pl-calendar-quick-copy small{display:block;margin-top:4px;color:#52695b;font-size:12px;line-height:1.45}
+.pl-calendar-popup-actions{margin:24px 0 14px}
 .pl-calendar-popup-actions a,.pl-calendar-open{font-size:14px;font-weight:650;color:#08734e;text-decoration:none}
-.pl-calendar-popup-actions a{display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;border:1px solid #d9e8df;border-radius:10px;background:#f1faf5}
-.pl-calendar-open{display:flex;justify-content:space-between;padding-top:14px;border-top:1px solid #e2ebe5}
+.pl-calendar-popup-actions a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;border-radius:10px;background:#064f30;color:#fff;font-size:15px}
+.pl-calendar-popup-actions a:hover{background:#0b6942}
+.pl-calendar-open{display:flex;justify-content:center;gap:8px;padding:4px;color:#064f30}
+.pl-calendar-popup a:focus-visible,.pl-calendar-popup button:focus-visible{outline:3px solid #78bd98;outline-offset:3px}
 .pl-calendar-message{padding:16px 0!important}
 .pl-calendar-retry{font:inherit;font-size:14px;border:1px solid #d2e1d7;border-radius:8px;background:#fff;color:#08734e;padding:7px 12px;cursor:pointer}
 
