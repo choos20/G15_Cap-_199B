@@ -51,6 +51,7 @@ class TemplateController extends Controller
         $filters = $request->validate([
             'source' => ['nullable', 'in:celp,csa,unknown'],
             'q' => ['nullable', 'string', 'max:255'],
+            'sort' => ['nullable', 'in:newest,oldest,name_asc,name_desc'],
         ]);
 
         return Template::with('uploader')
@@ -68,8 +69,12 @@ class TemplateController extends Controller
                     $query->where('source', $filters['source']);
                 }
             })
-            ->orderByDesc('created_at')
-            ->get();
+            ->orderBy(match ($filters['sort'] ?? 'newest') {
+                'name_asc', 'name_desc' => 'original_name',
+                default => 'created_at',
+            }, in_array($filters['sort'] ?? 'newest', ['oldest', 'name_asc'], true) ? 'asc' : 'desc')
+            ->orderBy('id')
+            ->paginate(20)->withQueryString();
     }
 
     /** Manage active templates and the current manager's accessible archive. */
@@ -109,6 +114,7 @@ class TemplateController extends Controller
             'templates' => $templates,
             'source' => $request->query('source'),
             'term' => trim($request->query('q', '')),
+            'sort' => $request->query('sort', 'newest'),
             'sourceCounts' => $sourceCounts,
             'allCount' => Template::count(),
         ]);

@@ -70,6 +70,15 @@
                 @endif
             </select>
         </label>
+        <label class="tpl-office">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4m-3 3 3-3 3 3M17 4v16m-3-3 3 3 3-3"/></svg>
+            <select name="sort" aria-label="Sort forms" onchange="this.form.requestSubmit()">
+                <option value="newest" @selected($sort === 'newest')>Newest first</option>
+                <option value="oldest" @selected($sort === 'oldest')>Oldest first</option>
+                <option value="name_asc" @selected($sort === 'name_asc')>File name (A–Z)</option>
+                <option value="name_desc" @selected($sort === 'name_desc')>File name (Z–A)</option>
+            </select>
+        </label>
         <button class="tpl-submit" type="submit">Search</button>
     </form>
 
@@ -119,5 +128,6 @@
                 </div>
             @endforeach
         </div>
+        <div style="margin-top:16px">{{ $templates->links() }}</div>
     @endif
 @endsection

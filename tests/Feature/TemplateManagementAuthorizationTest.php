@@ -75,6 +75,21 @@ class TemplateManagementAuthorizationTest extends TestCase
         ];
     }
 
+    public function test_forms_are_sorted_before_pagination_and_filters_are_preserved(): void
+    {
+        $uploader = User::factory()->create(['name' => 'Test uploader']);
+        foreach (range(1, 21) as $number) {
+            Template::create(['original_name' => sprintf('Form %02d.pdf', $number), 'file_path' => 'forms/'.$number, 'uploaded_by' => $uploader->id, 'source' => 'celp']);
+        }
+        Template::create(['original_name' => 'Other.pdf', 'file_path' => 'forms/other', 'uploaded_by' => $uploader->id, 'source' => 'csa']);
+        $response = $this->actingAs(User::factory()->create(['role' => 'participant']))
+            ->get(route('templates.index', ['q' => 'Test uploader', 'source' => 'celp', 'sort' => 'name_desc']))
+            ->assertOk()->assertSeeInOrder(['Form 21.pdf', 'Form 20.pdf'])->assertDontSee('Other.pdf');
+        $this->assertSame(21, $response->viewData('templates')->total());
+        $this->assertSame('Form 02.pdf', $response->viewData('templates')->last()->original_name);
+        $this->assertStringContainsString('sort=name_desc', $response->viewData('templates')->url(2));
+    }
+
     #[DataProvider('spreadsheetFormats')]
     public function test_excel_templates_can_be_uploaded_previewed_and_downloaded(string $extension, string $mime): void
     {

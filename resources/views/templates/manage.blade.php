@@ -176,6 +176,7 @@
                     <option value="celp">CELP</option>
                     <option value="csa">CSA</option>
                 </select>
+                <label class="tpl-sort-wrap" style="display:flex;align-items:center;gap:6px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4m-3 3 3-3 3 3M17 4v16m-3-3 3 3 3-3"/></svg><select class="tpl-filter-select" id="tpl-sort" aria-label="Sort templates"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name_asc">File name (A–Z)</option><option value="name_desc">File name (Z–A)</option></select></label>
             </div>
 
             @if($templates->isEmpty())
@@ -189,7 +190,7 @@
                             $sourceValue = $t->source ?: 'unknown';
                             $searchValue = \Illuminate\Support\Str::lower($t->original_name . ' ' . ($t->uploader->name ?? ''));
                         @endphp
-                        <div class="tpl-row" data-template-row data-source="{{ $sourceValue }}" data-search="{{ $searchValue }}">
+                        <div class="tpl-row" data-template-row data-source="{{ $sourceValue }}" data-search="{{ $searchValue }}" data-name="{{ $t->original_name }}" data-date="{{ $t->created_at->format('Y-m-d H:i:s') }}" data-id="{{ $t->id }}">
                             <div class="tpl-row-main">
                                 <div @class(['tpl-row-icon', 'is-word' => in_array($ext, ['DOC', 'DOCX'], true), 'is-excel' => in_array($ext, ['XLS', 'XLSX'], true)]) aria-hidden="true">
                                     <x-document-type-icon :file-name="$t->original_name" :size="40" />
@@ -270,6 +271,7 @@
             const uploadBtn = document.getElementById('tpl-upload-btn');
             const searchInput = document.getElementById('tpl-search');
             const sourceFilter = document.getElementById('tpl-source-filter');
+            const sortSelect = document.getElementById('tpl-sort');
             const templateRows = Array.from(document.querySelectorAll('[data-template-row]'));
             const noResults = document.getElementById('tpl-no-results');
 
@@ -290,6 +292,16 @@
 
             searchInput.addEventListener('input', filterRows);
             sourceFilter.addEventListener('change', filterRows);
+            const sortRows = () => {
+                const mode = sortSelect.value;
+                templateRows.sort((a, b) => {
+                    const result = mode.startsWith('name_') ? a.dataset.name.localeCompare(b.dataset.name, undefined, { sensitivity: 'base' }) : a.dataset.date.localeCompare(b.dataset.date);
+                    return (mode === 'newest' || mode === 'name_desc' ? -result : result) || Number(a.dataset.id) - Number(b.dataset.id);
+                });
+                templateRows.forEach(row => row.parentElement.appendChild(row));
+            };
+            sortSelect.addEventListener('change', sortRows);
+            sortRows();
 
             const archiveDialog = document.getElementById('tpl-archive-dialog');
             const archiveForm = document.getElementById('tpl-archive-form');
