@@ -36,6 +36,7 @@ class PersonalCalendarTest extends TestCase
         (require database_path('migrations/2026_12_03_000003_create_personal_calendar_tables.php'))->up();
         (require database_path('migrations/2026_12_03_000004_add_reminder_sent_at_to_calendar_entries.php'))->up();
         (require database_path('migrations/2026_12_06_000001_create_calendar_theme_preferences.php'))->up();
+        (require database_path('migrations/2026_12_06_000002_add_calendar_theme_crop.php'))->up();
     }
 
     protected function tearDown(): void
@@ -49,12 +50,14 @@ class PersonalCalendarTest extends TestCase
         $owner = User::factory()->create(['role' => 'participant']);
         $other = User::factory()->create(['role' => 'participant']);
         $image = new UploadedFile(public_path('images/calendar-themes/spring.webp'), 'spring.webp', 'image/webp', null, true);
-        $this->actingAs($owner)->postJson(route('calendar.theme.update'), ['theme' => 'custom', 'accent' => '#ffffff', 'photo' => $image])->assertOk()->assertJsonPath('has_photo', true);
+        $this->actingAs($owner)->postJson(route('calendar.theme.update'), ['theme' => 'custom', 'accent' => '#ffffff', 'photo' => $image, 'crop_x' => 32, 'crop_y' => 64, 'crop_zoom' => 1.5])->assertOk()->assertJsonPath('has_photo', true);
         $path = DB::table('calendar_theme_preferences')->where('user_id', $owner->id)->value('photo_path');
         Storage::disk('local')->assertExists($path);
         $this->postJson(route('calendar.theme.update'), ['theme' => 'summer'])->assertOk();
         $this->get(route('calendar.theme.photo'))->assertOk();
         $this->postJson(route('calendar.theme.update'), ['theme' => 'custom'])->assertOk();
+        $this->assertDatabaseHas('calendar_theme_preferences', ['user_id' => $owner->id, 'crop_x' => 32, 'crop_y' => 64, 'crop_zoom' => 1.5]);
+        $this->postJson(route('calendar.theme.update'), ['theme' => 'custom', 'crop_zoom' => 4])->assertUnprocessable();
         $this->postJson(route('calendar.theme.update'), ['theme' => 'custom', 'photo' => UploadedFile::fake()->createWithContent('bad.png', 'not an image')])->assertUnprocessable();
         $this->assertSame($path, DB::table('calendar_theme_preferences')->where('user_id', $owner->id)->value('photo_path'));
         $this->actingAs($other)->get(route('calendar.theme.photo'))->assertNotFound();

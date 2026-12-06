@@ -16,6 +16,9 @@ class CalendarThemeController extends Controller
             'theme' => ['required', Rule::in(['auto', 'christmas', 'newyear', 'spring', 'summer', 'rainy', 'autumn', 'standard', 'custom'])],
             'accent' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'crop_x' => ['nullable', 'numeric', 'between:0,100'],
+            'crop_y' => ['nullable', 'numeric', 'between:0,100'],
+            'crop_zoom' => ['nullable', 'numeric', 'between:1,3'],
         ]);
         $id = $request->user()->id;
         if ($request->hasFile('photo') && @getimagesize($request->file('photo')->getRealPath()) === false) {
@@ -33,6 +36,9 @@ class CalendarThemeController extends Controller
             DB::table('calendar_theme_preferences')->updateOrInsert(['user_id' => $id], [
                 'theme' => $data['theme'], 'accent' => $data['accent'] ?? $old?->accent ?? '#24553c',
                 'photo_path' => $path ?? $old?->photo_path, 'updated_at' => now(), 'created_at' => $old?->created_at ?? now(),
+                'crop_x' => $data['crop_x'] ?? $old?->crop_x ?? 50,
+                'crop_y' => $data['crop_y'] ?? $old?->crop_y ?? 50,
+                'crop_zoom' => $data['crop_zoom'] ?? $old?->crop_zoom ?? 1,
             ]);
         } catch (\Throwable $e) {
             if ($path) Storage::disk('local')->delete($path);

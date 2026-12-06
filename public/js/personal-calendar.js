@@ -61,6 +61,9 @@
     let entries = [], category = 'all', view = matchMedia('(max-width:700px)').matches ? 'agenda' : 'month', currentEntry = null, editing = null, feedRequest = 0, openedFromLink = false;
     const themeSelect = $('[data-cal-theme]', root), themeDialog = $('[data-cal-theme-dialog]', root), themeForm = $('[data-cal-theme-form]', root), themePreview = $('[data-theme-preview]', root);
     let selectedTheme = root.dataset.savedTheme || 'auto', savedAccent = root.dataset.savedAccent || '#24553c', hasPhoto = root.dataset.hasPhoto === '1', previewUrl = null;
+    let savedCrop = {x:Number(root.dataset.cropX || 50), y:Number(root.dataset.cropY || 50), zoom:Number(root.dataset.cropZoom || 1)}, draftCrop = {...savedCrop}, crop = {...savedCrop}, draftFile = null, candidateFile = null, candidateUrl = null;
+    const cropDialog = $('[data-cal-crop-dialog]', root), cropPreview = $('[data-crop-preview]', root), photoInput = themeForm.elements.photo;
+    const applyCropStyle = (node, value) => { node.style.setProperty('--crop-x', `${value.x}%`); node.style.setProperty('--crop-y', `${value.y}%`); node.style.setProperty('--crop-zoom', value.zoom); node.style.setProperty('--crop-shift-x', `${(50-value.x)*(value.zoom-1)/value.zoom}%`); node.style.setProperty('--crop-shift-y', `${(50-value.y)*(value.zoom-1)/value.zoom}%`); };
     themeSelect.value = selectedTheme;
     const photoUrl = () => `${root.dataset.photoUrl}?v=${Date.now()}`;
     const setTheme = () => {
@@ -68,6 +71,7 @@
         const automatic = m === 1 || (currentDecember && Number(today.slice(8)) >= 26) ? 'newyear' : m <= 3 ? 'spring' : m <= 5 ? 'summer' : m <= 8 ? 'rainy' : m <= 11 ? 'autumn' : 'christmas';
         root.dataset.season = selectedTheme === 'auto' ? automatic : selectedTheme;
         root.style.setProperty('--custom-accent', savedAccent);
+        applyCropStyle(root, savedCrop);
         if (hasPhoto) root.style.setProperty('--custom-scene', `url("${photoUrl()}")`);
     };
     const saveTheme = async data => {
@@ -76,10 +80,10 @@
         if (!response.ok) throw new Error(body.errors ? Object.values(body.errors).flat().join(' ') : body.message || 'Could not save your theme.');
         return body;
     };
-    const updatePreview = () => { themePreview.style.setProperty('--preview-accent', themeForm.elements.accent.value); themePreview.style.backgroundImage = `linear-gradient(90deg, #0a3025f2, #0a302533), ${previewUrl ? `url("${previewUrl}")` : hasPhoto ? `url("${photoUrl()}")` : 'none'}`; };
-    const cancelTheme = () => { themeDialog.close(); themeSelect.value = selectedTheme; if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null; themeForm.reset(); };
+    const updatePreview = () => { themePreview.style.setProperty('--preview-accent', themeForm.elements.accent.value); themePreview.style.setProperty('--frame-image', previewUrl ? `url("${previewUrl}")` : hasPhoto ? `url("${photoUrl()}")` : 'none'); applyCropStyle(themePreview, draftCrop); $('[data-theme-crop]', root).hidden = !(draftFile || hasPhoto); $('[data-theme-upload]', root).textContent = draftFile || hasPhoto ? 'Replace photo' : 'Upload photo'; };
+    const cancelTheme = () => { themeDialog.close(); themeSelect.value = selectedTheme; if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null; draftFile = null; draftCrop = {...savedCrop}; themeForm.reset(); };
     themeSelect.addEventListener('change', async () => {
-        if (themeSelect.value === 'edit') { themeForm.elements.accent.value = savedAccent; $('[data-theme-error]', root).hidden = true; updatePreview(); themeDialog.showModal(); return; }
+        if (themeSelect.value === 'edit') { draftCrop = {...savedCrop}; themeForm.elements.accent.value = savedAccent; $('[data-theme-error]', root).hidden = true; updatePreview(); themeDialog.showModal(); return; }
         const prior = selectedTheme, data = new FormData(); data.set('theme', themeSelect.value);
         themeSelect.disabled = true;
         try { const result = await saveTheme(data); selectedTheme = result.theme; setTheme(); }
@@ -88,11 +92,26 @@
     });
     $$('[data-theme-cancel]', root).forEach(button => button.addEventListener('click', cancelTheme));
     themeDialog.addEventListener('cancel', event => { event.preventDefault(); cancelTheme(); });
-    themeForm.elements.photo.addEventListener('change', () => { if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = themeForm.elements.photo.files[0] ? URL.createObjectURL(themeForm.elements.photo.files[0]) : null; updatePreview(); });
+    const renderCrop = () => { applyCropStyle(cropPreview, crop); $('[data-crop-zoom]', root).value = crop.zoom; $('[data-crop-output]', root).textContent = `${Math.round(crop.zoom * 100)}%`; };
+    const openCrop = (file = null) => { candidateFile = file; candidateUrl = file ? URL.createObjectURL(file) : null; crop = file ? {x:50,y:50,zoom:1} : {...draftCrop}; cropPreview.style.setProperty('--frame-image', `url("${candidateUrl || previewUrl || photoUrl()}")`); renderCrop(); themeDialog.close(); cropDialog.showModal(); };
+    const cancelCrop = () => { cropDialog.close(); if (candidateUrl) URL.revokeObjectURL(candidateUrl); candidateUrl = null; candidateFile = null; photoInput.value = ''; themeDialog.showModal(); };
+    $('[data-theme-upload]', root).addEventListener('click', () => photoInput.click());
+    $('[data-theme-crop]', root).addEventListener('click', () => openCrop());
+    photoInput.addEventListener('change', () => { const file = photoInput.files[0]; if (file) openCrop(file); });
+    $$('[data-crop-cancel]', root).forEach(button => button.addEventListener('click', cancelCrop));
+    cropDialog.addEventListener('cancel', event => { event.preventDefault(); cancelCrop(); });
+    $('[data-crop-reset]', root).addEventListener('click', () => { crop = {x:50,y:50,zoom:1}; renderCrop(); });
+    $('[data-crop-zoom]', root).addEventListener('input', event => { crop.zoom = Number(event.target.value); renderCrop(); });
+    $('[data-crop-apply]', root).addEventListener('click', () => { if (candidateFile) { if (previewUrl) URL.revokeObjectURL(previewUrl); draftFile = candidateFile; previewUrl = candidateUrl; candidateUrl = null; } draftCrop = {...crop}; cropDialog.close(); photoInput.value = ''; updatePreview(); themeDialog.showModal(); });
+    let drag = null;
+    cropPreview.addEventListener('pointerdown', event => { drag = {x:event.clientX,y:event.clientY,startX:crop.x,startY:crop.y}; cropPreview.setPointerCapture(event.pointerId); });
+    cropPreview.addEventListener('pointermove', event => { if (!drag) return; crop.x = Math.max(0,Math.min(100,drag.startX - (event.clientX-drag.x)/cropPreview.clientWidth*100)); crop.y = Math.max(0,Math.min(100,drag.startY - (event.clientY-drag.y)/cropPreview.clientHeight*100)); renderCrop(); });
+    cropPreview.addEventListener('pointerup', () => { drag = null; }); cropPreview.addEventListener('pointercancel', () => { drag = null; });
+    cropPreview.addEventListener('keydown', event => { const delta = {ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[event.key]; if (!delta) return; event.preventDefault(); crop.x = Math.max(0,Math.min(100,crop.x + delta[0])); crop.y = Math.max(0,Math.min(100,crop.y + delta[1])); renderCrop(); });
     themeForm.elements.accent.addEventListener('input', updatePreview);
     themeForm.addEventListener('submit', async event => {
-        event.preventDefault(); const error = $('[data-theme-error]', root), button = $('button[type=submit]', themeForm), data = new FormData(themeForm); data.set('theme', 'custom'); error.hidden = true; button.disabled = true;
-        try { const result = await saveTheme(data); selectedTheme = result.theme; savedAccent = result.accent; hasPhoto = result.has_photo; themeSelect.querySelector('[value=custom]').hidden = false; cancelTheme(); themeSelect.value = selectedTheme; setTheme(); notify('Theme saved.'); }
+        event.preventDefault(); const error = $('[data-theme-error]', root), button = $('button[type=submit]', themeForm), data = new FormData(themeForm); data.set('theme', 'custom'); data.delete('photo'); if (draftFile) data.set('photo', draftFile); data.set('crop_x', draftCrop.x); data.set('crop_y', draftCrop.y); data.set('crop_zoom', draftCrop.zoom); error.hidden = true; button.disabled = true;
+        try { const result = await saveTheme(data); selectedTheme = result.theme; savedAccent = result.accent; savedCrop = {...draftCrop}; hasPhoto = result.has_photo; themeSelect.querySelector('[value=custom]').hidden = false; cancelTheme(); themeSelect.value = selectedTheme; setTheme(); notify('Theme saved.'); }
         catch (err) { error.textContent = err.message; error.hidden = false; }
         finally { button.disabled = false; }
     });
