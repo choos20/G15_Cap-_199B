@@ -92,6 +92,23 @@
                     @endif
                     @if($canEdit || $canReview)</form>@endif
 
+                    @if($canChangeRequirements && $requirements->isNotEmpty())
+                        <details class="cc-disclosure"><summary><x-ui-icon name="pencil" :size="17" /> Correct Required/Optional settings</summary>
+                            <p class="cc-help">Changes here apply only to this activity. If a missing document becomes required during review, the checklist returns to the initiator for submission.</p>
+                            @foreach($requirements as $requirement)
+                                <details class="cc-requirement-edit"><summary>{{ $requirement->title }} <span class="cc-status">{{ $requirement->is_required ? 'Required' : 'Optional' }}</span></summary>
+                                    <form method="POST" action="{{ route('projects.csa_compliance.requirements.update', [$project, $requirement]) }}">@csrf @method('PATCH')
+                                        <input type="hidden" name="edit_token" value="{{ $currentSubmission->edit_token }}">
+                                        <div class="cc-field-grid">
+                                            <div class="cc-field cc-full"><label for="requirement-{{ $requirement->id }}-required">Required for clearance</label><select id="requirement-{{ $requirement->id }}-required" name="is_required"><option value="1" @selected($requirement->is_required)>Required</option><option value="0" @selected(! $requirement->is_required)>Optional</option></select></div>
+                                            <div class="cc-field cc-full"><label for="requirement-{{ $requirement->id }}-reason">Reason for change</label><textarea id="requirement-{{ $requirement->id }}-reason" name="change_reason" required maxlength="2000" placeholder="Tell the initiator why this setting is changing."></textarea></div>
+                                        </div>
+                                        <div class="cc-footer"><button class="cc-button cc-button--small" type="submit">Save Required/Optional setting</button></div>
+                                    </form>
+                                </details>
+                            @endforeach
+                        </details>
+                    @endif
                     @if($canManage && $currentSubmission)
                         <form method="POST" action="{{ route('projects.csa_compliance.apply_standard', $project) }}" class="cc-disclosure">@csrf<input type="hidden" name="edit_token" value="{{ $currentSubmission->edit_token }}"><div class="cc-inline-actions"><button class="cc-button cc-button--small" type="submit"><x-ui-icon name="clipboard" :size="15" /> Add standard requirements</button><a class="cc-button cc-button--small" href="{{ route('csa.requirements.index') }}">Manage standard checklist</a></div><p class="cc-help">Add newly published standard items to this activity. Existing requirements and document reviews are kept.</p></form>
                         <details class="cc-disclosure"><summary><x-ui-icon name="plus" :size="17" /> Request another document</summary>
@@ -119,7 +136,7 @@
                 <ol class="cc-timeline">
                     @forelse($history->reject(fn($event) => $event->action === 'project.csa_review_saved')->take(-8) as $event)
                         @php($isRequest = in_array($event->action, ['project.returned', 'project.csa_documents_requested', 'project.csa_requirement_requested'], true))
-                        <li @class(['is-request' => $isRequest, 'is-complete' => ! $isRequest])><span class="cc-timeline-marker"><x-ui-icon :name="$isRequest ? 'circle-help' : 'check-circle'" :size="13" /></span><div><strong>{{ $tracking->eventLabel($event->action, $event->context['to_status'] ?? null) }}</strong><small>{{ $event->actor_name }}</small><time datetime="{{ $event->created_at?->toIso8601String() }}">{{ $event->created_at?->copy()->timezone('Asia/Manila')->format('M j, Y · g:i A') }} PHT</time>@if($event->context['requirement_title'] ?? null)<p>{{ $event->context['requirement_title'] }}</p>@endif</div></li>
+                        <li @class(['is-request' => $isRequest, 'is-complete' => ! $isRequest])><span class="cc-timeline-marker"><x-ui-icon :name="$isRequest ? 'circle-help' : 'check-circle'" :size="13" /></span><div><strong>{{ $tracking->eventLabel($event->action, $event->context['to_status'] ?? null) }}</strong><small>{{ $event->actor_name }}</small><time datetime="{{ $event->created_at?->toIso8601String() }}">{{ $event->created_at?->copy()->timezone('Asia/Manila')->format('M j, Y · g:i A') }} PHT</time>@if($event->action === 'project.csa_requirement_updated')<p>{{ $event->context['comments'] }}</p>@elseif($event->context['requirement_title'] ?? null)<p>{{ $event->context['requirement_title'] }}</p>@endif</div></li>
                     @empty<li><span class="cc-timeline-marker"><x-ui-icon name="clock" :size="12" /></span><div><strong>Earlier history is unavailable</strong><small>Only recorded actions are shown.</small></div></li>@endforelse
                     <li><span class="cc-timeline-marker"><x-ui-icon name="shield" :size="12" /></span><div><strong>CSA clearance</strong><small>{{ $project->status === 'csa_cleared' ? 'Clearance complete' : $project->csaStatusLabel() }}</small></div></li>
                 </ol>

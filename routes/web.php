@@ -1156,6 +1156,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}/csa-compliance', [CsaComplianceController::class, 'save'])->whereNumber('project')->name('projects.csa_compliance.save');
     Route::post('/projects/{project}/csa-compliance/review', [CsaComplianceController::class, 'review'])->whereNumber('project')->name('projects.csa_compliance.review');
     Route::post('/projects/{project}/csa-compliance/requirements', [CsaComplianceController::class, 'addRequirement'])->whereNumber('project')->name('projects.csa_compliance.requirements');
+    Route::patch('/projects/{project}/csa-compliance/requirements/{requirement}', [CsaComplianceController::class, 'updateRequirement'])->whereNumber('project')->whereNumber('requirement')->name('projects.csa_compliance.requirements.update');
     Route::post('/projects/{project}/csa-compliance/apply-standard', [CsaComplianceController::class, 'applyStandard'])->whereNumber('project')->name('projects.csa_compliance.apply_standard');
     Route::get('/csa/documents/{document}/preview', [CsaComplianceController::class, 'preview'])->whereNumber('document')->name('csa.documents.preview');
     Route::get('/csa/documents/{document}/content', [CsaComplianceController::class, 'content'])->whereNumber('document')->name('csa.documents.content');

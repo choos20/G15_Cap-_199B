@@ -9,10 +9,12 @@ use App\Models\CsaSubmission;
 use App\Models\Project;
 use App\Models\Template;
 use App\Services\CsaComplianceService;
+use App\Services\CsaRequirementService;
 use App\Services\DocumentPreviewService;
 use App\Services\ProjectTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -22,6 +24,7 @@ class CsaComplianceController extends Controller
         private readonly CsaComplianceService $compliance,
         private readonly ProjectTrackingService $tracking,
         private readonly DocumentPreviewService $documents,
+        private readonly CsaRequirementService $requirements,
     ) {}
 
     public function show(Request $request, Project $project)
@@ -39,8 +42,7 @@ class CsaComplianceController extends Controller
         $isCurrent = $submission && $current && $submission->id === $current->id;
         $requirements = $this->compliance->requirements($project);
         if ($submission && ! $isCurrent) {
-            $ids = $submission->checklist_snapshot ?? $submission->currentDocuments()->pluck('requirement_id')->all();
-            $requirements = CsaRequirement::whereIn('id', $ids)->with('template', 'templateVersion')->orderBy('id')->get();
+            $requirements = $this->compliance->submissionRequirements($submission);
         }
         $documents = $submission && ($isOwner || $submission->submitted_at !== null)
             ? $submission->currentDocuments()->with('submission')->get()->keyBy('requirement_id') : collect();
@@ -55,6 +57,8 @@ class CsaComplianceController extends Controller
             'isOwner' => $isOwner, 'isCsa' => $isCsa, 'isCurrent' => $isCurrent,
             'canEdit' => $canEdit, 'canReview' => $canReview,
             'canManage' => $isCsa && ! $project->trashed() && $project->status === 'approved' && (! $submission || $isCurrent),
+            'canChangeRequirements' => $isCsa && $isCurrent && ! $project->trashed() && $project->status === 'approved'
+                && in_array($submission->status, ['draft', 'changes_requested', 'submitted'], true),
             'versions' => CsaSubmission::where('project_id', $project->id)->orderByDesc('version')->get(),
             'endorsedDocuments' => $submission ? CsaDocument::whereIn('id', $submission->endorsement_snapshot['document_ids'] ?? [])->get() : collect(),
             'history' => $project->workflowHistory()->orderBy('created_at')->orderBy('id')->get(),
@@ -138,6 +142,7 @@ class CsaComplianceController extends Controller
         $attributes = $this->requirementAttributes($request, true);
         DB::transaction(function () use ($request, $project, $attributes): void {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->requirements->assertDistinctTitle($attributes['title'], $locked);
             $this->compliance->addRequirement($locked, $request->user(), $request->string('edit_token')->toString(), $attributes);
         });
 
@@ -148,8 +153,13 @@ class CsaComplianceController extends Controller
     {
         abort_unless($request->user()->role === 'csa_director', 403);
 
+        $requirements = CsaRequirement::whereNull('project_id')->with('template')->orderBy('id')->get();
+
         return view('projects.compliance.checklist', [
-            'requirements' => CsaRequirement::whereNull('project_id')->with('template')->orderBy('id')->get(),
+            'requirements' => $requirements,
+            'impactCounts' => $this->requirements->impactCounts(),
+            'duplicateNames' => $requirements->groupBy(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)))
+                ->filter(fn ($items) => $items->count() > 1)->map(fn ($items) => $items->first()->title)->values(),
             'templates' => Template::where('source', 'csa')->orderBy('original_name')->get(),
         ]);
     }
@@ -170,7 +180,7 @@ class CsaComplianceController extends Controller
     public function storeStandard(Request $request)
     {
         abort_unless($request->user()->role === 'csa_director', 403);
-        CsaRequirement::create($this->requirementAttributes($request) + ['created_by' => $request->user()->id]);
+        $this->requirements->createStandard($request->user(), $this->requirementAttributes($request));
 
         return redirect()->route('csa.requirements.index')->with('status', 'Standard requirement added for future endorsements.');
     }
@@ -178,14 +188,42 @@ class CsaComplianceController extends Controller
     public function updateStandard(Request $request, CsaRequirement $requirement)
     {
         abort_unless($request->user()->role === 'csa_director' && $requirement->project_id === null, 403);
-        $requirement->update($this->requirementAttributes($request));
+        $attributes = $this->requirementAttributes($request);
+        $validated = $request->validate([
+            'update_scope' => ['sometimes', 'required', 'in:future,unfinished'],
+            'change_reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $scope = $validated['update_scope'] ?? 'unfinished';
+        $count = $this->requirements->updateStandard($request->user(), $requirement, $attributes, $scope, $validated['change_reason'] ?? null);
 
-        return redirect()->route('csa.requirements.index')->with('status', 'Standard checklist updated. Existing activity checklists keep their recorded requirements.');
+        return redirect()->route('csa.requirements.index')->with('status', $scope === 'future'
+            ? 'Standard checklist updated for future activities only.'
+            : 'Standard checklist saved. Required/Optional settings updated for '.$count.' unfinished activity checklist(s).'.($count ? ' The affected project initiators have been notified.' : ''));
+    }
+
+    public function updateRequirement(Request $request, Project $project, CsaRequirement $requirement)
+    {
+        abort_unless($request->user()->role === 'csa_director', 403);
+        $validated = $request->validate([
+            'edit_token' => ['required', 'uuid'], 'is_required' => ['required', 'boolean'],
+            'change_reason' => ['required', 'string', 'max:2000'],
+        ]);
+        $changed = DB::transaction(function () use ($request, $project, $requirement, $validated): bool {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $current = CsaRequirement::whereKey($requirement->id)->lockForUpdate()->firstOrFail();
+
+            return $this->requirements->updateActivity($locked, $current, $request->user(), $validated['edit_token'],
+                (bool) $validated['is_required'], $validated['change_reason']);
+        });
+
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', $changed
+            ? 'Required/Optional setting updated. The project initiator has been notified.'
+            : 'This requirement already has that Required/Optional setting.');
     }
 
     private function requirementAttributes(Request $request, bool $additional = false): array
     {
-        return $request->validate([
+        $attributes = $request->validate([
             'title' => ['required', 'string', 'max:160'],
             'instructions' => [$additional ? 'required' : 'nullable', 'string', 'max:2000'],
             'is_required' => ['required', 'boolean'],
@@ -193,6 +231,9 @@ class CsaComplianceController extends Controller
             'template_id' => ['nullable', 'integer', Rule::exists('templates', 'id')->where('source', 'csa')->whereNull('archived_at')],
             'due_date' => [$additional ? 'nullable' : 'exclude', 'date_format:Y-m-d', 'after_or_equal:'.now('Asia/Manila')->format('Y-m-d')],
         ]);
+        $attributes['title'] = Str::squish($attributes['title']);
+
+        return $attributes;
     }
 
     private function readableDocument(Request $request, CsaDocument $document): Project

@@ -32,6 +32,22 @@ class CsaComplianceService
             ->where('review_cycle', $project->csa_review_cycle ?? 0)->orderByDesc('version')->first();
     }
 
+    public function snapshotRequirements(Collection $requirements): array
+    {
+        return $requirements->map(fn (CsaRequirement $requirement) => $requirement->getAttributes())->values()->all();
+    }
+
+    public function submissionRequirements(CsaSubmission $submission): Collection
+    {
+        $snapshot = $submission->checklist_snapshot;
+        if ($snapshot !== null && ($snapshot === [] || is_array(reset($snapshot)))) {
+            return CsaRequirement::hydrate($snapshot)->load('template', 'templateVersion');
+        }
+        $ids = $snapshot ?? $submission->currentDocuments()->pluck('requirement_id')->all();
+
+        return CsaRequirement::whereIn('id', $ids)->with('template', 'templateVersion')->orderBy('id')->get();
+    }
+
     /** The caller holds the project row lock for every workflow mutation. */
     public function openCycle(Project $project): CsaSubmission
     {
@@ -40,7 +56,9 @@ class CsaComplianceService
         }
         abort_unless($project->status === 'approved' && ! $project->trashed(), 403);
         $cycle = $project->csa_review_cycle ?? 0;
-        foreach (CsaRequirement::whereNull('project_id')->where('is_active', true)->orderBy('id')->get() as $standard) {
+        $standards = CsaRequirement::whereNull('project_id')->where('is_active', true)->orderBy('id')->get()
+            ->unique(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)));
+        foreach ($standards as $standard) {
             $copy = $standard->replicate();
             $copy->project_id = $project->id;
             $copy->review_cycle = $cycle;
@@ -91,7 +109,7 @@ class CsaComplianceService
                 'created_at' => $event->created_at?->toIso8601String(),
             ])->all(),
         ];
-        $submission->checklist_snapshot = $this->requirements($project)->pluck('id')->all();
+        $submission->checklist_snapshot = $this->snapshotRequirements($this->requirements($project));
         $submission->save();
         $project->forceFill(['csa_state' => 'awaiting_submission'])->save();
 
@@ -176,7 +194,7 @@ class CsaComplianceService
                     ? 'changes_requested' : 'awaiting_submission';
             }
             $submission->edit_token = (string) Str::uuid();
-            $submission->checklist_snapshot = $requirements->keys()->all();
+            $submission->checklist_snapshot = $this->snapshotRequirements($requirements);
             $submission->save();
             $project->save();
             if ($submit) {
@@ -283,7 +301,10 @@ class CsaComplianceService
         abort_unless($submission, 409, 'Prepare a checklist first.');
         $this->assertToken($submission, $token);
         $existing = CsaRequirement::where('project_id', $project->id)->where('review_cycle', $project->csa_review_cycle ?? 0)->pluck('source_requirement_id')->filter();
-        $standards = CsaRequirement::whereNull('project_id')->where('is_active', true)->whereNotIn('id', $existing)->orderBy('id')->get();
+        $titles = $this->requirements($project)->map(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)));
+        $standards = CsaRequirement::whereNull('project_id')->where('is_active', true)->whereNotIn('id', $existing)->orderBy('id')->get()
+            ->reject(fn (CsaRequirement $item) => $titles->contains(Str::lower(Str::squish($item->title))))
+            ->unique(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)));
         if ($standards->isEmpty()) {
             throw ValidationException::withMessages(['compliance' => 'There are no new standard requirements to add. Configure the standard checklist first.']);
         }

@@ -104,9 +104,10 @@ class ProjectTrackingService
             'context' => $context + ['to_status' => $project->status, 'csa_state' => $project->csa_state, 'comments' => $comments],
         ]);
         if ($notify) {
-            DB::afterCommit(function () use ($project, $actor, $title): void {
+            $detail = $action === 'project.csa_requirement_updated' ? $comments : null;
+            DB::afterCommit(function () use ($project, $actor, $title, $detail): void {
                 try {
-                    $this->notifyChange($project, $actor, $title);
+                    $this->notifyChange($project, $actor, $title, $detail);
                 } catch (\Throwable $error) {
                     report($error);
                 }
@@ -163,6 +164,7 @@ class ProjectTrackingService
             'project.csa_submitted' => 'Requirements submitted to CSA',
             'project.csa_documents_requested' => 'Additional CSA documents requested',
             'project.csa_requirement_requested' => 'CSA requirement added',
+            'project.csa_requirement_updated' => 'CSA requirement changed',
             'project.csa_review_saved' => 'CSA document review updated',
             default => match ($status) {
                 'endorsed_by_secretary' => 'Endorsed by CELP Secretary',
@@ -178,7 +180,7 @@ class ProjectTrackingService
         };
     }
 
-    private function notifyChange(Project $project, User $actor, string $title): void
+    private function notifyChange(Project $project, User $actor, string $title, ?string $detail = null): void
     {
         $history = $project->workflowHistory()->get(['actor_role', 'context']);
         $statuses = collect([$project->status])->merge($history->flatMap(
@@ -197,10 +199,14 @@ class ProjectTrackingService
                 $query->whereIn('role', $roles)->orWhere('id', $project->created_by);
             })->get();
         $body = $project->reference().' — '.$project->title.'. '.$project->trackingStatusLabel().'. '.$project->nextAction();
+        if (filled($detail)) {
+            $body .= ' '.$detail;
+        }
         if (str_starts_with($project->status, 'returned_by_') && filled($project->review_comments)) {
             $body .= ' Return reason: '.$project->review_comments;
         }
-        $notification = new ProjectStatusChanged($project, $title, $body, route('projects.tracking.show', $project), $actor);
+        $url = $detail !== null ? route('projects.csa_compliance.show', $project) : route('projects.tracking.show', $project);
+        $notification = new ProjectStatusChanged($project, $title, $body, $url, $actor);
 
         foreach ($recipients as $recipient) {
             // Save the bell notification even when outgoing mail is unavailable.

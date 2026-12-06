@@ -15,6 +15,23 @@ const previewKind = (name) => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-cc-standard-form]').forEach((form) => {
+        const required = form.querySelector('input[type="checkbox"][name="is_required"]');
+        const scope = form.querySelector('[name="update_scope"]');
+        const impact = form.querySelector('[data-cc-impact]');
+        const updateImpact = () => {
+            if (scope.value === 'future') {
+                impact.textContent = 'Existing activity checklists will keep their current Required/Optional setting.';
+                return;
+            }
+            const count = Number(required.checked ? form.dataset.requiredCount : form.dataset.optionalCount);
+            impact.textContent = `${count} unfinished activity ${count === 1 ? 'checklist will' : 'checklists will'} be updated. Submitted, cleared, and archived activities are excluded.`;
+        };
+        required.addEventListener('change', updateImpact);
+        scope.addEventListener('change', updateImpact);
+        updateImpact();
+    });
+
     document.querySelectorAll('[data-cc-dismiss]').forEach((button) => {
         button.addEventListener('click', () => button.closest('[data-cc-feedback]')?.remove());
     });

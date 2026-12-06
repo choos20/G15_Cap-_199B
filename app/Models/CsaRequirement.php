@@ -10,6 +10,11 @@ class CsaRequirement extends Model
 
     protected $casts = ['is_required' => 'boolean', 'is_active' => 'boolean', 'due_date' => 'date'];
 
+    public function project()
+    {
+        return $this->belongsTo(Project::class);
+    }
+
     public function template()
     {
         return $this->belongsTo(Template::class)->withTrashed();

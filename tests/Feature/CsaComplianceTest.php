@@ -11,12 +11,14 @@ use App\Models\ProjectAttachment;
 use App\Models\Template;
 use App\Models\TemplateVersion;
 use App\Models\User;
+use App\Notifications\ProjectStatusChanged;
 use App\Services\CsaComplianceService;
 use App\Services\DocumentPreviewService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreatesCsaComplianceSchema;
 use Tests\Support\DocumentFixtures;
 use Tests\TestCase;
@@ -454,6 +456,233 @@ class CsaComplianceTest extends TestCase
         $this->assertSame('awaiting_submission', $project->fresh()->csa_state);
         $this->assertSame($beforeDocument->id, $this->latest($project)->currentDocuments()->firstOrFail()->id);
         $this->assertSame($beforeFiles, Storage::disk('local')->allFiles());
+    }
+
+    public function test_required_to_optional_correction_updates_pi_validation_and_notifies_the_owner(): void
+    {
+        $standard = $this->standard('Letter of Intent');
+        [$owner, $project] = $this->endorsed();
+        $copy = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $oldToken = $this->latest($project)->edit_token;
+        $this->save($owner, $project, [], 'submit')->assertSessionHasErrors('documents.'.$copy->id);
+        Notification::fake();
+        $csa = $this->user('csa_director');
+        $this->actingAs($csa)->get(route('csa.requirements.index'))->assertOk()
+            ->assertViewHas('impactCounts', fn ($counts) => $counts[$standard->id]['optional'] === 1);
+        $this->put(route('csa.requirements.update', $standard), [
+            'title' => $standard->title, 'is_required' => 0, 'is_active' => 1,
+            'change_reason' => 'This was marked required by mistake.',
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse($copy->fresh()->is_required);
+        $this->assertNotSame($oldToken, $this->latest($project)->edit_token);
+        $this->assertDatabaseHas('audit_logs', ['actor_id' => $csa->id, 'subject_id' => $project->id, 'action' => 'project.csa_requirement_updated']);
+        $event = $project->workflowHistory()->where('action', 'project.csa_requirement_updated')->firstOrFail();
+        $this->assertTrue($event->context['was_required']);
+        $this->assertFalse($event->context['is_required']);
+        Notification::assertSentTo($owner, ProjectStatusChanged::class, fn ($notification) =>
+            str_contains($notification->body, 'Required to Optional.')
+            && str_contains($notification->body, 'marked required by mistake')
+            && $notification->url === route('projects.csa_compliance.show', $project));
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()
+            ->assertViewHas('requirements', fn ($items) => ! $items->first()->is_required)
+            ->assertDontSee('Correct Required/Optional settings');
+        $this->post(route('projects.csa_compliance.save', $project), ['action' => 'submit', 'edit_token' => $oldToken])
+            ->assertSessionHasErrors('compliance');
+        $this->save($owner, $project, [], 'submit')->assertSessionHasNoErrors();
+        $this->review($csa, $project, 'clear')->assertSessionHasNoErrors();
+        $this->assertSame('csa_cleared', $project->fresh()->status);
+    }
+
+    public function test_future_only_changes_can_later_be_applied_to_existing_checklists_and_preserve_uploads(): void
+    {
+        $standard = $this->standard();
+        [$owner, $project] = $this->endorsed();
+        $copy = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $this->save($owner, $project, [$copy->id => $this->pdf('saved.pdf', 'keep this upload')], 'save')->assertSessionHasNoErrors();
+        $document = $this->latest($project)->currentDocuments()->firstOrFail();
+        $token = $this->latest($project)->edit_token;
+        $attributes = ['title' => $standard->title, 'is_required' => 0, 'is_active' => 1, 'update_scope' => 'future'];
+        $csa = $this->user('csa_director');
+        $this->actingAs($csa)->put(route('csa.requirements.update', $standard), $attributes)->assertSessionHasNoErrors();
+        $this->assertTrue($copy->fresh()->is_required);
+        $this->assertSame($token, $this->latest($project)->edit_token);
+        $this->assertSame(0, $project->workflowHistory()->where('action', 'project.csa_requirement_updated')->count());
+        [$nextOwner, $nextProject] = $this->endorsed('college_department');
+        $nextCopy = app(CsaComplianceService::class)->requirements($nextProject)->firstOrFail();
+        $this->assertFalse($nextCopy->is_required);
+        // Resaving an already-optional standard repairs an older required copy.
+        $attributes['update_scope'] = 'unfinished';
+        $this->actingAs($csa)->put(route('csa.requirements.update', $standard), $attributes)->assertSessionHasNoErrors();
+        $this->assertFalse($copy->fresh()->is_required);
+        $this->assertSame($document->id, $this->latest($project)->currentDocuments()->firstOrFail()->id);
+        $this->assertSame($document->file_sha256, $document->fresh()->file_sha256);
+        $this->actingAs($owner)->get(route('csa.documents.download', $document))->assertOk()->assertSee('keep this upload');
+        // The opposite correction must enforce a missing document again.
+        $attributes['is_required'] = 1;
+        $this->actingAs($csa)->put(route('csa.requirements.update', $standard), $attributes)->assertSessionHasNoErrors();
+        $this->assertTrue($copy->fresh()->is_required);
+        $this->assertTrue($nextCopy->fresh()->is_required);
+        $this->save($nextOwner, $nextProject, [], 'submit')->assertSessionHasErrors('documents.'.$nextCopy->id);
+        $this->assertSame(1, app(CsaComplianceService::class)->requirements($project)->count());
+    }
+
+    public function test_bulk_corrections_skip_submitted_cleared_archived_and_previous_cycles(): void
+    {
+        $standard = $this->standard();
+        [$owner, $active] = $this->endorsed();
+        $activeCopy = app(CsaComplianceService::class)->requirements($active)->firstOrFail();
+        $oldCopy = $activeCopy->replicate();
+        $oldCopy->review_cycle = $active->csa_review_cycle - 1;
+        $oldCopy->save();
+        [$submittedOwner, $submitted] = $this->endorsed();
+        $this->submitAll($submittedOwner, $submitted);
+        [$clearedOwner, $cleared] = $this->endorsed();
+        $this->submitAll($clearedOwner, $cleared);
+        $csa = $this->user('csa_director');
+        $doc = $this->latest($cleared)->currentDocuments()->firstOrFail();
+        $this->review($csa, $cleared, 'clear', [$doc->id => ['status' => 'accepted']])->assertSessionHasNoErrors();
+        [$archivedOwner, $archived] = $this->endorsed();
+        $archived->delete();
+        $tokens = [$submitted->id => $this->latest($submitted)->edit_token, $cleared->id => $this->latest($cleared)->edit_token];
+        $this->actingAs($csa)->put(route('csa.requirements.update', $standard), [
+            'title' => $standard->title, 'is_required' => 0, 'is_active' => 1, 'update_scope' => 'unfinished',
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse($activeCopy->fresh()->is_required);
+        $this->assertTrue($oldCopy->fresh()->is_required);
+        foreach ([$submitted, $cleared, $archived] as $excluded) {
+            $this->assertTrue(CsaRequirement::where('project_id', $excluded->id)->firstOrFail()->is_required);
+        }
+        foreach ([$submitted, $cleared] as $excluded) {
+            $this->assertSame($tokens[$excluded->id], $this->latest($excluded)->edit_token);
+        }
+        $this->assertSame('csa_cleared', $cleared->fresh()->status);
+    }
+
+    public function test_activity_corrections_preserve_legacy_historical_checklists_and_uploaded_documents(): void
+    {
+        $standard = $this->standard();
+        [$owner, $project] = $this->endorsed();
+        $this->submitAll($owner, $project);
+        $first = $this->latest($project);
+        $copy = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $document = $first->currentDocuments()->firstOrFail();
+        $first->update(['checklist_snapshot' => [$copy->id]]);
+        $csa = $this->user('csa_director');
+        $this->actingAs($csa)->patch(route('projects.csa_compliance.requirements.update', [$project, $copy]), [
+            'edit_token' => $first->edit_token, 'is_required' => 0, 'change_reason' => 'Optional for this activity.',
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse($copy->fresh()->is_required);
+        $this->assertTrue($standard->fresh()->is_required);
+        $this->assertSame('submitted', $project->fresh()->csa_state);
+        $this->review($csa, $project, 'request_documents', [], 'Please confirm the updated checklist.')->assertSessionHasNoErrors();
+        $this->save($owner, $project, [], 'submit')->assertSessionHasNoErrors();
+        $this->assertSame(2, $this->latest($project)->version);
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', ['project' => $project, 'version' => 1]))
+            ->assertOk()->assertViewHas('requirements', fn ($items) => $items->first()->is_required);
+        $this->get(route('projects.csa_compliance.show', $project))->assertOk()
+            ->assertViewHas('requirements', fn ($items) => ! $items->first()->is_required);
+        $this->get(route('csa.documents.download', $document))->assertOk()->assertSee('original contents');
+    }
+
+    public function test_a_missing_optional_document_made_required_during_review_returns_to_the_pi(): void
+    {
+        $standard = $this->standard();
+        $standard->update(['is_required' => false]);
+        [$owner, $project] = $this->endorsed();
+        $copy = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $this->save($owner, $project, [], 'submit')->assertSessionHasNoErrors();
+        $this->actingAs($this->user('csa_director'))->patch(route('projects.csa_compliance.requirements.update', [$project, $copy]), [
+            'edit_token' => $this->latest($project)->edit_token, 'is_required' => 1,
+            'change_reason' => 'This document is required for this activity.',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('changes_requested', $project->fresh()->csa_state);
+        $this->assertSame('changes_requested', $this->latest($project)->status);
+        $this->save($owner, $project, [], 'submit')->assertSessionHasErrors('documents.'.$copy->id);
+        $this->save($owner, $project, [$copy->id => $this->pdf()], 'submit')->assertSessionHasNoErrors();
+        $this->assertSame('submitted', $project->fresh()->csa_state);
+        $this->assertSame(2, $this->latest($project)->version);
+    }
+
+    public function test_requirement_corrections_enforce_roles_activity_ownership_reasons_and_stale_tokens(): void
+    {
+        $standard = $this->standard();
+        [$owner, $project] = $this->endorsed();
+        $copy = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $url = route('projects.csa_compliance.requirements.update', [$project, $copy]);
+        $attributes = ['edit_token' => $this->latest($project)->edit_token, 'is_required' => 0, 'change_reason' => 'Correction.'];
+        foreach ([$owner, $this->user('celp_head'), $this->user('participant')] as $forbidden) {
+            $this->actingAs($forbidden)->patch($url, $attributes)->assertForbidden();
+            $this->put(route('csa.requirements.update', $standard), [
+                'title' => $standard->title, 'is_required' => 0, 'is_active' => 1,
+            ])->assertForbidden();
+        }
+        $csa = $this->user('csa_director');
+        $this->actingAs($csa)->patch($url, [...$attributes, 'change_reason' => ''])->assertSessionHasErrors('change_reason');
+        $this->save($owner, $project, [], 'save')->assertSessionHasNoErrors();
+        $this->actingAs($csa)->patch($url, $attributes)->assertSessionHasErrors('compliance');
+        [$otherOwner, $other] = $this->endorsed();
+        $this->actingAs($csa)->patch(route('projects.csa_compliance.requirements.update', [$other, $copy]), [
+            ...$attributes, 'edit_token' => $this->latest($other)->edit_token,
+        ])->assertNotFound();
+        $this->put(route('csa.requirements.update', $standard), [
+            'title' => $standard->title, 'is_required' => 0, 'is_active' => 1, 'update_scope' => 'all',
+        ])->assertSessionHasErrors('update_scope');
+        $this->assertTrue($copy->fresh()->is_required);
+        $project->forceFill(['status' => 'csa_cleared', 'csa_state' => 'cleared'])->save();
+        $this->patch($url, [...$attributes, 'edit_token' => $this->latest($project)->edit_token])->assertForbidden();
+        $project->delete();
+        $this->patch($url, $attributes)->assertNotFound();
+    }
+
+    public function test_requirement_corrections_roll_back_if_the_change_history_cannot_be_saved(): void
+    {
+        $standard = $this->standard();
+        [$owner, $project] = $this->endorsed();
+        $copy = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $token = $this->latest($project)->edit_token;
+        Notification::fake();
+        AuditLog::creating(static function ($entry): void {
+            if ($entry->action === 'project.csa_requirement_updated') {
+                throw new \RuntimeException('Simulated checklist history failure');
+            }
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->actingAs($this->user('csa_director'))->put(route('csa.requirements.update', $standard), [
+                'title' => $standard->title, 'is_required' => 0, 'is_active' => 1, 'update_scope' => 'unfinished',
+            ]);
+            $this->fail('Requirement corrections must roll back with their history.');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Simulated checklist history failure', $error->getMessage());
+        } finally {
+            AuditLog::flushEventListeners();
+        }
+        $this->assertTrue($standard->fresh()->is_required);
+        $this->assertTrue($copy->fresh()->is_required);
+        $this->assertSame($token, $this->latest($project)->edit_token);
+        Notification::assertNothingSent();
+    }
+
+    public function test_repeated_document_names_are_rejected_and_legacy_duplicates_are_not_copied_again(): void
+    {
+        $standard = $this->standard('Letter of Intent');
+        $csa = $this->user('csa_director');
+        $this->actingAs($csa)->post(route('csa.requirements.store'), [
+            'title' => ' letter   OF intent ', 'is_required' => 1, 'is_active' => 1,
+        ])->assertSessionHasErrors('title');
+        $duplicate = $standard->replicate();
+        $duplicate->save();
+        [$owner, $project] = $this->endorsed();
+        $this->assertSame(1, app(CsaComplianceService::class)->requirements($project)->count());
+        $this->actingAs($csa)->get(route('csa.requirements.index'))->assertOk()->assertSee('Repeated document names found');
+        $this->post(route('projects.csa_compliance.requirements', $project), [
+            'title' => ' LETTER of INTENT ', 'instructions' => 'Same document.', 'is_required' => 1,
+            'edit_token' => $this->latest($project)->edit_token,
+        ])->assertSessionHasErrors('title');
+        $this->post(route('projects.csa_compliance.apply_standard', $project), [
+            'edit_token' => $this->latest($project)->edit_token,
+        ])->assertSessionHasErrors('compliance');
+        $this->assertSame(1, app(CsaComplianceService::class)->requirements($project)->count());
     }
 
     private function standard(string $title = 'CSA cover sheet', ?int $templateId = null): CsaRequirement
