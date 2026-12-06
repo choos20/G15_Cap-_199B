@@ -13,7 +13,23 @@
         <button type="button" class="pl-cal-button pl-cal-button-primary" data-cal-add><x-ui-icon name="plus" :size="18" /> Add schedule</button>
         </div>
     </header>
-    <dialog class="pl-cal-dialog" data-cal-theme-dialog aria-labelledby="cal-theme-title"><div class="pl-cal-dialog-heading"><h2 id="cal-theme-title">My calendar theme</h2><button type="button" class="pl-calendar-close" data-theme-cancel aria-label="Close theme editor">×</button></div><form data-cal-theme-form><div class="pl-cal-theme-preview pl-cal-photo-frame" data-theme-preview><span>Private calendar · Philippine Time</span><strong>My calendar</strong></div><div class="pl-cal-photo-actions"><button type="button" class="pl-cal-button" data-theme-crop>Crop</button><button type="button" class="pl-cal-button" data-theme-upload>Upload photo</button><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden></div><p class="pl-cal-muted">JPG, PNG, or WebP up to 10 MB. A landscape photo works best.</p><label>Accent color <input type="color" name="accent" value="{{ $themePreference->accent ?? '#24553c' }}"></label><p class="pl-cal-error" data-theme-error role="alert" hidden></p><div class="pl-cal-dialog-actions"><button type="button" class="pl-cal-button" data-theme-cancel>Cancel</button><button type="submit" class="pl-cal-button pl-cal-button-primary">Save theme</button></div></form></dialog>
+    <dialog class="pl-cal-dialog" data-cal-theme-dialog aria-labelledby="cal-theme-title">
+        <div class="pl-cal-dialog-heading"><h2 id="cal-theme-title">My calendar theme</h2><button type="button" class="pl-calendar-close" data-theme-cancel aria-label="Close theme editor">×</button></div>
+        <form data-cal-theme-form>
+            <div class="pl-cal-theme-preview pl-cal-photo-frame" data-theme-preview><span>Private calendar · Philippine Time</span><strong>My calendar</strong></div>
+            <div class="pl-cal-photo-actions">
+                <button type="button" class="pl-cal-button" data-theme-crop @if(empty($themePreference->photo_path)) hidden @endif>Crop</button>
+                <label class="pl-cal-button pl-cal-photo-upload">
+                    <span data-theme-upload>Upload photo</span>
+                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="cal-theme-photo-help">
+                </label>
+            </div>
+            <p class="pl-cal-muted" id="cal-theme-photo-help">JPG, PNG, or WebP up to 10 MB. A landscape photo works best.</p>
+            <label>Accent color <input type="color" name="accent" value="{{ $themePreference->accent ?? '#24553c' }}"></label>
+            <p class="pl-cal-error" data-theme-error role="alert" hidden></p>
+            <div class="pl-cal-dialog-actions"><button type="button" class="pl-cal-button" data-theme-cancel>Cancel</button><button type="submit" class="pl-cal-button pl-cal-button-primary">Save theme</button></div>
+        </form>
+    </dialog>
     <dialog class="pl-cal-dialog" data-cal-crop-dialog aria-labelledby="cal-crop-title"><div class="pl-cal-dialog-heading"><h2 id="cal-crop-title">Crop banner photo</h2><button type="button" class="pl-calendar-close" data-crop-cancel aria-label="Close crop editor">×</button></div><div class="pl-cal-theme-preview pl-cal-photo-frame pl-cal-crop-frame" data-crop-preview tabindex="0" aria-label="Photo crop preview; use arrow keys to reposition"><span>Private calendar · Philippine Time</span><strong>My calendar</strong></div><p class="pl-cal-muted">Drag the photo or use the arrow keys to reposition it.</p><label class="pl-cal-crop-zoom">Zoom <input type="range" min="1" max="3" step="0.01" value="1" data-crop-zoom><output data-crop-output>100%</output></label><button type="button" class="pl-cal-button" data-crop-reset>Reset</button><div class="pl-cal-dialog-actions"><button type="button" class="pl-cal-button" data-crop-cancel>Cancel</button><button type="button" class="pl-cal-button pl-cal-button-primary" data-crop-apply>Apply crop</button></div></dialog>
     <div class="pl-cal-status" data-cal-status role="status" hidden><x-ui-icon name="check-circle" :size="20" /><span data-cal-status-message></span><button type="button" data-cal-status-dismiss aria-label="Dismiss message">×</button></div>
     <div class="pl-cal-layout">

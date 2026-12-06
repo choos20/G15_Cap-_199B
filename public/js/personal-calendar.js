@@ -95,7 +95,6 @@
     const renderCrop = () => { applyCropStyle(cropPreview, crop); $('[data-crop-zoom]', root).value = crop.zoom; $('[data-crop-output]', root).textContent = `${Math.round(crop.zoom * 100)}%`; };
     const openCrop = (file = null) => { candidateFile = file; candidateUrl = file ? URL.createObjectURL(file) : null; crop = file ? {x:50,y:50,zoom:1} : {...draftCrop}; cropPreview.style.setProperty('--frame-image', `url("${candidateUrl || previewUrl || photoUrl()}")`); renderCrop(); themeDialog.close(); cropDialog.showModal(); };
     const cancelCrop = () => { cropDialog.close(); if (candidateUrl) URL.revokeObjectURL(candidateUrl); candidateUrl = null; candidateFile = null; photoInput.value = ''; themeDialog.showModal(); };
-    $('[data-theme-upload]', root).addEventListener('click', () => photoInput.click());
     $('[data-theme-crop]', root).addEventListener('click', () => openCrop());
     photoInput.addEventListener('change', () => { const file = photoInput.files[0]; if (file) openCrop(file); });
     $$('[data-crop-cancel]', root).forEach(button => button.addEventListener('click', cancelCrop));
