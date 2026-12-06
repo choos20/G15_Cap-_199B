@@ -307,7 +307,13 @@
                 <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Open navigation" aria-controls="mobile-sidebar" aria-expanded="false">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
-                <h2 style="margin:0">@yield('topbar-title', $__env->yieldContent('title'))</h2>
+                <h2 style="margin:0">
+                    @hasSection('topbar-title')
+                        @yield('topbar-title')
+                    @else
+                        @yield('title')
+                    @endif
+                </h2>
                 @hasSection('subtitle')<div style="color:var(--muted)">@yield('subtitle')</div>@endif
                 @yield('topbar-meta')
             </div>

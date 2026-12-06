@@ -141,6 +141,14 @@ class NavigationBehaviorTest extends TestCase
         }
     }
 
+    public function test_template_title_is_not_double_escaped(): void
+    {
+        $user = User::factory()->create(['role' => 'participant']);
+        $response = $this->actingAs($user)->get(route('templates.index'))->assertOk();
+        $xpath = $this->document($response->getContent());
+        $this->assertSame(1, $xpath->query('//h2[normalize-space(.)="Forms & Requirements"]')->length);
+    }
+
     public function test_navigation_keeps_related_pages_in_one_current_group(): void
     {
         $cases = [
