@@ -93,6 +93,87 @@ class ProposalTrackingTest extends TestCase
         $this->createCsaComplianceSchema();
     }
 
+    public function test_review_queues_keep_six_columns_real_workflow_statuses_and_proposal_specific_actions(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org', 'organization_name' => 'Community Learning Organization']);
+        foreach ([
+            ['celp_secretary', 'secretary', 'submitted'],
+            ['coordinator', 'coordinator', 'endorsed_by_secretary'],
+            ['celp_head', 'celp_head', 'endorsed_by_coordinator'],
+            ['csa_director', 'csa', 'approved'],
+        ] as [$role, $queue, $status]) {
+            $selected = $this->project($owner, $status, 'Selected activity for '.$role);
+            $second = $this->project($owner, $status, 'Another activity for '.$role);
+            $archived = $this->project($owner, $status, 'Archived activity for '.$role);
+            $archived->delete();
+            foreach ([$selected, $second] as $project) {
+                ProjectAttachment::create(['project_id' => $project->id, 'file_name' => 'proposal.pdf', 'file_path' => 'proposals/'.$project->id.'.pdf',
+                    'file_data' => '%PDF-1.4 proposal', 'file_mime' => 'application/pdf', 'file_size' => 17]);
+            }
+            $response = $this->actingAs(User::factory()->create(['role' => $role]))
+                ->get(route('projects.'.$queue.'_review'))->assertOk()->assertDontSee($archived->title);
+            $xpath = $this->trackingDocument($response->getContent());
+            $table = $xpath->query('//table[@id="proposal-review-table"]')->item(0);
+            $headers = array_map(fn ($node) => trim($node->textContent), iterator_to_array($xpath->query('./thead/tr/th', $table)));
+            $this->assertSame(['Proposal', 'Organization', $role === 'csa_director' ? 'Compliance status' : 'Current status', 'Files', 'Submitted', 'Action'], $headers, $role);
+            $rows = $xpath->query('./tbody/tr[@data-proposal-row]', $table);
+            $this->assertSame(2, $rows->length, $role);
+            foreach ([$selected, $second] as $project) {
+                $destination = route($role === 'csa_director' ? 'projects.csa_compliance.show' : 'projects.show_review', $project);
+                $action = $xpath->query('./tbody/tr/td[6]/a[@href="'.$destination.'"]', $table);
+                $this->assertSame(1, $action->length, $role);
+                $this->assertSame($role === 'csa_director' ? 'Open Checklist' : 'Open Proposal', trim($action->item(0)->textContent));
+                $row = $action->item(0)->parentNode->parentNode;
+                $this->assertSame(6, $xpath->query('./td', $row)->length);
+                $this->assertStringContainsString($project->reference(), $xpath->query('./td[1]', $row)->item(0)->textContent);
+                $this->assertStringContainsString($project->title, $xpath->query('./td[1]', $row)->item(0)->textContent);
+                $this->assertSame($owner->organization_name, trim($xpath->query('./td[2]', $row)->item(0)->textContent));
+                $this->assertSame($role === 'csa_director' ? $project->csaStatusLabel() : $project->trackingStatusLabel(), trim($xpath->query('./td[3]', $row)->item(0)->textContent));
+                $this->assertSame('1 file', trim($xpath->query('./td[4]', $row)->item(0)->textContent));
+                $this->assertSame($project->created_at->toIso8601String(), $xpath->query('./td[5]/time', $row)->item(0)->getAttribute('datetime'));
+                $detail = $this->get($destination)->assertOk();
+                $detailDocument = $this->trackingDocument($detail->getContent());
+                $this->assertSame(1, $detailDocument->query('//a[@href="'.route('projects.tracking.show', $project).'" and contains(., "View proposal tracking and history")]')->length);
+            }
+        }
+    }
+
+    public function test_csa_queue_displays_each_checklists_status_and_always_opens_the_selected_checklist(): void
+    {
+        $owner = User::factory()->create(['role' => 'college_department']);
+        $expected = [];
+        foreach (['awaiting_submission', 'changes_requested', 'submitted'] as $state) {
+            $project = $this->project($owner, 'approved', 'Checklist '.$state);
+            $project->forceFill(['csa_state' => $state])->save();
+            $expected[$project->id] = $project->csaStatusLabel();
+        }
+        $cleared = $this->project($owner, 'csa_cleared', 'Completed clearance');
+        $response = $this->actingAs(User::factory()->create(['role' => 'csa_director']))
+            ->get(route('projects.csa_review'))->assertOk()->assertDontSee($cleared->title);
+        $xpath = $this->trackingDocument($response->getContent());
+        $rows = $xpath->query('//table[@id="proposal-review-table"]/tbody/tr[@data-proposal-row]');
+        $this->assertSame(3, $rows->length);
+        foreach ($expected as $id => $label) {
+            $action = $xpath->query('//table[@id="proposal-review-table"]/tbody/tr/td[6]/a[@href="'.route('projects.csa_compliance.show', $id).'"]')->item(0);
+            $this->assertNotNull($action);
+            $this->assertSame('Open Checklist', trim($action->textContent));
+            $this->assertSame($label, trim($xpath->query('./td[3]', $action->parentNode->parentNode)->item(0)->textContent));
+        }
+    }
+
+    public function test_empty_review_queues_keep_the_status_column_and_a_six_column_empty_state(): void
+    {
+        foreach (['celp_secretary' => 'secretary', 'coordinator' => 'coordinator', 'celp_head' => 'celp_head', 'csa_director' => 'csa'] as $role => $queue) {
+            $response = $this->actingAs(User::factory()->create(['role' => $role]))
+                ->get(route('projects.'.$queue.'_review'))->assertOk();
+            $xpath = $this->trackingDocument($response->getContent());
+            $this->assertSame(6, $xpath->query('//table[@id="proposal-review-table"]/thead/tr/th')->length, $role);
+            $this->assertSame($role === 'csa_director' ? 'Compliance status' : 'Current status', trim($xpath->query('//table[@id="proposal-review-table"]/thead/tr/th[3]')->item(0)->textContent));
+            $this->assertSame(0, $xpath->query('//table[@id="proposal-review-table"]/tbody/tr[@data-proposal-row]')->length);
+            $this->assertSame(1, $xpath->query('//table[@id="proposal-review-table"]/tbody/tr[not(@hidden)]/td[@colspan="6"]')->length);
+        }
+    }
+
     public function test_tracking_visibility_is_scoped_by_role_stage_and_owner(): void
     {
         $owner = User::factory()->create(['role' => 'student_org']);

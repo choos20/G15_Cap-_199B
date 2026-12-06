@@ -5,7 +5,10 @@
 <link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
 <link rel="stylesheet" href="@versionedAsset('css/document-viewer.css')">
 <div class="cc-page">
-    <a class="cc-back" href="{{ route($isOwner ? 'student_org.proposals' : ($isCsa ? 'projects.csa_review' : 'projects.tracking.index')) }}"><x-ui-icon name="arrow-left" :size="16" /> {{ $isOwner ? 'Back to My Proposals' : ($isCsa ? 'Back to compliance review' : 'Back to proposal tracking') }}</a>
+    <div class="cc-page-links">
+        <a class="cc-back" href="{{ route($isOwner ? 'student_org.proposals' : ($isCsa ? 'projects.csa_review' : 'projects.tracking.index')) }}"><x-ui-icon name="arrow-left" :size="16" /> {{ $isOwner ? 'Back to My Proposals' : ($isCsa ? 'Back to compliance review' : 'Back to proposal tracking') }}</a>
+        <a class="cc-button cc-button--small" href="{{ route('projects.tracking.show', $project) }}"><x-ui-icon name="clock" :size="16" /> View proposal tracking and history</a>
+    </div>
     <header class="cc-heading">
         <div><span class="cc-reference">{{ $project->reference() }}</span><h1>{{ $project->title }}</h1><p>{{ $project->creator?->organization_name ?: $project->creator?->name }}</p></div>
         <span class="cc-status cc-status--{{ $project->csa_state }}">{{ $project->status === 'csa_cleared' ? 'CSA cleared' : ($project->status === 'approved' ? 'CELP endorsed · '.$project->csaStatusLabel() : $project->trackingStatusLabel()) }}</span>

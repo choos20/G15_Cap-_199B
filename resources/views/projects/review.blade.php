@@ -4,10 +4,19 @@
 @section('subtitle', 'Review proposals awaiting your office decision')
 
 @section('content')
+    <link rel="stylesheet" href="@versionedAsset('css/project-review.css')">
+    <script src="@versionedAsset('js/proposal-review-queue.js')" defer></script>
     @php
+        $queueKey = match (auth()->user()->role) {
+            'coordinator' => 'coordinator',
+            'celp_head' => 'celp_head',
+            'csa_director' => 'csa_director',
+            default => 'secretary',
+        };
+        $isCsa = $queueKey === 'csa_director';
         $queueTitles = [
-            'secretary' => 'Proposals awaiting Secretary endorsement',
-            'coordinator' => 'Proposals awaiting Coordinator endorsement',
+            'secretary' => 'Proposals awaiting CELP Secretary endorsement',
+            'coordinator' => 'Proposals awaiting CELP Coordinator endorsement',
             'celp_head' => 'Proposals awaiting CELP Head approval',
             'csa_director' => 'Proposals awaiting CSA compliance clearance',
         ];
@@ -15,75 +24,65 @@
             'secretary' => 'Check baseline requirements before endorsing a proposal to the coordinator.',
             'coordinator' => 'Review proposals endorsed by the CELP Secretary and endorse them to the CELP Head or return them for revision.',
             'celp_head' => 'Review Coordinator-endorsed proposals and approve them for CSA compliance review or return them for revision.',
-            'csa_director' => 'Give final compliance clearance so the activity can proceed.',
+            'csa_director' => 'Review packages submitted by initiators, or open an activity to request its compliance documents.',
         ];
-        $queueKey = is_string($for ?? null) ? $for : 'secretary';
+        $actionLabel = $isCsa ? 'Open Checklist' : 'Open Proposal';
     @endphp
 
-    <a href="{{ route('projects.tracking.index') }}" style="display:inline-flex; align-items:center; gap:8px; color:#0b6a4a; font-weight:600; margin-bottom:18px; text-decoration:none"><x-ui-icon name="clock" :size="18" /> Track forwarded, returned, and completed proposals</a>
-    @if($queueKey === 'csa_director')
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px"><p style="margin:0;font-size:.88rem;color:#52665d">Review packages submitted by initiators, or open an activity to request its compliance documents.</p><a href="{{ route('csa.requirements.index') }}" style="color:#07533c;font-size:.88rem;font-weight:650;display:inline-flex;align-items:center;gap:7px"><x-ui-icon name="clipboard" :size="17" /> Manage standard checklist</a></div>
-    @endif
-
-    @if(session('status'))
-        <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
-            {{ session('status') }}
-        </div>
-    @endif
-
-    @error('review')
-        <div class="card" role="alert" style="border-left:4px solid #b45309; background:#fffbeb; color:#92400e; padding:16px 20px; margin-bottom:20px">{{ $message }}</div>
-    @enderror
-
-    <div class="card" style="padding:24px; margin-bottom:20px">
-        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
-            <div style="width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:#eff6ff; color:#1d4ed8; flex-shrink:0;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
+    <div class="proposal-queue" data-proposal-queue="{{ $queueKey }}">
+        <header class="proposal-queue-heading">
+            <div>
+                <span class="proposal-queue-eyebrow"><x-ui-icon name="clipboard" :size="15" /> {{ $isCsa ? 'COMPLIANCE WORKFLOW' : 'PROPOSAL WORKFLOW' }}</span>
+                <h1>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] }}</h1>
+                <p>{{ $queueBlurbs[$queueKey] }}</p>
             </div>
-            <div style="flex:1; min-width:min(180px,100%)">
-                <h3 style="margin:0">{{ $queueTitles[$queueKey] ?? 'Proposals awaiting review' }}</h3>
-                <div style="color:#52665d; margin-top:4px">{{ $queueBlurbs[$queueKey] ?? '' }}</div>
+            <div class="proposal-queue-links">
+                <a href="{{ route('projects.tracking.index') }}" aria-label="Track forwarded, returned, and completed proposals"><x-ui-icon name="clock" :size="17" /> Proposal tracking</a>
+                @if($isCsa)<a href="{{ route('csa.requirements.index') }}"><x-ui-icon name="clipboard" :size="17" /> Manage standard checklist</a>@endif
             </div>
-            <div style="margin-left:auto; background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">
-                {{ $projects->count() }} {{ \Illuminate\Support\Str::plural('proposal', $projects->count()) }}
-            </div>
-        </div>
-    </div>
+        </header>
 
-    @if($projects->isEmpty())
-        <div class="card" style="padding:40px; text-align:center; color:#52665d">
-            <div style="font-size:2rem; margin-bottom:10px">📭</div>
-            Nothing is waiting in this queue right now.
-        </div>
-    @else
-        <div style="display:grid; gap:14px">
-            @foreach($projects as $p)
-                <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:18px; padding:20px 22px; flex-wrap:wrap">
-                    <div style="flex:1; min-width:min(260px,100%)">
-                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
-                            <div style="font-weight:700; font-size:1.05rem; color:#0f172a">{{ $p->title }}</div>
-                            @if($queueKey === 'csa_director')<span style="font-size:.75rem;font-weight:650;padding:3px 8px;border-radius:4px;background:{{ $p->csa_state === 'submitted' ? '#e5efef' : '#f3f0e5' }};color:{{ $p->csa_state === 'submitted' ? '#205f61' : '#765d2b' }}">{{ $p->csaStatusLabel() }}</span>@endif
-                            <span style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; padding:4px 10px; border-radius:999px; background:{{ $p->attachments_count > 0 ? '#dcfce7' : '#fef3c7' }}; color:{{ $p->attachments_count > 0 ? '#166534' : '#92400e' }}">
-                                {{ $p->attachments_count }} {{ \Illuminate\Support\Str::plural('file', $p->attachments_count) }}
-                            </span>
-                        </div>
-                        @if($p->description)
-                            <div style="color:#475569; margin-top:8px; max-width:640px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">{{ $p->description }}</div>
-                        @endif
-                        <div style="font-size:0.88rem; color:#52665d; margin-top:10px; display:flex; gap:14px; flex-wrap:wrap">
-                            <span style="display:inline-flex; align-items:center; gap:8px">
-                                <x-organization-avatar :organization="$p->creator" :size="28" />
-                                {{ $p->creator->organization_name ?? $p->creator->name ?? '—' }}
-                            </span>
-                            <span>🕒 Submitted {{ $p->created_at->diffForHumans() }}</span>
-                        </div>
-                    </div>
-                    <a href="{{ route($queueKey === 'csa_director' ? 'projects.csa_compliance.show' : 'projects.show_review', $p->id) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:6px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">
-                        {{ $queueKey === 'csa_director' ? ($p->csa_state === 'submitted' ? 'Review compliance' : 'Open checklist') : 'Open Proposal' }}
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </a>
+        @if(session('status'))<div class="proposal-queue-notice" role="status"><x-ui-icon name="check-circle" :size="19" /><span>{{ session('status') }}</span></div>@endif
+        @error('review')<div class="proposal-queue-notice proposal-queue-notice--warning" role="alert"><x-ui-icon name="circle-help" :size="19" /><span>{{ $message }}</span></div>@enderror
+
+        <section class="proposal-queue-panel" aria-labelledby="proposal-queue-title">
+            <div class="proposal-queue-panel-heading">
+                <div>
+                    <h2 id="proposal-queue-title">{{ $queueTitles[$queueKey] }}</h2>
+                    <p class="proposal-queue-count" data-queue-count role="status" aria-live="polite">{{ $projects->count() }} {{ \Illuminate\Support\Str::plural('proposal', $projects->count()) }}</p>
                 </div>
-            @endforeach
-        </div>
-    @endif
+                <label class="proposal-queue-search" for="proposal-queue-search">
+                    <x-ui-icon name="search" :size="18" />
+                    <span class="review-sr-only">Search proposals</span>
+                    <input id="proposal-queue-search" type="search" placeholder="Search proposals" aria-controls="proposal-review-table" data-queue-search @disabled($projects->isEmpty())>
+                </label>
+            </div>
+            <p class="proposal-queue-scroll-hint" id="proposal-queue-scroll-hint">Scroll horizontally to see all six columns on smaller screens.</p>
+            <div class="proposal-queue-table-scroll" role="region" aria-label="Proposal review table" aria-describedby="proposal-queue-scroll-hint" tabindex="0">
+                <table class="proposal-queue-table" id="proposal-review-table">
+                    <caption class="review-sr-only">{{ $queueTitles[$queueKey] }}. Ordered by most recent submission.</caption>
+                    <thead><tr><th scope="col">Proposal</th><th scope="col">Organization</th><th scope="col">{{ $isCsa ? 'Compliance status' : 'Current status' }}</th><th scope="col">Files</th><th scope="col">Submitted</th><th scope="col">Action</th></tr></thead>
+                    <tbody>
+                        @forelse($projects as $project)
+                            @php
+                                $organization = $project->creator?->organization_name ?: ($project->creator?->name ?? 'Unknown organization');
+                                $status = $isCsa ? $project->csaStatusLabel() : $project->trackingStatusLabel();
+                            @endphp
+                            <tr data-proposal-row data-search-text="{{ $project->reference().' '.$project->title.' '.$organization.' '.$status }}">
+                                <td class="proposal-queue-proposal"><span class="proposal-queue-reference">{{ $project->reference() }}</span><strong>{{ $project->title }}</strong></td>
+                                <td class="proposal-queue-organization">{{ $organization }}</td>
+                                <td><x-proposal-workflow-status :project="$project" :compliance="$isCsa" /></td>
+                                <td><span class="proposal-queue-files"><x-ui-icon name="paperclip" :size="17" /> {{ $project->attachments_count }} {{ \Illuminate\Support\Str::plural('file', $project->attachments_count) }}</span></td>
+                                <td class="proposal-queue-submitted">@if($project->created_at)<time datetime="{{ $project->created_at->toIso8601String() }}" title="{{ $project->created_at->copy()->timezone('Asia/Manila')->format('M j, Y · g:i A') }} PHT">{{ $project->created_at->diffForHumans() }}</time>@else Date unavailable @endif</td>
+                                <td class="proposal-queue-action"><a href="{{ route($isCsa ? 'projects.csa_compliance.show' : 'projects.show_review', $project) }}" class="proposal-queue-open" aria-label="{{ $actionLabel }}: {{ $project->title }}"><x-ui-icon name="external-link" :size="17" /> {{ $actionLabel }}</a></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="proposal-queue-empty"><x-ui-icon name="inbox" :size="28" /><strong>Your review queue is clear</strong><span>Nothing is waiting in this queue right now.</span></td></tr>
+                        @endforelse
+                        <tr data-queue-no-results hidden><td colspan="6" class="proposal-queue-empty"><x-ui-icon name="search" :size="25" /><strong>No matching proposals</strong><span>Try another proposal title, reference, organization, or status.</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
 @endsection

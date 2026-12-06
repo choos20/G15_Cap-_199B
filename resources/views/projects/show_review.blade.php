@@ -30,10 +30,7 @@
                         </div>
                     </div>
                 </div>
-                <span class="review-status">
-                    <x-ui-icon name="send" :size="15" />
-                    {{ $project->trackingStatusLabel() }}
-                </span>
+                <x-proposal-workflow-status :project="$project" />
             </div>
 
             @if($project->description)

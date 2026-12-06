@@ -15,6 +15,7 @@
         @case('clipboard') <rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h4"/> @break
         @case('bookmark') <path d="M6 3h12v18l-6-4-6 4Z"/> @break
         @case('arrow-right') <path d="M4 12h16m-6-6 6 6-6 6"/> @break
+        @case('external-link') <path d="M14 3h7v7m0-7L10 14"/><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/> @break
         @case('arrow-left') <path d="M20 12H4m6-6-6 6 6 6"/> @break
         @case('plus') <path d="M12 5v14M5 12h14"/> @break
         @case('pencil') <path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/> @break
