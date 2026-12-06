@@ -50,6 +50,16 @@
 .pl-cal-button-primary{border-color:#124c34;background:linear-gradient(180deg,#18573d,#103f2b);color:#fff}
 .pl-cal-button-primary:hover{border-color:#0c3323;background:#0c3d29}
 .pl-cal-heading>.pl-cal-button{flex:0 0 auto;min-height:42px;padding:10px 17px;font-size:14px}
+.pl-cal[data-season=christmas]{--cal-scene:url('../images/calendar-themes/christmas.webp')}.pl-cal[data-season=newyear]{--cal-scene:url('../images/calendar-themes/newyear.webp')}.pl-cal[data-season=spring]{--cal-scene:url('../images/calendar-themes/spring.webp')}.pl-cal[data-season=summer]{--cal-scene:url('../images/calendar-themes/summer.webp')}.pl-cal[data-season=rainy]{--cal-scene:url('../images/calendar-themes/rainy.webp')}.pl-cal[data-season=autumn]{--cal-scene:url('../images/calendar-themes/autumn.webp')}
+.pl-cal[data-season=christmas]{--theme-deep:#143e31;--theme-pale:#f3f4ec}.pl-cal[data-season=newyear]{--theme-deep:#312b51;--theme-pale:#f3f1f7}.pl-cal[data-season=spring]{--theme-deep:#3e5040;--theme-pale:#f3f5ee}.pl-cal[data-season=summer]{--theme-deep:#075054;--theme-pale:#f0f6f4}.pl-cal[data-season=rainy]{--theme-deep:#264b58;--theme-pale:#eef4f4}.pl-cal[data-season=autumn]{--theme-deep:#663724;--theme-pale:#f7f2eb}.pl-cal[data-season=standard]{--theme-deep:#124c34;--theme-pale:#f8f7f4;--cal-scene:none}.pl-cal[data-season=custom]{--theme-deep:#183d30;--theme-pale:#f4f7f4;--cal-scene:var(--custom-scene)}
+.pl-cal-theme-select{justify-self:end;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}.pl-cal-theme-select select{max-width:200px;padding:8px;border:1px solid #d5dfd7;border-radius:8px;background:#fff;color:#193c2b}.pl-cal-theme-preview{min-height:150px;padding:20px;border-radius:12px;background-color:#0a3025;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:center;gap:8px;color:#fff;border-bottom:5px solid var(--preview-accent,#24553c)}.pl-cal-theme-preview strong{font:700 30px Georgia,serif}.pl-cal-theme-preview span{font-size:12px}.pl-cal[data-season=custom] .pl-cal-heading{border-bottom:5px solid var(--custom-accent)}
+.pl-cal .pl-cal-upcoming-panel{background:var(--theme-deep,#124c34);color:#fff}.pl-cal .pl-cal-upcoming-panel h2{color:#fff}.pl-cal .pl-cal-upcoming-panel a{color:inherit}.pl-cal .pl-cal-upcoming-panel .pl-cal-upcoming-message{color:#e1eee7}.pl-cal .pl-cal-main-panel,.pl-cal .pl-cal-summary{background:var(--theme-pale,#fff)}
+.pl-cal .pl-cal-upcoming-date{background:var(--theme-pale,#f3f4ec);border-color:var(--theme-pale,#f3f4ec);color:var(--theme-deep,#124c34)}.pl-cal .is-today .pl-cal-date{background:var(--theme-deep,#124c34);color:#fff}.pl-cal .pl-cal-view button[aria-pressed=true]{background:var(--theme-pale,#e5f3e8);color:var(--theme-deep,#124c34)}
+.pl-cal[data-season] .pl-cal-upcoming-date{background:var(--theme-pale,#f3f4ec);border-color:var(--theme-pale,#f3f4ec);color:var(--theme-deep,#124c34)}.pl-cal-theme-preview{background-position:right center}
+.pl-cal[data-season]{background:var(--theme-pale,#f8f7f4);padding:12px;border-radius:16px}.pl-cal[data-season=custom] .pl-cal-upcoming-panel,.pl-cal[data-season=custom] .pl-cal-view button[aria-pressed=true],.pl-cal[data-season=custom] .pl-cal-upcoming-date{border:2px solid var(--custom-accent,#24553c)}
+.pl-cal .pl-cal-heading{display:block;min-height:190px;padding:24px;border:0;border-radius:16px;background-image:linear-gradient(90deg,#0a3025 0%,#0a3025eb 38%,#0a302533 100%),var(--cal-scene);background-position:center,right center;background-size:cover;color:white;overflow:hidden}
+.pl-cal-hero-copy{display:flex;flex-direction:column;align-items:flex-start;gap:13px;position:relative;max-width:55%}.pl-cal .pl-cal-heading h1,.pl-cal .pl-cal-private{color:#fff}.pl-cal .pl-cal-heading h1{margin:0;font-size:clamp(30px,4vw,44px)}.pl-cal .pl-cal-heading .pl-cal-button{background:#fff;color:#123b29;border-color:#fff}.pl-cal .pl-cal-heading .pl-cal-button:hover{background:#edf7f1}
+@media(max-width:600px){.pl-cal .pl-cal-heading{min-height:170px;padding:18px;background-image:linear-gradient(90deg,#0a3025 0%,#0a3025e8 50%,#0a302533 100%),var(--cal-scene)}.pl-cal-hero-copy{max-width:75%}.pl-cal .pl-cal-heading h1{font-size:30px}.pl-cal .pl-cal-private{white-space:normal}}
 .pl-cal-button.pl-cal-danger{border-color:#efc9c2;background:#fff5f2;color:#a23928}
 .pl-cal-button.pl-cal-danger:hover{background:#ffe9e3}
 .pl-cal-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
@@ -81,7 +91,7 @@
 .pl-cal-filters button:hover{background:#f2f7f1;border-color:#abc9b0}
 .pl-cal-filters button[aria-pressed=true]{background:#e5f3e8;border-color:#a6d3b3;color:#185f32}
 .pl-cal-filters button[data-cal-filter=meeting][aria-pressed=true]{background:#edf3ff;border-color:#aec6eb;color:#315f9d}
-.pl-cal-filters button[data-cal-filter=deadline][aria-pressed=true]{background:#fff5e6;border-color:#ebcd96;color:#8c5b16}
+.pl-cal-filters button[data-cal-filter=deadline][aria-pressed=true]{background:#fef2f2;border-color:#e8aaaa;color:#991b1b}
 .pl-cal-filters button[data-cal-filter=reminder][aria-pressed=true]{background:#f3edfc;border-color:#d0b9e6;color:#79509e}
 .pl-cal .pl-cal-checkbox{display:inline-flex;flex-direction:row;align-items:center;gap:7px;margin-left:auto;font-size:12px;font-weight:400;color:#405a47;white-space:nowrap}
 .pl-cal .pl-cal-checkbox input{width:16px;height:16px;min-height:0;padding:0;margin:0;accent-color:#17633e;cursor:pointer}
@@ -102,7 +112,7 @@
 .pl-cal-entry:hover{filter:brightness(.97)}
 .pl-cal-tone-personal{--cal-tone:#29935c;background:#e2f2e8;color:#1d5938;border-color:var(--cal-tone)}
 .pl-cal-tone-meeting{--cal-tone:#5387ce;background:#e9f1fd;color:#285486;border-color:var(--cal-tone)}
-.pl-cal-tone-deadline{--cal-tone:#d29a22;background:#fff0ca;color:#6d4c12;border-color:var(--cal-tone)}
+.pl-cal-tone-deadline{--cal-tone:#c53030;background:#fee8e8;color:#991b1b;border-color:var(--cal-tone)}
 .pl-cal-tone-reminder{--cal-tone:#9263bd;background:#f0e7fb;color:#68428f;border-color:var(--cal-tone)}
 .pl-cal-entry.is-complete{opacity:.6;text-decoration:line-through}
 .pl-cal-dot{display:inline-block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--cal-tone)}

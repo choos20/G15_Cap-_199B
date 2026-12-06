@@ -401,6 +401,8 @@ Route::get('/session/status', function (Request $request) {
 })->name('session.status');
 
 Route::middleware('auth')->prefix('calendar')->name('calendar.')->group(function () {
+    Route::post('/theme', [\App\Http\Controllers\CalendarThemeController::class, 'update'])->name('theme.update');
+    Route::get('/theme/photo', [\App\Http\Controllers\CalendarThemeController::class, 'photo'])->name('theme.photo');
     Route::get('/', [CalendarController::class, 'index'])->name('index');
     Route::get('/entries', [CalendarController::class, 'entries'])->name('entries');
     Route::get('/summary', [CalendarController::class, 'summary'])->name('summary');

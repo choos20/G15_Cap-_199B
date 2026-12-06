@@ -16,7 +16,8 @@ class CalendarController extends Controller
 
     public function index()
     {
-        return view('calendar.index', ['today' => CarbonImmutable::now(PersonalCalendarService::TIMEZONE)->format('Y-m-d')]);
+        $theme = DB::table('calendar_theme_preferences')->where('user_id', request()->user()->id)->first();
+        return view('calendar.index', ['today' => CarbonImmutable::now(PersonalCalendarService::TIMEZONE)->format('Y-m-d'), 'themePreference' => $theme]);
     }
 
     public function entries(Request $request)

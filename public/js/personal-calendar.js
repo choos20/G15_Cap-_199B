@@ -59,6 +59,43 @@
     let month = new Date(`${dateParam.slice(0,7)}-01T12:00:00Z`);
     if (!Number.isFinite(month.getTime()) || month.getUTCFullYear() < 1900 || month.getUTCFullYear() > 2100) month = new Date(`${today.slice(0,7)}-01T12:00:00Z`);
     let entries = [], category = 'all', view = matchMedia('(max-width:700px)').matches ? 'agenda' : 'month', currentEntry = null, editing = null, feedRequest = 0, openedFromLink = false;
+    const themeSelect = $('[data-cal-theme]', root), themeDialog = $('[data-cal-theme-dialog]', root), themeForm = $('[data-cal-theme-form]', root), themePreview = $('[data-theme-preview]', root);
+    let selectedTheme = root.dataset.savedTheme || 'auto', savedAccent = root.dataset.savedAccent || '#24553c', hasPhoto = root.dataset.hasPhoto === '1', previewUrl = null;
+    themeSelect.value = selectedTheme;
+    const photoUrl = () => `${root.dataset.photoUrl}?v=${Date.now()}`;
+    const setTheme = () => {
+        const m = month.getUTCMonth() + 1, currentDecember = m === 12 && iso(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), 1, 12))).slice(0, 7) === today.slice(0, 7);
+        const automatic = m === 1 || (currentDecember && Number(today.slice(8)) >= 26) ? 'newyear' : m <= 3 ? 'spring' : m <= 5 ? 'summer' : m <= 8 ? 'rainy' : m <= 11 ? 'autumn' : 'christmas';
+        root.dataset.season = selectedTheme === 'auto' ? automatic : selectedTheme;
+        root.style.setProperty('--custom-accent', savedAccent);
+        if (hasPhoto) root.style.setProperty('--custom-scene', `url("${photoUrl()}")`);
+    };
+    const saveTheme = async data => {
+        const response = await fetch(root.dataset.themeUrl, {method:'POST', credentials:'same-origin', headers:{Accept:'application/json', 'X-CSRF-TOKEN':$('meta[name=csrf-token]')?.content || ''}, body:data});
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.errors ? Object.values(body.errors).flat().join(' ') : body.message || 'Could not save your theme.');
+        return body;
+    };
+    const updatePreview = () => { themePreview.style.setProperty('--preview-accent', themeForm.elements.accent.value); themePreview.style.backgroundImage = `linear-gradient(90deg, #0a3025f2, #0a302533), ${previewUrl ? `url("${previewUrl}")` : hasPhoto ? `url("${photoUrl()}")` : 'none'}`; };
+    const cancelTheme = () => { themeDialog.close(); themeSelect.value = selectedTheme; if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null; themeForm.reset(); };
+    themeSelect.addEventListener('change', async () => {
+        if (themeSelect.value === 'edit') { themeForm.elements.accent.value = savedAccent; $('[data-theme-error]', root).hidden = true; updatePreview(); themeDialog.showModal(); return; }
+        const prior = selectedTheme, data = new FormData(); data.set('theme', themeSelect.value);
+        themeSelect.disabled = true;
+        try { const result = await saveTheme(data); selectedTheme = result.theme; setTheme(); }
+        catch (error) { themeSelect.value = prior; notify(error.message, true); }
+        finally { themeSelect.disabled = false; }
+    });
+    $$('[data-theme-cancel]', root).forEach(button => button.addEventListener('click', cancelTheme));
+    themeDialog.addEventListener('cancel', event => { event.preventDefault(); cancelTheme(); });
+    themeForm.elements.photo.addEventListener('change', () => { if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = themeForm.elements.photo.files[0] ? URL.createObjectURL(themeForm.elements.photo.files[0]) : null; updatePreview(); });
+    themeForm.elements.accent.addEventListener('input', updatePreview);
+    themeForm.addEventListener('submit', async event => {
+        event.preventDefault(); const error = $('[data-theme-error]', root), button = $('button[type=submit]', themeForm), data = new FormData(themeForm); data.set('theme', 'custom'); error.hidden = true; button.disabled = true;
+        try { const result = await saveTheme(data); selectedTheme = result.theme; savedAccent = result.accent; hasPhoto = result.has_photo; themeSelect.querySelector('[value=custom]').hidden = false; cancelTheme(); themeSelect.value = selectedTheme; setTheme(); notify('Theme saved.'); }
+        catch (err) { error.textContent = err.message; error.hidden = false; }
+        finally { button.disabled = false; }
+    });
     let noticeTimer, viewAnimation, upcomingRequest = 0;
     const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
     const editor = $('[data-cal-editor]', root), form = $('[data-cal-form]', root), detail = $('[data-cal-detail]', root), deletion = $('[data-cal-delete-dialog]', root), dayDialog = $('[data-cal-day-dialog]', root);
@@ -92,6 +129,7 @@
     const openDay = day => { closeAll(); $('#cal-day-title', root).textContent = date(day, {weekday:'long'}); $('[data-cal-day-list]', root).innerHTML = filtered().filter(entry => overlapsDay(entry, day)).map(agendaItem).join('') || '<p class="pl-cal-empty">No schedules for this date.</p>'; dayDialog.showModal(); };
     const render = () => {
         const {first, last, start, end} = range();
+        setTheme();
         $('[data-cal-month-title]', root).textContent = date(iso(first), {month:'long', day:undefined});
         $('[data-cal-summary-month]', root).textContent = date(iso(first), {month:'long', day:undefined});
         $('[data-cal-month]', root).value = String(month.getUTCMonth());
