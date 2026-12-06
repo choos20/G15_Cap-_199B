@@ -27,7 +27,7 @@
         @case('more-horizontal') <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/> @break
         @case('trash') <path d="M4 7h16m-10 4v6m4-6v6M9 7V4h6v3m-9 0 1 13h10l1-13"/> @break
         @case('mail-open') <path d="m4 8 8-5 8 5v10H4Z"/><path d="m4 8 8 5 8-5M8 19h8"/> @break
-        @case('megaphone') <path d="M3 11v2a1 1 0 0 0 1 1h2l12 5V5L6 10H4a1 1 0 0 0-1 1Z"/><path d="M6 14l2 6a2 2 0 0 0 2 1.4h2a1 1 0 0 0 .8-1.6L10 15M18 9a4 4 0 0 1 0 6"/> @break
+        @case('megaphone') <g fill="currentColor" stroke="none"><path d="M1 10.4a3 3 0 0 1 1.3-2.5v6.2A3 3 0 0 1 1 11.6v-1.2ZM3.2 8.1c0-.6.5-1.1 1.1-1.1h4.1c.6 0 1.1.5 1.1 1.1v6.1c0 .6-.5 1.1-1.1 1.1H4.3c-.6 0-1.1-.5-1.1-1.1V8.1ZM10.1 7.2c2.3-.6 4.6-1.7 6.6-3.2v13.6a20.5 20.5 0 0 0-6.6-2.6V7.2ZM17.3 3.1a.85.85 0 0 1 1.7 0v15.6a.85.85 0 0 1-1.7 0V3.1ZM19.5 8a3 3 0 0 1 0 5.7V8ZM4.5 16h2.6l1.2 4.8c.1.4.4.6.7.8.5.2.4.9-.1 1.1l-1.2.4c-.7.2-1.4-.2-1.6-.9L4.5 16ZM7.7 16h.8l.6 1.7-.8.6L7.7 16ZM20.3 5.5l2.5-2 .7.9-2.5 2zM20.8 10.3H24v1.1h-3.2zM20.3 15.8l.6-1 2.8 1.6-.6 1z"/></g> @break
         @case('shield') <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/> @break
         @case('mail') <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/> @break
         @case('send') <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/> @break
