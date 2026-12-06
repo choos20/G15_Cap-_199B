@@ -145,7 +145,7 @@
                 <input id="tpl-file-input" type="file" name="template" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none">
                 <div id="tpl-dropzone" class="tpl-dropzone" tabindex="0" role="button" aria-label="Choose or drop a template file">
                     <div class="tpl-dropzone-inner">
-                        <svg class="tpl-dropzone-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <x-ui-icon name="cloud-upload" :size="24" class="tpl-dropzone-icon" />
                         <div><strong>Drag and drop your file here</strong><p class="tpl-dropzone-text">or click to browse your computer</p></div>
                         <div class="tpl-file-types"><span class="tpl-file-type">PDF</span><span class="tpl-file-type">DOC</span><span class="tpl-file-type">DOCX</span><span class="tpl-file-type">XLS</span><span class="tpl-file-type">XLSX</span></div>
                     </div>

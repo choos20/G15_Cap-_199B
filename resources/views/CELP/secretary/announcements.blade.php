@@ -82,7 +82,7 @@
                     <input id="ann-file-input" class="hidden-input" type="file" name="attachments[]" multiple accept="image/jpeg,image/png,application/pdf" style="display:none">
                     <div id="ann-dropzone" class="ann-dropzone" tabindex="0">
                         <div class="ann-dropzone-inner">
-                            <div class="ann-dropzone-icon">⬆</div>
+                            <div class="ann-dropzone-icon"><x-ui-icon name="cloud-upload" :size="30" /></div>
                             <div>
                                 <strong>Drag and drop files here</strong>
                                 <p class="ann-dropzone-text">or click to browse. You can add files across multiple clicks — up to 5 total.</p>

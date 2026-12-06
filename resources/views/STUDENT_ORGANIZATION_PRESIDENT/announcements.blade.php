@@ -279,7 +279,7 @@
                     </div>
                     <div>
                     <label class="ann-upload-dropzone" for="announcement-attachments">
-                        <span class="ann-upload-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="ann-upload-icon"><x-ui-icon name="cloud-upload" :size="18" /></span>
                         <span><strong>Drag and drop files here, or click to browse</strong><small>JPG, PNG, or PDF. Up to 5 files, 5MB each.</small></span>
                     </label>
                     <input id="announcement-attachments" type="file" name="attachments[]" multiple accept="image/jpeg,image/png,application/pdf" hidden />
