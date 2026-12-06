@@ -163,8 +163,17 @@ class AccountCreationCancelTest extends TestCase
         $this->assertNotNull($participant->privacy_notice_accepted_at);
         $this->assertSame('1.0', $participant->privacy_notice_version);
 
+        $acceptedAt = $participant->privacy_notice_accepted_at->toDateTimeString();
         $this->get(route('privacy.notice'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Notice accepted')
+            ->assertDontSee('Agree and continue')
+            ->assertDontSee('Disagree and sign out');
+
+        $this->post(route('privacy.accept'))
+            ->assertRedirect(route('participant.dashboard'))
+            ->assertSessionHas('status', 'You have already accepted the Privacy Notice.');
+        $this->assertSame($acceptedAt, $participant->fresh()->privacy_notice_accepted_at->toDateTimeString());
     }
 
     public function test_disagree_signs_out_and_ends_the_session(): void

@@ -55,10 +55,18 @@
             <p>For formal requests, privacy concerns, or questions about erasure or blocking where applicable, contact the Holy Name University Data Protection Officer at <a href="mailto:dpo@hnu.edu.ph">dpo@hnu.edu.ph</a>. You may also raise a privacy complaint with the Philippine National Privacy Commission.</p>
         </div>
         <div class="privacy-notice-agreement">
+            @if($privacyAccepted)
+            <strong>Notice accepted</strong>
+            <p>You accepted version {{ auth()->user()->privacy_notice_version ?: '1.0' }} on {{ auth()->user()->privacy_notice_accepted_at->format('M d, Y') }}. You can review this notice at any time.</p>
+            @else
             <strong>Your acknowledgment</strong>
             <p>I have read the Privacy Notice and agree to follow the Acceptable Use Rules.</p>
+            @endif
         </div>
         <div class="privacy-notice-actions">
+            @if($privacyAccepted)
+            <a class="privacy-notice-btn privacy-notice-btn-primary" href="{{ route('account.security') }}" style="text-decoration:none;display:inline-flex;align-items:center">Back to account security</a>
+            @else
             <form method="POST" action="{{ route('privacy.disagree') }}">
                 @csrf
                 <button type="submit" class="privacy-notice-btn">Disagree and sign out</button>
@@ -67,6 +75,7 @@
                 @csrf
                 <button type="submit" class="privacy-notice-btn privacy-notice-btn-primary">Agree and continue</button>
             </form>
+            @endif
         </div>
     </div>
 </div>

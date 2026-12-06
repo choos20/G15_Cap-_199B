@@ -1290,6 +1290,10 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/account/privacy/accept', function (Request $request) {
         $user = $request->user();
+        if ($user->privacy_notice_accepted_at !== null) {
+            return redirect()->route(dashboard_route_for($user))
+                ->with('status', 'You have already accepted the Privacy Notice.');
+        }
         $user->forceFill([
             'privacy_notice_accepted_at' => now(),
             'privacy_notice_version' => '1.0',
