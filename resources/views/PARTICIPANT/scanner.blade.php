@@ -15,6 +15,11 @@
         .qs-guide { display:flex; flex-direction:column; gap:18px; }
         .qs-guide-card { padding:24px; }
         .qs-guide-title { margin:0; color:#0f172a; font-size:1.1rem; }
+        .qs-guide-card > summary.qs-guide-title { display:flex; align-items:center; gap:10px; list-style:none; }
+        .qs-guide-title::-webkit-details-marker { display:none; }
+        .qs-guide-title .qs-guide-chevron { margin-left:auto; transition:transform .2s ease; }
+        .qs-guide-card[open] .qs-guide-chevron { transform:rotate(180deg); }
+        @media (prefers-reduced-motion:reduce) { .qs-guide-title .qs-guide-chevron { transition:none; } }
         .qs-steps { list-style:none; margin:20px 0 0; padding:0; display:flex; flex-direction:column; gap:18px; }
         .qs-step { display:flex; align-items:flex-start; gap:13px; }
         .qs-step-number { display:flex; align-items:center; justify-content:center; width:32px; height:32px; flex:0 0 32px; border-radius:11px; background:#ecfdf5; color:#08734e; font-weight:800; }
@@ -131,7 +136,7 @@
         </section>
 
         <aside class="qs-guide" aria-label="Check-in guidance">
-            <details class="card qs-guide-card"><summary class="qs-guide-title">How to scan</summary>
+            <details class="card qs-guide-card"><summary class="qs-guide-title"><x-ui-icon name="scan-line" :size="20" /><span>How to scan</span><x-ui-icon name="chevron-down" :size="16" class="qs-guide-chevron" /></summary>
 
                 <p class="qs-guide-copy">Use the same activity QR code to check in when you arrive and check out when you leave.</p>
                 <ol class="qs-steps">

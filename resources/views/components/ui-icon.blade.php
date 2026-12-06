@@ -24,6 +24,7 @@
         @case('chevron-left') <path d="m15 5-7 7 7 7"/> @break
         @case('chevron-right') <path d="m9 5 7 7-7 7"/> @break
         @case('chevron-down') <path d="m5 9 7 7 7-7"/> @break
+        @case('scan-line') <path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2M3 17v2a2 2 0 0 0 2 2h2m10 0h2a2 2 0 0 0 2-2v-2M7 12h10"/> @break
         @case('more-horizontal') <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/> @break
         @case('trash') <path d="M4 7h16m-10 4v6m4-6v6M9 7V4h6v3m-9 0 1 13h10l1-13"/> @break
         @case('mail-open') <path d="m4 8 8-5 8 5v10H4Z"/><path d="m4 8 8 5 8-5M8 19h8"/> @break
