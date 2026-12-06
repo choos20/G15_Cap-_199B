@@ -350,6 +350,7 @@
     </div>
 
     <script src="@versionedAsset('js/password-policy.js')"></script>
+    @include('partials.confirm_modal')
     @stack('scripts')
     @auth @include('partials.session-timeout') @endauth
     @include('partials.app-update')

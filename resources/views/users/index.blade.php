@@ -493,6 +493,7 @@
                     descEl.textContent = c.desc(name);
                     warningEl.style.display = c.showWarning ? 'flex' : 'none';
                     confirmBtn.textContent = c.confirmLabel;
+                    confirmBtn.disabled = false;
                     confirmBtn.style.background = c.confirmBg;
 
                     pendingForm = btn.closest('form');
@@ -508,7 +509,16 @@
                 if (event.key === 'Escape' && modal.classList.contains('active')) closeModal();
             });
             confirmBtn.addEventListener('click', () => {
-                if (pendingForm) pendingForm.submit();
+                if (pendingForm && window.ProjectLinkConfirm.submit(pendingForm)) {
+                    confirmBtn.disabled = true;
+                    confirmBtn.textContent = 'Processing...';
+                }
+            });
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) {
+                    closeModal();
+                    confirmBtn.disabled = false;
+                }
             });
         });
     </script>

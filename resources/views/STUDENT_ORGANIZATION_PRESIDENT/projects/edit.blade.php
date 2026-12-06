@@ -298,7 +298,7 @@
                 @endif
 
                 <div class="upload-actions">
-                    <button type="submit" class="button-primary">Resubmit Proposal</button>
+                    <button type="submit" class="button-primary" data-confirm data-confirm-title="Resubmit this proposal?" data-confirm-body="Are you sure you want to resubmit this proposal for CELP review? Review your changes and attachments before confirming." data-confirm-ok="Yes, resubmit proposal" data-confirm-cancel="Keep editing">Resubmit Proposal</button>
                 </div>
             </form>
         </div>
@@ -553,7 +553,7 @@
                     showError('You have selected more files than the remaining attachment slots.');
                     return;
                 }
-                if (event.defaultPrevented) return;
+                if (event.defaultPrevented || !window.ProjectLinkConfirm?.isConfirmed(form)) return;
                 if (submitButton) {
                     submitButton.disabled = true;
                     submitButton.textContent = 'Submitting...';

@@ -70,6 +70,9 @@ class NavigationBehaviorTest extends TestCase
 
             $response = $this->actingAs($user)->followingRedirects()->get(route('templates.index'))->assertOk();
             $xpath = $this->document((string) $response->getContent());
+            $this->assertSame(1, $xpath->query('//body[@data-confirm-submissions]')->length, $role);
+            $this->assertSame(1, $xpath->query('//dialog[@id="cfm" and @aria-describedby="cfm-body"]')->length, $role);
+            $this->assertSame(1, $xpath->query('//script[contains(@src, "submission-confirmation.js")]')->length, $role);
             $navigation = $xpath->query('//nav[contains(concat(" ", normalize-space(@class), " "), " nav ")]//a');
             $this->assertGreaterThan(3, $navigation->length, $role);
             if (! in_array($role, ['student_org', 'college_department'], true)) {

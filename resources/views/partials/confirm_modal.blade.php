@@ -1,6 +1,13 @@
 {{--
     App-wide confirmation dialog.
 
+    All state-changing forms within data-confirm-submissions use this dialog.
+    Keep explicit data-confirm copy for decisions with specific consequences.
+    Use data-confirm-skip for background read-state actions, and
+    data-confirm-handled only for forms already inside a confirmation dialog.
+    JavaScript saves use ProjectLinkConfirm.ask(); an existing feature-specific
+    confirmation uses ProjectLinkConfirm.submit(form, submitter) to commit once.
+
     Replaces the browser's native confirm(), which renders as an OS alert titled
     with the host ("127.0.0.1:8000 says") and can't be styled.
 
@@ -19,7 +26,7 @@
     title/ok/cancel are required to have sensible defaults; everything else is
     optional. data-confirm-tone="warning" switches the accent from red to amber.
 --}}
-<div id="cfm" class="cfm-overlay" role="dialog" aria-modal="true" aria-labelledby="cfm-title" hidden>
+<dialog id="cfm" class="cfm-overlay" aria-labelledby="cfm-title" aria-describedby="cfm-body" hidden>
     <div class="cfm-box">
         <div class="cfm-heading">
             <div class="cfm-icon" id="cfm-icon" aria-hidden="true">
@@ -39,14 +46,16 @@
             <button type="button" class="cfm-ok" id="cfm-ok"></button>
         </div>
     </div>
-</div>
+</dialog>
 
 <style>
-    .cfm-overlay { position:fixed; inset:0; z-index:1200; background:rgba(15,23,42,0.62);
-                   backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    .cfm-overlay { position:fixed; inset:0; z-index:1200; margin:0; border:0; box-sizing:border-box;
+                   width:100%; height:100%; max-width:none; max-height:none; background:transparent;
                    display:flex; align-items:center; justify-content:center; padding:20px;
                    animation:cfm-fade-in .16s ease-out; }
+    .cfm-overlay::backdrop { background:rgba(15,23,42,0.62); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
     .cfm-overlay[hidden] { display:none; }
+    form[data-submitting] :is(button[type="submit"], button:not([type]), input[type="submit"]) { cursor:wait; opacity:.65; }
     .cfm-box { background:#fff; border:1px solid rgba(226,232,240,.9); border-radius:20px;
                padding:28px; max-width:440px; width:100%; max-height:calc(100dvh - 40px); overflow-y:auto; overflow-wrap:anywhere;
                box-shadow:0 24px 70px rgba(15,23,42,.28), 0 4px 12px rgba(15,23,42,.08);
@@ -88,7 +97,7 @@
     .cfm-cancel:hover { background:#f8fafc; border-color:#5b7067; }
     .cfm-ok { background:#c2410c; color:#fff; border:1px solid #c2410c; }
     .cfm-ok:hover { background:#9a3412; border-color:#9a3412; }
-    .cfm-ok:disabled { opacity:.65; cursor:wait; }
+    .cfm-ok:disabled, .cfm-cancel:disabled { opacity:.65; cursor:wait; }
     .cfm-ok.is-warning { background:#b45309; border-color:#b45309; }
     .cfm-ok.is-warning:hover { background:#92400e; border-color:#92400e; }
     .cfm-ok.is-success { background:#0b6a4a; border-color:#0b6a4a; }
@@ -115,303 +124,4 @@
     }
 </style>
 
-<script>
-    (() => {
-        const overlay = document.getElementById('cfm');
-        if (!overlay) return;
-
-        const iconEl = document.getElementById('cfm-icon');
-        const titleEl = document.getElementById('cfm-title');
-        const bodyEl = document.getElementById('cfm-body');
-        const summaryEl = document.getElementById('cfm-summary');
-        const summaryListEl = document.getElementById('cfm-summary-list');
-        const noteEl = document.getElementById('cfm-note');
-        const okBtn = document.getElementById('cfm-ok');
-        const cancelBtn = document.getElementById('cfm-cancel');
-
-        let pendingForm = null;
-        let pendingSubmitter = null;
-        let pendingHref = null;
-        let lastFocused = null;
-        let allowUnload = false;
-
-        /**
-         * Build the body text, bolding the {name} placeholder. Names come from
-         * user data, so they are inserted as text nodes — never as HTML.
-         */
-        const renderBody = (template, name) => {
-            bodyEl.replaceChildren();
-            const parts = String(template).split('{name}');
-            parts.forEach((part, i) => {
-                if (part) bodyEl.appendChild(document.createTextNode(part));
-                if (i < parts.length - 1 && name) {
-                    const strong = document.createElement('strong');
-                    strong.textContent = name;
-                    bodyEl.appendChild(strong);
-                }
-            });
-        };
-
-        const renderSummary = (form) => {
-            if (!summaryEl || !summaryListEl) return;
-            summaryListEl.replaceChildren();
-            summaryEl.hidden = true;
-            if (!form?.matches('[data-profile-confirm]')) return;
-
-            const changes = window.ProjectLinkProfileChangeDetection?.getChanges(form) || [];
-            if (!changes.length) return;
-
-            changes.forEach((change) => {
-                const row = document.createElement('div');
-                row.className = 'cfm-summary-row';
-
-                const field = document.createElement('div');
-                field.className = 'cfm-summary-field';
-                field.textContent = change.label;
-
-                const values = document.createElement('div');
-                values.className = 'cfm-summary-values';
-                const previous = document.createElement('span');
-                previous.className = 'cfm-summary-old';
-                previous.textContent = change.previous;
-                const arrow = document.createElement('span');
-                arrow.className = 'cfm-summary-arrow';
-                arrow.setAttribute('aria-hidden', 'true');
-                arrow.textContent = '→';
-                const updated = document.createElement('span');
-                updated.className = 'cfm-summary-new';
-                updated.textContent = change.updated;
-
-                values.append(previous, arrow, updated);
-                row.append(field, values);
-                summaryListEl.appendChild(row);
-            });
-            summaryEl.hidden = false;
-        };
-
-        const close = () => {
-            if (pendingForm?.matches('[data-confirm-processing]') && okBtn.disabled) return;
-            overlay.hidden = true;
-            okBtn.disabled = false;
-            cancelBtn.disabled = false;
-            okBtn.removeAttribute('aria-busy');
-            pendingForm = null;
-            pendingSubmitter = null;
-            pendingHref = null;
-            if (lastFocused) lastFocused.focus();
-        };
-
-        const open = (form, data, href = null, submitter = null, navigation = false) => {
-            pendingForm = form;
-            pendingSubmitter = submitter;
-            pendingHref = href;
-            lastFocused = document.activeElement;
-            const config = navigation ? {
-                confirmTone: data.confirmNavigationTone || data.confirmTone,
-                confirmTitle: data.confirmNavigationTitle || data.confirmTitle,
-                confirmBody: data.confirmNavigationBody || data.confirmBody,
-                confirmNote: data.confirmNavigationNote,
-                confirmOk: data.confirmNavigationOk || data.confirmOk,
-                confirmCancel: data.confirmNavigationCancel || data.confirmCancel,
-            } : data;
-
-            const warning = config.confirmTone === 'warning';
-            const success = config.confirmTone === 'success';
-            iconEl.classList.toggle('is-warning', warning);
-            iconEl.classList.toggle('is-success', success);
-            okBtn.classList.toggle('is-warning', warning);
-            okBtn.classList.toggle('is-success', success);
-
-            titleEl.textContent = config.confirmTitle || 'Are you sure?';
-            renderBody(config.confirmBody || 'This action cannot be undone.', data.confirmName);
-            renderSummary(navigation ? null : form);
-
-            if (config.confirmNote) {
-                noteEl.textContent = config.confirmNote;
-                noteEl.hidden = false;
-            } else {
-                noteEl.hidden = true;
-            }
-
-            okBtn.textContent = config.confirmOk || 'Confirm';
-            cancelBtn.textContent = config.confirmCancel || 'Cancel';
-            okBtn.disabled = false;
-
-            overlay.hidden = false;
-            okBtn.focus();
-        };
-
-        const isDirty = (form) => {
-            if (form?.matches('form[data-change-detection]') && window.ProjectLinkProfileChangeDetection?.isDirty) {
-                return window.ProjectLinkProfileChangeDetection.isDirty(form);
-            }
-
-            return Array.from(form.elements).some((control) => {
-            if (control.hasAttribute('data-confirm-ignore')) return false;
-
-            if (control instanceof HTMLInputElement) {
-                if (control.type === 'file') return control.files.length > 0;
-                if (control.type === 'checkbox' || control.type === 'radio') {
-                    return control.checked !== control.defaultChecked;
-                }
-                return control.value !== control.defaultValue;
-            }
-
-            if (control instanceof HTMLTextAreaElement) {
-                return control.value !== control.defaultValue;
-            }
-
-            if (control instanceof HTMLSelectElement) {
-                const defaultOptions = Array.from(control.options).filter((option) => option.defaultSelected);
-                if (!control.multiple && defaultOptions.length === 0 && control.options.length > 0) {
-                    defaultOptions.push(control.options[0]);
-                }
-
-                return Array.from(control.options).some((option) =>
-                    option.selected !== defaultOptions.includes(option)
-                );
-            }
-
-                return false;
-            });
-        };
-
-        // Controls opt in individually; otherwise the whole form does.
-        document.addEventListener('click', (event) => {
-            if (!(event.target instanceof Element) || event.defaultPrevented) return;
-
-            const trigger = event.target.closest('[data-confirm]');
-            if (trigger?.tagName === 'A') {
-                event.preventDefault();
-                open(null, trigger.dataset, trigger.href);
-                return;
-            }
-
-            if (trigger?.tagName === 'BUTTON' && trigger.form) {
-                if (!trigger.form.reportValidity()) return;
-                event.preventDefault();
-                open(trigger.form, trigger.dataset, null, trigger);
-                return;
-            }
-
-            const link = event.target.closest('a[href]');
-            const form = document.querySelector('form[data-confirm-navigation]');
-            if (!link || !form || !isDirty(form)
-                || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-                || link.hasAttribute('download') || (link.target && link.target !== '_self')) {
-                return;
-            }
-
-            const destination = new URL(link.href, window.location.href);
-            if (destination.origin === window.location.origin
-                && destination.pathname === window.location.pathname
-                && destination.search === window.location.search) {
-                return;
-            }
-
-            event.preventDefault();
-            open(null, form.dataset, link.href, null, true);
-        });
-
-        document.addEventListener('submit', (event) => {
-            const form = event.target;
-            if ((form.matches('form[data-confirm]') || event.submitter?.matches('[data-confirm]')) && form !== pendingForm) {
-                if (!form.reportValidity()) {
-                    event.preventDefault();
-                    return;
-                }
-                if (form.matches('form[data-profile-confirm]')
-                    && !window.ProjectLinkProfileChangeDetection?.getChanges(form).length) {
-                    event.preventDefault();
-                    return;
-                }
-                event.preventDefault();
-                open(form, event.submitter?.matches('[data-confirm]') ? event.submitter.dataset : form.dataset, null, event.submitter);
-                return;
-            }
-
-            if (form.matches('form[data-confirm-navigation]')) {
-                allowUnload = true;
-            }
-        });
-
-        window.addEventListener('beforeunload', (event) => {
-            const form = document.querySelector('form[data-confirm-navigation]');
-            if (allowUnload || !form || !isDirty(form)) return;
-
-            event.preventDefault();
-            event.returnValue = '';
-        });
-
-        window.addEventListener('pageshow', (event) => {
-            if (event.persisted) {
-                allowUnload = false;
-                okBtn.disabled = false;
-                cancelBtn.disabled = false;
-                close();
-            }
-        });
-
-        okBtn.addEventListener('click', () => {
-            if (okBtn.disabled) return;
-            const form = pendingForm;
-            const submitter = pendingSubmitter;
-            const href = pendingHref;
-            const processing = form?.matches('[data-confirm-processing]');
-            if (processing) {
-                okBtn.disabled = true;
-                okBtn.textContent = 'Processing...';
-                okBtn.setAttribute('aria-busy', 'true');
-                cancelBtn.disabled = true;
-            }
-            if (form?.matches('form[data-profile-confirm]')) {
-                okBtn.disabled = true;
-                okBtn.textContent = 'Saving changes...';
-                okBtn.setAttribute('aria-busy', 'true');
-                form.dataset.confirmedSubmit = '1';
-            }
-            if (!processing) overlay.hidden = true;
-            if (href) {
-                pendingForm = null;
-                pendingSubmitter = null;
-                pendingHref = null;
-                allowUnload = true;
-                window.location.assign(href);
-            } else if (form) {
-                // Keep the original submit button's name/value (for example,
-                // the evaluation form's "action=finish") when confirming.
-                if (submitter && typeof form.requestSubmit === 'function') {
-                    form.requestSubmit(submitter);
-                } else {
-                    form.submit();
-                }
-                pendingForm = null;
-                pendingSubmitter = null;
-                pendingHref = null;
-                if (!processing) okBtn.removeAttribute('aria-busy');
-            }
-        });
-
-        cancelBtn.addEventListener('click', close);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-        document.addEventListener('keydown', (e) => {
-            if (overlay.hidden) return;
-            if (e.key === 'Escape') {
-                close();
-                return;
-            }
-            if (e.key !== 'Tab') return;
-            const focusable = Array.from(overlay.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-            if (!focusable.length) return;
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-                e.preventDefault();
-                first.focus();
-            }
-        });
-    })();
-</script>
+<script src="@versionedAsset('js/submission-confirmation.js')"></script>

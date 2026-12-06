@@ -86,7 +86,10 @@
         if (themeSelect.value === 'edit') { draftCrop = {...savedCrop}; themeForm.elements.accent.value = savedAccent; $('[data-theme-error]', root).hidden = true; updatePreview(); themeDialog.showModal(); return; }
         const prior = selectedTheme, data = new FormData(); data.set('theme', themeSelect.value);
         themeSelect.disabled = true;
-        try { const result = await saveTheme(data); selectedTheme = result.theme; setTheme(); }
+        try {
+            if (!await window.ProjectLinkConfirm.ask({title:'Change calendar theme?', body:'Are you sure you want to save this calendar theme?', ok:'Save theme'})) { themeSelect.value = prior; return; }
+            const result = await saveTheme(data); selectedTheme = result.theme; setTheme();
+        }
         catch (error) { themeSelect.value = prior; notify(error.message, true); }
         finally { themeSelect.disabled = false; }
     });
@@ -108,11 +111,19 @@
     cropPreview.addEventListener('pointerup', () => { drag = null; }); cropPreview.addEventListener('pointercancel', () => { drag = null; });
     cropPreview.addEventListener('keydown', event => { const delta = {ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[event.key]; if (!delta) return; event.preventDefault(); crop.x = Math.max(0,Math.min(100,crop.x + delta[0])); crop.y = Math.max(0,Math.min(100,crop.y + delta[1])); renderCrop(); });
     themeForm.elements.accent.addEventListener('input', updatePreview);
+    let savingTheme = false;
     themeForm.addEventListener('submit', async event => {
-        event.preventDefault(); const error = $('[data-theme-error]', root), button = $('button[type=submit]', themeForm), data = new FormData(themeForm); data.set('theme', 'custom'); data.delete('photo'); if (draftFile) data.set('photo', draftFile); data.set('crop_x', draftCrop.x); data.set('crop_y', draftCrop.y); data.set('crop_zoom', draftCrop.zoom); error.hidden = true; button.disabled = true;
-        try { const result = await saveTheme(data); selectedTheme = result.theme; savedAccent = result.accent; savedCrop = {...draftCrop}; hasPhoto = result.has_photo; themeSelect.querySelector('[value=custom]').hidden = false; cancelTheme(); themeSelect.value = selectedTheme; setTheme(); notify('Theme saved.'); }
+        event.preventDefault();
+        if (savingTheme || !themeForm.reportValidity()) return;
+        savingTheme = true;
+        const error = $('[data-theme-error]', root), button = $('button[type=submit]', themeForm);
+        try {
+            if (!await window.ProjectLinkConfirm.ask({title:'Save calendar theme?', body:'Are you sure you want to save your photo, crop, and accent color?', ok:'Save theme'})) return;
+            const data = new FormData(themeForm); data.set('theme', 'custom'); data.delete('photo'); if (draftFile) data.set('photo', draftFile); data.set('crop_x', draftCrop.x); data.set('crop_y', draftCrop.y); data.set('crop_zoom', draftCrop.zoom); error.hidden = true; button.disabled = true;
+            const result = await saveTheme(data); selectedTheme = result.theme; savedAccent = result.accent; savedCrop = {...draftCrop}; hasPhoto = result.has_photo; themeSelect.querySelector('[value=custom]').hidden = false; cancelTheme(); themeSelect.value = selectedTheme; setTheme(); notify('Theme saved.');
+        }
         catch (err) { error.textContent = err.message; error.hidden = false; }
-        finally { button.disabled = false; }
+        finally { savingTheme = false; button.disabled = false; }
     });
     let noticeTimer, viewAnimation, upcomingRequest = 0;
     const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
@@ -230,18 +241,23 @@
     };
     const payload = entry => ({title:entry.title, category:entry.category, start_date:entry.start_date, end_date:entry.end_date, start_time:entry.start_time, end_time:entry.end_time, all_day:entry.all_day, location:entry.location, notes:entry.notes, version:entry.version, is_complete:entry.is_complete});
     const changed = async message => { closeAll(); notify(message); window.dispatchEvent(new Event('calendar:changed')); await load(); loadUpcoming(); };
+    let savingSchedule = false;
     form.addEventListener('submit', async event => {
-        event.preventDefault(); const button = $('button[type=submit]', form), errorBox = $('[data-cal-form-error]', root);
-        const body = Object.fromEntries(new FormData(form)); body.all_day = form.elements.all_day.checked;
-        if (editing) { body.version = editing.version; body.is_complete = editing.is_complete; }
-        button.disabled = true; button.textContent = 'Saving…'; errorBox.hidden = true;
+        event.preventDefault();
+        if (savingSchedule || !form.reportValidity()) return;
+        savingSchedule = true;
+        const button = $('button[type=submit]', form), errorBox = $('[data-cal-form-error]', root);
         try {
+            if (!await window.ProjectLinkConfirm.ask({title:editing ? 'Update this schedule?' : 'Save this schedule?', body:'Are you sure you want to save {name} to your calendar? Review the dates and times before confirming.', name:form.elements.title.value, ok:'Save schedule'})) return;
+            const body = Object.fromEntries(new FormData(form)); body.all_day = form.elements.all_day.checked;
+            if (editing) { body.version = editing.version; body.is_complete = editing.is_complete; }
+            button.disabled = true; button.textContent = 'Saving…'; errorBox.hidden = true;
             const data = await request(editing ? `${endpoint}/${editing.id}` : endpoint, {method:editing ? 'PUT' : 'POST', body:JSON.stringify(body)});
             month = new Date(`${data.entry.start_date.slice(0,7)}-01T12:00:00Z`); category = 'all'; $('[data-cal-search]', root).value = '';
             $$('[data-cal-filter]', root).forEach(item => item.setAttribute('aria-pressed', String(item.dataset.calFilter === 'all')));
             await changed(editing ? 'Schedule updated.' : 'Schedule added to your calendar.');
         } catch (error) { errorBox.textContent = error.message; errorBox.hidden = false; }
-        finally { button.disabled = false; button.textContent = 'Save schedule'; }
+        finally { savingSchedule = false; button.disabled = false; button.textContent = 'Save schedule'; }
     });
     form.elements.all_day.addEventListener('change', toggleAllDay);
     form.elements.category.addEventListener('change', toggleReminderHelp);
@@ -252,14 +268,17 @@
     $('[data-cal-edit]', root).addEventListener('click', () => openEditor(currentEntry));
     $('[data-cal-delete]', root).addEventListener('click', () => { closeAll(); $('[data-cal-delete-name]', root).textContent = currentEntry.title; $('[data-cal-delete-error]', root).hidden = true; deletion.showModal(); });
     $('[data-cal-confirm-delete]', root).addEventListener('click', async event => {
-        const button = event.currentTarget; button.disabled = true;
+        const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
         try { await request(`${endpoint}/${currentEntry.id}`, {method:'DELETE', body:JSON.stringify({version:currentEntry.version})}); await changed('Schedule deleted.'); }
         catch (error) { $('[data-cal-delete-error]', root).textContent = error.message; $('[data-cal-delete-error]', root).hidden = false; }
         finally { button.disabled = false; }
     });
     $('[data-cal-complete]', root).addEventListener('click', async event => {
-        const button = event.currentTarget; button.disabled = true;
-        try { await request(`${endpoint}/${currentEntry.id}`, {method:'PUT', body:JSON.stringify({...payload(currentEntry), is_complete:!currentEntry.is_complete})}); await changed(currentEntry.is_complete ? 'Schedule reopened.' : 'Schedule marked complete.'); }
+        const button = event.currentTarget; if (button.disabled) return; button.disabled = true;
+        try {
+            if (!await window.ProjectLinkConfirm.ask({title:currentEntry.is_complete ? 'Reopen this schedule?' : 'Mark this schedule complete?', body:'Are you sure you want to update the completion status of {name}?', name:currentEntry.title, ok:currentEntry.is_complete ? 'Reopen schedule' : 'Mark complete'})) return;
+            await request(`${endpoint}/${currentEntry.id}`, {method:'PUT', body:JSON.stringify({...payload(currentEntry), is_complete:!currentEntry.is_complete})}); await changed(currentEntry.is_complete ? 'Schedule reopened.' : 'Schedule marked complete.');
+        }
         catch (error) { closeAll(); notify(error.message, true); }
         finally { button.disabled = false; }
     });

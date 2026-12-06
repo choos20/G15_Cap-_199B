@@ -246,7 +246,7 @@
                 else if (window.confirm('Publish this announcement to the calculated unique recipient count?')) {
                     confirmInput.value = '1';
                     pendingPublish = true;
-                    form.requestSubmit(submitter);
+                    window.ProjectLinkConfirm.submit(form, submitter);
                 }
             });
 
@@ -255,7 +255,7 @@
                 confirmInput.value = '1';
                 pendingPublish = true;
                 dialog.close();
-                form.requestSubmit(form.querySelector('[data-announcement-submit-status="published"]'));
+                window.ProjectLinkConfirm.submit(form, form.querySelector('[data-announcement-submit-status="published"]'));
             });
         })();
     </script>

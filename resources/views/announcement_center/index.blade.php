@@ -32,7 +32,7 @@
             @if($canPublish)
                 <a class="{{ $tab === 'mine' ? 'is-active' : '' }}" href="{{ route('announcement_center.index', ['tab' => 'mine']) }}" aria-current="{{ $tab === 'mine' ? 'page' : 'false' }}"><x-ui-icon name="megaphone" :size="18" /> My Announcements <span class="announcement-center-tab-count">{{ number_format($mine->total()) }}</span></a>
             @endif
-            <form method="POST" action="{{ route('announcement_center.read_all') }}">
+            <form method="POST" action="{{ route('announcement_center.read_all') }}" data-confirm-skip>
                 @csrf
                 <button class="announcement-center-button is-quiet" type="submit"><x-ui-icon name="check-circle" :size="17" /> Mark All as Read</button>
             </form>

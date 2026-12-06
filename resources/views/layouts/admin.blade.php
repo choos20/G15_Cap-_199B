@@ -179,7 +179,7 @@
     </style>
     <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
 </head>
-<body @class(['announcement-center-page' => request()->routeIs('announcement_center.*'), 'personal-calendar-page' => request()->routeIs('calendar.index')])>
+<body data-confirm-submissions @class(['announcement-center-page' => request()->routeIs('announcement_center.*'), 'personal-calendar-page' => request()->routeIs('calendar.index')])>
 <div class="app-shell">
     <aside class="sidebar" id="mobile-sidebar">
         <div class="brand">
@@ -349,7 +349,7 @@
                                     $notificationUnread = $notification->read_at === null;
                                 @endphp
                                 <div class="notification-preview-item" data-notification-item data-notification-id="{{ $notification->id }}" data-notification-unread="{{ $notificationUnread ? '1' : '0' }}">
-                                <form action="{{ route('notifications.read', $notification->id) }}" method="POST" class="notification-preview-form">
+                                <form action="{{ route('notifications.read', $notification->id) }}" method="POST" class="notification-preview-form" data-confirm-skip>
                                     @csrf
                                     <button type="submit" class="notification-preview{{ $notificationUnread ? ' is-unread' : '' }}" aria-label="{{ $notificationUnread ? 'Open unread notification: ' : 'Open notification: ' }}{{ $notificationTitle }}">
                                         <x-notification-avatar :source="$notificationSource" :size="44" />
@@ -367,7 +367,7 @@
                                         <x-ui-icon name="more-horizontal" :size="18" />
                                     </button>
                                     <div class="notification-menu-panel" data-notification-menu role="menu" hidden>
-                                        <form action="{{ route('notifications.toggle_read', $notification->id) }}" method="POST" data-notification-action="toggle-read">
+                                        <form action="{{ route('notifications.toggle_read', $notification->id) }}" method="POST" data-notification-action="toggle-read" data-confirm-skip>
                                             @csrf
                                             <button type="submit" role="menuitem" class="notification-menu-item" data-read-action-label>
                                                 <x-ui-icon name="{{ $notificationUnread ? 'mail-open' : 'mail' }}" :size="16" />
@@ -375,7 +375,7 @@
                                             </button>
                                         </form>
                                         @if(\App\Support\NotificationVisibility::isDismissible($notification))
-                                            <form action="{{ route('notifications.dismiss', $notification->id) }}" method="POST" data-notification-action="dismiss" data-restore-action="{{ route('notifications.restore', $notification->id) }}">
+                                            <form action="{{ route('notifications.dismiss', $notification->id) }}" method="POST" data-notification-action="dismiss" data-restore-action="{{ route('notifications.restore', $notification->id) }}" data-confirm-skip>
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" role="menuitem" class="notification-menu-item is-danger">
@@ -414,7 +414,7 @@
                             @if($navCanPublishAnnouncements)
                                 <a class="announcement-dropdown__action announcement-dropdown__action--primary" href="{{ route('announcement_center.create') }}">Create Announcement</a>
                             @endif
-                            <form method="POST" action="{{ route('announcement_center.read_all') }}" data-announcement-mark-all>
+                            <form method="POST" action="{{ route('announcement_center.read_all') }}" data-announcement-mark-all data-confirm-skip>
                                 @csrf
                                 <button type="submit" class="announcement-dropdown__action">Mark all as read</button>
                             </form>

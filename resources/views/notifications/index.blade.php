@@ -11,7 +11,7 @@
     <div class="card" style="padding:24px;">
         <div class="notification-page-header">
             <div><h3 style="margin:0">Notifications</h3><span>{{ $unreadCount }} unread</span></div>
-            <form action="{{ route('notifications.read_all') }}" method="POST">
+            <form action="{{ route('notifications.read_all') }}" method="POST" data-confirm-skip>
                 @csrf
                 <button type="submit" class="notification-read-all" @disabled($unreadCount === 0) title="{{ $unreadCount === 0 ? ($hasNotifications ? 'All notifications are already read.' : 'No notifications to mark as read.') : 'Mark all unread notifications as read' }}">Mark all as read</button>
             </form>
@@ -95,7 +95,7 @@
                     @endif
                     @php $canDismiss = \App\Support\NotificationVisibility::isDismissible($notification); @endphp
                     <div class="notification-row-shell{{ $notificationUnread ? ' is-unread' : '' }}" data-notification-item data-notification-id="{{ $notification->id }}" data-notification-unread="{{ $notificationUnread ? '1' : '0' }}">
-                    <form action="{{ route('notifications.read', $notification->id) }}" method="POST" class="notification-form">
+                    <form action="{{ route('notifications.read', $notification->id) }}" method="POST" class="notification-form" data-confirm-skip>
                         @csrf
                         <button type="submit" class="notification-row{{ $notificationUnread ? ' is-unread' : '' }}" aria-label="{{ $notificationUnread ? 'Open unread notification: ' : 'Open notification: ' }}{{ $notificationTitle }}">
                             <x-notification-avatar :source="$notificationSource" :size="44" />
@@ -121,7 +121,7 @@
                             <x-ui-icon name="more-horizontal" :size="18" />
                         </button>
                         <div class="notification-menu-panel" data-notification-menu role="menu" hidden>
-                            <form action="{{ route('notifications.toggle_read', $notification->id) }}" method="POST" data-notification-action="toggle-read">
+                            <form action="{{ route('notifications.toggle_read', $notification->id) }}" method="POST" data-notification-action="toggle-read" data-confirm-skip>
                                 @csrf
                                 <button type="submit" role="menuitem" class="notification-menu-item" data-read-action-label>
                                     <x-ui-icon name="{{ $notificationUnread ? 'mail-open' : 'mail' }}" :size="16" />
@@ -129,7 +129,7 @@
                                 </button>
                             </form>
                             @if($canDismiss)
-                                <form action="{{ route('notifications.dismiss', $notification->id) }}" method="POST" data-notification-action="dismiss" data-restore-action="{{ route('notifications.restore', $notification->id) }}">
+                                <form action="{{ route('notifications.dismiss', $notification->id) }}" method="POST" data-notification-action="dismiss" data-restore-action="{{ route('notifications.restore', $notification->id) }}" data-confirm-skip>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" role="menuitem" class="notification-menu-item is-danger">

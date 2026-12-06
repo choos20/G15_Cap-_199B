@@ -229,10 +229,10 @@
                                             <button type="submit" class="tpl-replace-btn">Restore</button>
                                         </form>
                                     @else
-                                    <form method="POST" action="{{ route('templates.replace', $t->id) }}" enctype="multipart/form-data" style="margin:0" id="tpl-replace-{{ $t->id }}">
+                                    <form method="POST" action="{{ route('templates.replace', $t->id) }}" enctype="multipart/form-data" style="margin:0" id="tpl-replace-{{ $t->id }}" data-confirm data-confirm-title="Replace this template?" data-confirm-body="The selected file will become the current version of {name}. The previous version will remain in History." data-confirm-name="{{ $t->original_name }}" data-confirm-ok="Replace template">
                                         @csrf
                                         <input type="hidden" name="current_version" value="{{ $t->current_version ?? 1 }}">
-                                        <input type="file" name="template" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="this.form.submit()">
+                                        <input type="file" name="template" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="if (this.files.length) this.form.requestSubmit()">
                                         <button type="button" class="tpl-replace-btn" title="The previous version will be preserved in History" onclick="document.querySelector('#tpl-replace-{{ $t->id }} input[type=file]').click()">Replace</button>
                                     </form>
                                     <button type="button" class="tpl-archive-btn" data-open-archive data-archive-url="{{ route('templates.archive', $t) }}" data-template-name="{{ $t->original_name }}" data-template-id="{{ $t->id }}">Archive</button>
@@ -248,7 +248,7 @@
     </div>
 
     <dialog class="tpl-archive-dialog" id="tpl-archive-dialog" aria-labelledby="tpl-archive-title" aria-describedby="tpl-archive-description">
-        <form method="POST" id="tpl-archive-form">
+        <form method="POST" id="tpl-archive-form" data-confirm-handled>
             @csrf
             <input type="hidden" name="archive_template" id="tpl-archive-template">
             <h2 id="tpl-archive-title">Archive template?</h2>
@@ -387,6 +387,7 @@
             removeBtn.addEventListener('click', clearFile);
 
             fileInput.closest('form').addEventListener('submit', () => {
+                if (!window.ProjectLinkConfirm?.isConfirmed(fileInput.form)) return;
                 if (uploadBtn.classList.contains('enabled')) {
                     uploadBtn.textContent = 'Uploading...';
                     uploadBtn.style.pointerEvents = 'none';

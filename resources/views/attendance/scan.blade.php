@@ -152,9 +152,19 @@
                 });
             };
 
-            const sendScan = (action) => {
+            const sendScan = async (action) => {
                 if (submitting) return;
                 submitting = true;
+                const checkingIn = action === 'check_in';
+                if (!await window.ProjectLinkConfirm.ask({
+                    title: checkingIn ? 'Confirm attendance check-in?' : 'Confirm attendance check-out?',
+                    body: checkingIn ? 'Are you sure you want to check in to {name} using your current location?' : 'Are you sure you want to check out of {name} using your current location?',
+                    name: @json($session->project->title),
+                    ok: checkingIn ? 'Check in' : 'Check out',
+                })) {
+                    submitting = false;
+                    return;
+                }
                 checkInButton.disabled = true;
                 checkOutButton.disabled = true;
                 getLocation(() => {

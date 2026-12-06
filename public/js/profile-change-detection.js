@@ -151,7 +151,7 @@
         form.addEventListener('input', refresh);
         form.addEventListener('change', refresh);
         form.addEventListener('submit', (event) => {
-            if (form.matches('[data-profile-confirm]') && form.dataset.confirmedSubmit !== '1') {
+            if (window.ProjectLinkConfirm && !window.ProjectLinkConfirm.isConfirmed(form)) {
                 if (submitting || !dirty) event.preventDefault();
                 return;
             }

@@ -35,7 +35,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('password.reset.submit') }}">
+        <form method="POST" action="{{ route('password.reset.submit') }}" data-confirm data-confirm-title="Reset your password?" data-confirm-body="Are you sure you want to save this new password? Use it the next time you sign in." data-confirm-ok="Reset password">
             @csrf
 
             <label for="password">New Password</label>

@@ -166,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
     field('department_id').addEventListener('change', updateAvailabilityNote);
     field('code').addEventListener('blur', () => { field('code').value = field('code').value.trim().toLocaleUpperCase(); });
     form.addEventListener('submit', () => {
+        if (!window.ProjectLinkConfirm?.isConfirmed(form)) return;
         find('[data-catalog-save]').disabled = true;
         find('[data-catalog-save]').textContent = 'Saving...';
     });
