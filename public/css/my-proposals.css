@@ -1,4 +1,4 @@
-.mp-page { max-width:1500px; }
+.mp-page { width:100%; }
 .mp-header { margin-bottom:22px; }
 .mp-header p { max-width:620px; }
 .mp-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:16px 24px 0; border-bottom:1px solid #e5ede8; }

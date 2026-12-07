@@ -12,7 +12,7 @@
     @endphp
     <style>
         [data-category-fields][hidden] { display:none !important; }
-        .ann-edit { max-width:940px; margin:0 auto; display:grid; gap:18px; }
+        .ann-edit { width:100%; margin:0; display:grid; gap:var(--page-section-gap, 20px); }
         .ann-edit-head { display:flex; align-items:flex-start; gap:14px; padding:22px 26px; border-bottom:1px solid #e3ece8; background:linear-gradient(120deg,#f0faf6,#fbfdfc); }
         .ann-edit-head-icon { display:grid; place-items:center; flex:0 0 42px; height:42px; border-radius:14px; background:#d9f3e8; color:#08734e; }
         .ann-edit-eyebrow { margin:0 0 4px; color:#08734e; font-size:.72rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }

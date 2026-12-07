@@ -5,7 +5,7 @@
 
 @section('content')
     <style>
-        .attendance-import-shell { max-width:1060px; margin:0 auto; }
+        .attendance-import-shell { width:100%; margin:0; }
         .attendance-import-back { display:inline-flex; align-items:center; gap:8px; margin-bottom:18px; color:#087c5b; font-weight:750; text-decoration:none; }
         .attendance-import-back:hover { color:#065f46; }
         .attendance-import-card { overflow:hidden; background:#fff; border:1px solid #e4ebe7; border-radius:24px; box-shadow:0 22px 55px rgba(15,53,39,.09); }

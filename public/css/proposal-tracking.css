@@ -1,4 +1,4 @@
-.pt-page { --pt-ink:#173c34; --pt-muted:#52665f; --pt-green:#08694f; --pt-border:#dce7e2; font-family:inherit; max-width:1500px; margin:0 auto; color:var(--pt-ink); }
+.pt-page { --pt-ink:#173c34; --pt-muted:#52665f; --pt-green:#08694f; --pt-border:#dce7e2; font-family:inherit; width:100%; margin:0; color:var(--pt-ink); }
 .pt-page * { box-sizing:border-box; }
 .pt-page h1,.pt-page h2,.pt-page h3,.pt-page p { margin:0; }
 .pt-page h1 { font-size:clamp(1.5rem,2.1vw,2.15rem); line-height:1.25; letter-spacing:-.035em; font-weight:700; overflow-wrap:anywhere; }

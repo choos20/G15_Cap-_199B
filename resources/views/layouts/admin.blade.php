@@ -69,7 +69,9 @@
         .profile-avatar-action.is-remove{border-color:#fecaca; background:#fff; color:#b91c1c}
         .profile-avatar-error{margin-top:8px; color:#b91c1c; font-size:.75rem; line-height:1.4}
         .main{width:calc(100% - var(--sidebar-width)); min-width:0; min-height:100vh; margin-left:var(--sidebar-width); padding:28px; overflow-x:clip}
-        .content{width:100%; min-width:0; max-width:100%; color:var(--text); font-size:1rem; overflow-wrap:anywhere}
+        .main{--page-max-width:1600px;--page-section-gap:20px;--page-card-padding:22px;--page-card-radius:15px}
+        .content{width:100%; min-width:0; max-width:var(--page-max-width); margin-inline:auto; color:var(--text); font-size:1rem; overflow-wrap:anywhere}
+        .main > .topbar{width:100%;max-width:var(--page-max-width);margin-inline:auto}
         .content :where(input,select,textarea){min-width:0; max-width:100%}
         .content fieldset{min-inline-size:0}
         .content :where(img,video,canvas,iframe){max-width:100%}

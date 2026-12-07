@@ -9,14 +9,14 @@
         .upload-page {
             min-height:calc(100vh - 100px);
             background:#f7f7f1;
-            padding:24px 16px 48px;
+            padding:4px 0 28px;
         }
         .upload-card {
-            max-width:840px;
-            margin:auto;
+            width:100%;
+            margin:0;
             background:#ffffff;
             border:1px solid #e2e8f0;
-            border-radius:8px;
+            border-radius:var(--page-card-radius, 15px);
             box-shadow:none;
             padding:28px;
         }
@@ -27,6 +27,7 @@
             letter-spacing:-0.02em;
             color:#0f172a;
         }
+        .upload-card > form { max-width:840px; }
         .upload-card .intro {
             margin:0 0 24px;
             color:#475569;

@@ -1,4 +1,4 @@
-.ac-page { --ac-green:#08765a; --ac-ink:#133c35; --ac-muted:#647b76; --ac-line:#e0eae6; max-width:1600px; margin:0 auto; }
+.ac-page { --ac-green:#08765a; --ac-ink:#133c35; --ac-muted:#647b76; --ac-line:#e0eae6; width:100%; margin:0; }
 @media(min-width:901px) { .topbar .title-group h2 { flex:0 0 auto; } }
 .ac-page [hidden] { display:none !important; }
 .ac-page button,.ac-page input,.ac-page select,.ac-page textarea { font:inherit; }

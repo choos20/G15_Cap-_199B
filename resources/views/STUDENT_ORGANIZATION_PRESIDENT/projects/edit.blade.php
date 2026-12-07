@@ -8,14 +8,14 @@
         .upload-page {
             min-height:calc(100vh - 100px);
             background:linear-gradient(180deg, #f8fafc 0%, #eef2ff 40%, #ffffff 100%);
-            padding:40px 20px 60px;
+            padding:4px 0 28px;
         }
         .upload-card {
-            max-width:840px;
-            margin:auto;
+            width:100%;
+            margin:0;
             background:#ffffff;
             border:1px solid #e2e8f0;
-            border-radius:32px;
+            border-radius:var(--page-card-radius, 15px);
             box-shadow:0 28px 64px rgba(15, 23, 42, 0.08);
             padding:36px;
         }
@@ -25,6 +25,7 @@
             letter-spacing:-0.02em;
             color:#0f172a;
         }
+        .upload-card > form { max-width:840px; }
         .upload-card .intro {
             margin:0 0 24px;
             color:#475569;

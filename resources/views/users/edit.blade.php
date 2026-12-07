@@ -33,7 +33,7 @@
         }
     @endphp
     <style>
-        .cu-form-shell,.cu-access-card { width:100%; max-width:1120px; }
+        .cu-form-shell,.cu-access-card { width:100%; max-width:100%; }
         .cu-form-card { padding:0; overflow:hidden; border:1px solid #e0e9e4; }
         .cu-section { padding:28px; }
         .cu-section + .cu-section { border-top:1px solid #e5e7eb; }
