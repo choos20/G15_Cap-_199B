@@ -24,7 +24,8 @@
 
     {name} in the body is replaced by data-confirm-name, rendered bold. Only
     title/ok/cancel are required to have sensible defaults; everything else is
-    optional. data-confirm-tone="warning" switches the accent from red to amber.
+    optional. Use data-confirm-tone="warning" for amber or "danger" for a
+    destructive confirmation with a red treatment.
 --}}
 <dialog id="cfm" class="cfm-overlay" aria-labelledby="cfm-title" aria-describedby="cfm-body" hidden>
     <div class="cfm-box">
@@ -55,23 +56,28 @@
                    animation:cfm-fade-in .16s ease-out; }
     .cfm-overlay::backdrop { background:rgba(15,23,42,0.62); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
     .cfm-overlay[hidden] { display:none; }
+    .cfm-overlay.is-danger::backdrop { background:rgba(17,24,39,.55); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
     form[data-submitting] :is(button[type="submit"], button:not([type]), input[type="submit"]) { cursor:wait; opacity:.65; }
     .cfm-box { background:#fff; border:1px solid rgba(226,232,240,.9); border-radius:20px;
                padding:28px; max-width:440px; width:100%; max-height:calc(100dvh - 40px); overflow-y:auto; overflow-wrap:anywhere;
                box-shadow:0 24px 70px rgba(15,23,42,.28), 0 4px 12px rgba(15,23,42,.08);
                animation:cfm-rise-in .2s cubic-bezier(.2,.8,.2,1); }
+    .cfm-overlay.is-danger .cfm-box { max-width:440px; padding:28px; border:0; border-radius:16px; color:#111827; box-shadow:0 20px 48px rgba(17,24,39,.24); }
     .cfm-heading { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
     .cfm-icon { width:46px; height:46px; flex:0 0 46px; border-radius:15px;
                 display:flex; align-items:center; justify-content:center;
                 background:#fff7ed; color:#c2410c; box-shadow:inset 0 0 0 1px #ffedd5; }
     .cfm-icon.is-warning { background:#fffbeb; color:#b45309; }
     .cfm-icon.is-warning { box-shadow:inset 0 0 0 1px #fef3c7; }
+    .cfm-icon.is-danger { width:48px; height:48px; flex-basis:48px; border-radius:50%; background:#FEE2E2; color:#B91C1C; box-shadow:none; }
     .cfm-icon.is-success { background:#ecfdf5; color:#047857; box-shadow:inset 0 0 0 1px #a7f3d0; }
     .cfm-icon-success, .cfm-icon.is-success .cfm-icon-warning { display:none; }
     .cfm-icon.is-success .cfm-icon-success { display:block; }
     .cfm-title { margin:0; font-size:1.18rem; font-weight:750; letter-spacing:-.02em;
                  color:#0f172a; line-height:1.35; }
+    .cfm-overlay.is-danger .cfm-title { color:#111827; font-size:20px; font-weight:700; letter-spacing:0; line-height:1.35; }
     .cfm-body { margin:0; color:#52665d; font-size:.95rem; line-height:1.65; }
+    .cfm-overlay.is-danger .cfm-body { color:#374151; font-size:16px; line-height:1.5; }
     .cfm-body strong { color:#0f172a; font-weight:700; }
     .cfm-summary { margin-top:18px; padding:14px; border:1px solid #dcefe3; border-radius:12px; background:#f7fcf9; }
     .cfm-summary[hidden] { display:none; }
@@ -89,6 +95,7 @@
                 background:#f8fafc; color:#52665d; font-size:.9rem; line-height:1.55; }
     .cfm-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:24px;
                    padding-top:18px; border-top:1px solid #f1f5f9; }
+    .cfm-overlay.is-danger .cfm-actions { gap:12px; margin-top:24px; border-top-color:#D1D5DB; }
     .cfm-cancel, .cfm-ok { min-height:44px; padding:10px 18px; border-radius:10px;
                            font:inherit; font-weight:700; font-size:.9rem; cursor:pointer;
                            transition:background-color .15s ease, border-color .15s ease,
@@ -102,6 +109,15 @@
     .cfm-ok.is-warning:hover { background:#92400e; border-color:#92400e; }
     .cfm-ok.is-success { background:#0b6a4a; border-color:#0b6a4a; }
     .cfm-ok.is-success:hover { background:#095a3e; border-color:#095a3e; }
+    .cfm-overlay.is-danger .cfm-cancel,
+    .cfm-overlay.is-danger .cfm-ok { min-height:44px; border-radius:10px; font-size:16px; font-weight:600; }
+    .cfm-overlay.is-danger .cfm-cancel { order:0; border:2px solid #374151; background:#fff; color:#111827; }
+    .cfm-overlay.is-danger .cfm-cancel:hover { background:#F3F4F6; border-color:#374151; }
+    .cfm-overlay.is-danger .cfm-ok { order:1; border:0; background:#B91C1C; color:#fff; }
+    .cfm-overlay.is-danger .cfm-ok:hover { background:#991B1B; }
+    .cfm-overlay.is-danger .cfm-ok:active { background:#7F1D1D; }
+    .cfm-overlay.is-danger .cfm-cancel:focus-visible { outline:3px solid #1D4ED8; outline-offset:2px; }
+    .cfm-overlay.is-danger .cfm-ok:focus-visible { outline:3px solid #FCA5A5; outline-offset:2px; }
     .cfm-cancel:focus-visible, .cfm-ok:focus-visible {
         outline:3px solid rgba(59,130,246,.35); outline-offset:2px;
     }
@@ -115,6 +131,8 @@
         .cfm-heading { gap:12px; }
         .cfm-actions { gap:8px; }
         .cfm-cancel, .cfm-ok { flex:1; padding-inline:12px; }
+        .cfm-overlay.is-danger .cfm-actions { flex-direction:column; }
+        .cfm-overlay.is-danger .cfm-cancel, .cfm-overlay.is-danger .cfm-ok { width:100%; flex:0 0 auto; }
         .cfm-summary-values { grid-template-columns:1fr; gap:3px; }
         .cfm-summary-arrow { transform:rotate(90deg); }
     }

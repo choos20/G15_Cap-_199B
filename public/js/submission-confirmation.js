@@ -77,7 +77,10 @@
         for (const element of [icon, confirm]) {
             element.classList.toggle('is-warning', tone === 'warning');
             element.classList.toggle('is-success', tone === 'success');
+            element.classList.toggle('is-danger', tone === 'danger');
         }
+        dialog.classList.toggle('is-danger', tone === 'danger');
+        dialog.setAttribute('role', tone === 'danger' ? 'alertdialog' : 'dialog');
         title.textContent = config.confirmTitle || 'Confirm submission';
         renderBody(config.confirmBody || 'Are you sure you want to submit? Please review your information before confirming.', config.confirmName);
         renderSummary(request.form);
@@ -284,6 +287,19 @@
         if (event.key === 'Escape') {
             event.preventDefault();
             dismiss();
+            return;
+        }
+        if (event.key === 'Tab' && dialog.classList.contains('is-danger')) {
+            const controls = [cancel, confirm].filter(button => !button.disabled);
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last?.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first?.focus();
+            }
         }
     });
 
