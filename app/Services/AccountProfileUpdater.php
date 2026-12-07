@@ -131,7 +131,7 @@ class AccountProfileUpdater
             'email.unique' => 'That email address is already registered to another account.',
             'id_number.required' => 'Please enter the participant’s institutional ID number.',
             'id_number.unique' => 'That ID number is already assigned to another account.',
-            'participant_type.required' => 'Choose Student, Employee or Alumni.',
+            'participant_type.required' => 'Choose Participant.',
             'affiliation.in' => 'Choose a college, department or office from the academic list.',
             'program.in' => 'Choose a program belonging to the selected college or department.',
         ]);
