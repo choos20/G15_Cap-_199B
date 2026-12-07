@@ -108,7 +108,7 @@
                         <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name') }}">
                     </div>
                     <div class="cu-field" id="org-acronym-field" style="display:none">
-                        <label for="org_acronym">Organization Acronym / ID <span style="color:#b91c1c">*</span></label>
+                        <label for="org_acronym">Organization Acronym <span style="color:#b91c1c">*</span></label>
                         <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym') }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off">
                         <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
                     </div>

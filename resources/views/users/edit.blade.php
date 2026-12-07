@@ -288,7 +288,7 @@
 
                 @if($user->role === 'student_org')
                     <div class="cu-field" style="margin-top:18px">
-                        <label for="org_acronym">Organization Acronym / ID <span style="color:#b91c1c">*</span></label>
+                        <label for="org_acronym">Organization Acronym <span style="color:#b91c1c">*</span></label>
                         <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym', $user->org_acronym) }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off" required>
                         <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
                     </div>
