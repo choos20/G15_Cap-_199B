@@ -56,6 +56,33 @@
         .ua-email, .ua-organization, .ua-created-by { overflow-wrap:anywhere; word-break:normal; }
         .ua-assignment-label { display:inline-flex; align-items:center; padding:5px 9px; border:1px solid #d8e9dd; border-radius:999px; background:#f2faf4; color:#246344; font-size:.78rem; font-weight:700; line-height:1.35; }
         .ua-assignment-empty { color:#75837c; font-size:.84rem; }
+        .ua-list-controls { display:flex; align-items:center; gap:10px; margin-left:auto; }
+        .ua-sort { display:flex; align-items:center; gap:8px; color:#52665d; font-size:.82rem; font-weight:700; }
+        .ua-sort select { min-height:40px; padding:7px 32px 7px 12px; border:1px solid #dbe4df; border-radius:10px; background:#fff; color:#334155; font:inherit; font-size:.86rem; }
+        .ua-assignment-filter { margin:0 0 16px; border:1px solid #dfe9e3; border-radius:14px; background:#fff; box-shadow:0 4px 14px rgba(15,23,42,.035); }
+        .ua-assignment-filter-head { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 16px; }
+        .ua-assignment-filter-copy { min-width:0; }
+        .ua-assignment-filter-title { display:block; color:#153c2f; font-size:.88rem; font-weight:800; }
+        .ua-assignment-filter-help { display:block; margin-top:3px; color:#64756d; font-size:.78rem; }
+        .ua-assignment-filter-actions { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+        .ua-assignment-summary { color:#64756d; font-size:.78rem; font-weight:700; }
+        .ua-assignment-toggle, .ua-assignment-clear { border:0; background:none; color:#0b6a4a; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer; }
+        .ua-assignment-toggle { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid #cfe2d7; border-radius:9px; background:#f5fbf7; }
+        .ua-assignment-toggle:hover { background:#eaf6ef; }
+        .ua-assignment-toggle.is-on { border-color:#0b6a4a; background:#e8f5ed; }
+        .ua-assignment-toggle svg { transition:transform 150ms ease; }
+        .ua-assignment-toggle[aria-expanded="true"] svg { transform:rotate(180deg); }
+        .ua-assignment-clear { padding:6px 8px; }
+        .ua-assignment-clear[disabled] { color:#89978f; cursor:default; }
+        .ua-assignment-panel { padding:0 16px 14px; border-top:1px solid #edf2ee; }
+        .ua-assignment-panel[hidden] { display:none; }
+        .ua-assignment-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:7px 10px; padding-top:12px; }
+        .ua-assignment-option { display:flex; align-items:center; gap:9px; min-width:0; padding:9px 10px; border:1px solid #edf2ee; border-radius:10px; color:#263b32; cursor:pointer; }
+        .ua-assignment-option:hover { border-color:#cfe2d7; background:#f8fcf9; }
+        .ua-assignment-option input { width:16px; height:16px; margin:0; accent-color:#0b6a4a; flex-shrink:0; }
+        .ua-assignment-option-name { min-width:0; overflow-wrap:anywhere; font-size:.84rem; font-weight:700; }
+        .ua-assignment-option-role { margin-left:auto; color:#64756d; font-size:.74rem; text-align:right; }
+        .ua-assignment-option-empty { color:#64756d; font-size:.82rem; }
 
         @media(min-width:761px) {
             .ua-table { min-width:1320px; table-layout:auto; }
@@ -111,15 +138,21 @@
         .uf-opt:hover { background:#f8fafc; }
         .uf-opt input { width:16px; height:16px; accent-color:#0b6a4a; cursor:pointer; flex-shrink:0; margin:0; }
         .uf-opt-count { margin-left:auto; color:#5b7067; font-size:0.82rem; font-variant-numeric:tabular-nums; }
-        .uf-subfilter { margin:8px -8px -8px; padding:10px 8px 4px; border-top:1px solid #f1f5f9; }
-        .uf-subfilter[hidden] { display:none; }
-        .uf-subfilter-title { padding:4px 10px 6px; color:#5b7067; font-size:0.72rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; }
-        .uf-subfilter .uf-opt { padding-left:18px; }
         .ua-no-match td { padding:34px; text-align:center; color:#52665d; }
         .ua-no-match[hidden] { display:none; }
         @media(max-width:640px) {
             .uf-wrap { position:static; }
             .uf-panel { left:0; min-width:0; width:min(300px,100%); }
+            .ua-list-controls { width:100%; margin-left:0; justify-content:space-between; flex-wrap:wrap; }
+            .ua-assignment-filter-head { align-items:flex-start; }
+            .ua-assignment-filter-actions { flex-wrap:wrap; justify-content:flex-end; }
+            .ua-assignment-summary { display:none; }
+        }
+        @media(max-width:420px) {
+            .ua-assignment-filter-head { flex-direction:column; }
+            .ua-assignment-filter-actions { width:100%; justify-content:space-between; }
+            .ua-assignment-options { grid-template-columns:minmax(0,1fr); }
+            .ua-assignment-option-role { max-width:45%; }
         }
         @media(max-width:760px) {
             .ua-table-wrap { overflow:visible !important; background:transparent; box-shadow:none; }
@@ -196,12 +229,25 @@
         $assignmentByUserId = $workflowAssignments
             ->filter(fn ($assignment) => $assignment['assignee'] !== null)
             ->mapWithKeys(fn ($assignment) => [(int) $assignment['assignee']->id => $assignment['label']]);
+        $currentAssignedPersonnel = $workflowAssignments
+            ->filter(fn ($assignment) => $assignment['assignee'] !== null)
+            ->groupBy(fn ($assignment) => (int) $assignment['assignee']->id)
+            ->map(function ($assignments) {
+                $person = $assignments->first()['assignee'];
+
+                return [
+                    'assignee' => $person,
+                    'role_label' => $assignments->pluck('role_label')->unique()->implode(' · '),
+                ];
+            })
+            ->sortBy(fn ($assignment) => mb_strtolower((string) $assignment['assignee']->name))
+            ->values();
     @endphp
 
     <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; position:relative">
         <span id="ua-count" style="background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">{{ $users->count() }} {{ \Illuminate\Support\Str::plural('account', $users->count()) }}</span>
 
-        @if($filterRoles->count() > 1 || $roleCounts->has('student_org') || $workflowAssignments->isNotEmpty())
+        @if($filterRoles->count() > 1 || $roleCounts->has('student_org'))
             <div class="uf-wrap">
                 <button type="button" class="uf-btn" id="uf-btn" aria-haspopup="true" aria-expanded="false" aria-controls="uf-panel">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -238,27 +284,20 @@
                             @endforeach
                         </div>
                     @endif
-                    <div class="uf-subfilter">
-                        <div class="uf-subfilter-title">Current assigned personnel</div>
-                        @foreach($workflowAssignments as $assignment)
-                            @if($assignment['assignee'])
-                                <label class="uf-opt">
-                                    <input type="checkbox" class="uf-assignment-check" value="{{ $assignment['assignee']->id }}">
-                                    <span>{{ $assignment['assignee']->name }}</span>
-                                    <span class="uf-opt-count">{{ $assignment['role_label'] }}</span>
-                                </label>
-                            @endif
-                        @endforeach
-                        <label class="uf-opt">
-                            <input type="checkbox" class="uf-assignment-check" value="none">
-                            <span>Not assigned</span>
-                        </label>
-                    </div>
                 </div>
             </div>
         @endif
 
-        <div style="margin-left:auto">
+        <div class="ua-list-controls">
+            <label class="ua-sort" for="ua-sort">
+                <span>Sort</span>
+                <select id="ua-sort">
+                    <option value="name-asc">Name (A-Z)</option>
+                    <option value="name-desc">Name (Z-A)</option>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                </select>
+            </label>
             @if(\App\Support\AcademicCatalog::canManage(auth()->user()))
                 <a href="{{ route('academic-catalog.index') }}" class="ua-action-edit">Colleges &amp; programs</a>
             @endif
@@ -270,6 +309,40 @@
             @endif
         </div>
     </div>
+
+    @if($workflowAssignments->isNotEmpty())
+        <section class="ua-assignment-filter" aria-label="Filter by current assigned personnel">
+            <div class="ua-assignment-filter-head">
+                <div class="ua-assignment-filter-copy">
+                    <span class="ua-assignment-filter-title">Current Assigned Personnel</span>
+                    <span class="ua-assignment-filter-help">Filter the account list by the staff responsible for each workflow stage.</span>
+                </div>
+                <div class="ua-assignment-filter-actions">
+                    <span class="ua-assignment-summary" id="ua-assignment-summary" data-total="{{ $currentAssignedPersonnel->count() }}">{{ $currentAssignedPersonnel->count() }} {{ \Illuminate\Support\Str::plural('person', $currentAssignedPersonnel->count()) }} assigned</span>
+                    <button type="button" class="ua-assignment-clear" id="ua-assignment-clear" disabled>Clear</button>
+                    <button type="button" class="ua-assignment-toggle" id="ua-assignment-toggle" aria-expanded="false" aria-controls="ua-assignment-panel">
+                        Filter personnel
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="ua-assignment-panel" id="ua-assignment-panel" hidden>
+                <div class="ua-assignment-options">
+                    @foreach($currentAssignedPersonnel as $person)
+                        <label class="ua-assignment-option">
+                            <input type="checkbox" class="uf-assignment-check" value="{{ $person['assignee']->id }}">
+                            <span class="ua-assignment-option-name">{{ $person['assignee']->name }}</span>
+                            <span class="ua-assignment-option-role">{{ $person['role_label'] }}</span>
+                        </label>
+                    @endforeach
+                    <label class="ua-assignment-option">
+                        <input type="checkbox" class="uf-assignment-check" value="none">
+                        <span class="ua-assignment-option-empty">Not assigned</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+    @endif
 
     <div class="card ua-table-wrap" style="padding:0; overflow:auto">
         @if($users->isEmpty())
@@ -297,7 +370,7 @@
                             <td colspan="8">
                                 <div class="ua-group-heading">
                                     <span class="ua-group-name">{{ $roleLabels[$role] ?? ucwords(str_replace('_', ' ', $role)) }}</span>
-                                    <span class="ua-group-count">{{ $groupUsers->count() }} {{ \Illuminate\Support\Str::plural('account', $groupUsers->count()) }}</span>
+                                    <span class="ua-group-count" data-total="{{ $groupUsers->count() }}">{{ $groupUsers->count() }} {{ \Illuminate\Support\Str::plural('account', $groupUsers->count()) }}</span>
                                 </div>
                             </td>
                         </tr>
@@ -305,7 +378,7 @@
                             @php
                                 [$roleBg, $roleColor] = $roleColors[$u->role] ?? ['#f1f5f9', '#334155'];
                             @endphp
-                        <tr class="ua-row" data-role="{{ $u->role }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}" data-assignment="{{ $assignmentByUserId->has((int) $u->id) ? $u->id : 'none' }}">
+                        <tr class="ua-row" data-role="{{ $u->role }}" data-name="{{ mb_strtolower((string) $u->name) }}" data-created-at="{{ optional($u->created_at)->timestamp ?? 0 }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}" data-assignment="{{ $assignmentByUserId->has((int) $u->id) ? $u->id : 'none' }}">
                             <td data-label="Name">
                                 <div class="ua-name-cell">
                                     <x-profile-avatar :name="$u->name" :photo-url="$u->accountAvatarUrl()" :size="38" />
@@ -405,92 +478,169 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const filterBtn = document.getElementById('uf-btn');
+            const panel = document.getElementById('uf-panel');
+            const badge = document.getElementById('uf-badge');
+            const clearBtn = document.getElementById('uf-clear');
+            const assignmentToggle = document.getElementById('ua-assignment-toggle');
+            const assignmentPanel = document.getElementById('ua-assignment-panel');
+            const assignmentClear = document.getElementById('ua-assignment-clear');
+            const assignmentSummary = document.getElementById('ua-assignment-summary');
+            const checks = Array.from(document.querySelectorAll('.uf-check'));
+            const classificationPanel = document.getElementById('uf-org-type');
+            const classificationChecks = Array.from(document.querySelectorAll('.uf-classification-check'));
+            const assignmentChecks = Array.from(document.querySelectorAll('.uf-assignment-check'));
+            const rows = Array.from(document.querySelectorAll('.ua-row'));
+            const groupRows = Array.from(document.querySelectorAll('.ua-group-row'));
+            const noMatch = document.getElementById('ua-no-match');
+            const countChip = document.getElementById('ua-count');
+            const sortSelect = document.getElementById('ua-sort');
+            const tableBody = document.querySelector('.ua-table tbody');
 
-            if (filterBtn) {
-                const panel = document.getElementById('uf-panel');
-                const badge = document.getElementById('uf-badge');
-                const clearBtn = document.getElementById('uf-clear');
-                const checks = Array.from(document.querySelectorAll('.uf-check'));
-                const classificationPanel = document.getElementById('uf-org-type');
-                const classificationChecks = Array.from(document.querySelectorAll('.uf-classification-check'));
-                const assignmentChecks = Array.from(document.querySelectorAll('.uf-assignment-check'));
-                const rows = Array.from(document.querySelectorAll('.ua-row'));
-                const groupRows = Array.from(document.querySelectorAll('.ua-group-row'));
-                const noMatch = document.getElementById('ua-no-match');
-                const countChip = document.getElementById('ua-count');
+            const closeFilterPanel = () => {
+                if (!filterBtn || !panel) return;
+                panel.classList.remove('active');
+                filterBtn.setAttribute('aria-expanded', 'false');
+            };
 
-                const closePanel = () => {
-                    panel.classList.remove('active');
-                    filterBtn.setAttribute('aria-expanded', 'false');
-                };
+            const closeAssignmentPanel = () => {
+                if (!assignmentToggle || !assignmentPanel) return;
+                assignmentPanel.hidden = true;
+                assignmentToggle.setAttribute('aria-expanded', 'false');
+            };
 
-                const apply = () => {
-                    const pickedRoles = checks.filter((c) => c.checked).map((c) => c.value);
-                    const studentOrgSelected = pickedRoles.includes('student_org');
-                    if (!studentOrgSelected) {
-                        classificationChecks.forEach((c) => { c.checked = c.classList.contains('uf-classification-all'); });
-                    }
-                    const pickedClassifications = studentOrgSelected
-                        ? classificationChecks.filter((c) => c.checked && c.value !== '').map((c) => c.value)
-                        : [];
-                    const pickedAssignments = assignmentChecks.filter((c) => c.checked).map((c) => c.value);
-                    const activeFilters = pickedRoles.length + pickedClassifications.length + pickedAssignments.length;
-                    let shown = 0;
+            const applySort = () => {
+                if (!tableBody || !sortSelect) return;
 
-                    if (classificationPanel) classificationPanel.hidden = !studentOrgSelected;
+                const sortMode = sortSelect.value;
+                groupRows.forEach((group, index) => {
+                    const accountRows = rows
+                        .filter((row) => row.dataset.role === group.dataset.role)
+                        .sort((a, b) => {
+                            if (sortMode === 'newest' || sortMode === 'oldest') {
+                                const difference = Number(a.dataset.createdAt || 0) - Number(b.dataset.createdAt || 0);
+                                return sortMode === 'newest' ? -difference : difference;
+                            }
 
-                    rows.forEach((row) => {
-                        const roleMatch = pickedRoles.length === 0 || pickedRoles.includes(row.dataset.role);
-                        const classificationMatch = pickedClassifications.length === 0
-                            || row.dataset.role !== 'student_org'
-                            || pickedClassifications.includes(row.dataset.orgClassification);
-                        const assignmentMatch = pickedAssignments.length === 0 || pickedAssignments.includes(row.dataset.assignment);
-                        const match = roleMatch && classificationMatch && assignmentMatch;
-                        row.hidden = !match;
-                        if (match) shown += 1;
-                    });
+                            const difference = (a.dataset.name || '').localeCompare(b.dataset.name || '', undefined, { sensitivity: 'base' });
+                            return sortMode === 'name-desc' ? -difference : difference;
+                        });
+                    const boundary = groupRows[index + 1] || noMatch;
+                    accountRows.forEach((row) => tableBody.insertBefore(row, boundary));
+                });
+            };
 
-                    groupRows.forEach((group) => {
-                        const hasVisibleAccount = rows.some((row) => row.dataset.role === group.dataset.role && !row.hidden);
-                        group.hidden = !hasVisibleAccount;
-                    });
+            const apply = () => {
+                const pickedRoles = checks.filter((c) => c.checked).map((c) => c.value);
+                const studentOrgSelected = pickedRoles.includes('student_org');
+                if (!studentOrgSelected) {
+                    classificationChecks.forEach((c) => { c.checked = c.classList.contains('uf-classification-all'); });
+                }
+                const pickedClassifications = studentOrgSelected
+                    ? classificationChecks.filter((c) => c.checked && c.value !== '').map((c) => c.value)
+                    : [];
+                const pickedAssignments = assignmentChecks.filter((c) => c.checked).map((c) => c.value);
+                const activeFilters = pickedRoles.length + pickedClassifications.length + pickedAssignments.length;
+                let shown = 0;
 
-                    noMatch.hidden = shown > 0;
-                    countChip.textContent = `${shown} ${shown === 1 ? 'account' : 'accounts'}`;
+                if (classificationPanel) classificationPanel.hidden = !studentOrgSelected;
 
+                rows.forEach((row) => {
+                    const roleMatch = pickedRoles.length === 0 || pickedRoles.includes(row.dataset.role);
+                    const classificationMatch = pickedClassifications.length === 0
+                        || row.dataset.role !== 'student_org'
+                        || pickedClassifications.includes(row.dataset.orgClassification);
+                    const assignmentMatch = pickedAssignments.length === 0 || pickedAssignments.includes(row.dataset.assignment);
+                    const match = roleMatch && classificationMatch && assignmentMatch;
+                    row.hidden = !match;
+                    if (match) shown += 1;
+                });
+
+                groupRows.forEach((group) => {
+                    const visibleCount = rows.filter((row) => row.dataset.role === group.dataset.role && !row.hidden).length;
+                    group.hidden = visibleCount === 0;
+
+                    const count = group.querySelector('.ua-group-count');
+                    if (count) count.textContent = `${visibleCount} ${visibleCount === 1 ? 'account' : 'accounts'}`;
+                });
+
+                applySort();
+
+                if (noMatch) noMatch.hidden = shown > 0;
+                if (countChip) countChip.textContent = `${shown} ${shown === 1 ? 'account' : 'accounts'}`;
+
+                if (filterBtn && badge && clearBtn) {
                     filterBtn.classList.toggle('is-on', activeFilters > 0);
                     badge.hidden = activeFilters === 0;
                     badge.textContent = String(activeFilters);
                     clearBtn.disabled = activeFilters === 0;
-                };
+                }
 
+                if (assignmentToggle && assignmentClear && assignmentSummary) {
+                    assignmentToggle.classList.toggle('is-on', pickedAssignments.length > 0);
+                    assignmentClear.disabled = pickedAssignments.length === 0;
+                    assignmentSummary.textContent = pickedAssignments.length > 0
+                        ? `${pickedAssignments.length} selected`
+                        : `${assignmentSummary.dataset.total} assigned`;
+                }
+            };
+
+            if (filterBtn && panel) {
                 filterBtn.addEventListener('click', (event) => {
                     event.stopPropagation();
                     const open = !panel.classList.contains('active');
                     panel.classList.toggle('active', open);
                     filterBtn.setAttribute('aria-expanded', String(open));
                 });
-
                 panel.addEventListener('click', (event) => event.stopPropagation());
-                checks.forEach((c) => c.addEventListener('change', apply));
-                classificationChecks.forEach((c) => c.addEventListener('change', apply));
-                assignmentChecks.forEach((c) => c.addEventListener('change', apply));
+            }
 
+            if (assignmentToggle && assignmentPanel) {
+                assignmentToggle.addEventListener('click', () => {
+                    const open = assignmentPanel.hidden;
+                    assignmentPanel.hidden = !open;
+                    assignmentToggle.setAttribute('aria-expanded', String(open));
+                });
+            }
+
+            checks.forEach((c) => c.addEventListener('change', apply));
+            classificationChecks.forEach((c) => c.addEventListener('change', apply));
+            assignmentChecks.forEach((c) => c.addEventListener('change', apply));
+            if (sortSelect) sortSelect.addEventListener('change', applySort);
+
+            if (clearBtn) {
                 clearBtn.addEventListener('click', () => {
                     checks.forEach((c) => { c.checked = false; });
                     assignmentChecks.forEach((c) => { c.checked = false; });
                     classificationChecks.forEach((c) => { c.checked = c.classList.contains('uf-classification-all'); });
                     apply();
                 });
+            }
 
-                document.addEventListener('click', closePanel);
-                document.addEventListener('keydown', (event) => {
-                    if (event.key === 'Escape' && panel.classList.contains('active')) {
-                        closePanel();
-                        filterBtn.focus();
-                    }
+            if (assignmentClear) {
+                assignmentClear.addEventListener('click', () => {
+                    assignmentChecks.forEach((c) => { c.checked = false; });
+                    apply();
                 });
             }
+
+            document.addEventListener('click', (event) => {
+                if (filterBtn && !event.target.closest('.uf-wrap')) closeFilterPanel();
+                if (assignmentToggle && !event.target.closest('.ua-assignment-filter')) closeAssignmentPanel();
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key !== 'Escape') return;
+
+                if (panel && panel.classList.contains('active')) {
+                    closeFilterPanel();
+                    filterBtn.focus();
+                }
+                if (assignmentPanel && !assignmentPanel.hidden) {
+                    closeAssignmentPanel();
+                    assignmentToggle.focus();
+                }
+            });
+
+            apply();
 
             const modal = document.getElementById('ua-confirm-modal');
             const iconEl = document.getElementById('ua-modal-icon');
