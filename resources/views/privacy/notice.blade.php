@@ -27,7 +27,6 @@
 .privacy-notice-section li{padding-left:3px;margin:0 0 9px}
 .privacy-notice-section li:last-child{margin-bottom:0}
 .privacy-notice-section strong{color:#111827;font-weight:700}
-.privacy-notice-contact{ text-align:left!important;hyphens:none!important}
 .privacy-notice-agreement{padding:20px 24px;border-top:1px solid #e7eee9;color:#111827;font-size:16px;line-height:1.6;text-align:left}
 .privacy-notice-agreement p{margin:6px 0 0;color:#111827;font-size:16px;line-height:1.6}
 .privacy-notice-actions{display:flex;justify-content:flex-end;gap:10px;padding:18px 24px;border-top:1px solid #e7eee9;background:#f8faf9}
@@ -111,8 +110,7 @@
             </section>
             <section class="privacy-notice-section" id="rights-and-contact" aria-labelledby="rights-heading">
                 <h2 id="rights-heading">6. Your rights and contact</h2>
-                <p>You may request access to your personal records or ask for a correction. For an attendance error, send the organizer the activity name, date, and the entry you want checked.</p>
-                <p class="privacy-notice-contact">For formal requests, privacy concerns, or questions about erasure or blocking where applicable, contact the Holy Name University Data Protection Officer at <a href="mailto:dpo@hnu.edu.ph">dpo@hnu.edu.ph</a>. You may also raise a privacy complaint with the Philippine National Privacy Commission.</p>
+                <p>You may request access to your personal records or ask for a correction. For an attendance error, send the organizer the activity name, date, and the entry you want checked. For formal requests, privacy concerns, or questions about erasure or blocking where applicable, contact the Holy Name University Data Protection Officer at <a href="mailto:dpo@hnu.edu.ph">dpo@hnu.edu.ph</a>. You may also raise a privacy complaint with the Philippine National Privacy Commission.</p>
             </section>
             <p class="privacy-notice-top"><a href="#privacy-notice-top">Back to top</a></p>
         </div>
