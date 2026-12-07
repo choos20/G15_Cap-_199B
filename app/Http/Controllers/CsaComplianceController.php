@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\DocumentPreviewException;
+use App\Http\Requests\SaveCsaComplianceRequest;
 use App\Models\CsaDocument;
 use App\Models\CsaRequirement;
 use App\Models\CsaSubmission;
@@ -12,8 +13,10 @@ use App\Services\CsaComplianceService;
 use App\Services\CsaRequirementService;
 use App\Services\DocumentPreviewService;
 use App\Services\ProjectTrackingService;
+use App\Support\CsaUploadLimits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -64,6 +67,7 @@ class CsaComplianceController extends Controller
             'history' => $project->workflowHistory()->orderBy('created_at')->orderBy('id')->get(),
             'tracking' => $this->tracking,
             'templates' => $isCsa ? Template::where('source', 'csa')->orderBy('original_name')->get() : collect(),
+            'uploadLimits' => app(CsaUploadLimits::class)->current(),
         ]);
     }
 
@@ -80,34 +84,43 @@ class CsaComplianceController extends Controller
         return redirect()->route('projects.csa_compliance.show', $project);
     }
 
-    public function save(Request $request, Project $project)
+    public function save(SaveCsaComplianceRequest $request, Project $project)
     {
         $this->compliance->assertOwner($request->user(), $project);
-        $validated = $request->validate([
-            'edit_token' => ['required', 'uuid'], 'action' => ['required', 'in:save,submit'],
-            'documents' => ['nullable', 'array', 'max:30'],
-            'documents.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip', 'max:5120'],
-        ]);
-        foreach ($request->file('documents', []) as $requirementId => $file) {
-            try {
-                $this->documents->validateUpload($file);
-            } catch (DocumentPreviewException $error) {
-                if ($error->getStatusCode() >= 500) {
-                    throw $error;
-                }
+        $validated = $request->validated();
+        try {
+            foreach ($request->file('documents', []) as $requirementId => $file) {
+                try {
+                    $this->documents->validateUpload($file);
+                } catch (DocumentPreviewException $error) {
+                    Log::warning('csa.document_validation_failed', [
+                        'project_id' => $project->id, 'requirement_id' => $requirementId,
+                        'reason' => $error->getMessage(),
+                    ]);
 
-                throw ValidationException::withMessages([
-                    'documents.'.$requirementId => basename($file->getClientOriginalName()).': '.$error->getMessage(),
-                ]);
+                    throw ValidationException::withMessages([
+                        'documents.'.$requirementId => $this->compliance->requirements($project)->firstWhere('id', $requirementId)?->title.' — '.basename($file->getClientOriginalName()).': '.$error->getMessage(),
+                    ]);
+                }
             }
+            DB::transaction(function () use ($request, $project, $validated): void {
+                $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+                $this->compliance->save($locked, $request->user(), $validated['edit_token'], $request->file('documents', []), $validated['action'] === 'submit');
+            });
+        } catch (ValidationException $error) {
+            $request->rememberFailedUploads();
+            throw $error;
         }
-        DB::transaction(function () use ($request, $project, $validated): void {
-            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
-            $this->compliance->save($locked, $request->user(), $validated['edit_token'], $request->file('documents', []), $validated['action'] === 'submit');
-        });
+
+        $message = $validated['action'] === 'submit' ? 'Requirements submitted to CSA.' : 'Draft saved. Your documents are ready to continue later.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('status', $message);
+
+            return response()->json(['message' => $message, 'redirect' => route('projects.csa_compliance.show', $project)]);
+        }
 
         return redirect()->route('projects.csa_compliance.show', $project)
-            ->with('status', $validated['action'] === 'submit' ? 'Requirements submitted to CSA.' : 'Draft saved. Your documents are ready to continue later.');
+            ->with('status', $message);
     }
 
     public function review(Request $request, Project $project)

@@ -14,11 +14,13 @@ use App\Models\User;
 use App\Notifications\ProjectStatusChanged;
 use App\Services\CsaComplianceService;
 use App\Services\DocumentPreviewService;
+use App\Support\CsaUploadLimits;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreatesCsaComplianceSchema;
 use Tests\Support\DocumentFixtures;
 use Tests\TestCase;
@@ -479,8 +481,7 @@ class CsaComplianceTest extends TestCase
         $event = $project->workflowHistory()->where('action', 'project.csa_requirement_updated')->firstOrFail();
         $this->assertTrue($event->context['was_required']);
         $this->assertFalse($event->context['is_required']);
-        Notification::assertSentTo($owner, ProjectStatusChanged::class, fn ($notification) =>
-            str_contains($notification->body, 'Required to Optional.')
+        Notification::assertSentTo($owner, ProjectStatusChanged::class, fn ($notification) => str_contains($notification->body, 'Required to Optional.')
             && str_contains($notification->body, 'marked required by mistake')
             && $notification->url === route('projects.csa_compliance.show', $project));
         $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()
@@ -526,7 +527,7 @@ class CsaComplianceTest extends TestCase
         $this->assertSame(1, app(CsaComplianceService::class)->requirements($project)->count());
     }
 
-    public function test_bulk_corrections_skip_submitted_cleared_archived_and_previous_cycles(): void
+    public function test_bulk_corrections_update_open_reviews_but_keep_cleared_archived_and_previous_cycles(): void
     {
         $standard = $this->standard();
         [$owner, $active] = $this->endorsed();
@@ -549,10 +550,14 @@ class CsaComplianceTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertFalse($activeCopy->fresh()->is_required);
         $this->assertTrue($oldCopy->fresh()->is_required);
-        foreach ([$submitted, $cleared, $archived] as $excluded) {
+        $this->assertFalse(CsaRequirement::where('project_id', $submitted->id)->firstOrFail()->is_required);
+        $this->assertNotSame($tokens[$submitted->id], $this->latest($submitted)->edit_token);
+        $this->assertSame('submitted', $submitted->fresh()->csa_state);
+        $this->actingAs($submittedOwner)->get(route('projects.csa_compliance.show', $submitted))->assertOk()->assertSee('Optional');
+        foreach ([$cleared, $archived] as $excluded) {
             $this->assertTrue(CsaRequirement::where('project_id', $excluded->id)->firstOrFail()->is_required);
         }
-        foreach ([$submitted, $cleared] as $excluded) {
+        foreach ([$cleared] as $excluded) {
             $this->assertSame($tokens[$excluded->id], $this->latest($excluded)->edit_token);
         }
         $this->assertSame('csa_cleared', $cleared->fresh()->status);
@@ -683,6 +688,150 @@ class CsaComplianceTest extends TestCase
             'edit_token' => $this->latest($project)->edit_token,
         ])->assertSessionHasErrors('compliance');
         $this->assertSame(1, app(CsaComplianceService::class)->requirements($project)->count());
+    }
+
+    public function test_incomplete_final_submission_lists_all_missing_titles_and_optional_rows_can_be_empty(): void
+    {
+        foreach (['Medical certificate', 'Program of activities', 'List of participants'] as $title) {
+            $this->standard($title);
+        }
+        $this->standard('Optional budget')->update(['is_required' => false]);
+        [$owner, $project] = $this->endorsed();
+        $requirements = app(CsaComplianceService::class)->requirements($project);
+        $this->save($owner, $project, [], 'save')->assertSessionHasNoErrors();
+        $response = $this->actingAs($owner)->postJson(route('projects.csa_compliance.save', $project), [
+            'action' => 'submit', 'edit_token' => $this->latest($project)->edit_token,
+        ])->assertUnprocessable();
+        foreach ($requirements->where('is_required', true) as $item) {
+            $response->assertJsonValidationErrors('documents.'.$item->id);
+            $this->assertStringContainsString($item->title.' — A required document is missing.', $response->json('errors')['documents.'.$item->id][0]);
+        }
+        $this->assertCount(3, $response->json('errors'));
+        $this->assertSame('draft', $this->latest($project)->status);
+        $this->assertSame('awaiting_submission', $project->fresh()->csa_state);
+    }
+
+    public function test_upload_diagnostics_resolves_the_requirement_key_to_its_actual_title(): void
+    {
+        $this->standard('Activity medical certificate');
+        [$owner, $project] = $this->endorsed();
+        $requirement = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $this->artisan('csa:upload-diagnostics', ['--requirement' => (string) $requirement->id])
+            ->expectsOutputToContain('documents['.$requirement->id.']')
+            ->expectsOutputToContain('Activity medical certificate')->assertExitCode(0);
+    }
+
+    public function test_complete_submission_combines_saved_and_new_attachments_without_requiring_optional_files(): void
+    {
+        $this->standard('Saved letter');
+        $this->standard('New participant list');
+        $this->standard('Optional budget')->update(['is_required' => false]);
+        [$owner, $project] = $this->endorsed();
+        $items = app(CsaComplianceService::class)->requirements($project);
+        $this->save($owner, $project, [$items[0]->id => $this->pdf('saved.pdf')], 'save')->assertSessionHasNoErrors();
+        $saved = $this->latest($project)->currentDocuments()->firstOrFail();
+        $this->save($owner, $project, [$items[1]->id => $this->pdf('participants.pdf')], 'submit')->assertSessionHasNoErrors();
+        $this->assertSame('submitted', $this->latest($project)->status);
+        $this->assertSame('submitted', $project->fresh()->csa_state);
+        $this->assertCount(2, $this->latest($project)->currentDocuments()->get());
+        $this->assertNull($saved->fresh()->replaced_at);
+        $this->actingAs($this->user('csa_director'))->get(route('projects.csa_compliance.show', $project))
+            ->assertOk()->assertSee('Approve CSA clearance')->assertSee('value="clear"', false);
+    }
+
+    public function test_php_upload_failures_name_the_requirement_and_preserve_the_saved_replacement_for_both_actions(): void
+    {
+        $this->standard('Medical certificate');
+        [$owner, $project] = $this->endorsed();
+        $item = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $this->save($owner, $project, [$item->id => $this->pdf('original.pdf')], 'save')->assertSessionHasNoErrors();
+        $original = $this->latest($project)->currentDocuments()->firstOrFail();
+        $valid = $this->pdf('replacement.pdf');
+        foreach (['save', 'submit'] as $action) {
+            foreach ([UPLOAD_ERR_INI_SIZE => 'server per-file limit', UPLOAD_ERR_PARTIAL => 'only part', UPLOAD_ERR_NO_TMP_DIR => 'temporary folder', UPLOAD_ERR_CANT_WRITE => 'could not write', UPLOAD_ERR_EXTENSION => 'PHP extension'] as $code => $reason) {
+                $failed = new UploadedFile($valid->getPathname(), 'replacement.pdf', 'application/pdf', $code, true);
+                $response = $this->save($owner, $project, [$item->id => $failed], $action)->assertSessionHasErrors('documents.'.$item->id)->assertSessionMissing('status');
+                $message = session('errors')->first('documents.'.$item->id);
+                $this->assertStringContainsString('Medical certificate — The selected file failed to upload:', $message);
+                $this->assertStringContainsString($reason, $message);
+                $this->assertSame($original->id, $this->latest($project)->currentDocuments()->firstOrFail()->id);
+                $this->assertNull($original->fresh()->replaced_at);
+                $this->assertSame('draft', $this->latest($project)->status);
+                $this->assertSame('awaiting_submission', $project->fresh()->csa_state);
+                $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))
+                    ->assertOk()->assertSee($message)->assertSee('original.pdf')->assertSee('select these files again');
+            }
+        }
+    }
+
+    public function test_a_selected_file_dropped_by_php_is_an_upload_failure_not_a_missing_required_document(): void
+    {
+        $this->standard('Medical certificate');
+        [$owner, $project] = $this->endorsed();
+        $item = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $response = $this->actingAs($owner)->postJson(route('projects.csa_compliance.save', $project), [
+            'action' => 'save', 'edit_token' => $this->latest($project)->edit_token,
+            'selected_documents' => [$item->id => 'selected.pdf'],
+        ])->assertUnprocessable()->assertJsonValidationErrors('documents.'.$item->id);
+        $this->assertStringContainsString('Medical certificate — The selected file did not reach the server.', $response->json('errors')['documents.'.$item->id][0]);
+        $this->assertSame('draft', $this->latest($project)->status);
+        $this->assertCount(0, $this->latest($project)->currentDocuments()->get());
+    }
+
+    public function test_storage_failure_keeps_the_original_and_returns_a_row_error_without_advancing(): void
+    {
+        $this->standard('Medical certificate');
+        [$owner, $project] = $this->endorsed();
+        $item = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
+        $this->save($owner, $project, [$item->id => $this->pdf('original.pdf')], 'save')->assertSessionHasNoErrors();
+        $original = $this->latest($project)->currentDocuments()->firstOrFail();
+        $disk = Storage::disk('local');
+        $failingDisk = \Mockery::mock(FilesystemAdapter::class);
+        $failingDisk->shouldReceive('put')->once()->andReturnFalse();
+        Storage::set('local', $failingDisk);
+        $this->save($owner, $project, [$item->id => $this->pdf('replacement.pdf')], 'submit')
+            ->assertSessionHasErrors('documents.'.$item->id)->assertSessionMissing('status');
+        $this->assertStringContainsString('Medical certificate — The selected file reached the server but could not be saved.', session('errors')->first('documents.'.$item->id));
+        $this->assertNull($original->fresh()->replaced_at);
+        $this->assertSame($original->id, $this->latest($project)->currentDocuments()->firstOrFail()->id);
+        Storage::set('local', $disk);
+        Storage::disk('local')->assertExists($original->file_path);
+        $this->assertSame('draft', $this->latest($project)->status);
+        $this->assertSame('awaiting_submission', $project->fresh()->csa_state);
+    }
+
+    public function test_several_new_files_keep_their_requirement_keys_and_draft_action(): void
+    {
+        foreach (['Medical certificate', 'Participant list', 'Program of activities'] as $title) {
+            $this->standard($title);
+        }
+        [$owner, $project] = $this->endorsed();
+        $items = app(CsaComplianceService::class)->requirements($project);
+        $files = $items->mapWithKeys(fn ($item) => [$item->id => $this->pdf('document-'.$item->id.'.pdf')])->all();
+        $manifest = $items->mapWithKeys(fn ($item) => [$item->id => 'document-'.$item->id.'.pdf'])->all();
+        $this->actingAs($owner)->withHeader('Accept', 'application/json')->post(route('projects.csa_compliance.save', $project), [
+            'action' => 'save', 'edit_token' => $this->latest($project)->edit_token, 'documents' => $files, 'selected_documents' => $manifest,
+        ])->assertOk()->assertJsonPath('redirect', route('projects.csa_compliance.show', $project));
+        foreach ($items as $item) {
+            $this->assertDatabaseHas('csa_documents', ['requirement_id' => $item->id, 'original_name' => 'document-'.$item->id.'.pdf', 'replaced_at' => null]);
+        }
+        $this->assertSame('draft', $this->latest($project)->status);
+        $this->assertSame('awaiting_submission', $project->fresh()->csa_state);
+    }
+
+    public function test_whole_request_rejection_has_a_form_error_and_does_not_enter_the_workflow(): void
+    {
+        $this->standard();
+        [$owner, $project] = $this->endorsed();
+        $this->actingAs($owner)->call('POST', route('projects.csa_compliance.save', $project), [], [], [], [
+            'CONTENT_LENGTH' => app(CsaUploadLimits::class)->current()['post_bytes'] + 1,
+            'HTTP_ACCEPT' => 'application/json',
+        ])->assertStatus(413)->assertJsonValidationErrors('compliance');
+        $this->actingAs($owner)->call('POST', route('projects.csa_compliance.save', $project), [], [], [], [
+            'CONTENT_LENGTH' => app(CsaUploadLimits::class)->current()['post_bytes'] + 1,
+        ])->assertStatus(413)->assertSee('The documents could not be uploaded')->assertSee('select all new files again');
+        $this->assertSame('draft', $this->latest($project)->status);
+        $this->assertCount(0, $this->latest($project)->currentDocuments()->get());
     }
 
     private function standard(string $title = 'CSA cover sheet', ?int $templateId = null): CsaRequirement

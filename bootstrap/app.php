@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureCanManageTemplates;
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\ExpireInactiveSession;
 use App\Http\Middleware\ForcePasswordChange;
+use App\Http\Middleware\HandleCsaUploadSize;
 use App\Http\Middleware\NoCacheMiddleware;
 use App\Http\Middleware\RequirePrivacyNotice;
 use Illuminate\Foundation\Application;
@@ -29,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // caller so Request::ip() can identify the client for audit records.
         $middleware->trustProxies(at: env('TRUSTED_PROXIES', 'REMOTE_ADDR'));
 
-        $middleware->prepend(NoCacheMiddleware::class);
+        $middleware->prepend([NoCacheMiddleware::class, HandleCsaUploadSize::class]);
 
         // Runs on every web request, so no route can be reached while a
         // temporary password is still outstanding.

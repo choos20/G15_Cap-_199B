@@ -1,4 +1,5 @@
 import { renderPreviewBlob } from './document-preview-renderer';
+import { initializeCsaUploads } from './csa-compliance-upload';
 
 const previewKind = (name) => {
     switch (name.toLowerCase().split('.').pop()) {
@@ -15,6 +16,7 @@ const previewKind = (name) => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    initializeCsaUploads();
     document.querySelectorAll('[data-cc-standard-form]').forEach((form) => {
         const required = form.querySelector('input[type="checkbox"][name="is_required"]');
         const scope = form.querySelector('[name="update_scope"]');
@@ -25,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             const count = Number(required.checked ? form.dataset.requiredCount : form.dataset.optionalCount);
-            impact.textContent = `${count} unfinished activity ${count === 1 ? 'checklist will' : 'checklists will'} be updated. Submitted, cleared, and archived activities are excluded.`;
+            impact.textContent = `${count} open activity ${count === 1 ? 'checklist will' : 'checklists will'} be updated. Cleared, archived, and previous review cycles are excluded.`;
         };
         required.addEventListener('change', updateImpact);
         scope.addEventListener('change', updateImpact);

@@ -24,7 +24,7 @@ class CsaRequirementService
     {
         return CsaRequirement::whereNotNull('source_requirement_id')->where('is_active', true)
             ->whereHas('project', function (Builder $query): void {
-                $query->where('status', 'approved')->whereIn('csa_state', ['awaiting_submission', 'changes_requested'])
+                $query->where('status', 'approved')->whereIn('csa_state', ['awaiting_submission', 'changes_requested', 'submitted'])
                     ->whereColumn('projects.csa_review_cycle', 'csa_requirements.review_cycle');
             });
     }
@@ -82,11 +82,11 @@ class CsaRequirementService
                 foreach ($projectIds as $projectId) {
                     $project = Project::whereKey($projectId)->lockForUpdate()->first();
                     if (! $project || $project->status !== 'approved'
-                        || ! in_array($project->csa_state, ['awaiting_submission', 'changes_requested'], true)) {
+                        || ! in_array($project->csa_state, ['awaiting_submission', 'changes_requested', 'submitted'], true)) {
                         continue;
                     }
                     $submission = $this->compliance->latest($project);
-                    if (! $submission || ! in_array($submission->status, ['draft', 'changes_requested'], true)) {
+                    if (! $submission || ! in_array($submission->status, ['draft', 'changes_requested', 'submitted'], true)) {
                         continue;
                     }
                     $copies = $this->compliance->requirements($project)->where('source_requirement_id', $standard->id)

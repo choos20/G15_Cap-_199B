@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\DocumentPreviewException;
 use App\Models\CsaDocument;
 use App\Models\CsaRequirement;
 use App\Models\CsaSubmission;
@@ -9,6 +10,7 @@ use App\Models\Project;
 use App\Models\TemplateVersion;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -150,6 +152,29 @@ class CsaComplianceService
                 throw ValidationException::withMessages(['documents' => 'A selected document does not belong to this activity checklist.']);
             }
         }
+        // Validate the complete package before creating a version or writing
+        // any files. Saved attachments and new uploads both satisfy a row.
+        if ($submit) {
+            if ($requirements->isEmpty()) {
+                throw ValidationException::withMessages(['compliance' => 'CSA must publish this activity’s requirements before you can submit.']);
+            }
+            $existing = $previous->currentDocuments()->get()->keyBy('requirement_id');
+            $missing = [];
+            foreach ($requirements as $requirement) {
+                $document = $existing->get($requirement->id);
+                if (isset($files[$requirement->id])) {
+                    continue;
+                }
+                if ($requirement->is_required && ! $document) {
+                    $missing['documents.'.$requirement->id] = $requirement->title.' — A required document is missing. Attach it before submitting.';
+                } elseif ($document?->review_status === 'needs_correction') {
+                    $missing['documents.'.$requirement->id] = $requirement->title.' — Replace the document CSA marked for correction before submitting.';
+                }
+            }
+            if ($missing) {
+                throw ValidationException::withMessages($missing);
+            }
+        }
         $submission = $previous;
         if ($previous->status === 'changes_requested') {
             $submission = $previous->replicate();
@@ -168,23 +193,24 @@ class CsaComplianceService
         $stored = [];
         try {
             foreach ($files as $id => $file) {
-                $submission->currentDocuments()->where('requirement_id', $id)->update(['replaced_at' => now()]);
-                $stored[] = $this->documents->storeUpload($file, new CsaDocument([
-                    'submission_id' => $submission->id, 'requirement_id' => $id,
-                    'uploaded_by' => $owner->id, 'review_status' => 'pending',
-                ]), 'csa_compliance');
+                try {
+                    $newDocument = $this->documents->storeUpload($file, new CsaDocument([
+                        'submission_id' => $submission->id, 'requirement_id' => $id,
+                        'uploaded_by' => $owner->id, 'review_status' => 'pending',
+                    ]), 'csa_compliance');
+                } catch (\Throwable $error) {
+                    Log::error('csa.document_storage_failed', [
+                        'project_id' => $project->id, 'requirement_id' => $id, 'document_title' => $requirements[$id]->title,
+                        'file_name' => $file->getClientOriginalName(), 'exception' => $error,
+                    ]);
+                    throw ValidationException::withMessages(['documents.'.$id => $requirements[$id]->title
+                        .' — The selected file reached the server but could not be saved. Existing attachments are unchanged. '
+                        .($error instanceof DocumentPreviewException ? $error->getMessage() : 'Please retry or contact an administrator.')]);
+                }
+                $stored[] = $newDocument;
+                $submission->currentDocuments()->where('requirement_id', $id)->whereKeyNot($newDocument->id)->update(['replaced_at' => now()]);
             }
-            $current = $submission->currentDocuments()->get()->keyBy('requirement_id');
             if ($submit) {
-                if ($requirements->isEmpty()) {
-                    throw ValidationException::withMessages(['compliance' => 'CSA must publish this activity’s requirements before you can submit.']);
-                }
-                foreach ($requirements as $requirement) {
-                    $document = $current->get($requirement->id);
-                    if (($requirement->is_required && ! $document) || $document?->review_status === 'needs_correction') {
-                        throw ValidationException::withMessages(['documents.'.$requirement->id => 'Attach the required document or replace the file CSA asked you to correct.']);
-                    }
-                }
                 $submission->status = 'submitted';
                 $submission->submitted_at = now();
                 $submission->submitted_by = $owner->id;
