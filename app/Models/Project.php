@@ -14,6 +14,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property int $created_by
  * @property string $status
+ * @property string|null $csa_state
+ * @property int $csa_review_cycle
+ * @property string|null $csa_location
+ * @property bool|int|null $csa_overnight_physical
+ * @property bool|int|null $csa_has_speaker
+ * @property bool|int|null $csa_budget_applicable
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $archived_at

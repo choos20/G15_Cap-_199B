@@ -3,7 +3,23 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $project_id
+ * @property int $review_cycle
+ * @property int $version
+ * @property string $status
+ * @property string $edit_token
+ * @property array|null $endorsement_snapshot
+ * @property array|null $checklist_snapshot
+ * @property int|null $submitted_by
+ * @property Carbon|null $submitted_at
+ * @property int|null $reviewed_by
+ * @property Carbon|null $reviewed_at
+ * @property string|null $review_comments
+ */
 class CsaSubmission extends Model
 {
     protected $guarded = ['id'];
