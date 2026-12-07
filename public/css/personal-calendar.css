@@ -151,6 +151,7 @@
 .pl-cal-upcoming-following:hover strong{text-decoration:underline;text-underline-offset:3px}
 .pl-cal .pl-cal-upcoming-following small{display:block;margin-top:3px;color:#c9dfca;font-size:11px;line-height:1.5}
 .pl-cal .pl-cal-upcoming-message{padding:20px 0 6px;color:#d7e8d5;font-size:13px;line-height:1.7}
+.pl-cal .pl-cal-upcoming-panel .pl-cal-upcoming-message{color:#fff!important;font-size:16px;line-height:1.5}
 .pl-cal-upcoming-retry{margin-top:12px;padding:7px 11px;border:1px solid #9bbca2;border-radius:7px;background:#ffffff0a;color:#fff;font:inherit;font-size:12px;cursor:pointer}
 .pl-cal-summary{padding:20px 19px 13px;background:#fff}
 .pl-cal-summary .pl-cal-muted{margin:9px 0 13px}

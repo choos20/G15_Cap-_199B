@@ -179,9 +179,9 @@
           data-confirm-navigation
           data-confirm-navigation-title="Leave profile editing?"
           data-confirm-navigation-body="You have unsaved changes. If you leave now, they will be lost."
-          data-confirm-navigation-ok="Discard Changes"
-          data-confirm-navigation-cancel="Keep Editing"
-          data-confirm-navigation-tone="warning"
+          data-confirm-navigation-ok="Discard changes"
+          data-confirm-navigation-cancel="Keep editing"
+          data-confirm-navigation-tone="danger"
           @if($user->role === 'participant' && $canEditAcademics) data-participant-academics data-participant-account="1" @endif>
         @csrf
         <input type="hidden" name="remove_org_logo" id="cu-remove-org-logo" value="0">

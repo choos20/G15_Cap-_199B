@@ -147,7 +147,7 @@
               data-confirm-navigation
               data-confirm-title="Leave announcement creation?"
               data-confirm-body="You have unsaved changes. If you leave now, they will be lost."
-              data-confirm-tone="warning"
+              data-confirm-tone="danger"
               data-confirm-ok="Leave page"
               data-confirm-cancel="Keep editing">
             @csrf

@@ -106,6 +106,7 @@
         .ua-modal { background:#fff; border-radius:16px; padding:28px; max-width:440px; width:100%; max-height:calc(100dvh - 40px); overflow-y:auto; box-shadow:0 24px 56px rgba(17,24,39,0.28); }
         .ua-modal-heading { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
         .ua-modal-icon { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 48px; background:#fee2e2; color:#b91c1c; }
+        .ua-modal-icon.is-success { background:#dcfce7; color:#166534; }
         .ua-modal-icon svg { width:26px; height:26px; }
         .ua-modal-title { margin:0; font-size:20px; font-weight:700; color:#111827; line-height:1.35; }
         .ua-modal-account { margin:0 0 18px; padding:12px; border:1px solid #d1d5db; border-radius:12px; background:#f3f4f6; }
@@ -124,8 +125,10 @@
         .ua-modal-confirm:active { background:#7f1d1d; border-color:#7f1d1d; }
         .ua-modal-cancel:focus-visible, .ua-modal-confirm:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
         .ua-modal-confirm:focus-visible { outline-color:#fca5a5; }
-        .ua-modal-confirm-activate { background:#0f172a; border-color:#0f172a; }
-        .ua-modal-confirm-activate:hover { background:#1e293b; border-color:#1e293b; }
+        .ua-modal-confirm-activate { background:#166534; border-color:#166534; }
+        .ua-modal-confirm-activate:hover { background:#14532d; border-color:#14532d; }
+        .ua-modal-confirm-activate:active { background:#052e16; border-color:#052e16; }
+        .ua-modal-confirm-activate:focus-visible { outline-color:#1d4ed8; }
         .ua-modal-confirm:disabled { cursor:wait; opacity:.8; }
         @media(max-width:480px) {
             .ua-modal-overlay { padding:14px; }
@@ -777,7 +780,7 @@
             let pendingForm = null;
             let lastTrigger = null;
             const warningIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 21 19a1.7 1.7 0 0 1-1.5 2.5h-15A1.7 1.7 0 0 1 3 19l7.5-15.5a1.7 1.7 0 0 1 3 0Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-            const reactivateIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            const reactivateIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5"/><path d="m8 12 2.5 2.5L16.5 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
             const copy = {
                 deactivate: {
@@ -788,6 +791,8 @@
                     confirmClass: 'ua-modal-confirm-danger',
                 },
                 activate: {
+                    title: 'Reactivate this account?',
+                    desc: 'They will regain access and can log in again right away.',
                     confirmLabel: 'Reactivate account',
                     confirmClass: 'ua-modal-confirm-activate',
                 },
@@ -808,15 +813,14 @@
                     lastTrigger = btn;
                     const isDeactivation = btn.dataset.confirmAction === 'deactivate';
                     iconEl.innerHTML = isDeactivation ? warningIcon : reactivateIcon;
-                    titleEl.textContent = isDeactivation ? copy.deactivate.title : `Reactivate ${name}?`;
+                    iconEl.classList.toggle('is-success', !isDeactivation);
+                    titleEl.textContent = c.title;
                     accountNameEl.textContent = name || 'Account';
-                    document.getElementById('ua-modal-account').hidden = !isDeactivation;
+                    document.getElementById('ua-modal-account').hidden = false;
                     accountEmailEl.textContent = btn.dataset.confirmEmail || '';
                     accountEmailEl.hidden = !btn.dataset.confirmEmail;
-                    descEl.textContent = isDeactivation
-                        ? copy.deactivate.desc
-                        : `${name} will regain access and can log in again right away.`;
-                    noteTextEl.textContent = c.note;
+                    descEl.textContent = c.desc;
+                    noteTextEl.textContent = c.note || '';
                     noteEl.hidden = !c.note;
                     confirmBtn.textContent = c.confirmLabel;
                     confirmBtn.disabled = false;

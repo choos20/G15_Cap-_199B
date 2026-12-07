@@ -159,7 +159,7 @@
                       data-confirm-navigation
                       data-confirm-title="Leave profile editing?"
                       data-confirm-body="You have unsaved profile changes. If you leave now, they will be lost."
-                      data-confirm-tone="warning"
+                      data-confirm-tone="danger"
                       data-confirm-ok="Leave page"
                       data-confirm-cancel="Keep editing">
                     @csrf
@@ -477,7 +477,7 @@
                       data-confirm-navigation
                       data-confirm-title="Leave contact editing?"
                       data-confirm-body="You have unsaved contact changes. If you leave now, they will be lost."
-                      data-confirm-tone="warning"
+                      data-confirm-tone="danger"
                       data-confirm-ok="Leave page"
                       data-confirm-cancel="Keep editing">
                     @csrf

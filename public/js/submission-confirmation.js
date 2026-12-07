@@ -221,7 +221,7 @@
         open({href: link.href}, {
             confirmTitle: data.confirmNavigationTitle || data.confirmTitle,
             confirmBody: data.confirmNavigationBody || data.confirmBody,
-            confirmTone: data.confirmNavigationTone || data.confirmTone || 'warning',
+            confirmTone: data.confirmNavigationTone || data.confirmTone || 'danger',
             confirmNote: data.confirmNavigationNote,
             confirmOk: data.confirmNavigationOk || data.confirmOk || 'Leave page',
             confirmCancel: data.confirmNavigationCancel || data.confirmCancel || 'Keep editing',
@@ -281,7 +281,9 @@
         }
     });
     cancel.addEventListener('click', () => dismiss());
-    dialog.addEventListener('click', event => { if (event.target === dialog) dismiss(); });
+    dialog.addEventListener('click', event => {
+        if (event.target === dialog && !dialog.classList.contains('is-danger')) dismiss();
+    });
     dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
     dialog.addEventListener('keydown', event => {
         if (event.key === 'Escape') {

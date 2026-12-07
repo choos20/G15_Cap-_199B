@@ -280,7 +280,7 @@
                    data-confirm
                    data-confirm-title="Cancel account creation?"
                    data-confirm-body="Any information you entered will be lost."
-                   data-confirm-tone="warning"
+                   data-confirm-tone="danger"
                    data-confirm-ok="Leave page"
                    data-confirm-cancel="Keep creating">Cancel</a>
                 <button type="submit" class="cu-btn-primary">Create account</button>
