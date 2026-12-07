@@ -3,8 +3,8 @@
     @switch($name)
         @case('clock') <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/> @break
         @case('check-circle') <circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/> @break
-        @case('calendar') <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 4h2m6 0h2"/> @break
-        @case('calendar-check') <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18M9 16l2 2 4-4"/> @break
+        @case('calendar') <path d="M6.2 7.4h15.5L20 21H4.8L6.2 7.4Z"/><path d="M7.8 7.4V5.1a1.65 1.65 0 0 1 3.3 0v2.3m1 0V5.1a1.65 1.65 0 0 1 3.3 0v2.3m1 0V5.1a1.65 1.65 0 0 1 3.3 0v2.3"/><path d="M6 9.2h15.1"/><path d="M2.2 9.2h11.9a1.9 1.9 0 0 1 1.9 1.9v1a3.1 3.1 0 0 1-3.1 3.1H2.2A1.7 1.7 0 0 1 .5 13.5v-2.6a1.7 1.7 0 0 1 1.7-1.7Z" fill="currentColor" stroke="none"/><path d="M8 17h1m3 0h1m3 0h1M7.5 19.5h1m3 0h1m3 0h1" stroke-width="1.6"/> @break
+        @case('calendar-check') <path d="M6.2 7.4h15.5L20 21H4.8L6.2 7.4Z"/><path d="M7.8 7.4V5.1a1.65 1.65 0 0 1 3.3 0v2.3m1 0V5.1a1.65 1.65 0 0 1 3.3 0v2.3m1 0V5.1a1.65 1.65 0 0 1 3.3 0v2.3"/><path d="M6 9.2h15.1"/><path d="M2.2 9.2h11.9a1.9 1.9 0 0 1 1.9 1.9v1a3.1 3.1 0 0 1-3.1 3.1H2.2A1.7 1.7 0 0 1 .5 13.5v-2.6a1.7 1.7 0 0 1 1.7-1.7Z" fill="currentColor" stroke="none"/><path d="m13.4 17.4 1.7 1.7 3.3-3.4" stroke-width="1.8"/> @break
         @case('desktop') <rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/> @break
         @case('smartphone') <rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/> @break
         @case('tablet') <rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/> @break
