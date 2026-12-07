@@ -4,10 +4,11 @@
 
 @section('content')
     <div class="page-card mfa-page-card">
-        <x-back-button href="{{ route('account.security') }}">Back to account security</x-back-button>
-
-        <div class="mfa-eyebrow">Account security</div>
-        <div class="section-title">Set up two-factor authentication</div>
+        <div class="mfa-enroll-header">
+            <x-back-button href="{{ route('account.security') }}">Back to account security</x-back-button>
+            <div class="mfa-eyebrow">Account security</div>
+            <div class="section-title">Set up two-factor authentication</div>
+        </div>
         <div class="section-subtitle">
             Protect your {{ role_label($user->role) }} account with an extra sign-in step.
         </div>
@@ -75,4 +76,9 @@
 
 @push('styles')
     @include('mfa._styles')
+    <style>
+        .mfa-enroll-header { display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
+        .mfa-enroll-header .pl-back-button { margin:0; padding-left:0; }
+        .mfa-enroll-header .mfa-eyebrow, .mfa-enroll-header .section-title { margin:0; }
+    </style>
 @endpush
