@@ -1155,6 +1155,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}/csa-compliance/start', [CsaComplianceController::class, 'start'])->whereNumber('project')->name('projects.csa_compliance.start');
     Route::post('/projects/{project}/csa-compliance', [CsaComplianceController::class, 'save'])->whereNumber('project')->name('projects.csa_compliance.save');
     Route::post('/projects/{project}/csa-compliance/review', [CsaComplianceController::class, 'review'])->whereNumber('project')->name('projects.csa_compliance.review');
+    Route::post('/projects/{project}/csa-compliance/signed-loi', [CsaComplianceController::class, 'uploadSignedLoi'])->whereNumber('project')->name('projects.csa_compliance.signed_loi');
+    Route::post('/projects/{project}/csa-compliance/final-verification', [CsaComplianceController::class, 'verifySignedLoi'])->whereNumber('project')->name('projects.csa_compliance.final_verification');
     Route::post('/projects/{project}/csa-compliance/requirements', [CsaComplianceController::class, 'addRequirement'])->whereNumber('project')->name('projects.csa_compliance.requirements');
     Route::patch('/projects/{project}/csa-compliance/requirements/{requirement}', [CsaComplianceController::class, 'updateRequirement'])->whereNumber('project')->whereNumber('requirement')->name('projects.csa_compliance.requirements.update');
     Route::post('/projects/{project}/csa-compliance/apply-standard', [CsaComplianceController::class, 'applyStandard'])->whereNumber('project')->name('projects.csa_compliance.apply_standard');

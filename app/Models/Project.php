@@ -47,6 +47,9 @@ class Project extends Model
         return match ($this->csa_state) {
             'submitted' => 'Submitted to CSA',
             'changes_requested' => 'Additional documents requested',
+            'awaiting_signed_loi' => 'Documents reviewed · Awaiting signed LOI',
+            'signed_loi_correction' => 'Corrected signed LOI requested',
+            'signed_loi_submitted' => 'Signed LOI submitted · Awaiting CSA verification',
             'cleared' => 'CSA cleared',
             'amendment_required' => 'Proposal amendment requested',
             default => 'Awaiting PI compliance',
@@ -103,7 +106,7 @@ class Project extends Model
             return null;
         }
 
-        if ($this->status === 'approved' && $this->csa_state !== 'submitted') {
+        if ($this->status === 'approved' && ! in_array($this->csa_state, ['submitted', 'signed_loi_submitted'], true)) {
             return null;
         }
 
@@ -143,6 +146,9 @@ class Project extends Model
             'approved' => match ($this->csa_state) {
                 'submitted' => 'CSA reviews the submitted documents before granting final clearance.',
                 'changes_requested' => 'Complete the requested documents and resubmit them directly to CSA. CELP endorsements remain valid.',
+                'awaiting_signed_loi' => 'Obtain the requested signature and upload the signed Letter of Intent.',
+                'signed_loi_correction' => 'Correct and resubmit the signed Letter of Intent to CSA.',
+                'signed_loi_submitted' => 'CSA verifies the signed Letter of Intent and printed copies before final clearance.',
                 default => 'Complete the CSA requirements checklist and submit it for final clearance.',
             },
             'csa_cleared' => 'The activity is fully approved and may proceed.',

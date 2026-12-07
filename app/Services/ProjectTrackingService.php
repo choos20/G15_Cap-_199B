@@ -89,7 +89,7 @@ class ProjectTrackingService
     public function canAct(User $user, Project $project): bool
     {
         return ! $project->trashed()
-            && ($user->role !== 'csa_director' || $project->csa_state === 'submitted')
+            && ($user->role !== 'csa_director' || in_array($project->csa_state, ['submitted', 'signed_loi_submitted'], true))
             && isset(Project::REVIEW_STAGES[$user->role])
             && Project::REVIEW_STAGES[$user->role] === $project->status;
     }
@@ -166,6 +166,9 @@ class ProjectTrackingService
             'project.csa_requirement_requested' => 'CSA requirement added',
             'project.csa_requirement_updated' => 'CSA requirement changed',
             'project.csa_review_saved' => 'CSA document review updated',
+            'project.csa_initial_accepted' => 'Initial CSA documents accepted · Signed LOI requested',
+            'project.csa_signed_loi_submitted' => 'Signed LOI submitted for CSA verification',
+            'project.csa_signed_loi_correction' => 'Corrected signed LOI requested',
             default => match ($status) {
                 'endorsed_by_secretary' => 'Endorsed by CELP Secretary',
                 'endorsed_by_coordinator' => 'Endorsed by CELP Coordinator',

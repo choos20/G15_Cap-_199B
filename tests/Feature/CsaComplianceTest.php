@@ -103,6 +103,42 @@ class CsaComplianceTest extends TestCase
             $table->string('location_scope')->default('all');
             $table->string('condition_key')->default('always');
         });
+        (require base_path('database/migrations/2026_12_07_000002_create_csa_signed_loi_reviews.php'))->up();
+    }
+
+    public function test_signed_loi_requires_csa_verification_and_printed_copies_before_clearance(): void
+    {
+        $this->standard('Letter of Intent');
+        $this->standard('Participant list');
+        [$owner, $project] = $this->endorsed();
+        $csa = $this->user('csa_director');
+        $this->submitAll($owner, $project);
+        $documents = $this->latest($project)->currentDocuments()->get();
+        $decisions = $documents->mapWithKeys(fn ($doc) => [$doc->id => ['status' => 'accepted']])->all();
+        $this->review($csa, $project, 'clear', $decisions)->assertSessionHasErrors('compliance');
+        $loi = $documents->first();
+        $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), [
+            'edit_token' => $this->latest($project)->edit_token, 'action' => 'accept_initial', 'decisions' => $decisions,
+            'reviewed_document_id' => $loi->id, 'signatory' => 'Vice President', 'print_instructions' => 'Two copies to CSA.',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('awaiting_signed_loi', $project->fresh()->csa_state);
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Vice President')->assertSee('Download reviewed LOI');
+        $staleToken = $this->latest($project)->edit_token;
+        $this->actingAs($this->user('student_org'))->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $staleToken, 'signed_loi' => $this->pdf('other.pdf')])->assertForbidden();
+        $this->actingAs($owner);
+        $this->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $this->latest($project)->edit_token, 'signed_loi' => $this->pdf('signed.pdf')])->assertSessionHasNoErrors();
+        $this->assertSame('signed_loi_submitted', $project->fresh()->csa_state);
+        $token = $this->latest($project)->edit_token;
+        $this->actingAs($owner)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $token, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertForbidden();
+        $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $staleToken, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertSessionHasErrors('compliance');
+        $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $token, 'action' => 'clear'])->assertSessionHasErrors(['signature_verified', 'printed_received']);
+        $this->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $token, 'action' => 'correct', 'reason' => 'Wrong signatory.'])->assertSessionHasNoErrors();
+        $this->assertSame('signed_loi_correction', $project->fresh()->csa_state);
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertSee('Wrong signatory.');
+        $this->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $this->latest($project)->edit_token, 'signed_loi' => $this->pdf('corrected.pdf')])->assertSessionHasNoErrors();
+        $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $this->latest($project)->edit_token, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('csa_cleared', $project->fresh()->status);
+        $this->assertSame(2, $this->latest($project)->currentDocuments()->where('review_status', 'accepted')->count());
     }
 
     public function test_location_and_activity_conditions_select_the_correct_requirements(): void
@@ -161,7 +197,7 @@ class CsaComplianceTest extends TestCase
         $additional = app(CsaComplianceService::class)->requirements($project->fresh())->firstWhere('title', 'Special permit');
         $this->save($owner, $project, [$additional->id => $this->pdf('permit.pdf')], 'submit')->assertSessionHasNoErrors();
         $decisions = $this->latest($project)->currentDocuments()->get()->mapWithKeys(fn ($document) => [$document->id => ['status' => 'accepted']])->all();
-        $this->review($csa, $project, 'clear', $decisions)->assertSessionHasNoErrors();
+        $this->completeClearance($csa, $project, $decisions);
         $this->assertSame('csa_cleared', $project->fresh()->status);
     }
 
@@ -345,7 +381,7 @@ class CsaComplianceTest extends TestCase
         $this->submitAll($owner, $project);
         $document = $this->latest($project)->currentDocuments()->firstOrFail();
         $project->forceFill(['notification_seen_at' => now()])->save();
-        $this->review($csa, $project, 'clear', [$document->id => ['status' => 'accepted']])->assertSessionHasNoErrors();
+        $this->completeClearance($csa, $project, [$document->id => ['status' => 'accepted']]);
         $this->assertNull($project->fresh()->notification_seen_at);
         $this->assertTrue($project->fresh()->canConductActivity());
         $this->assertSame('cleared', $this->latest($project)->status);
@@ -559,8 +595,8 @@ class CsaComplianceTest extends TestCase
         $this->post(route('projects.csa_compliance.save', $project), ['action' => 'submit', 'edit_token' => $oldToken])
             ->assertSessionHasErrors('compliance');
         $this->save($owner, $project, [], 'submit')->assertSessionHasNoErrors();
-        $this->review($csa, $project, 'clear')->assertSessionHasNoErrors();
-        $this->assertSame('csa_cleared', $project->fresh()->status);
+        $this->review($csa, $project, 'clear')->assertSessionHasErrors('compliance');
+        $this->assertSame('approved', $project->fresh()->status);
     }
 
     public function test_future_only_changes_can_later_be_applied_to_existing_checklists_and_preserve_uploads(): void
@@ -610,7 +646,7 @@ class CsaComplianceTest extends TestCase
         $this->submitAll($clearedOwner, $cleared);
         $csa = $this->user('csa_director');
         $doc = $this->latest($cleared)->currentDocuments()->firstOrFail();
-        $this->review($csa, $cleared, 'clear', [$doc->id => ['status' => 'accepted']])->assertSessionHasNoErrors();
+        $this->completeClearance($csa, $cleared, [$doc->id => ['status' => 'accepted']]);
         [$archivedOwner, $archived] = $this->endorsed();
         $archived->delete();
         $tokens = [$submitted->id => $this->latest($submitted)->edit_token, $cleared->id => $this->latest($cleared)->edit_token];
@@ -805,7 +841,7 @@ class CsaComplianceTest extends TestCase
         $this->assertCount(2, $this->latest($project)->currentDocuments()->get());
         $this->assertNull($saved->fresh()->replaced_at);
         $this->actingAs($this->user('csa_director'))->get(route('projects.csa_compliance.show', $project))
-            ->assertOk()->assertSee('Approve CSA clearance')->assertSee('value="clear"', false);
+            ->assertOk()->assertSee('Accept initial documents')->assertSee('value="accept_initial"', false);
     }
 
     public function test_php_upload_failures_name_the_requirement_and_preserve_the_saved_replacement_for_both_actions(): void
@@ -947,5 +983,18 @@ class CsaComplianceTest extends TestCase
     private function review(User $csa, Project $project, string $action, array $decisions = [], ?string $comments = null)
     {
         return $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), ['edit_token' => $this->latest($project)->edit_token, 'action' => $action, 'decisions' => $decisions, 'comments' => $comments]);
+    }
+
+    private function completeClearance(User $csa, Project $project, array $decisions = []): void
+    {
+        $submission = $this->latest($project);
+        $doc = $submission->currentDocuments()->firstOrFail();
+        $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), [
+            'edit_token' => $submission->edit_token, 'action' => 'accept_initial', 'decisions' => $decisions,
+            'reviewed_document_id' => $doc->id, 'signatory' => 'Vice President', 'print_instructions' => 'Deliver printed copies.',
+        ])->assertSessionHasNoErrors();
+        $owner = User::findOrFail($project->created_by);
+        $this->actingAs($owner)->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $this->latest($project)->edit_token, 'signed_loi' => $this->pdf('signed.pdf')])->assertSessionHasNoErrors();
+        $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $this->latest($project)->edit_token, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertSessionHasNoErrors();
     }
 }

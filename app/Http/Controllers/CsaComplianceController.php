@@ -7,6 +7,7 @@ use App\Http\Requests\SaveCsaComplianceRequest;
 use App\Models\CsaDocument;
 use App\Models\CsaRequirement;
 use App\Models\CsaSubmission;
+use App\Models\CsaSignedLoiReview;
 use App\Models\Project;
 use App\Models\Template;
 use App\Services\CsaComplianceService;
@@ -59,7 +60,7 @@ class CsaComplianceController extends Controller
             'requirements' => $requirements, 'documents' => $documents,
             'isOwner' => $isOwner, 'isCsa' => $isCsa, 'isCurrent' => $isCurrent,
             'canEdit' => $canEdit, 'canReview' => $canReview,
-            'canManage' => $isCsa && ! $project->trashed() && $project->status === 'approved' && (! $submission || $isCurrent),
+            'canManage' => $isCsa && ! $project->trashed() && $project->status === 'approved' && (! $submission || $isCurrent) && ! in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_submitted', 'signed_loi_correction'], true),
             'canChangeRequirements' => $isCsa && $isCurrent && ! $project->trashed() && $project->status === 'approved'
                 && in_array($submission->status, ['draft', 'changes_requested', 'submitted'], true),
             'versions' => CsaSubmission::where('project_id', $project->id)->orderByDesc('version')->get(),
@@ -68,6 +69,7 @@ class CsaComplianceController extends Controller
             'tracking' => $this->tracking,
             'templates' => $isCsa ? Template::where('source', 'csa')->orderBy('original_name')->get() : collect(),
             'uploadLimits' => app(CsaUploadLimits::class)->current(),
+            'loiReview' => $submission ? CsaSignedLoiReview::where('submission_id', $submission->id)->with(['reviewedDocument', 'signedDocument'])->first() : null,
         ]);
     }
 
@@ -128,7 +130,10 @@ class CsaComplianceController extends Controller
         abort_unless($request->user()->role === 'csa_director', 403);
         $validated = $request->validate([
             'edit_token' => ['required', 'uuid'],
-            'action' => ['required', 'in:save_review,request_documents,clear,amendment'],
+            'action' => ['required', 'in:save_review,request_documents,clear,amendment,accept_initial'],
+            'reviewed_document_id' => ['required_if:action,accept_initial', 'nullable', 'integer'],
+            'signatory' => ['required_if:action,accept_initial', 'nullable', 'string', 'max:200'],
+            'print_instructions' => ['required_if:action,accept_initial', 'nullable', 'string', 'max:2000'],
             'comments' => ['required_if:action,request_documents,amendment', 'nullable', 'string', 'max:2000'],
             'decisions' => ['nullable', 'array', 'max:1000'],
             'decisions.*.status' => ['required', 'in:pending,accepted,needs_correction'],
@@ -137,15 +142,77 @@ class CsaComplianceController extends Controller
         DB::transaction(function () use ($request, $project, $validated): void {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
             $this->compliance->review($locked, $request->user(), $validated['edit_token'], $validated['action'],
-                $validated['decisions'] ?? [], $validated['comments'] ?? null);
+                $validated['decisions'] ?? [], $validated['comments'] ?? null, $validated);
         });
 
         return redirect()->route('projects.csa_compliance.show', $project)->with('status', match ($validated['action']) {
             'clear' => 'CSA clearance granted. The activity is fully approved.',
+            'accept_initial' => 'Initial documents accepted. The signed LOI is now requested.',
             'request_documents' => 'Document request sent to the project initiator.',
             'amendment' => 'Proposal returned for amendment and a new CELP review.',
             default => 'Document review saved.',
         });
+    }
+
+    public function uploadSignedLoi(Request $request, Project $project)
+    {
+        $this->compliance->assertOwner($request->user(), $project);
+        $validated = $request->validate(['edit_token' => ['required', 'uuid'], 'signed_loi' => ['required', 'file', 'mimes:pdf,doc,docx,png,jpg,jpeg,webp', 'max:5120']]);
+        $file = $request->file('signed_loi');
+        try {
+            $this->documents->validateUpload($file);
+        } catch (DocumentPreviewException $error) {
+            throw ValidationException::withMessages(['signed_loi' => $error->getMessage()]);
+        }
+        $stored = null;
+        try {
+            DB::transaction(function () use ($request, $project, $validated, $file, &$stored): void {
+                $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+                abort_unless($locked->status === 'approved' && in_array($locked->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true), 409);
+                $submission = $this->compliance->latest($locked);
+                abort_unless($submission, 409);
+                $this->compliance->assertToken($submission, $validated['edit_token']);
+                $review = CsaSignedLoiReview::where('submission_id', $submission->id)->lockForUpdate()->firstOrFail();
+                $stored = $this->documents->storeUpload($file, new CsaDocument(['submission_id' => $submission->id, 'requirement_id' => null, 'uploaded_by' => $request->user()->id, 'review_status' => 'pending']), 'csa_compliance');
+                $review->update(['signed_document_id' => $stored->id, 'correction_reason' => null, 'verified_by' => null, 'verified_at' => null, 'printed_copies_received_at' => null]);
+                $submission->forceFill(['status' => 'signed_loi_submitted', 'edit_token' => (string) Str::uuid()])->save();
+                $locked->forceFill(['csa_state' => 'signed_loi_submitted', 'notification_seen_at' => null])->save();
+                $this->tracking->recordComplianceEvent($locked, $request->user(), 'project.csa_signed_loi_submitted', 'Signed LOI submitted for CSA verification.', ['document_id' => $stored->id, 'submission_id' => $submission->id]);
+            });
+        } catch (\Throwable $error) {
+            if ($stored) $this->documents->deleteStoredFile($stored);
+            throw $error;
+        }
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', 'Signed LOI submitted for CSA verification.');
+    }
+
+    public function verifySignedLoi(Request $request, Project $project)
+    {
+        abort_unless($request->user()->role === 'csa_director', 403);
+        $validated = $request->validate(['edit_token' => ['required', 'uuid'], 'action' => ['required', 'in:correct,clear'], 'reason' => ['required_if:action,correct', 'nullable', 'string', 'max:2000'], 'signature_verified' => ['exclude_unless:action,clear', 'required', 'accepted'], 'printed_received' => ['exclude_unless:action,clear', 'required', 'accepted']]);
+        DB::transaction(function () use ($request, $project, $validated): void {
+            $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'approved' && $locked->csa_state === 'signed_loi_submitted', 409);
+            $submission = $this->compliance->latest($locked);
+            abort_unless($submission, 409);
+            $this->compliance->assertToken($submission, $validated['edit_token']);
+            $review = CsaSignedLoiReview::where('submission_id', $submission->id)->lockForUpdate()->firstOrFail();
+            abort_unless($review->signed_document_id, 409);
+            if ($validated['action'] === 'correct') {
+                $review->update(['correction_reason' => $validated['reason']]);
+                $locked->forceFill(['csa_state' => 'signed_loi_correction', 'notification_seen_at' => null])->save();
+                $submission->status = 'signed_loi_correction';
+                $this->tracking->recordComplianceEvent($locked, $request->user(), 'project.csa_signed_loi_correction', $validated['reason'], ['submission_id' => $submission->id, 'document_id' => $review->signed_document_id]);
+            } else {
+                $review->update(['verified_by' => $request->user()->id, 'verified_at' => now(), 'printed_copies_received_at' => now()]);
+                $locked->forceFill(['status' => 'csa_cleared', 'csa_state' => 'cleared', 'review_comments' => null, 'notification_seen_at' => null])->save();
+                $submission->forceFill(['status' => 'cleared', 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
+                $this->tracking->recordTransition($locked, 'approved', $request->user(), 'Signed LOI verified and printed copies received.');
+            }
+            $submission->edit_token = (string) Str::uuid();
+            $submission->save();
+        });
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', $validated['action'] === 'clear' ? 'Final CSA clearance granted.' : 'Corrected signed LOI requested.');
     }
 
     public function addRequirement(Request $request, Project $project)

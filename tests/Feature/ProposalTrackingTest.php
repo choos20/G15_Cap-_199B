@@ -95,6 +95,7 @@ class ProposalTrackingTest extends TestCase
             $table->timestamps();
         });
         $this->createCsaComplianceSchema();
+        (require base_path('database/migrations/2026_12_07_000002_create_csa_signed_loi_reviews.php'))->up();
     }
 
     public function test_review_queues_keep_six_columns_real_workflow_statuses_and_proposal_specific_actions(): void
@@ -460,7 +461,15 @@ class ProposalTrackingTest extends TestCase
                 $extra['edit_token'] = $submission->fresh()->edit_token;
                 DB::table('notifications')->delete();
             }
-            $this->actingAs($users[$actorRole])->post(route('projects.'.$routeKey.'_review.update', $project), ['action' => $action, 'comments' => 'Decision details.'] + $extra)->assertSessionHasNoErrors();
+            if ($actorRole === 'csa_director' && $action === 'clear') {
+                $doc = $submission->currentDocuments()->firstOrFail();
+                $this->actingAs($users[$actorRole])->post(route('projects.csa_compliance.review', $project), ['action' => 'accept_initial', 'edit_token' => $submission->fresh()->edit_token, 'reviewed_document_id' => $doc->id, 'signatory' => 'Vice President', 'print_instructions' => 'Deliver copies.'])->assertSessionHasNoErrors();
+                $this->actingAs($owner)->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $submission->fresh()->edit_token, 'signed_loi' => UploadedFile::fake()->createWithContent('signed.pdf', '%PDF-1.4 signed')])->assertSessionHasNoErrors();
+                DB::table('notifications')->delete();
+                $this->actingAs($users[$actorRole])->post(route('projects.csa_compliance.final_verification', $project), ['action' => 'clear', 'edit_token' => $submission->fresh()->edit_token, 'signature_verified' => 1, 'printed_received' => 1])->assertSessionHasNoErrors();
+            } else {
+                $this->actingAs($users[$actorRole])->post(route('projects.'.$routeKey.'_review.update', $project), ['action' => $action, 'comments' => 'Decision details.'] + $extra)->assertSessionHasNoErrors();
+            }
             $this->assertSame($expected, $project->fresh()->status);
             $recipients = [$users['celp_secretary'], $users['coordinator'], $owner];
             if ($expected === 'approved') {

@@ -36,7 +36,7 @@
                 @if($project->archived_at)<p class="pt-archived-date">Archived <time datetime="{{ $project->archived_at->toIso8601String() }}">{{ $project->archived_at->copy()->timezone('Asia/Manila')->format('M d, Y · g:i A') }} PHT</time></p>@endif
             </div>
             @if($isInitiator && ! $project->trashed() && $project->status === 'approved')
-                <a class="pt-button pt-button--primary" href="{{ route('projects.csa_compliance.show', $project) }}"><x-ui-icon name="shield" :size="17" /> {{ $project->csa_state === 'submitted' ? 'View CSA submission' : 'Submit CSA requirements' }}</a>
+                <a class="pt-button pt-button--primary" href="{{ route('projects.csa_compliance.show', $project) }}"><x-ui-icon name="shield" :size="17" /> {{ in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true) ? 'Upload signed LOI' : (in_array($project->csa_state, ['submitted', 'signed_loi_submitted'], true) ? 'View CSA submission' : 'Submit CSA requirements') }}</a>
             @elseif(auth()->user()->role === 'csa_director' && ! $project->trashed() && $project->status === 'approved')
                 <a class="pt-button pt-button--primary" href="{{ route('projects.csa_compliance.show', $project) }}"><x-ui-icon name="clipboard" :size="17" /> Open CSA checklist</a>
             @elseif($canAct)

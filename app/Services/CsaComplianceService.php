@@ -6,6 +6,7 @@ use App\Exceptions\DocumentPreviewException;
 use App\Models\CsaDocument;
 use App\Models\CsaRequirement;
 use App\Models\CsaSubmission;
+use App\Models\CsaSignedLoiReview;
 use App\Models\Project;
 use App\Models\TemplateVersion;
 use App\Models\User;
@@ -256,7 +257,7 @@ class CsaComplianceService
         return $submission;
     }
 
-    public function review(Project $project, User $reviewer, string $token, string $action, array $decisions, ?string $comments): void
+    public function review(Project $project, User $reviewer, string $token, string $action, array $decisions, ?string $comments, array $loi = []): void
     {
         abort_unless($reviewer->role === 'csa_director' && ! $project->trashed() && $project->status === 'approved', 403);
         $submission = $this->latest($project);
@@ -280,16 +281,25 @@ class CsaComplianceService
             ]);
         }
         if ($action === 'clear') {
+            throw ValidationException::withMessages(['compliance' => 'Initial documents must be accepted and the signed LOI verified before final clearance.']);
+        } elseif ($action === 'accept_initial') {
             $requirements = $this->requirements($project);
             $documents = $submission->currentDocuments()->get()->keyBy('requirement_id');
             if ($requirements->isEmpty() || $requirements->contains(fn ($item) => $item->is_required
                 && $documents->get($item->id)?->review_status !== 'accepted')
                 || $documents->contains(fn ($document) => $document->review_status === 'needs_correction')) {
-                throw ValidationException::withMessages(['compliance' => 'Accept every required document and resolve corrections before granting CSA clearance.']);
+                throw ValidationException::withMessages(['compliance' => 'Accept every required document and resolve corrections before proceeding.']);
             }
-            $project->forceFill(['status' => 'csa_cleared', 'csa_state' => 'cleared', 'review_comments' => null, 'notification_seen_at' => null])->save();
-            $submission->status = 'cleared';
-            $this->tracking->recordTransition($project, 'approved', $reviewer, $comments);
+            $reviewed = $documents->first(fn ($document) => (int) $document->id === (int) ($loi['reviewed_document_id'] ?? 0));
+            if (! $reviewed || $reviewed->review_status !== 'accepted') {
+                throw ValidationException::withMessages(['reviewed_document_id' => 'Select the accepted Letter of Intent from this submission.']);
+            }
+            CsaSignedLoiReview::create(['project_id' => $project->id, 'submission_id' => $submission->id,
+                'reviewed_document_id' => $reviewed->id, 'signatory' => $loi['signatory'],
+                'print_instructions' => $loi['print_instructions'], 'authorized_by' => $reviewer->id, 'authorized_at' => now()]);
+            $project->forceFill(['csa_state' => 'awaiting_signed_loi', 'notification_seen_at' => null])->save();
+            $submission->status = 'awaiting_signed_loi';
+            $this->tracking->recordComplianceEvent($project, $reviewer, 'project.csa_initial_accepted', 'Initial documents accepted; signed LOI requested.', ['submission_id' => $submission->id]);
         } elseif ($action === 'request_documents') {
             $project->forceFill(['csa_state' => 'changes_requested', 'notification_seen_at' => null])->save();
             $submission->status = 'changes_requested';
@@ -315,7 +325,7 @@ class CsaComplianceService
         $submission = $this->latest($project);
         abort_unless($submission, 409, 'Prepare a checklist first.');
         $this->assertToken($submission, $token);
-        if ($submission->status === 'amendment_required' || $submission->status === 'cleared') {
+        if (! in_array($submission->status, ['draft', 'submitted', 'changes_requested'], true)) {
             abort(409, 'This review cycle is closed.');
         }
         $requirement = CsaRequirement::create($attributes + [
@@ -344,6 +354,7 @@ class CsaComplianceService
         $submission = $this->latest($project);
         abort_unless($submission, 409, 'Prepare a checklist first.');
         $this->assertToken($submission, $token);
+        abort_unless(in_array($submission->status, ['draft', 'submitted', 'changes_requested'], true), 409, 'Initial review has already been completed.');
         $existing = CsaRequirement::where('project_id', $project->id)->where('review_cycle', $project->csa_review_cycle ?? 0)->pluck('source_requirement_id')->filter();
         $titles = $this->requirements($project)->map(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)));
         $standards = $this->applicableStandards($project)->whereNotIn('id', $existing)

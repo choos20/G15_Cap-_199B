@@ -23,6 +23,9 @@
         $stageIndex === 4 => 'CSA clearance complete — proposal fully approved.',
         $stageIndex === 3 && $project->csa_state === 'awaiting_submission' => 'Awaiting CSA requirements from the project initiator.',
         $stageIndex === 3 && $project->csa_state === 'changes_requested' => 'Awaiting additional CSA documents from the project initiator.',
+        $stageIndex === 3 && $project->csa_state === 'awaiting_signed_loi' => 'Initial documents reviewed · Signed LOI pending.',
+        $stageIndex === 3 && $project->csa_state === 'signed_loi_correction' => 'Awaiting a corrected signed LOI from the project initiator.',
+        $stageIndex === 3 && $project->csa_state === 'signed_loi_submitted' => 'Signed LOI submitted · Awaiting CSA verification.',
         $stageIndex >= 0 => $reviewStages[$stageIndex]['awaiting'],
         default => 'Contact the CELP Secretary to confirm the current review stage.',
     };
@@ -61,7 +64,7 @@
                 </span>
                 <div class="pt-stage-copy">
                     <strong>{{ $stage['name'] }}</strong>
-                    <span class="pt-stage-status">{{ $isDone ? $stage['outcome'] : ($isCurrent ? ($isArchived ? 'Paused while archived' : ($isReturned ? 'Returned for revision' : ($stageIndex === 3 && in_array($project->csa_state, ['awaiting_submission', 'changes_requested'], true) ? 'Awaiting PI documents' : 'Awaiting review'))) : 'Pending') }}</span>
+                    <span class="pt-stage-status">{{ $isDone ? $stage['outcome'] : ($isCurrent ? ($isArchived ? 'Paused while archived' : ($isReturned ? 'Returned for revision' : ($stageIndex === 3 && $project->csa_state ? $project->csaStatusLabel() : 'Awaiting review'))) : 'Pending') }}</span>
                 </div>
             </li>
         @endforeach
