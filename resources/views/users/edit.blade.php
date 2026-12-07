@@ -42,21 +42,21 @@
         }
     @endphp
     <style>
-        .cu-form-shell,.cu-access-card { width:100%; max-width:100%; }
-        .cu-form-card { padding:0; overflow:hidden; border:1px solid #e0e9e4; }
-        .cu-section { padding:28px; }
+        .cu-form-shell { width:100%; max-width:1120px; margin-inline:auto; }
+        .cu-access-card { width:100%; max-width:100%; }
+        .cu-form-card { padding:0; overflow:hidden; border:1px solid #e2e8e5; border-radius:18px; box-shadow:0 12px 32px rgba(16,58,48,.08); }
+        .cu-section { padding:28px 32px; }
         .cu-section + .cu-section { border-top:1px solid #e5e7eb; }
-        .cu-section-head { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
-        .cu-section-icon { width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:#eef2ff; color:#4338ca; flex-shrink:0; }
-        .cu-section-title { font-size:1.05rem; font-weight:700; color:#0f172a; margin:0; }
-        .cu-section-sub { font-size:0.85rem; color:#6b7f77; margin-top:5px; line-height:1.7; }
+        .cu-section-head { display:flex; align-items:flex-start; gap:0; margin-bottom:22px; }
+        .cu-section-title { font-size:1.2rem; font-weight:700; color:#123d32; letter-spacing:-.015em; margin:0; }
+        .cu-section-sub { font-size:.96rem; color:#52665d; margin-top:4px; line-height:1.5; }
         .cu-grid { display:grid; gap:18px; }
         .cu-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .cu-grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
         .cu-field { min-width:0; }
         .cu-field-wide { grid-column:1/-1; }
         .cu-contact { margin-top:24px; padding-top:24px; border-top:1px solid #edf2ef; }
-        .cu-subheading { margin:0 0 16px; color:#426353; font-size:.78rem; font-weight:700; }
+        .cu-subheading { margin:0 0 16px; color:#123d32; font-size:.96rem; font-weight:700; }
         .cu-section-top { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:22px; }
         .cu-section-top .cu-section-head { margin-bottom:0; }
         .cu-manage-link { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; padding:10px 12px; border:1px solid #c9e7d7; border-radius:9px; background:#f2fbf6; color:#147352; font-size:.76rem; font-weight:650; text-decoration:none; }
@@ -66,13 +66,13 @@
         .cu-academic-name > strong { display:block; color:#345d45; font-size:.84rem; font-weight:550; line-height:1.6; overflow-wrap:anywhere; }
         @media (max-width:1180px) { .cu-grid-3 { grid-template-columns:repeat(2,minmax(0,1fr)); } .cu-section-top { flex-wrap:wrap; gap:14px; } }
         @media (max-width:640px) { .cu-grid-2,.cu-grid-3 { grid-template-columns:1fr; } .cu-section { padding:22px 18px; } .cu-actions { padding:20px 18px !important; flex-wrap:wrap; } .cu-actions > * { justify-content:center; flex:1; } }
-        .cu-field label { display:block; font-weight:700; font-size:0.9rem; color:#0f172a; margin-bottom:8px; }
+        .cu-field label { display:block; font-weight:650; font-size:.94rem; color:#183b31; margin-bottom:7px; line-height:1.45; }
         .cu-field input[type=text], .cu-field input[type=email], .cu-field select, .cu-field textarea {
-            width:100%; min-height:46px; padding:12px 14px; border:1px solid #d7e2dc; border-radius:10px; font:inherit; background:#fbfdfc; transition:all 150ms ease;
+            width:100%; min-height:48px; padding:11px 13px; border:1px solid #cbd5d1; border-radius:9px; font:inherit; font-size:16px; color:#173a30; background:#fff; transition:border-color 150ms ease,box-shadow 150ms ease;
         }
-        .cu-field input:focus, .cu-field select:focus, .cu-field textarea:focus { outline:none; border-color:#0b956c; background:#fff; box-shadow:0 0 0 3px rgba(11,149,108,0.1); }
+        .cu-field input:focus, .cu-field select:focus, .cu-field textarea:focus { outline:3px solid rgba(11,118,86,.15); border-color:#0b7656; }
         .cu-field input:disabled,.cu-field select:disabled { background:#f1f5f9; color:#52665d; cursor:not-allowed; }
-        .cu-field .hint { font-size:0.76rem; color:#7f9387; margin-top:7px; line-height:1.6; }
+        .cu-field .hint { font-size:.86rem; color:#52665d; margin-top:6px; line-height:1.5; }
         .cu-role-pill { display:inline-flex; padding:8px 16px; border-radius:999px; font-size:0.9rem; font-weight:700; background:#eef2ff; color:#4338ca; }
         .cu-logo-drop {
             display:flex; align-items:center; gap:16px; padding:16px; border:2px dashed #cbd5e1; border-radius:16px; background:#f8fbff; cursor:pointer; transition:all 150ms ease;
@@ -190,9 +190,6 @@
         <div class="card cu-form-card">
             <div class="cu-section">
                 <div class="cu-section-head">
-                    <div class="cu-section-icon" style="background:#fef3c7; color:#92400e">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z" fill="currentColor"/></svg>
-                    </div>
                     <div>
                         <h3 class="cu-section-title">Account details</h3>
                         <div class="cu-section-sub">Review the account holder's identity and contact information.</div>
@@ -261,7 +258,6 @@
             @if($workflowAssignment)
                 <section class="cu-section" aria-labelledby="workflow-assignment-title">
                     <div class="cu-section-head">
-                        <span class="cu-section-icon" style="background:#ecf9f1;color:#08765a"><x-ui-icon name="users" :size="19" /></span>
                         <div>
                             <h3 class="cu-section-title" id="workflow-assignment-title">Workflow Assignment</h3>
                             <p class="cu-section-sub">Current responsibility for this account’s proposal review stage.</p>
@@ -283,7 +279,6 @@
             <div class="cu-section">
                 <div class="cu-section-top">
                     <div class="cu-section-head">
-                        <span class="cu-section-icon" style="background:#ecf9f1;color:#08765a"><x-ui-icon name="building" /></span>
                         <div><h3 class="cu-section-title">Participant details</h3><p class="cu-section-sub" style="margin-bottom:0">Update the college and program shown on attendance reports.</p></div>
                     </div>
                     @if($canEditAcademics)<a class="cu-manage-link" href="{{ route('academic-catalog.index') }}"><x-ui-icon name="settings" :size="16" />Manage colleges &amp; programs</a>@endif
@@ -323,9 +318,6 @@
             @else
             <div class="cu-section">
                 <div class="cu-section-head">
-                    <div class="cu-section-icon" style="background:#ecfdf5; color:#047857">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
-                    </div>
                     <div>
                         <h3 class="cu-section-title">{{ $isOfficeAccount ? 'Office information' : 'Organization information' }}</h3>
                         <div class="cu-section-sub">{{ $isOfficeAccount ? 'The full office name and optional acronym appear in Manage Accounts.' : 'Shown on the organization account and to CELP reviewers.' }}</div>
