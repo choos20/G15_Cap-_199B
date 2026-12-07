@@ -4,13 +4,13 @@
 
 @section('content')
     <div class="page-card mfa-page-card">
+        <x-back-button href="{{ route('account.security') }}">Back to account security</x-back-button>
+
         <div class="mfa-eyebrow">Account security</div>
         <div class="section-title">Set up two-factor authentication</div>
         <div class="section-subtitle">
             Protect your {{ role_label($user->role) }} account with an extra sign-in step.
         </div>
-
-        <x-back-button href="{{ route('account.security') }}">Back to account security</x-back-button>
 
         @if($errors->any())
             <div class="alert-error">
