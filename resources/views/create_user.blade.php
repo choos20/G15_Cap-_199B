@@ -5,62 +5,49 @@
 
 @section('content')
     <style>
-        .cu-create-shell { width:100%; max-width:1080px; margin-inline:auto; }
-        .cu-section { padding:24px; }
-        .cu-section + .cu-section { border-top:1px solid #e5e7eb; }
-        .cu-section-head { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
-        .cu-section-icon { width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:#eaf6ef; color:#0b7656; flex-shrink:0; }
-        .cu-section-title { font-size:1.08rem; font-weight:750; color:#123d32; margin:0; letter-spacing:-.01em; }
-        .cu-section-sub { font-size:0.88rem; color:#52665d; margin-top:2px; }
-        .cu-grid { display:grid; gap:18px; }
+        .cu-create-shell { width:100%; max-width:1120px; margin-inline:auto; color:#183b31; font:400 1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+        .cu-create-shell .card { border:1px solid #e2e8e5; border-radius:18px; box-shadow:0 12px 32px rgba(16,58,48,.08); }
+        .cu-section { padding:28px 32px; }
+        .cu-section + .cu-section { border-top:1px solid #e5ebe8; }
+        .cu-section-head { margin-bottom:22px; }
+        .cu-section-title { margin:0; color:#123d32; font-size:1.2rem; font-weight:700; letter-spacing:-.015em; }
+        .cu-section-sub { margin-top:4px; color:#52665d; font-size:.96rem; line-height:1.5; }
+        .cu-required { color:#b42318; font-weight:700; }
+        .cu-required-note { margin:-10px 0 20px; color:#52665d; font-size:.875rem; }
+        .cu-grid { display:grid; gap:18px 20px; }
         .cu-grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
         .cu-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
-        @media (max-width:820px) { .cu-grid-3, .cu-grid-2 { grid-template-columns:1fr; } }
-        .cu-field label { display:block; font-weight:700; font-size:0.9rem; color:#0f172a; margin-bottom:8px; }
-        .cu-field input[type=text], .cu-field input[type=email], .cu-field input[type=password], .cu-field select, .cu-field textarea {
-            width:100%; padding:13px 14px; border:1px solid #d1d5db; border-radius:12px; font:inherit; background:#f8fafc; transition:all 150ms ease;
-        }
-        .cu-field input:focus, .cu-field select:focus, .cu-field textarea:focus { outline:none; border-color:#0b956c; background:#fff; box-shadow:0 0 0 4px rgba(11,149,108,0.1); }
-        .cu-field .hint { font-size:0.82rem; color:#5b7067; margin-top:6px; }
+        @media (max-width:820px) { .cu-grid-3,.cu-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media (max-width:560px) { .cu-grid-3,.cu-grid-2 { grid-template-columns:1fr; } .cu-section { padding:22px 18px; } }
+        .cu-field label { display:block; margin-bottom:7px; color:#183b31; font-size:.94rem; font-weight:650; line-height:1.45; }
+        .cu-field input[type=text],.cu-field input[type=email],.cu-field input[type=password],.cu-field select,.cu-field textarea { width:100%; min-height:48px; padding:11px 13px; border:1px solid #cbd5d1; border-radius:9px; background:#fff; color:#173a30; font:inherit; transition:border-color 150ms ease,box-shadow 150ms ease; }
+        .cu-field textarea { min-height:auto; }
+        .cu-field input::placeholder,.cu-field textarea::placeholder { color:#6b7b75; opacity:1; }
+        .cu-field input:focus,.cu-field select:focus,.cu-field textarea:focus { outline:3px solid rgba(11,118,86,.15); border-color:#0b7656; }
         .cu-field select:disabled { background:#f1f5f9; color:#52665d; cursor:not-allowed; }
+        .cu-field .hint { margin-top:6px; color:#52665d; font-size:.86rem; line-height:1.45; }
         .cu-role-card { display:block; cursor:pointer; }
         .cu-role-card input { position:absolute; opacity:0; pointer-events:none; }
-        .cu-role-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
-        .cu-role-option { display:flex; align-items:center; gap:12px; padding:16px 18px; border-radius:14px; border:2px solid #e5e7eb; background:#f8fafc; transition:all 150ms ease; }
-        .cu-role-option:hover { border-color:#b9ddca; background:#f4fbf6; }
-        .cu-role-input:checked + .cu-role-option { border-color:#0b7656; background:#eff8f2; box-shadow:0 0 0 4px rgba(11,118,86,0.08); }
-        .cu-role-dot { width:18px; height:18px; border-radius:50%; border:2px solid #cbd5e1; flex-shrink:0; position:relative; }
+        .cu-role-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+        .cu-role-option { display:flex; min-height:54px; align-items:center; gap:12px; padding:13px 15px; border:1px solid #d5dfda; border-radius:10px; background:#fff; color:#183b31; font-size:.96rem; line-height:1.4; transition:border-color 150ms ease,background 150ms ease; }
+        .cu-role-option:hover { border-color:#9dcbb5; background:#f8fcf9; }
+        .cu-role-input:checked + .cu-role-option { border-color:#0b7656; background:#eff8f2; }
+        .cu-role-dot { width:18px; height:18px; border:2px solid #aabbb2; border-radius:50%; flex-shrink:0; position:relative; }
         .cu-role-input:checked + .cu-role-option .cu-role-dot { border-color:#0b7656; }
         .cu-role-input:checked + .cu-role-option .cu-role-dot::after { content:''; position:absolute; inset:3px; border-radius:50%; background:#0b7656; }
-        .cu-logo-drop {
-            display:flex; align-items:center; gap:16px; padding:16px; border:2px dashed #b9d8c7; border-radius:14px; background:#f6fbf8; cursor:pointer; transition:all 150ms ease;
-        }
-        .cu-logo-drop:hover, .cu-logo-drop.active { border-color:#0b956c; background:#eff8f2; }
-        .cu-logo-preview { width:56px; height:56px; border-radius:14px; background:#e5f4eb; color:#0b7656; display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; overflow:hidden; }
+        .cu-role-input:focus-visible + .cu-role-option { outline:3px solid #84d9bc; outline-offset:2px; }
+        .cu-logo-drop { display:flex; align-items:center; gap:16px; padding:16px; border:1px dashed #9dbbab; border-radius:10px; background:#f8fcf9; cursor:pointer; }
+        .cu-logo-drop:hover,.cu-logo-drop.active { border-color:#0b7656; background:#eff8f2; }
+        .cu-logo-preview { display:flex; width:52px; height:52px; align-items:center; justify-content:center; overflow:hidden; border-radius:10px; background:#e5f4eb; color:#0b7656; font-size:1.35rem; flex-shrink:0; }
         .cu-logo-preview img { width:100%; height:100%; object-fit:contain; background:#fff; }
-        .cu-logo-text strong { display:block; color:#123d32; font-size:0.92rem; }
-        .cu-logo-text span { color:#52665d; font-size:0.85rem; }
-        .cu-actions { display:flex; justify-content:flex-end; gap:12px; padding:20px 24px; background:#f8fafc; border-top:1px solid #e5e7eb; border-radius:0 0 24px 24px; }
-        .cu-btn-secondary { padding:13px 24px; border-radius:12px; background:#ffffff; color:#0f172a; border:1px solid #d1d5db; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; }
-        .cu-btn-primary { padding:13px 26px; border-radius:12px; background:#0b6a4a; color:#ffffff; border:none; font-weight:700; cursor:pointer; }
-        .cu-btn-primary:hover { background:#0f8a61; }
-        /* Comfortable reading and larger controls for account administrators. */
-        .cu-create-shell { font-size:1rem; }
-        .cu-section { padding:28px; }
-        .cu-section-title { color:#103a30; font-size:1.22rem; }
-        .cu-section-sub { color:#405b50; font-size:1rem; line-height:1.55; }
-        .cu-section-head { margin-bottom:24px; }
-        .cu-grid { gap:20px; }
-        .cu-field label { color:#183b31; font-size:1rem; line-height:1.5; }
-        .cu-field input[type=text], .cu-field input[type=email], .cu-field input[type=password], .cu-field select, .cu-field textarea { min-height:52px; color:#173a30; font-size:1rem; }
-        .cu-field input::placeholder, .cu-field textarea::placeholder { color:#64756d; opacity:1; }
-        .cu-field .hint { color:#435b50; font-size:.92rem; line-height:1.55; }
-        .cu-role-options { gap:16px; }
-        .cu-role-option { min-height:58px; color:#183b31; font-size:1rem; line-height:1.5; }
-        .cu-role-input:focus-visible + .cu-role-option { outline:3px solid #84d9bc; outline-offset:3px; }
-        .cu-logo-text strong { color:#153b32; font-size:1rem; }
-        .cu-logo-text span { color:#435b50; font-size:.92rem; line-height:1.5; }
-        .cu-btn-secondary,.cu-btn-primary { min-height:50px; font-size:1rem; }
+        .cu-logo-text strong { display:block; color:#153b32; font-size:.96rem; }
+        .cu-logo-text span { color:#52665d; font-size:.88rem; line-height:1.45; }
+        .cu-actions { display:flex; justify-content:flex-end; gap:12px; padding:18px 32px; border-top:1px solid #e5ebe8; border-radius:0 0 18px 18px; background:#f8faf9; }
+        .cu-btn-secondary,.cu-btn-primary { display:inline-flex; min-height:46px; align-items:center; justify-content:center; padding:11px 22px; border-radius:9px; font-size:.96rem; font-weight:650; line-height:1.2; text-decoration:none; }
+        .cu-btn-secondary { border:1px solid #cbd5d1; background:#fff; color:#183b31; }
+        .cu-btn-primary { border:1px solid #0b6a4a; background:#0b6a4a; color:#fff; cursor:pointer; }
+        .cu-btn-primary:hover { background:#09583e; }
+        @media (max-width:560px) { .cu-actions { padding:16px 18px; } }
     </style>
 
     @if($errors->any())
@@ -87,14 +74,12 @@
         <div class="card" style="padding:0; overflow:hidden">
             <div class="cu-section">
                 <div class="cu-section-head">
-                    <div class="cu-section-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm1 9h-2v-6h2v6z" fill="currentColor"/></svg>
-                    </div>
                     <div>
-                        <h3 class="cu-section-title">A. Account role</h3>
+                        <h3 class="cu-section-title">A. Account role <span class="cu-required" aria-hidden="true">*</span></h3>
                         <div class="cu-section-sub">Choose which role this account will have.</div>
                     </div>
                 </div>
+                <p class="cu-required-note">Fields marked <span class="cu-required" aria-hidden="true">*</span> are required.</p>
 
                 <div class="cu-role-options">
                     @foreach($allowedRoles as $roleValue => $roleLabel)
@@ -111,9 +96,6 @@
 
             <div id="organization-fields" class="cu-section" style="display:none">
                 <div class="cu-section-head">
-                    <div class="cu-section-icon" style="background:#ecfdf5; color:#047857">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
-                    </div>
                     <div>
                         <h3 class="cu-section-title" id="organization-section-title">B. Organization / office information</h3>
                         <div class="cu-section-sub" id="organization-section-subtitle">Shown on the organization or office account and in Manage Accounts.</div>
@@ -126,7 +108,7 @@
                         <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name') }}">
                     </div>
                     <div class="cu-field" id="org-acronym-field" style="display:none">
-                        <label for="org_acronym">Organization Acronym <span style="color:#b91c1c">*</span></label>
+                        <label for="org_acronym">Organization Acronym <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym') }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off">
                         <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
                     </div>
@@ -151,7 +133,7 @@
                 {{-- Student organizations must be classified; colleges and
                      departments are not, so this hides for them. --}}
                 <div id="classification-field" class="cu-field" style="margin-top:18px; display:none">
-                    <label>Classification <span style="color:#b91c1c">*</span></label>
+                    <label>Classification <span class="cu-required" aria-hidden="true">*</span></label>
                     <div class="cu-role-options" style="margin-top:8px">
                         @foreach(\App\Models\User::ORG_CLASSIFICATIONS as $value => $label)
                             <label class="cu-role-card">
@@ -178,11 +160,8 @@
                  differently-named ID and its own extra fields. --}}
             <div id="participant-fields" class="cu-section" style="display:none">
                 <div class="cu-section-head">
-                    <div class="cu-section-icon" style="background:#eaf6ef; color:#0b7656">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3 2 8l10 5 10-5-10-5zM6 11v4c0 1.7 2.7 3 6 3s6-1.3 6-3v-4" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-                    </div>
                     <div>
-                        <h3 class="cu-section-title">B. Participant details</h3>
+                        <h3 class="cu-section-title">B. Participant details <span class="cu-required" aria-hidden="true">*</span></h3>
                         <div class="cu-section-sub">Which kind of participant this account belongs to.</div>
                         <a href="{{ route('academic-catalog.index') }}" style="font-size:.85rem;color:#0b7656">Manage colleges &amp; programs</a>
                     </div>
@@ -204,23 +183,23 @@
                 <div id="ptype-details" style="display:none; margin-top:22px">
                     <div class="cu-grid cu-grid-2">
                         <div class="cu-field">
-                            <label for="id_number" id="id_number_label">ID number</label>
+                            <label for="id_number" id="id_number_label">ID number <span class="cu-required" aria-hidden="true">*</span></label>
                             <input type="text" id="id_number" name="id_number" value="{{ old('id_number') }}" maxlength="50" autocomplete="off">
                             <div class="hint">Required for attendance matching. Letters, numbers, and leading zeros are accepted.</div>
                         </div>
                         <div class="cu-field">
-                            <label for="affiliation" id="affiliation_label">College / Department</label>
+                            <label for="affiliation" id="affiliation_label">College / Department <span class="cu-required" aria-hidden="true">*</span></label>
                             @include('partials.academic_select', ['academicField' => 'affiliation'])
                         </div>
                     </div>
 
                     <div class="cu-grid cu-grid-2" style="margin-top:18px">
                         <div class="cu-field" id="program-field">
-                            <label for="program" id="program_label">Program</label>
+                            <label for="program" id="program_label">Program <span class="cu-required" aria-hidden="true">*</span></label>
                             @include('partials.academic_select', ['academicField' => 'program'])
                         </div>
                         <div class="cu-field" id="year-field" style="display:none">
-                            <label for="yp-year_graduated">Year graduated</label>
+                            <label for="yp-year_graduated">Year graduated <span class="cu-required" aria-hidden="true">*</span></label>
                             @include('partials.year_picker', [
                                 'name' => 'year_graduated',
                                 'value' => old('year_graduated'),
@@ -228,7 +207,7 @@
                             ])
                         </div>
                         <div class="cu-field" id="employment-field" style="display:none">
-                            <label>Employment type</label>
+                            <label>Employment type <span class="cu-required" aria-hidden="true">*</span></label>
                             <div class="cu-role-options" style="grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:8px">
                                 @foreach(\App\Models\User::EMPLOYMENT_TYPES as $value => $label)
                                     <label class="cu-role-card">
@@ -248,9 +227,6 @@
 
             <div class="cu-section">
                 <div class="cu-section-head">
-                    <div class="cu-section-icon" style="background:#fef3c7; color:#92400e">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z" fill="currentColor"/></svg>
-                    </div>
                     <div>
                         <h3 class="cu-section-title" id="cu-admin-title">C. Admin account</h3>
                         <div class="cu-section-sub">Login credentials for the person managing this account.</div>
@@ -259,7 +235,7 @@
 
                 <div class="cu-grid cu-grid-3">
                     <div class="cu-field">
-                        <label for="firstname">First name</label>
+                        <label for="firstname">First name <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="text" id="firstname" name="firstname" value="{{ old('firstname') }}" required>
                     </div>
                     <div class="cu-field">
@@ -267,7 +243,7 @@
                         <input type="text" id="middlename" name="middlename" value="{{ old('middlename') }}">
                     </div>
                     <div class="cu-field">
-                        <label for="lastname">Last name</label>
+                        <label for="lastname">Last name <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="text" id="lastname" name="lastname" value="{{ old('lastname') }}" required>
                     </div>
                 </div>
@@ -278,16 +254,16 @@
                         <input type="text" id="suffix" name="suffix" value="{{ old('suffix') }}">
                     </div>
                     <div class="cu-field">
-                        <label for="username">Username</label>
+                        <label for="username">Username <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="text" id="username" name="username" value="{{ old('username') }}" required>
                     </div>
                     <div class="cu-field">
-                        <label for="email">Email address</label>
+                        <label for="email">Email address <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="email" id="email" name="email" value="{{ old('email') }}" required
                                autocomplete="email" spellcheck="false">
                     </div>
                     <div class="cu-field">
-                        <label for="email_confirmation">Confirm email address</label>
+                        <label for="email_confirmation">Confirm email address <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="email" id="email_confirmation" name="email_confirmation"
                                value="{{ old('email_confirmation') }}" required
                                autocomplete="email" spellcheck="false">
@@ -339,6 +315,13 @@
             };
 
             const show = (el, on) => { if (el) el.style.display = on ? 'block' : 'none'; };
+            const setLabelText = (id, text) => {
+                const label = document.getElementById(id);
+                if (!label) return;
+                const requiredMarker = label.querySelector('.cu-required');
+                label.textContent = `${text} `;
+                if (requiredMarker) label.append(requiredMarker);
+            };
 
             const updateSections = () => {
                 const role = document.querySelector('input[name="role"]:checked')?.value;
@@ -385,11 +368,11 @@
                     && document.querySelector('input[name="role"]:checked')?.value === 'participant';
                 if (!spec) return;
 
-                document.getElementById('id_number_label').textContent = spec.id;
-                document.getElementById('affiliation_label').textContent = spec.aff;
+                setLabelText('id_number_label', spec.id);
+                setLabelText('affiliation_label', spec.aff);
 
                 show(document.getElementById('program-field'), Boolean(spec.program));
-                if (spec.program) document.getElementById('program_label').textContent = spec.program;
+                if (spec.program) setLabelText('program_label', spec.program);
 
                 show(document.getElementById('year-field'), spec.year);
                 show(document.getElementById('employment-field'), spec.employment);
