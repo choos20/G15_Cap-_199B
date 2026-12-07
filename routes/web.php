@@ -1463,12 +1463,6 @@ Route::middleware('auth')->group(function () {
             'organization_name' => 'nullable|string|max:255',
             'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
             'org_description' => 'nullable|string|max:300',
-            'privacy_notice_shown' => [
-                Rule::requiredIf(fn () => $request->input('role') === 'participant'),
-                'nullable',
-                'accepted',
-            ],
-
             // Student organizations must be classified; colleges/departments must not.
             'org_classification' => [
                 Rule::requiredIf(fn () => $request->input('role') === 'student_org'),
@@ -1559,8 +1553,6 @@ Route::middleware('auth')->group(function () {
             'password' => Hash::make($plainPassword),
             'must_change_password' => true,
             'privacy_notice_required_at' => now(),
-            'privacy_notice_prelogin_shown_at' => $request->input('role') === 'participant' ? now() : null,
-            'privacy_notice_prelogin_shown_by' => $request->input('role') === 'participant' ? $user->id : null,
             'role' => $request->role,
             'created_by' => $user->id,
             'organization_name' => $request->organization_name,
