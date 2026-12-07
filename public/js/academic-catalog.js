@@ -162,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
         search.value = '';
         departmentFilter.value = '';
         departmentFilterWrap.hidden = !isProgram();
+        toolbar.classList.toggle('is-departments-view', !isProgram());
         if (isProgram()) toolbar.insertBefore(viewToggle, sortFilter);
         else toolbar.insertBefore(sortFilter, viewToggle);
         tabs.forEach(tab => {

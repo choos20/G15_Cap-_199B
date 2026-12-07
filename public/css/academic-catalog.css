@@ -222,3 +222,10 @@
     .ac-logo-actions { flex-wrap:wrap; justify-content:stretch; }
     .ac-logo-actions > button,.ac-logo-actions form,.ac-logo-actions form button { flex:1 1 100%; width:100%; }
 }
+.ac-toolbar.is-departments-view { grid-template-columns:minmax(0,1fr) 150px auto; }
+@media(max-width:800px) {
+    .ac-toolbar.is-departments-view { grid-template-columns:minmax(0,1fr) auto; }
+}
+@media(max-width:560px) {
+    .ac-toolbar.is-departments-view { grid-template-columns:1fr; }
+}
