@@ -38,7 +38,7 @@
         .sec-status { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; font-size:.72rem; font-weight:800; }
         .sec-status.is-on { background:#ecfdf5; color:#047857; }
         .sec-status.is-required { background:#eff6ff; color:#1d4ed8; }
-        .sec-status.is-off { background:#f1f5f9; color:#52665d; }
+        .sec-status.is-off { background:#b91c1c; color:#fff; }
         .sec-status-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
         .sec-setting-meta { margin-top:16px; padding-top:14px; border-top:1px solid #eef2f7; color:#52665d; font-size:.77rem; line-height:1.5; }
         .sec-inline-form { margin-top:16px; padding-top:16px; border-top:1px solid #eef2f7; }
