@@ -13,7 +13,6 @@
             'college_department' => ['#eef2ff', '#4338ca'],
         ];
         [$roleBg, $roleFg] = $roleTones[$created->role] ?? ['#f1f5f9', '#334155'];
-        $initials = collect(explode(' ', $created->name))->map(fn($p) => mb_substr($p, 0, 1))->take(2)->implode('');
     @endphp
 
     <style>
@@ -26,8 +25,6 @@
 
         .ac-summary { display:flex; align-items:center; gap:16px; margin-top:26px; padding:18px;
                       background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; }
-        .ac-avatar { width:48px; height:48px; border-radius:50%; background:#0b6a4a; color:#fff; font-weight:700;
-                     display:flex; align-items:center; justify-content:center; flex-shrink:0; }
         .ac-name { font-weight:700; color:#0f172a; }
         .ac-meta { color:#52665d; font-size:0.88rem; margin-top:3px; word-break:break-all; }
         .ac-pill { display:inline-flex; padding:5px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; white-space:nowrap; }
@@ -58,7 +55,7 @@
             </p>
 
             <div class="ac-summary">
-                <div class="ac-avatar">{{ strtoupper($initials) }}</div>
+                <x-profile-avatar :name="$created->name" :photo-url="$created->accountAvatarUrl()" :size="48" />
                 <div style="flex:1; min-width:0">
                     <div class="ac-name">{{ $created->name }}</div>
                     <div class="ac-meta">{{ $created->email }} &middot; {{ $created->username }}</div>

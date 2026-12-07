@@ -5,6 +5,7 @@
 
 @section('content')
     @php
+        $isOfficeAccount = in_array($user->role, \App\Models\User::OFFICE_ACCOUNT_ROLES, true);
         $changeOriginals = ['remove_org_logo' => '0'];
         if ($canChangeName) {
             $changeOriginals += [
@@ -33,6 +34,9 @@
         }
         if ($user->role === 'student_org') {
             $changeOriginals['org_acronym'] = $user->org_acronym;
+        }
+        if ($isOfficeAccount) {
+            $changeOriginals['office_acronym'] = $user->office_acronym;
         }
     @endphp
     <style>
@@ -297,13 +301,13 @@
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
                     </div>
                     <div>
-                        <h3 class="cu-section-title">Organization information</h3>
-                        <div class="cu-section-sub">Shown on the org's dashboard and to CELP reviewers.</div>
+                        <h3 class="cu-section-title">{{ $isOfficeAccount ? 'Office information' : 'Organization information' }}</h3>
+                        <div class="cu-section-sub">{{ $isOfficeAccount ? 'The full office name and optional acronym appear in Manage Accounts.' : 'Shown on the organization account and to CELP reviewers.' }}</div>
                     </div>
                 </div>
 
                 <div class="cu-field">
-                    <label for="organization_name">Organization / department name</label>
+                    <label for="organization_name">{{ $isOfficeAccount ? 'Office / department name' : ($user->role === 'student_org' ? 'Student Organization Name' : 'College / department name') }}</label>
                     <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name', $user->organization_name) }}">
                 </div>
 
@@ -312,6 +316,15 @@
                         <label for="org_acronym">Organization Acronym <span style="color:#b91c1c">*</span></label>
                         <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym', $user->org_acronym) }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off" required>
                         <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
+                    </div>
+                @endif
+
+                @if($isOfficeAccount)
+                    <div class="cu-field" style="margin-top:18px">
+                        <label for="office_acronym">Office Acronym <span style="color:#64748b;font-weight:500">(optional)</span></label>
+                        <input type="text" id="office_acronym" name="office_acronym" value="{{ old('office_acronym', $user->office_acronym) }}" maxlength="32" placeholder="e.g., CELP or CSA" autocomplete="off">
+                        <div class="hint">Use the office's short identifier. It will be saved in uppercase.</div>
+                        @error('office_acronym')<div style="margin-top:6px;color:#b91c1c;font-size:.82rem">{{ $message }}</div>@enderror
                     </div>
                 @endif
 

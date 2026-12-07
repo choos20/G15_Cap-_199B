@@ -284,7 +284,7 @@
                         <th>Name</th>
                         <th>Email</th>
                         <th>Role</th>
-                        <th>Organization</th>
+                        <th>Organization / Offices</th>
                         <th>Current Assignment</th>
                         <th>Status</th>
                         <th>Created by</th>
@@ -308,19 +308,20 @@
                         <tr class="ua-row" data-role="{{ $u->role }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}" data-assignment="{{ $assignmentByUserId->has((int) $u->id) ? $u->id : 'none' }}">
                             <td data-label="Name">
                                 <div class="ua-name-cell">
-                                    <x-profile-avatar :name="$u->name" :photo-url="$u->profilePhotoUrl()" :size="38" />
+                                    <x-profile-avatar :name="$u->name" :photo-url="$u->accountAvatarUrl()" :size="38" />
                                     <span style="font-weight:600; color:#0f172a">{{ $u->name }}</span>
                                 </div>
                             </td>
                             <td data-label="Email" class="ua-email" style="color:#475569">{{ $u->email }}</td>
                             <td data-label="Role"><span class="ua-pill" style="background:{{ $roleBg }}; color:{{ $roleColor }}">{{ $roleLabels[$u->role] ?? ucfirst($u->role) }}</span></td>
-                            <td data-label="Organization" class="ua-organization" style="color:#475569">
+                            <td data-label="Organization / Offices" class="ua-organization" style="color:#475569">
                                 @if($u->role === 'participant')
                                     {{ $u->affiliation ?: 'College / department not specified' }}
                                     <div style="font-size:.8rem;color:#5b7067;margin-top:3px">{{ $u->program ?: ($u->participant_type === 'employee' ? 'Program not applicable' : 'Program not specified') }}</div>
                                 @else
-                                    @if($u->role === 'student_org' && filled($u->org_acronym))
-                                        <strong style="color:#0f172a">{{ $u->org_acronym }}</strong>
+                                    @php($unitAcronym = $u->role === 'student_org' ? $u->org_acronym : $u->office_acronym)
+                                    @if(filled($unitAcronym))
+                                        <strong style="color:#0f172a">{{ $unitAcronym }}</strong>
                                         <div style="font-size:.8rem;color:#5b7067;margin-top:3px">{{ $u->organization_name ?? '—' }}</div>
                                     @else
                                         {{ $u->organization_name ?? '—' }}

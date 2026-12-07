@@ -45,7 +45,7 @@ class AccountProfileUpdater
 
         $trimBeforeValidation = [
             'email', 'email_confirmation', 'id_number', 'first_name', 'middle_name',
-            'last_name', 'suffix', 'organization_name', 'org_acronym', 'org_description',
+            'last_name', 'suffix', 'organization_name', 'org_acronym', 'office_acronym', 'org_description',
         ];
         $trimmedInput = [];
         foreach ($trimBeforeValidation as $field) {
@@ -58,6 +58,9 @@ class AccountProfileUpdater
         }
         if ($user->role === 'student_org' && array_key_exists('org_acronym', $trimmedInput)) {
             $request->merge(['org_acronym' => strtoupper($trimmedInput['org_acronym'])]);
+        }
+        if (in_array($user->role, User::OFFICE_ACCOUNT_ROLES, true) && array_key_exists('office_acronym', $trimmedInput)) {
+            $request->merge(['office_acronym' => strtoupper($trimmedInput['office_acronym'])]);
         }
 
         if ($editingAcademics) {
@@ -75,6 +78,8 @@ class AccountProfileUpdater
                         ->where(fn ($query) => $query->where('role', 'student_org'))
                         ->ignore($user->id),
                 ] : 'nullable|string|max:32',
+                'office_acronym' => in_array($user->role, User::OFFICE_ACCOUNT_ROLES, true)
+                    ? 'nullable|string|max:32' : 'prohibited',
                 'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
                 'remove_org_logo' => 'nullable|boolean',
                 'org_description' => 'nullable|string|max:300',
@@ -205,6 +210,10 @@ class AccountProfileUpdater
             if ($request->has('org_acronym')) {
                 $user->org_acronym = $trimmedOrNull($validated['org_acronym'] ?? null);
                 $editableFields[] = 'org_acronym';
+            }
+            if (array_key_exists('office_acronym', $validated)) {
+                $user->office_acronym = $trimmedOrNull($validated['office_acronym'] ?? null);
+                $editableFields[] = 'office_acronym';
             }
             if ($request->has('org_description')) {
                 $user->org_description = $trimmedOrNull($validated['org_description'] ?? null);

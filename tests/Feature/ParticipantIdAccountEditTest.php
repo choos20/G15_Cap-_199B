@@ -39,6 +39,8 @@ class ParticipantIdAccountEditTest extends TestCase
             $table->string('suffix')->nullable();
             $table->foreignId('created_by')->nullable();
             $table->string('organization_name')->nullable();
+            $table->string('org_acronym')->nullable();
+            $table->string('office_acronym', 32)->nullable();
             $table->string('org_logo')->nullable();
             $table->binary('org_logo_data')->nullable();
             $table->string('org_logo_mime')->nullable();
@@ -671,5 +673,51 @@ class ParticipantIdAccountEditTest extends TestCase
         Mail::assertSent(AccountCreated::class, fn (AccountCreated $mail) =>
             strlen($mail->plainPassword) === 8 && \Illuminate\Support\Facades\Hash::check($mail->plainPassword, $created->password)
         );
+    }
+
+    public function test_office_acronym_is_optional_and_saved_in_uppercase_for_staff_accounts(): void
+    {
+        Mail::fake();
+        $head = User::factory()->create([
+            'role' => 'celp_head',
+            'privacy_notice_accepted_at' => now(),
+            'privacy_notice_version' => '1.0',
+        ]);
+        $common = [
+            'firstname' => 'CELP', 'lastname' => 'Reviewer',
+            'email_confirmation' => 'reviewer@example.com',
+            'organization_name' => 'Center for Community Extension, Linkages, and Partnerships',
+        ];
+
+        $this->actingAs($head)->post(route('users.store'), array_merge($common, [
+            'username' => 'celp.secretary', 'email' => 'reviewer@example.com',
+            'role' => 'celp_secretary', 'office_acronym' => '  cElP  ',
+        ]))->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
+
+        $this->assertDatabaseHas('users', [
+            'username' => 'celp.secretary',
+            'office_acronym' => 'CELP',
+        ]);
+
+        $this->post(route('users.store'), array_merge($common, [
+            'username' => 'celp.coordinator', 'email' => 'coordinator@example.com',
+            'email_confirmation' => 'coordinator@example.com', 'role' => 'coordinator',
+            'office_acronym' => 'CELP',
+        ]))->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
+
+        $this->assertDatabaseHas('users', [
+            'username' => 'celp.coordinator',
+            'office_acronym' => 'CELP',
+        ]);
+
+        $this->post(route('users.store'), array_merge($common, [
+            'username' => 'csa.director', 'email' => 'csa@example.com',
+            'email_confirmation' => 'csa@example.com', 'role' => 'csa_director',
+        ]))->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
+
+        $this->assertDatabaseHas('users', [
+            'username' => 'csa.director',
+            'office_acronym' => null,
+        ]);
     }
 }

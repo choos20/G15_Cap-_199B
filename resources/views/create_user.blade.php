@@ -97,14 +97,14 @@
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
                     </div>
                     <div>
-                        <h3 class="cu-section-title">B. Organization information</h3>
-                        <div class="cu-section-sub">Shown on the org's dashboard and to CELP reviewers.</div>
+                        <h3 class="cu-section-title" id="organization-section-title">B. Organization / office information</h3>
+                        <div class="cu-section-sub" id="organization-section-subtitle">Shown on the organization or office account and in Manage Accounts.</div>
                     </div>
                 </div>
 
                 <div class="cu-grid cu-grid-2">
                     <div class="cu-field">
-                        <label for="organization_name">Student Organization Name</label>
+                        <label for="organization_name" id="organization-name-label">Student Organization Name</label>
                         <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name') }}">
                     </div>
                     <div class="cu-field" id="org-acronym-field" style="display:none">
@@ -112,7 +112,12 @@
                         <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym') }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off">
                         <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
                     </div>
-                    <div class="cu-field">
+                    <div class="cu-field" id="office-acronym-field" style="display:none">
+                        <label for="office_acronym">Office Acronym <span style="color:#64748b;font-weight:500">(optional)</span></label>
+                        <input type="text" id="office_acronym" name="office_acronym" value="{{ old('office_acronym') }}" maxlength="32" placeholder="e.g., CELP or CSA" autocomplete="off">
+                        <div class="hint">Use the office's short identifier. It will be saved in uppercase.</div>
+                    </div>
+                    <div class="cu-field" id="org-logo-field">
                         <label for="org_logo">Logo</label>
                         <input id="org_logo" type="file" name="org_logo" accept="image/*" style="display:none">
                         <div id="cu-logo-drop" class="cu-logo-drop">
@@ -144,7 +149,7 @@
                     <div class="hint">Used to group activities by initiator type in reports.</div>
                 </div>
 
-                <div class="cu-field" style="margin-top:18px">
+                <div class="cu-field" id="org-description-field" style="margin-top:18px">
                     <label for="org_description">Description</label>
                     <textarea id="org_description" name="org_description" rows="3" maxlength="300" placeholder="What the organization does, who it's for">{{ old('org_description') }}</textarea>
                     <div class="hint">Max 300 characters.</div>
@@ -296,10 +301,17 @@
             const orgFields = document.getElementById('organization-fields');
             const orgAcronymField = document.getElementById('org-acronym-field');
             const orgAcronymInput = document.getElementById('org_acronym');
+            const officeAcronymField = document.getElementById('office-acronym-field');
+            const orgLogoField = document.getElementById('org-logo-field');
+            const orgDescriptionField = document.getElementById('org-description-field');
+            const organizationSectionTitle = document.getElementById('organization-section-title');
+            const organizationSectionSubtitle = document.getElementById('organization-section-subtitle');
+            const organizationNameLabel = document.getElementById('organization-name-label');
             const partFields = document.getElementById('participant-fields');
             const classField = document.getElementById('classification-field');
             const adminTitle = document.getElementById('cu-admin-title');
             const orgRoles = ['student_org', 'college_department'];
+            const officeRoles = @json(\App\Models\User::OFFICE_ACCOUNT_ROLES);
 
             // Field labels and visibility per participant classification.
             const PTYPE = {
@@ -313,17 +325,36 @@
             const updateSections = () => {
                 const role = document.querySelector('input[name="role"]:checked')?.value;
                 const isOrg = orgRoles.includes(role);
+                const isOffice = officeRoles.includes(role);
+                const isAffiliatedAccount = isOrg || isOffice;
                 const isParticipant = role === 'participant';
 
-                show(orgFields, isOrg);
+                show(orgFields, isAffiliatedAccount);
                 show(orgAcronymField, role === 'student_org');
+                show(officeAcronymField, isOffice);
+                show(orgLogoField, isOrg);
+                show(orgDescriptionField, isOrg);
                 if (orgAcronymInput) orgAcronymInput.required = role === 'student_org';
                 show(partFields, isParticipant);
                 // Only student organizations are classified co/extra-curricular.
                 show(classField, role === 'student_org');
 
+                if (isOffice) {
+                    organizationSectionTitle.textContent = 'B. Office information';
+                    organizationSectionSubtitle.textContent = 'Add the full office name and an optional acronym for Manage Accounts.';
+                    organizationNameLabel.textContent = 'Office / department name';
+                } else if (role === 'college_department') {
+                    organizationSectionTitle.textContent = 'B. College / department information';
+                    organizationSectionSubtitle.textContent = 'Shown on the account and in Manage Accounts.';
+                    organizationNameLabel.textContent = 'College / department name';
+                } else {
+                    organizationSectionTitle.textContent = 'B. Organization information';
+                    organizationSectionSubtitle.textContent = 'Shown on the organization account and to CELP reviewers.';
+                    organizationNameLabel.textContent = 'Student Organization Name';
+                }
+
                 // Section letters shift with whichever middle section is showing.
-                adminTitle.textContent = (isOrg || isParticipant) ? 'C. Admin account' : 'B. Admin account';
+                adminTitle.textContent = (isAffiliatedAccount || isParticipant) ? 'C. Admin account' : 'B. Admin account';
 
                 updateParticipantType();
             };

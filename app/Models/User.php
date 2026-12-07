@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
  * @property bool $must_change_password
  * @property int|null $created_by
  * @property string|null $organization_name
+ * @property string|null $office_acronym
  * @property string|null $org_logo
  * @property string|null $profile_photo_path
  * @property string|null $org_description
@@ -42,6 +43,9 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /** Institutional offices whose accounts may display an optional unit acronym. */
+    public const OFFICE_ACCOUNT_ROLES = ['celp_head', 'celp_secretary', 'coordinator', 'csa_director'];
 
     /**
      * The attributes that are mass assignable.
@@ -68,6 +72,7 @@ class User extends Authenticatable
         'org_logo_mime',
         'org_description',
         'org_acronym',
+        'office_acronym',
         'org_college',
         'org_year_founded',
         'org_vision',
@@ -304,6 +309,13 @@ class User extends Authenticatable
         }
 
         return null;
+    }
+
+    /** Prefer a personal photo, then use the organization logo for org accounts. */
+    public function accountAvatarUrl(): ?string
+    {
+        return $this->profilePhotoUrl()
+            ?: ($this->role === 'student_org' ? $this->orgLogoUrl() : null);
     }
 
     private function imageDataUrl(mixed $data, ?string $mime): string

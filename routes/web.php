@@ -1467,6 +1467,10 @@ Route::middleware('auth')->group(function () {
         if ($request->input('role') === 'student_org') {
             $request->merge(['org_acronym' => strtoupper(trim((string) $request->input('org_acronym', '')))]);
         }
+        if (in_array($request->input('role'), User::OFFICE_ACCOUNT_ROLES, true)) {
+            $officeAcronym = strtoupper(trim((string) $request->input('office_acronym', '')));
+            $request->merge(['office_acronym' => $officeAcronym === '' ? null : $officeAcronym]);
+        }
 
         $creationRules = [
             'username' => 'required|string|max:255|unique:users,username',
@@ -1521,6 +1525,9 @@ Route::middleware('auth')->group(function () {
         if ($request->input('role') === 'participant') {
             $creationRules = array_replace($creationRules, app(AcademicCatalog::class)->rules($request->all()));
         }
+        if (in_array($request->input('role'), User::OFFICE_ACCOUNT_ROLES, true)) {
+            $creationRules['office_acronym'] = 'nullable|string|max:32';
+        }
         $request->validate($creationRules, [
             'email.email' => 'That email address does not exist or its domain cannot receive mail. Please check the spelling.',
             'email.confirmed' => 'The two email addresses do not match. Please retype it to confirm.',
@@ -1563,7 +1570,7 @@ Route::middleware('auth')->group(function () {
             }
         }
 
-        $created = User::create([
+        $accountAttributes = [
             'username' => $request->username,
             'name' => $fullName,
             'first_name' => $request->firstname,
@@ -1600,7 +1607,12 @@ Route::middleware('auth')->group(function () {
             // Admin-vouched accounts skip the OTP challenge: the creating
             // admin already confirms the recipient's identity and role.
             'email_verified_at' => now(),
-        ]);
+        ];
+        if (in_array($request->input('role'), User::OFFICE_ACCOUNT_ROLES, true)) {
+            $accountAttributes['office_acronym'] = $request->office_acronym;
+        }
+
+        $created = User::create($accountAttributes);
 
         AuditLog::record(
             'account.created',
