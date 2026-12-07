@@ -389,7 +389,11 @@
                             <td data-label="Role"><span class="ua-pill" style="background:{{ $roleBg }}; color:{{ $roleColor }}">{{ $roleLabels[$u->role] ?? ucfirst($u->role) }}</span></td>
                             <td data-label="Organization / Offices" class="ua-organization" style="color:#475569">
                                 @if($u->role === 'participant')
-                                    {{ $u->affiliation ?: 'College / department not specified' }}
+                                    @if(filled($u->affiliation))
+                                        <strong style="color:#0f172a">{{ $u->affiliation }}</strong>
+                                    @else
+                                        College / department not specified
+                                    @endif
                                     <div style="font-size:.8rem;color:#5b7067;margin-top:3px">{{ $u->program ?: ($u->participant_type === 'employee' ? 'Program not applicable' : 'Program not specified') }}</div>
                                 @else
                                     @php
