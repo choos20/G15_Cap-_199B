@@ -241,6 +241,8 @@ class CsaComplianceController extends Controller
             'instructions' => [$additional ? 'required' : 'nullable', 'string', 'max:2000'],
             'is_required' => ['required', 'boolean'],
             'is_active' => [$additional ? 'exclude' : 'required', 'boolean'],
+            'location_scope' => [$additional ? 'exclude' : 'nullable', Rule::in(['all', 'classified', 'in_campus', 'within_province', 'outside_province'])],
+            'condition_key' => [$additional ? 'exclude' : 'nullable', Rule::in(['always', 'overnight_physical', 'speaker', 'budget', 'waiver_medical'])],
             'template_id' => ['nullable', 'integer', Rule::exists('templates', 'id')->where('source', 'csa')->whereNull('archived_at')],
             'due_date' => [$additional ? 'nullable' : 'exclude', 'date_format:Y-m-d', 'after_or_equal:'.now('Asia/Manila')->format('Y-m-d')],
         ]);

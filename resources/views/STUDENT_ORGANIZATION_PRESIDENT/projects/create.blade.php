@@ -275,6 +275,7 @@
                     <div class="field-helper">Maximum 300 characters.</div>
                     @error('description')<div class="error-text">{{ $message }}</div>@enderror
                 </div>
+                @include('projects.partials.csa-activity-fields')
                 <div class="upload-field">
                     <label for="attachments">Upload files (required)</label>
                     <input id="attachments" class="hidden-input" type="file" name="attachments[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip">

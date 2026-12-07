@@ -62,6 +62,10 @@ class ProjectController extends Controller
         $request->validate([
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:300',
+            'csa_location' => 'required|in:in_campus,within_province,outside_province',
+            'csa_overnight_physical' => 'required|boolean',
+            'csa_has_speaker' => 'required|boolean',
+            'csa_budget_applicable' => 'required|boolean',
             'attachments' => 'required|array|min:1|max:'.self::MAX_ATTACHMENTS,
             'attachments.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip|max:'.self::MAX_ATTACHMENT_SIZE_KB,
         ], [
@@ -85,6 +89,10 @@ class ProjectController extends Controller
             $project = Project::create([
                 'title' => $request->title,
                 'description' => $request->description,
+                'csa_location' => $request->csa_location,
+                'csa_overnight_physical' => $request->boolean('csa_overnight_physical'),
+                'csa_has_speaker' => $request->boolean('csa_has_speaker'),
+                'csa_budget_applicable' => $request->boolean('csa_budget_applicable'),
                 'created_by' => $user->id,
                 'status' => 'submitted',
             ]);
@@ -145,6 +153,10 @@ class ProjectController extends Controller
         $request->validate([
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:300',
+            'csa_location' => 'required|in:in_campus,within_province,outside_province',
+            'csa_overnight_physical' => 'required|boolean',
+            'csa_has_speaker' => 'required|boolean',
+            'csa_budget_applicable' => 'required|boolean',
             'attachments' => 'nullable|array|max:'.self::MAX_ATTACHMENTS,
             'attachments.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip|max:'.self::MAX_ATTACHMENT_SIZE_KB,
             'remove_attachments' => 'nullable|array',
@@ -192,6 +204,10 @@ class ProjectController extends Controller
             $previousReturnComments = $project->review_comments;
             $project->title = $request->title;
             $project->description = $request->description;
+            $project->csa_location = $request->csa_location;
+            $project->csa_overnight_physical = $request->boolean('csa_overnight_physical');
+            $project->csa_has_speaker = $request->boolean('csa_has_speaker');
+            $project->csa_budget_applicable = $request->boolean('csa_budget_applicable');
             $project->status = 'submitted';
             $project->review_comments = null;
             $project->save();

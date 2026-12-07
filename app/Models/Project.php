@@ -173,6 +173,7 @@ class Project extends Model
 
     protected $fillable = [
         'title', 'description', 'created_by', 'status', 'volunteers_count', 'hours_rendered', 'review_comments', 'notification_seen_at',
+        'csa_location', 'csa_overnight_physical', 'csa_has_speaker', 'csa_budget_applicable',
     ];
 
     protected $casts = [

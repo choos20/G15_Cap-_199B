@@ -53,6 +53,10 @@ class CsaComplianceTest extends TestCase
             $table->text('description')->nullable();
             $table->unsignedBigInteger('created_by');
             $table->string('status')->default('submitted');
+            $table->string('csa_location')->nullable();
+            $table->boolean('csa_overnight_physical')->nullable();
+            $table->boolean('csa_has_speaker')->nullable();
+            $table->boolean('csa_budget_applicable')->nullable();
             $table->text('review_comments')->nullable();
             $table->timestamp('notification_seen_at')->nullable();
             $table->unsignedInteger('volunteers_count')->default(0);
@@ -95,6 +99,70 @@ class CsaComplianceTest extends TestCase
             $table->timestamps();
         });
         $this->createCsaComplianceSchema();
+        Schema::table('csa_requirements', function (Blueprint $table): void {
+            $table->string('location_scope')->default('all');
+            $table->string('condition_key')->default('always');
+        });
+    }
+
+    public function test_location_and_activity_conditions_select_the_correct_requirements(): void
+    {
+        foreach ([
+            ['Common', 'classified', 'always'], ['In-campus form', 'in_campus', 'always'],
+            ['Within form', 'within_province', 'always'], ['Outside form', 'outside_province', 'always'],
+            ['Waiver', 'classified', 'waiver_medical'], ['Budget', 'classified', 'budget'],
+            ['Speaker', 'classified', 'speaker'],
+        ] as [$title, $scope, $condition]) {
+            CsaRequirement::create(['title' => $title, 'location_scope' => $scope, 'condition_key' => $condition, 'is_active' => true, 'is_required' => true]);
+        }
+        $owner = $this->user('student_org');
+        foreach ([
+            ['in_campus', 0, 1, 0, ['Common', 'In-campus form', 'Speaker']],
+            ['in_campus', 1, 0, 1, ['Common', 'In-campus form', 'Waiver', 'Budget']],
+            ['within_province', 0, 0, 0, ['Common', 'Within form', 'Waiver']],
+            ['outside_province', 0, 0, 0, ['Common', 'Outside form', 'Waiver', 'Budget']],
+            [null, 0, 0, 0, []],
+        ] as [$location, $physical, $speaker, $budget, $expected]) {
+            $project = Project::create(['title' => 'Activity', 'description' => 'Description', 'created_by' => $owner->id, 'status' => 'approved', 'csa_location' => $location, 'csa_overnight_physical' => $physical, 'csa_has_speaker' => $speaker, 'csa_budget_applicable' => $budget]);
+            app(CsaComplianceService::class)->openCycle($project);
+            $actual = app(CsaComplianceService::class)->requirements($project)->pluck('title')->all();
+            sort($expected);
+            sort($actual);
+            $this->assertSame($expected, $actual);
+        }
+    }
+
+    public function test_within_province_proposal_completes_endorsement_additional_request_and_clearance(): void
+    {
+        foreach ([['Within province form', 'within_province', 'always'], ['Participant list', 'classified', 'always'], ['Waiver', 'classified', 'waiver_medical'], ['Outside province form', 'outside_province', 'always'], ['Speaker data', 'classified', 'speaker']] as [$title, $scope, $condition]) {
+            CsaRequirement::create(['title' => $title, 'location_scope' => $scope, 'condition_key' => $condition, 'is_active' => true, 'is_required' => true]);
+        }
+        $owner = $this->user('student_org');
+        $this->actingAs($owner)->withSession(['project_submission_token' => 'csa-flow'])->post(route('projects.store'), [
+            'submission_token' => 'csa-flow', 'title' => 'Community activity', 'description' => 'Within the province.',
+            'csa_location' => 'within_province', 'csa_overnight_physical' => 0, 'csa_has_speaker' => 0, 'csa_budget_applicable' => 0,
+            'attachments' => [$this->pdf('proposal.pdf')],
+        ])->assertSessionHasNoErrors();
+        $project = Project::where('created_by', $owner->id)->firstOrFail();
+        foreach ([['celp_secretary', 'secretary', 'endorse'], ['coordinator', 'coordinator', 'endorse'], ['celp_head', 'celp_head', 'approve']] as [$role, $route, $action]) {
+            $this->actingAs($this->user($role))->post(route('projects.'.$route.'_review.update', $project), ['action' => $action])->assertSessionHasNoErrors();
+        }
+        $project = $project->fresh();
+        $items = app(CsaComplianceService::class)->requirements($project->fresh());
+        $this->assertEqualsCanonicalizing(['Within province form', 'Participant list', 'Waiver'], $items->pluck('title')->all());
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Within province form')->assertDontSee('Outside province form');
+        $this->submitAll($owner, $project);
+        $csa = $this->user('csa_director');
+        $this->actingAs($csa)->post(route('projects.csa_compliance.requirements', $project), [
+            'edit_token' => $this->latest($project)->edit_token, 'title' => 'Special permit',
+            'instructions' => 'Provide the special permit.', 'is_required' => 1,
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Special permit');
+        $additional = app(CsaComplianceService::class)->requirements($project->fresh())->firstWhere('title', 'Special permit');
+        $this->save($owner, $project, [$additional->id => $this->pdf('permit.pdf')], 'submit')->assertSessionHasNoErrors();
+        $decisions = $this->latest($project)->currentDocuments()->get()->mapWithKeys(fn ($document) => [$document->id => ['status' => 'accepted']])->all();
+        $this->review($csa, $project, 'clear', $decisions)->assertSessionHasNoErrors();
+        $this->assertSame('csa_cleared', $project->fresh()->status);
     }
 
     public function test_csa_controls_standard_requirements_and_only_csa_forms_can_be_attached(): void
@@ -300,6 +368,7 @@ class CsaComplianceTest extends TestCase
         $this->assertSame('returned_by_csa', $project->fresh()->status);
         $this->actingAs($owner)->post(route('projects.update', $project), [
             'title' => 'Amended outreach activity', 'description' => 'Updated scope.',
+            'csa_location' => 'in_campus', 'csa_overnight_physical' => 0, 'csa_has_speaker' => 0, 'csa_budget_applicable' => 0,
             'remove_attachments' => [$original->id], 'attachments' => [$this->pdf('amended-proposal.pdf')],
         ])->assertSessionHasNoErrors();
         $this->assertSame('submitted', $project->fresh()->status);

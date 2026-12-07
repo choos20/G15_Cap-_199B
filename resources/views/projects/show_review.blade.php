@@ -36,6 +36,9 @@
             @if($project->description)
                 <div class="review-description">{{ $project->description }}</div>
             @endif
+            <div class="review-description"><strong>CSA activity category:</strong> {{ ['in_campus' => 'In-campus', 'within_province' => 'Out-campus within the province', 'outside_province' => 'Out-campus outside the province'][$project->csa_location] ?? 'Not specified (older proposal)' }}
+                @if($project->csa_location)<br>Overnight or physical activity: {{ $project->csa_overnight_physical ? 'Yes' : 'No' }} · Speaker data: {{ $project->csa_has_speaker ? 'Yes' : 'No' }} · Budget applicable: {{ $project->csa_budget_applicable ? 'Yes' : 'No' }}@endif
+            </div>
 
             <div class="review-section">
                 <h4 class="review-section-heading">

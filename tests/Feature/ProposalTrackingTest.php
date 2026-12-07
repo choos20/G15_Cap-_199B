@@ -44,6 +44,10 @@ class ProposalTrackingTest extends TestCase
             $table->timestamps();
         });
         Schema::create('projects', function (Blueprint $table): void {
+            $table->string('csa_location')->nullable();
+            $table->boolean('csa_overnight_physical')->nullable();
+            $table->boolean('csa_has_speaker')->nullable();
+            $table->boolean('csa_budget_applicable')->nullable();
             $table->softDeletes('archived_at');
             $table->id();
             $table->string('title');
@@ -320,6 +324,7 @@ class ProposalTrackingTest extends TestCase
         $owner = User::factory()->create(['role' => 'student_org']);
         $this->actingAs($owner)->withSession(['project_submission_token' => 'tracking-submit'])->post(route('projects.store'), [
             'submission_token' => 'tracking-submit', 'title' => 'Community literacy outreach', 'description' => 'A proposal for community learning.',
+            'csa_location' => 'in_campus', 'csa_overnight_physical' => 0, 'csa_has_speaker' => 0, 'csa_budget_applicable' => 0,
             'attachments' => [UploadedFile::fake()->createWithContent('proposal.pdf', '%PDF-1.4 tracking document')],
         ])->assertSessionHasNoErrors()->assertRedirect();
         $project = Project::firstOrFail();
@@ -329,7 +334,7 @@ class ProposalTrackingTest extends TestCase
         }
         $submission = app(CsaComplianceService::class)->latest($project->fresh());
         $this->actingAs($users['csa_director'])->post(route('projects.csa_compliance.review', $project), ['action' => 'amendment', 'edit_token' => $submission->edit_token, 'comments' => 'Please revise <script>unsafe()</script> schedule.'])->assertSessionHasNoErrors();
-        $this->actingAs($owner)->post(route('projects.update', $project), ['title' => $project->title, 'description' => 'Revised schedule.'])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->post(route('projects.update', $project), ['title' => $project->title, 'description' => 'Revised schedule.', 'csa_location' => 'in_campus', 'csa_overnight_physical' => 0, 'csa_has_speaker' => 0, 'csa_budget_applicable' => 0])->assertSessionHasNoErrors();
         $this->assertSame('submitted', $project->fresh()->status);
         $this->assertDatabaseCount('audit_logs', 6);
         $this->assertDatabaseHas('audit_logs', ['subject_id' => $project->id, 'action' => 'project.resubmitted', 'actor_id' => $owner->id]);
@@ -342,7 +347,7 @@ class ProposalTrackingTest extends TestCase
 
         // A later Secretary return must not remove an office that already saw it.
         $this->actingAs($users['celp_secretary'])->post(route('projects.secretary_review.update', $project), ['action' => 'return', 'comments' => 'Clarify the venue.'])->assertSessionHasNoErrors();
-        $this->actingAs($owner)->post(route('projects.update', $project), ['title' => $project->title, 'description' => 'Venue clarified.'])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->post(route('projects.update', $project), ['title' => $project->title, 'description' => 'Venue clarified.', 'csa_location' => 'in_campus', 'csa_overnight_physical' => 0, 'csa_has_speaker' => 0, 'csa_budget_applicable' => 0])->assertSessionHasNoErrors();
         $document = $project->attachments()->firstOrFail();
         foreach ($users as $reviewer) {
             $this->actingAs($reviewer)->get(route('projects.tracking.index'))->assertOk()->assertSee($project->title);

@@ -73,7 +73,7 @@ class CsaRequirementService
         return DB::transaction(function () use ($actor, $standard, $attributes, $scope, $reason): int {
             $standard = CsaRequirement::whereNull('project_id')->whereKey($standard->id)->lockForUpdate()->firstOrFail();
             $this->assertDistinctTitle($attributes['title'], ignore: $standard);
-            $before = $standard->only(['title', 'instructions', 'is_required', 'is_active', 'template_id']);
+            $before = $standard->only(['title', 'instructions', 'is_required', 'is_active', 'template_id', 'location_scope', 'condition_key']);
             $standard->update($attributes);
             $updated = 0;
             if ($scope === 'unfinished') {

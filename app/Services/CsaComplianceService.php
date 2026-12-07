@@ -28,6 +28,24 @@ class CsaComplianceService
             ->where('is_active', true)->with('template', 'templateVersion')->orderBy('id')->get();
     }
 
+    private function applicableStandards(Project $project): Collection
+    {
+        return CsaRequirement::whereNull('project_id')->where('is_active', true)->orderBy('id')->get()
+            ->filter(function (CsaRequirement $item) use ($project): bool {
+                $scope = $item->location_scope ?? 'all';
+                if ($scope !== 'all' && (! $project->csa_location || ($scope !== 'classified' && $scope !== $project->csa_location))) {
+                    return false;
+                }
+                return match ($item->condition_key ?? 'always') {
+                    'overnight_physical' => (bool) $project->csa_overnight_physical,
+                    'speaker' => (bool) $project->csa_has_speaker,
+                    'budget' => $project->csa_location === 'outside_province' || (bool) $project->csa_budget_applicable,
+                    'waiver_medical' => in_array($project->csa_location, ['within_province', 'outside_province'], true) || (bool) $project->csa_overnight_physical,
+                    default => true,
+                };
+            });
+    }
+
     public function latest(Project $project): ?CsaSubmission
     {
         return CsaSubmission::where('project_id', $project->id)
@@ -58,7 +76,7 @@ class CsaComplianceService
         }
         abort_unless($project->status === 'approved' && ! $project->trashed(), 403);
         $cycle = $project->csa_review_cycle ?? 0;
-        $standards = CsaRequirement::whereNull('project_id')->where('is_active', true)->orderBy('id')->get()
+        $standards = $this->applicableStandards($project)
             ->unique(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)));
         foreach ($standards as $standard) {
             $copy = $standard->replicate();
@@ -328,7 +346,7 @@ class CsaComplianceService
         $this->assertToken($submission, $token);
         $existing = CsaRequirement::where('project_id', $project->id)->where('review_cycle', $project->csa_review_cycle ?? 0)->pluck('source_requirement_id')->filter();
         $titles = $this->requirements($project)->map(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)));
-        $standards = CsaRequirement::whereNull('project_id')->where('is_active', true)->whereNotIn('id', $existing)->orderBy('id')->get()
+        $standards = $this->applicableStandards($project)->whereNotIn('id', $existing)
             ->reject(fn (CsaRequirement $item) => $titles->contains(Str::lower(Str::squish($item->title))))
             ->unique(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)));
         if ($standards->isEmpty()) {

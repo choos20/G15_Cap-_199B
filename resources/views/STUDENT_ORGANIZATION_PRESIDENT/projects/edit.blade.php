@@ -251,6 +251,7 @@
                     <div class="field-helper">Maximum 300 characters.</div>
                     @error('description')<div class="error-text">{{ $message }}</div>@enderror
                 </div>
+                @include('projects.partials.csa-activity-fields', ['project' => $project])
 
                 <div class="upload-field">
                     <label for="attachments">Add or remove files</label>

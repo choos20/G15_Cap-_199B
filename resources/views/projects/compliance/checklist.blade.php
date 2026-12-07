@@ -12,7 +12,7 @@
     <div class="cc-standards-layout">
         <section class="cc-standards" aria-label="Standard checklist items">
             @forelse($requirements as $requirement)
-                <details class="cc-standard"><summary><x-ui-icon name="file" :size="18" /> {{ $requirement->title }} <span class="cc-status">{{ ! $requirement->is_active ? 'Inactive' : ($requirement->is_required ? 'Required' : 'Optional') }}</span><x-ui-icon name="pencil" :size="15" /></summary>
+                <details class="cc-standard"><summary><x-ui-icon name="file" :size="18" /> {{ $requirement->title }} <span class="cc-status">{{ ! $requirement->is_active ? 'Inactive' : ($requirement->is_required ? 'Required' : 'Optional') }} · {{ ['all' => 'All activities', 'classified' => 'All three categories', 'in_campus' => 'In-campus', 'within_province' => 'Within province', 'outside_province' => 'Outside province'][$requirement->location_scope ?? 'all'] ?? 'All activities' }}</span><x-ui-icon name="pencil" :size="15" /></summary>
                     @php($counts = $impactCounts[$requirement->id] ?? ['required' => 0, 'optional' => 0])
                     <form method="POST" action="{{ route('csa.requirements.update', $requirement) }}" data-cc-standard-form data-required-count="{{ $counts['required'] }}" data-optional-count="{{ $counts['optional'] }}">@csrf @method('PUT')
                         @include('projects.compliance.partials.requirement-fields', ['prefix' => 'standard-'.$requirement->id, 'item' => $requirement])
