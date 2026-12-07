@@ -116,7 +116,7 @@
 
     @if($opportunities->isEmpty())
         <div class="card" style="padding:40px; text-align:center; color:#52665d">
-            <div style="font-size:2rem; margin-bottom:10px">{{ $filters['q'] !== '' || $filters['category'] !== '' ? '🔎' : '🔍' }}</div>
+            <div style="display:flex; justify-content:center; margin-bottom:8px; color:#6b8f7e"><x-ui-icon name="search" :size="28" /></div>
             @if($filters['q'] !== '' || $filters['category'] !== '')
                 No activities match these filters. Try another search or clear the filters.
             @elseif($savedOnly && $filters['status'] === '')
