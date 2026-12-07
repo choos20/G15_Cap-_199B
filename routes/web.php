@@ -86,8 +86,8 @@ if (! function_exists('can_manage_account_status')) {
  * Which roles each staff role may create.
  *
  * Per the CELP Head interview: CELP personnel (Head, Coordinator, Secretary)
- * handle the participant and College/Department accounts, while Student
- * Organization accounts are the CSA Director's alone. Only the CELP Head
+ * handle the participant and College/Department accounts. The CSA Director
+ * and CELP Head may create Student Organization accounts. Only the CELP Head
  * creates other CELP staff.
  *
  * @return array<string, string> role slug => label shown on the create form
@@ -102,6 +102,7 @@ if (! function_exists('creatable_roles_for')) {
 
         return match ($auth?->role) {
             'celp_head' => $participantAndCollege + [
+                'student_org' => 'Student Organization',
                 'celp_secretary' => 'CELP Secretary',
                 'coordinator' => 'Coordinator',
                 'csa_director' => 'CSA Director',
