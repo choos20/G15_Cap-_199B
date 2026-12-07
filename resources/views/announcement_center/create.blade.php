@@ -56,17 +56,24 @@
                     <label class="field-span-2">Message
                         <textarea name="description" maxlength="10000" required placeholder="Write your message, including any key dates or next steps...">{{ old('description', $announcement?->description) }}</textarea>
                     </label>
-                    <label>Priority
-                        <select name="priority">
+                    <label class="announcement-priority-field"><span>Priority</span>
+                        <select name="priority" aria-label="Priority">
                             @foreach(['low' => 'Low', 'normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent'] as $key => $label)
                                 <option value="{{ $key }}" @selected($selectedPriority === $key)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </label>
-                    <label>Attachments (optional)
-                        <input type="file" name="attachments[]" multiple accept="image/jpeg,image/png,application/pdf">
+                    <div class="announcement-attachment-field">
+                        <label for="announcement-attachments" class="announcement-attachment-label">Attachments (optional)</label>
+                        <div class="announcement-attachment-picker" id="announcement-attachment-picker">
+                            <input id="announcement-attachments" type="file" name="attachments[]" multiple accept="image/jpeg,image/png,application/pdf" aria-labelledby="announcement-attachments-label">
+                            <span id="announcement-attachments-label" class="sr-only">Attachments (optional)</span>
+                            <button type="button" class="announcement-browse-files" id="announcement-browse-files">Browse files</button>
+                            <span class="announcement-attachment-empty" id="announcement-attachment-empty">No files selected</span>
+                        </div>
+                        <ul class="announcement-attachment-list" id="announcement-attachment-list" aria-label="Selected files"></ul>
                         <small class="announcement-field-help">Up to 5 files. JPG, PNG, or PDF, up to 5 MB each.</small>
-                    </label>
+                    </div>
                 </div>
                 @if($editing && $announcement->attachments->isNotEmpty())
                     <div class="announcement-field-help"><strong>Existing attachments:</strong> {{ $announcement->attachments->pluck('original_name')->join(', ') }}</div>
@@ -123,10 +130,32 @@
                 @if(! $isInitiator)
                     <div>
                         <div class="announcement-field-group-label">Specific Student Organizations</div>
-                        <div class="announcement-audience-grid">
+                        <div class="announcement-organization-toolbar">
+                            <label class="announcement-toolbar-field announcement-organization-search-field" for="announcement-organization-search">
+                                <span>Search organizations</span>
+                                <span class="announcement-search-control">
+                                    <x-ui-icon name="search" :size="19" />
+                                    <input id="announcement-organization-search" type="search" placeholder="Search organizations" aria-label="Search organizations" autocomplete="off">
+                                </span>
+                            </label>
+                            <label class="announcement-toolbar-field announcement-organization-sort-field" for="announcement-organization-sort">
+                                <span>Sort organizations</span>
+                                <select id="announcement-organization-sort" aria-label="Sort organizations">
+                                    <option value="asc">Name: A to Z</option>
+                                    <option value="desc">Name: Z to A</option>
+                                </select>
+                            </label>
+                            <div class="announcement-organization-toolbar__actions">
+                                <button type="button" class="announcement-center-button" id="announcement-select-shown">Select all shown</button>
+                                <button type="button" class="announcement-center-button" id="announcement-clear-organizations">Clear</button>
+                            </div>
+                        </div>
+                        <p class="announcement-organization-count" id="announcement-organization-count" aria-live="polite">Showing 0 of 0 · 0 selected</p>
+                        <p class="announcement-organization-empty" id="announcement-organization-empty" hidden>No organizations match your search.</p>
+                        <div class="announcement-audience-grid announcement-organization-grid" id="announcement-organization-grid">
                             @foreach($organizationTargets as $organization)
                                 @php $specificValue = 'specific_organization:'.$organization->id; @endphp
-                                <label class="announcement-audience-option">
+                                <label class="announcement-audience-option announcement-organization-option" data-organization-name="{{ $organization->organization_name ?: $organization->name }}">
                                     <input type="checkbox" name="audiences[]" value="{{ $specificValue }}" @checked(in_array($specificValue, $selectedAudiences, true))>
                                     <span><strong>{{ $organization->organization_name ?: $organization->name }}</strong><small>Only this organization’s account.</small></span>
                                 </label>
@@ -135,20 +164,19 @@
                     </div>
                 @endif
 
-                <div id="announcement-center-recipient-preview" class="announcement-recipient-preview" role="status" aria-live="polite">Choose an audience to preview the unique recipient count.</div>
+                <div id="announcement-center-recipient-preview" class="announcement-recipient-preview" role="status" aria-live="polite"><x-ui-icon name="users" :size="20" /><span id="announcement-center-recipient-message">Choose an audience to preview the unique recipient count.</span></div>
             </section>
 
             <div class="announcement-center-form__footer">
                 <a class="announcement-center-button is-quiet" href="{{ route('announcement_center.index') }}"><x-ui-icon name="arrow-left" :size="17" /> Cancel</a>
-                <button class="announcement-center-button" type="submit" data-announcement-submit-status="draft"><x-ui-icon name="file" :size="17" /> Save Draft</button>
-                <button class="announcement-center-button is-primary" type="submit" data-announcement-submit-status="published"><x-ui-icon name="send" :size="17" /> {{ $editing ? 'Publish Changes' : 'Publish Announcement' }}</button>
+                <button class="announcement-center-button" type="submit" data-announcement-submit-status="draft"><x-ui-icon name="file" :size="17" /> Save draft</button>
+                <button class="announcement-center-button is-primary" type="submit" data-announcement-submit-status="published"><x-ui-icon name="send" :size="17" /> {{ $editing ? 'Publish changes' : 'Publish announcement' }}</button>
             </div>
         </form>
 
         <dialog id="announcement-center-confirm-dialog" class="announcement-confirm-dialog" aria-labelledby="announcement-confirm-heading">
             <div class="announcement-confirm-dialog__body">
-                <h3 id="announcement-confirm-heading">Confirm publication</h3>
-                <p class="announcement-field-help">Review your message and audience before sharing it.</p>
+                <h3 id="announcement-confirm-heading">Publish to recipients?</h3>
                 <dl>
                     <dt>Title</dt><dd id="announcement-confirm-title">—</dd>
                     <dt>Audience</dt><dd id="announcement-confirm-audience">—</dd>
@@ -170,36 +198,133 @@
 
             const project = document.getElementById('announcement-center-project');
             const preview = document.getElementById('announcement-center-recipient-preview');
+            const previewMessage = document.getElementById('announcement-center-recipient-message');
             const countInput = document.getElementById('announcement-center-recipient-count');
             const confirmInput = document.getElementById('announcement-center-confirm');
             const dialog = document.getElementById('announcement-center-confirm-dialog');
+            const publishConfirmButton = dialog?.querySelector('[data-announcement-confirm-publish]');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
             let pendingPublish = false;
             let previewTimer;
+            let recipientRequest = 0;
 
             const selectedAudiences = () => Array.from(form.querySelectorAll('input[name="audiences[]"]:checked')).map((input) => input.value);
 
-            const syncEveryone = () => {
+            const syncAudienceOverlap = () => {
                 const inputs = Array.from(form.querySelectorAll('input[name="audiences[]"]'));
                 const everyone = inputs.find((input) => input.value === 'everyone');
-                if (!everyone) return;
-                inputs.filter((input) => input !== everyone).forEach((input) => { input.disabled = everyone.checked; });
+                const allOrganizations = inputs.find((input) => input.value === 'all_student_organizations');
+                if (everyone?.checked) {
+                    inputs.filter((input) => input !== everyone).forEach((input) => { input.checked = false; });
+                } else if (allOrganizations?.checked) {
+                    inputs.filter((input) => input.value.startsWith('specific_organization:')).forEach((input) => { input.checked = false; });
+                }
+                inputs.forEach((input) => {
+                    const isSpecificOrganization = input.value.startsWith('specific_organization:');
+                    input.disabled = Boolean((everyone?.checked && input !== everyone)
+                        || (isSpecificOrganization && allOrganizations?.checked));
+                    input.closest('.announcement-organization-option')?.classList.toggle('is-disabled', input.disabled);
+                });
             };
+
+            const organizationSearch = document.getElementById('announcement-organization-search');
+            const organizationSort = document.getElementById('announcement-organization-sort');
+            const organizationGrid = document.getElementById('announcement-organization-grid');
+            const organizationCount = document.getElementById('announcement-organization-count');
+            const organizationEmpty = document.getElementById('announcement-organization-empty');
+            const organizationCards = organizationGrid ? Array.from(organizationGrid.querySelectorAll('.announcement-organization-option')) : [];
+            const updateOrganizations = () => {
+                if (!organizationGrid) return;
+                const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+                const query = normalize(organizationSearch?.value || '');
+                const direction = organizationSort?.value === 'desc' ? -1 : 1;
+                organizationCards.sort((first, second) => first.dataset.organizationName.localeCompare(second.dataset.organizationName, undefined, { sensitivity: 'base' }) * direction);
+                organizationCards.forEach((card) => {
+                    card.hidden = !normalize(card.dataset.organizationName).includes(query);
+                    organizationGrid.appendChild(card);
+                });
+                const selected = organizationCards.filter((card) => card.querySelector('input')?.checked).length;
+                const shown = organizationCards.filter((card) => !card.hidden).length;
+                organizationCount.textContent = `Showing ${shown} of ${organizationCards.length} · ${selected} selected`;
+                organizationEmpty.hidden = shown > 0;
+            };
+
+            organizationSearch?.addEventListener('input', updateOrganizations);
+            organizationSort?.addEventListener('change', updateOrganizations);
+            document.getElementById('announcement-select-shown')?.addEventListener('click', () => {
+                organizationCards.filter((card) => !card.hidden).forEach((card) => {
+                    const checkbox = card.querySelector('input[name="audiences[]"]');
+                    if (checkbox && !checkbox.disabled) checkbox.checked = true;
+                });
+                syncAudienceOverlap();
+                updateOrganizations();
+                previewRecipients();
+            });
+            document.getElementById('announcement-clear-organizations')?.addEventListener('click', () => {
+                organizationCards.forEach((card) => {
+                    const checkbox = card.querySelector('input[name="audiences[]"]');
+                    if (checkbox) checkbox.checked = false;
+                });
+                syncAudienceOverlap();
+                updateOrganizations();
+                previewRecipients();
+            });
+
+            const fileInput = document.getElementById('announcement-attachments');
+            const fileList = document.getElementById('announcement-attachment-list');
+            const fileEmpty = document.getElementById('announcement-attachment-empty');
+            document.getElementById('announcement-browse-files')?.addEventListener('click', () => fileInput?.click());
+            const renderFiles = () => {
+                if (!fileInput || !fileList || !fileEmpty) return;
+                fileList.replaceChildren();
+                const files = Array.from(fileInput.files || []);
+                fileEmpty.hidden = files.length > 0;
+                files.forEach((file, index) => {
+                    const item = document.createElement('li');
+                    const name = document.createElement('span');
+                    const remove = document.createElement('button');
+                    name.textContent = file.name;
+                    remove.type = 'button';
+                    remove.className = 'announcement-file-remove';
+                    remove.textContent = '×';
+                    remove.setAttribute('aria-label', `Remove ${file.name}`);
+                    remove.addEventListener('click', () => {
+                        const transfer = new DataTransfer();
+                        Array.from(fileInput.files).forEach((currentFile, currentIndex) => {
+                            if (currentIndex !== index) transfer.items.add(currentFile);
+                        });
+                        fileInput.files = transfer.files;
+                        renderFiles();
+                    });
+                    item.append(name, remove);
+                    fileList.appendChild(item);
+                });
+            };
+            fileInput?.addEventListener('change', renderFiles);
 
             const previewRecipients = async () => {
                 window.clearTimeout(previewTimer);
+                const requestId = ++recipientRequest;
+                countInput.value = '';
+                previewMessage.textContent = selectedAudiences().length ? 'Calculating unique recipients...' : 'Choose an audience to preview the unique recipient count.';
+                if (dialog.open) {
+                    document.getElementById('announcement-confirm-heading').textContent = 'Calculating recipients...';
+                    if (publishConfirmButton) publishConfirmButton.disabled = true;
+                }
                 previewTimer = window.setTimeout(async () => {
+                    if (requestId !== recipientRequest) return;
                     const audiences = selectedAudiences();
                     if (!audiences.length) {
                         delete preview.dataset.audienceLabels;
-                        preview.textContent = 'Choose an audience to preview the unique recipient count.';
+                        previewMessage.textContent = 'Choose an audience to preview the unique recipient count.';
                         countInput.value = '';
+                        if (dialog.open) document.getElementById('announcement-confirm-heading').textContent = 'Choose an audience first';
                         return;
                     }
                     const data = new FormData();
                     audiences.forEach((audience) => data.append('audiences[]', audience));
                     if (project?.value) data.append('project_id', project.value);
-                    preview.textContent = 'Calculating unique recipients…';
+                    previewMessage.textContent = 'Calculating unique recipients…';
                     delete preview.dataset.audienceLabels;
                     preview.classList.remove('is-error');
                     try {
@@ -210,13 +335,23 @@
                         });
                         const payload = await response.json();
                         if (!response.ok) throw new Error(payload.message || 'Unable to calculate recipients.');
+                        if (requestId !== recipientRequest) return;
                         countInput.value = payload.count;
                         preview.dataset.audienceLabels = JSON.stringify(payload.audiences || []);
-                        preview.textContent = `${payload.count} unique recipient${payload.count === 1 ? '' : 's'} will receive this announcement.`;
+                        previewMessage.textContent = `${payload.count} unique recipient${payload.count === 1 ? '' : 's'} will receive this announcement.`;
+                        if (dialog.open) {
+                            document.getElementById('announcement-confirm-heading').textContent = `Publish to ${payload.count} recipient${payload.count === 1 ? '' : 's'}?`;
+                            if (publishConfirmButton) publishConfirmButton.disabled = false;
+                        }
                     } catch (error) {
+                        if (requestId !== recipientRequest) return;
                         countInput.value = '';
-                        preview.textContent = error.message || 'Unable to calculate recipients.';
+                        previewMessage.textContent = error.message || 'Unable to calculate recipients.';
                         preview.classList.add('is-error');
+                        if (dialog.open) {
+                            document.getElementById('announcement-confirm-heading').textContent = 'Unable to calculate recipients';
+                            if (publishConfirmButton) publishConfirmButton.disabled = true;
+                        }
                     }
                 }, 180);
             };
@@ -227,12 +362,18 @@
                 try { audienceLabels = JSON.parse(preview.dataset.audienceLabels || '[]'); } catch (_) { /* use selected keys */ }
                 document.getElementById('announcement-confirm-audience').textContent = audienceLabels.join(', ') || 'No audience selected';
                 document.getElementById('announcement-confirm-activity').textContent = project?.selectedOptions?.[0]?.textContent?.trim() || 'None';
-                document.getElementById('announcement-confirm-count').textContent = countInput.value || 'Not available';
+                const count = Number.parseInt(countInput.value, 10);
+                document.getElementById('announcement-confirm-count').textContent = Number.isFinite(count) ? String(count) : 'Not available';
+                document.getElementById('announcement-confirm-heading').textContent = Number.isFinite(count)
+                    ? `Publish to ${count} recipient${count === 1 ? '' : 's'}?`
+                    : 'Publish announcement?';
+                if (publishConfirmButton) publishConfirmButton.disabled = !Number.isFinite(count);
             };
 
-            form.querySelectorAll('input[name="audiences[]"]').forEach((input) => input.addEventListener('change', () => { syncEveryone(); previewRecipients(); }));
+            form.querySelectorAll('input[name="audiences[]"]').forEach((input) => input.addEventListener('change', () => { syncAudienceOverlap(); updateOrganizations(); previewRecipients(); }));
             project?.addEventListener('change', previewRecipients);
-            syncEveryone();
+            syncAudienceOverlap();
+            updateOrganizations();
             previewRecipients();
 
             form.addEventListener('submit', (event) => {
@@ -242,8 +383,11 @@
                 if (status !== 'published' || pendingPublish) return;
                 event.preventDefault();
                 fillConfirmation();
-                if (typeof dialog.showModal === 'function') dialog.showModal();
-                else if (window.confirm('Publish this announcement to the calculated unique recipient count?')) {
+                if (typeof dialog.showModal === 'function') {
+                    dialog.showModal();
+                    if (!countInput.value) previewRecipients();
+                }
+                else if (Number.isFinite(Number.parseInt(countInput.value, 10)) && window.confirm(`Publish to ${countInput.value} recipient${countInput.value === '1' ? '' : 's'}?`)) {
                     confirmInput.value = '1';
                     pendingPublish = true;
                     window.ProjectLinkConfirm.submit(form, submitter);

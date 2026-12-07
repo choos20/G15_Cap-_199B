@@ -4,8 +4,6 @@
 @section('subtitle','Privacy Notice and Acceptable Use')
 
 @section('content')
-{{-- [DATE] placeholder: update this centralized effective-date value when needed. --}}
-@php($privacyNoticeEffectiveDate = 'December 11')
 <style>
 .privacy-notice{width:100%;max-width:760px;margin:0 auto;padding:0 24px;color:#111827;font-size:17px;line-height:1.7}
 .privacy-notice-card{border:1px solid #d8e5df;border-radius:18px;background:#fff;overflow:hidden}
@@ -35,6 +33,7 @@
 .privacy-notice-actions{display:flex;justify-content:flex-end;gap:10px;padding:18px 24px;border-top:1px solid #e7eee9;background:#f8faf9}
 .privacy-notice-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid #cbd8d1;background:#fff;color:#111827;font-size:16px;font-weight:700;line-height:1.4;text-decoration:none;cursor:pointer}
 .privacy-notice-btn-primary{border-color:#087c5b;background:#087c5b;color:#fff}
+.privacy-notice a.privacy-notice-btn-primary,.privacy-notice a.privacy-notice-btn-primary:hover{color:#fff;text-decoration:none}
 .privacy-notice-btn:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
 .privacy-notice-top{text-align:left;margin:24px 0 0;font-size:16px}
 @media (max-width:639px){
@@ -62,7 +61,7 @@
     <article class="privacy-notice-card" aria-labelledby="privacy-notice-title">
         <header class="privacy-notice-head">
             <h1 id="privacy-notice-title">Privacy Notice and Acceptable Use</h1>
-            <p class="privacy-notice-version">Version 1.0 · Effective {{ $privacyNoticeEffectiveDate }}</p>
+            <p class="privacy-notice-version">Version 1.0 · Draft for university review</p>
         </header>
         <div class="privacy-notice-body">
             <nav class="privacy-notice-toc" aria-label="Table of contents">
