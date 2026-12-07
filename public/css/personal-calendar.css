@@ -145,7 +145,7 @@
 .pl-cal-upcoming-category{display:flex;align-items:center;gap:6px;color:#e1ebdd;font-size:13px;line-height:1.4}
 .pl-cal-upcoming-category .pl-cal-dot{width:9px;height:9px;flex-basis:9px}
 .pl-cal .pl-cal-upcoming-time{color:#fff;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
-.pl-cal .pl-cal-upcoming-range{color:#c5dbc8;font-size:11px;line-height:1.5}
+.pl-cal .pl-cal-upcoming-panel .pl-cal-upcoming-range{color:#F5F1FF!important;opacity:1!important;font-size:11px;line-height:1.5}
 .pl-cal-upcoming-following{display:block;margin-top:13px;padding:12px 0 0;border-top:1px solid #ffffff26;color:#f1f6eb;text-decoration:none}
 .pl-cal-upcoming-following strong{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere;line-height:1.4}
 .pl-cal-upcoming-following:hover strong{text-decoration:underline;text-underline-offset:3px}
