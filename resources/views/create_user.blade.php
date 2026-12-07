@@ -13,6 +13,9 @@
         .cu-section-title { margin:0; color:#123d32; font-size:1.2rem; font-weight:700; letter-spacing:-.015em; }
         .cu-section-sub { margin-top:4px; color:#52665d; font-size:.96rem; line-height:1.5; }
         .cu-required { color:#b42318; font-weight:700; }
+        .cu-catalog-link { display:inline-flex; min-height:42px; align-items:center; gap:8px; margin-top:10px; padding:8px 12px; border:1px solid #83b99b; border-radius:9px; background:#e8f5ed; color:#075c43; font-size:.9rem; font-weight:650; text-decoration:none; }
+        .cu-catalog-link:hover { border-color:#0b7656; background:#d8eee1; }
+        .cu-catalog-link:focus-visible { outline:3px solid rgba(11,118,86,.22); outline-offset:2px; }
         .cu-required-note { margin:-10px 0 20px; color:#52665d; font-size:.875rem; }
         .cu-grid { display:grid; gap:18px 20px; }
         .cu-grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -104,7 +107,7 @@
 
                 <div class="cu-grid cu-grid-2">
                     <div class="cu-field">
-                        <label for="organization_name" id="organization-name-label">Student Organization Name</label>
+                        <label for="organization_name" id="organization-name-label">Student Organization Name <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name') }}">
                     </div>
                     <div class="cu-field" id="org-acronym-field" style="display:none">
@@ -113,7 +116,7 @@
                         <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
                     </div>
                     <div class="cu-field" id="office-acronym-field" style="display:none">
-                        <label for="office_acronym">Office Acronym <span style="color:#64748b;font-weight:500">(optional)</span></label>
+                        <label for="office_acronym">Office Acronym <span style="color:#4b5563;font-weight:500">(optional)</span></label>
                         <input type="text" id="office_acronym" name="office_acronym" value="{{ old('office_acronym') }}" maxlength="32" placeholder="e.g., CELP or CSA" autocomplete="off">
                         <div class="hint">Use the office's short identifier. It will be saved in uppercase.</div>
                     </div>
@@ -163,7 +166,7 @@
                     <div>
                         <h3 class="cu-section-title">B. Participant details <span class="cu-required" aria-hidden="true">*</span></h3>
                         <div class="cu-section-sub">Which kind of participant this account belongs to.</div>
-                        <a href="{{ route('academic-catalog.index') }}" style="font-size:.85rem;color:#0b7656">Manage colleges &amp; programs</a>
+                        <a class="cu-catalog-link" href="{{ route('academic-catalog.index') }}">Manage colleges &amp; programs <span aria-hidden="true">→</span></a>
                     </div>
                 </div>
 
@@ -236,36 +239,36 @@
                 <div class="cu-grid cu-grid-3">
                     <div class="cu-field">
                         <label for="firstname">First name <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="text" id="firstname" name="firstname" value="{{ old('firstname') }}" required>
+                        <input type="text" id="firstname" name="firstname" value="{{ old('firstname') }}" placeholder="e.g., Juan" required>
                     </div>
                     <div class="cu-field">
                         <label for="middlename">Middle name <span style="font-weight:400; color:#5b7067">(optional)</span></label>
-                        <input type="text" id="middlename" name="middlename" value="{{ old('middlename') }}">
+                        <input type="text" id="middlename" name="middlename" value="{{ old('middlename') }}" placeholder="e.g., Clara">
                     </div>
                     <div class="cu-field">
                         <label for="lastname">Last name <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="text" id="lastname" name="lastname" value="{{ old('lastname') }}" required>
+                        <input type="text" id="lastname" name="lastname" value="{{ old('lastname') }}" placeholder="e.g., Santos" required>
                     </div>
                 </div>
 
                 <div class="cu-grid cu-grid-3" style="margin-top:18px">
                     <div class="cu-field">
                         <label for="suffix">Suffix <span style="font-weight:400; color:#5b7067">(optional)</span></label>
-                        <input type="text" id="suffix" name="suffix" value="{{ old('suffix') }}">
+                        <input type="text" id="suffix" name="suffix" value="{{ old('suffix') }}" placeholder="e.g., Jr., III">
                     </div>
                     <div class="cu-field">
                         <label for="username">Username <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="text" id="username" name="username" value="{{ old('username') }}" required>
+                        <input type="text" id="username" name="username" value="{{ old('username') }}" placeholder="e.g., juan.delacruz" required>
                     </div>
                     <div class="cu-field">
                         <label for="email">Email address <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="email" id="email" name="email" value="{{ old('email') }}" required
+                        <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="e.g., juan@{{ $emailExampleDomain }}" required
                                autocomplete="email" spellcheck="false">
                     </div>
                     <div class="cu-field">
                         <label for="email_confirmation">Confirm email address <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="email" id="email_confirmation" name="email_confirmation"
-                               value="{{ old('email_confirmation') }}" required
+                               value="{{ old('email_confirmation') }}" placeholder="Re-enter email address" required
                                autocomplete="email" spellcheck="false">
                     </div>
                 </div>
@@ -300,7 +303,7 @@
             const orgDescriptionField = document.getElementById('org-description-field');
             const organizationSectionTitle = document.getElementById('organization-section-title');
             const organizationSectionSubtitle = document.getElementById('organization-section-subtitle');
-            const organizationNameLabel = document.getElementById('organization-name-label');
+            const organizationNameInput = document.getElementById('organization_name');
             const partFields = document.getElementById('participant-fields');
             const classField = document.getElementById('classification-field');
             const adminTitle = document.getElementById('cu-admin-title');
@@ -335,6 +338,7 @@
                 show(officeAcronymField, isOffice);
                 show(orgLogoField, isAffiliatedAccount);
                 show(orgDescriptionField, isOrg);
+                organizationNameInput.required = isAffiliatedAccount;
                 if (orgAcronymInput) orgAcronymInput.required = role === 'student_org';
                 show(partFields, isParticipant);
                 // Only student organizations are classified co/extra-curricular.
@@ -343,15 +347,18 @@
                 if (isOffice) {
                     organizationSectionTitle.textContent = 'B. Office information';
                     organizationSectionSubtitle.textContent = 'Add the full office name and an optional acronym for Manage Accounts.';
-                    organizationNameLabel.textContent = 'Organization / Offices';
+                    setLabelText('organization-name-label', 'Office name');
+                    organizationNameInput.placeholder = 'e.g., Center for Community Extension';
                 } else if (role === 'college_department') {
                     organizationSectionTitle.textContent = 'B. College / department information';
                     organizationSectionSubtitle.textContent = 'Shown on the account and in Manage Accounts.';
-                    organizationNameLabel.textContent = 'Organization / Offices';
+                    setLabelText('organization-name-label', 'College / department name');
+                    organizationNameInput.placeholder = 'e.g., College of Computer Studies';
                 } else {
                     organizationSectionTitle.textContent = 'B. Organization information';
                     organizationSectionSubtitle.textContent = 'Shown on the organization account and to CELP reviewers.';
-                    organizationNameLabel.textContent = 'Student Organization Name';
+                    setLabelText('organization-name-label', 'Student Organization Name');
+                    organizationNameInput.placeholder = 'e.g., Society of Young Computer Professionals';
                 }
 
                 // Section letters shift with whichever middle section is showing.

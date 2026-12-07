@@ -959,6 +959,7 @@ Route::middleware('auth')->group(function () {
         return view('create_user', [
             'allowedRoles' => $allowedRoles,
             'academicChoices' => app(AcademicCatalog::class)->choices(),
+            'emailExampleDomain' => allowed_account_email_domains()[0] ?? 'example.edu',
         ]);
     })->name('users.create');
 
@@ -1480,6 +1481,7 @@ Route::middleware('auth')->group(function () {
             $request->merge(['office_acronym' => $officeAcronym === '' ? null : $officeAcronym]);
         }
 
+        $organizationRoles = array_merge(['student_org', 'college_department'], User::OFFICE_ACCOUNT_ROLES);
         $creationRules = [
             'username' => 'required|string|max:255|unique:users,username',
             'firstname' => 'required|string|max:255',
@@ -1488,7 +1490,10 @@ Route::middleware('auth')->group(function () {
             'suffix' => 'nullable|string|max:50',
             'email' => $emailRules,
             'role' => ['required', 'string', 'in:'.implode(',', $allowedRoles)],
-            'organization_name' => 'nullable|string|max:255',
+            'organization_name' => [
+                Rule::requiredIf(fn () => in_array($request->input('role'), $organizationRoles, true)),
+                'nullable', 'string', 'max:255',
+            ],
             'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
             'org_description' => 'nullable|string|max:300',
             'org_acronym' => [
@@ -1541,6 +1546,7 @@ Route::middleware('auth')->group(function () {
             'email.confirmed' => 'The two email addresses do not match. Please retype it to confirm.',
             'email.ends_with' => "Accounts must use an institutional address ending in {$domainList}.",
             'email.unique' => 'That email address is already registered to another account.',
+            'organization_name.required' => 'Please enter the student organization, college / department, or office name.',
             'password.confirmed' => 'Password confirmation does not match.',
             'org_classification.required' => 'Please choose whether this organization is co-curricular or extra-curricular.',
             'participant_type.required' => 'Please choose whether this is a Student, Employee or Alumni account.',
