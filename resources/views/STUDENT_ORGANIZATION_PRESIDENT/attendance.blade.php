@@ -488,7 +488,17 @@
         .attendance-location-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; }
         .map-locate-btn, .sv-btn { margin:0; padding:9px 12px; border-color:#cfe2d9; border-radius:10px; background:#fff; color:#17624e; font-size:.78rem; }
         .map-locate-btn:hover:not(:disabled), .sv-btn:hover:not(:disabled) { background:#effaf4; border-color:#8ad5b7; }
-        #location-map { width:min(100%, 310px); height:auto; aspect-ratio:1 / 1; margin-top:10px; max-width:310px; min-height:0; border-color:#cfe3d9; border-radius:14px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.7); }
+        #location-map-shell { width:min(100%, 310px); max-width:310px; }
+        .location-map-toolbar { display:flex; justify-content:flex-end; margin-top:10px; }
+        .location-map-fullscreen { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:6px 11px; border:1px solid #cfe2d9; border-radius:9px; background:#fff; color:#17624e; font:inherit; font-size:.76rem; font-weight:700; cursor:pointer; }
+        .location-map-fullscreen:hover { border-color:#8ad5b7; background:#effaf4; }
+        .location-map-fullscreen:focus-visible { outline:3px solid rgba(8,124,91,.35); outline-offset:2px; }
+        #location-map { width:100%; height:auto; aspect-ratio:1 / 1; max-width:none; min-height:0; margin:0; border-color:#cfe3d9; border-radius:14px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.7); }
+        #location-map-shell:fullscreen { display:flex; flex-direction:column; gap:10px; box-sizing:border-box; width:100vw; max-width:none; height:100vh; padding:14px; background:#f4f8f6; }
+        #location-map-shell:fullscreen .location-map-toolbar { flex:0 0 auto; margin:0; }
+        #location-map-shell:fullscreen #location-map { flex:1 1 auto; width:100%; height:auto; min-height:0; aspect-ratio:auto; }
+        #location-map-shell:fullscreen .location-map-fullscreen { min-height:40px; padding:8px 14px; }
+        @media (max-width:600px) { #location-map-shell { width:min(100%, 280px); max-width:280px; } }
         .attendance-create-actions { margin:0; }
         .attendance-create-actions .btn-primary { min-height:44px; padding:12px 18px; box-shadow:0 10px 18px rgba(8,124,91,.18); }
         .attendance-card.banner { display:block; padding:22px; border-color:#dce9e3; background:linear-gradient(145deg,#f7fcf9,#ffffff); }
@@ -666,7 +676,12 @@
                                     <span class="map-search-icon"><x-ui-icon name="search" :size="17" /></span>
                                     <div id="map-search-results" class="map-search-results"></div>
                                 </div>
-                                <div id="location-map"></div>
+                                <div id="location-map-shell" aria-label="Activity location map">
+                                    <div class="location-map-toolbar">
+                                        <button type="button" id="location-map-fullscreen" class="location-map-fullscreen" aria-controls="location-map">Full screen</button>
+                                    </div>
+                                    <div id="location-map"></div>
+                                </div>
                                 <div class="attendance-location-actions">
                                     <button type="button" id="use-my-location" class="map-locate-btn"><x-ui-icon name="location" :size="15" /><span>Use my current location</span></button>
                                     <button type="button" id="street-view-btn" class="sv-btn" disabled><x-ui-icon name="desktop" :size="15" /><span>Street-level imagery</span></button>
@@ -1092,6 +1107,22 @@
                 L.control.layers({ 'Satellite': satelliteLayer, 'Hybrid': hybridLayer }, null, { position: 'topright' }).addTo(map);
                 L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(map);
                 setTimeout(() => map.invalidateSize(), 150);
+
+                const mapShell = document.getElementById('location-map-shell');
+                const mapFullscreenButton = document.getElementById('location-map-fullscreen');
+                mapFullscreenButton?.addEventListener('click', () => {
+                    if (document.fullscreenElement === mapShell) {
+                        document.exitFullscreen?.();
+                    } else if (mapShell?.requestFullscreen) {
+                        mapShell.requestFullscreen().catch(() => {});
+                    }
+                });
+                document.addEventListener('fullscreenchange', () => {
+                    if (mapFullscreenButton) {
+                        mapFullscreenButton.textContent = document.fullscreenElement === mapShell ? 'Exit full screen' : 'Full screen';
+                    }
+                    window.setTimeout(() => map.invalidateSize({ animate: true }), 250);
+                });
 
                 let marker = null;
                 let radiusCircle = null;
