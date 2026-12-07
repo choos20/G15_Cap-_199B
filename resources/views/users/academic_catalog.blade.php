@@ -6,13 +6,20 @@
 @section('content')
     @php
         $initialTab = in_array(request('tab'), ['departments', 'programs'], true) ? request('tab') : 'departments';
+        $initialView = ($catalogView ?? 'active') === 'archived' ? 'archived' : 'active';
         $oldText = fn ($key, $default = '') => is_scalar(old($key, $default)) ? (string) old($key, $default) : '';
         $activeDepartments = $departments->where('is_active', true);
         $activePrograms = $programs->where('is_active', true)->where('department_active', true);
+        $canManageLogos = auth()->user()?->role === 'celp_head';
         $catalogData = [
             'departments' => $departments->values(),
             'programs' => $programs->values(),
             'initialTab' => $initialTab,
+            'initialView' => $initialView,
+            'viewUrls' => [
+                'active' => route('academic-catalog.index', ['tab' => '__TAB__']),
+                'archived' => route('academic-catalog.archived', ['tab' => '__TAB__']),
+            ],
             'storeUrls' => [
                 'departments' => route('academic-catalog.store', 'departments'),
                 'programs' => route('academic-catalog.store', 'programs'),
@@ -21,6 +28,8 @@
                 'departments' => $departments->mapWithKeys(fn ($entry) => [$entry->id => route('academic-catalog.update', ['departments', $entry->id])]),
                 'programs' => $programs->mapWithKeys(fn ($entry) => [$entry->id => route('academic-catalog.update', ['programs', $entry->id])]),
             ],
+            'logoUpdateUrls' => $canManageLogos ? $departments->mapWithKeys(fn ($entry) => [$entry->id => route('academic-catalog.logo.update', $entry->id)]) : [],
+            'logoRemoveUrls' => $canManageLogos ? $departments->mapWithKeys(fn ($entry) => [$entry->id => route('academic-catalog.logo.destroy', $entry->id)]) : [],
             'oldInput' => $errors->any() ? [
                 'kind' => $oldText('_catalog_kind', $initialTab),
                 'id' => $oldText('_catalog_id'),
@@ -84,9 +93,9 @@
                             <x-ui-icon name="search" :size="18" />
                             <input id="ac-search" type="search" placeholder="Search by code or name..." autocomplete="off" data-catalog-search>
                         </div>
-                        <div class="ac-filter">
-                            <label for="ac-availability">Availability</label>
-                            <select id="ac-availability" data-catalog-availability><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                        <div class="ac-view-toggle" role="group" aria-label="Catalog records">
+                            <a href="{{ route('academic-catalog.index', ['tab' => $initialTab]) }}" data-catalog-view="active" @if($initialView === 'active') aria-current="page" @endif>Current entries <span data-catalog-view-count="active">{{ $initialTab === 'programs' ? $activePrograms->count() : $activeDepartments->count() }}</span></a>
+                            <a href="{{ route('academic-catalog.archived', ['tab' => $initialTab]) }}" data-catalog-view="archived" @if($initialView === 'archived') aria-current="page" @endif>Archived <span data-catalog-view-count="archived">{{ $initialTab === 'programs' ? $programs->count() - $activePrograms->count() : $departments->count() - $activeDepartments->count() }}</span></a>
                         </div>
                         <div class="ac-filter">
                             <label for="ac-sort">Sort by</label>
@@ -111,11 +120,16 @@
                                         @foreach($entries as $entry)
                                             @php
                                                 $available = $entry->is_active && ($kind === 'departments' || $entry->department_active);
+                                                $visibleInInitialView = $initialView === 'active' ? $available : !$available;
                                             @endphp
-                                            <tr data-catalog-row data-kind="{{ $kind }}" data-id="{{ $entry->id }}">
+                                            <tr data-catalog-row data-kind="{{ $kind }}" data-id="{{ $entry->id }}" @if(!$visibleInInitialView) hidden @endif>
                                                 @if($kind === 'departments')
                                                     <td class="ac-logo-cell">
-                                                        @if($entry->logo_url)
+                                                        @if($canManageLogos)
+                                                            <button type="button" class="ac-logo-open" data-catalog-logo-open data-id="{{ $entry->id }}" aria-label="Preview or manage {{ $entry->code }} logo">
+                                                                @if($entry->logo_url)<img class="ac-logo-thumb" src="{{ $entry->logo_url }}" alt="" loading="lazy" decoding="async">@else<span class="ac-logo-fallback" aria-hidden="true"><x-ui-icon name="building" :size="19" /></span>@endif
+                                                            </button>
+                                                        @elseif($entry->logo_url)
                                                             <img class="ac-logo-thumb" src="{{ $entry->logo_url }}" alt="{{ $entry->code }} college logo" loading="lazy" decoding="async">
                                                         @else
                                                             <span class="ac-logo-fallback" role="img" aria-label="No logo supplied for {{ $entry->code }}"><x-ui-icon name="building" :size="19" /></span>
@@ -147,7 +161,7 @@
                                                 </td>
                                             </tr>
                                         @endforeach
-                                        <tr data-catalog-empty @if($entries->isNotEmpty()) hidden @endif><td colspan="5"><div class="ac-empty"><x-ui-icon name="search" :size="29" /><strong data-catalog-empty-title>No entries yet</strong><p data-catalog-empty-note>Add your first entry to start this list.</p><button type="button" class="ac-text-button" data-catalog-clear hidden>Clear filters</button></div></td></tr>
+                                        <tr data-catalog-empty hidden><td colspan="5"><div class="ac-empty"><x-ui-icon name="search" :size="29" /><strong data-catalog-empty-title>No entries yet</strong><p data-catalog-empty-note>Add your first entry to start this list.</p><button type="button" class="ac-text-button" data-catalog-clear hidden>Clear search</button></div></td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -208,6 +222,39 @@
                 </form>
             </section>
         </div>
+        @if($canManageLogos)
+            <dialog class="ac-logo-dialog" data-catalog-logo-dialog aria-labelledby="ac-logo-title">
+                <div class="ac-logo-dialog-inner">
+                    <div class="ac-logo-dialog-heading">
+                        <div><span class="ac-eyebrow">COLLEGE LOGO</span><h2 id="ac-logo-title" data-catalog-logo-title>Manage logo</h2></div>
+                        <button type="button" class="ac-logo-close" data-catalog-logo-close aria-label="Close logo editor">&times;</button>
+                    </div>
+                    <p class="ac-logo-dialog-copy">Choose a square image, then drag it and adjust the zoom to frame the logo. The preview shows exactly what will be saved.</p>
+                    <div class="ac-logo-preview-stage"><canvas width="512" height="512" tabindex="0" data-catalog-logo-canvas aria-label="Cropped college logo preview. Use arrow keys to reposition the image."></canvas><span data-catalog-logo-empty hidden><x-ui-icon name="building" :size="40" />Choose an image to preview</span></div>
+                    <div class="ac-logo-tools">
+                        <label class="ac-logo-browse" for="ac-logo-file">Choose image</label>
+                        <span>PNG, JPG or WebP · 2 MB maximum</span>
+                        <label class="ac-logo-zoom-label" for="ac-logo-zoom">Zoom <output data-catalog-zoom-value>100%</output></label>
+                        <input id="ac-logo-zoom" type="range" min="1" max="3" step="0.05" value="1" data-catalog-logo-zoom aria-label="Zoom logo crop">
+                        <button type="button" class="ac-logo-center" data-catalog-logo-center>Center crop</button>
+                    </div>
+                    <p class="ac-logo-feedback" data-catalog-logo-feedback role="status" aria-live="polite">Select an image to replace this college logo.</p>
+                    <form id="ac-logo-upload-form" method="POST" enctype="multipart/form-data" data-catalog-logo-upload data-confirm-skip>
+                        @csrf
+                        <input id="ac-logo-file" class="ac-file-input-sr-only" type="file" name="logo" accept="image/jpeg,image/png,image/webp" required data-catalog-logo-file>
+                    </form>
+                    <div class="ac-logo-actions">
+                        <button type="button" class="ac-button ac-button-secondary" data-catalog-logo-close>Cancel</button>
+                        <form method="POST" action="#" data-catalog-logo-remove data-confirm data-confirm-title="Remove this college logo?" data-confirm-body="This logo will be removed from the college directory. You can upload another one at any time." data-confirm-ok="Remove logo" data-confirm-cancel="Keep logo" data-confirm-tone="warning">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="ac-logo-remove" data-catalog-logo-remove-button>Remove logo</button>
+                        </form>
+                        <button type="submit" form="ac-logo-upload-form" class="ac-button ac-button-primary" data-catalog-logo-save disabled>Save cropped logo</button>
+                    </div>
+                </div>
+            </dialog>
+        @endif
         <script type="application/json" data-catalog-data>@json($catalogData)</script>
     </div>
     <script src="@versionedAsset('js/academic-catalog.js')" defer></script>

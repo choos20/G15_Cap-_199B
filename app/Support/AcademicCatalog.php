@@ -30,7 +30,15 @@ class AcademicCatalog
             return collect();
         }
 
-        return DB::table('academic_departments')->orderBy('code')->get()->map(function ($department) {
+        $query = DB::table('academic_departments')->select(['id', 'code', 'name', 'is_active', 'created_at', 'updated_at']);
+        if (Schema::hasColumn('academic_departments', 'logo_removed')) {
+            $query->addSelect('logo_removed');
+        }
+        if (Schema::hasColumn('academic_departments', 'logo_data')) {
+            $query->selectRaw("CASE WHEN logo_data IS NOT NULL AND logo_data != '' THEN 1 ELSE 0 END AS has_custom_logo");
+        }
+
+        return $query->orderBy('code')->get()->map(function ($department) {
             $department->logo_url = self::departmentLogoUrl($department);
 
             return $department;
@@ -39,6 +47,14 @@ class AcademicCatalog
 
     public static function departmentLogoUrl(object $department): ?string
     {
+        if ((bool) ($department->logo_removed ?? false)) {
+            return null;
+        }
+
+        if ((bool) ($department->has_custom_logo ?? false)) {
+            return route('academic-catalog.logo.show', $department->id);
+        }
+
         $path = self::DEPARTMENT_LOGOS[mb_strtoupper(trim((string) ($department->code ?? '')))] ?? null;
 
         return $path && is_file(public_path($path)) ? asset($path) : null;

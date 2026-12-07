@@ -15,14 +15,91 @@ class AcademicCatalogController extends Controller
         abort_unless(AcademicCatalog::canManage($request->user()), 403);
     }
 
+    private function guardLogoEditor(Request $request): void
+    {
+        abort_unless($request->user()?->role === 'celp_head', 403);
+    }
+
     public function index(Request $request, AcademicCatalog $catalog)
+    {
+        return $this->directory($request, $catalog, 'active');
+    }
+
+    public function archived(Request $request, AcademicCatalog $catalog)
+    {
+        return $this->directory($request, $catalog, 'archived');
+    }
+
+    private function directory(Request $request, AcademicCatalog $catalog, string $view)
     {
         $this->guard($request);
 
         return view('users.academic_catalog', [
             'departments' => $catalog->departments(),
             'programs' => $catalog->programs(),
+            'catalogView' => $view,
         ]);
+    }
+
+    public function showLogo(Request $request, int $id)
+    {
+        $this->guard($request);
+        $department = DB::table('academic_departments')->select(['logo_data', 'logo_mime'])->find($id);
+        abort_unless($department && filled($department->logo_data), 404);
+
+        $mime = in_array($department->logo_mime, ['image/jpeg', 'image/png', 'image/webp'], true)
+            ? $department->logo_mime
+            : 'image/png';
+        $bytes = base64_decode($department->logo_data, true);
+        abort_unless(is_string($bytes) && $bytes !== '', 404);
+
+        return response($bytes)->header('Content-Type', $mime)
+            ->header('X-Content-Type-Options', 'nosniff')
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function updateLogo(Request $request, int $id)
+    {
+        $this->guardLogoEditor($request);
+        $department = DB::table('academic_departments')->find($id);
+        abort_unless($department, 404);
+
+        $validated = $request->validate([
+            'logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'dimensions:min_width=256,min_height=256', 'max:2048'],
+        ], [], ['logo' => 'college logo']);
+
+        DB::table('academic_departments')->where('id', $id)->update([
+            'logo_data' => base64_encode($validated['logo']->get()),
+            'logo_mime' => $validated['logo']->getMimeType(),
+            'logo_removed' => false,
+            'updated_at' => now(),
+        ]);
+        AuditLog::record('academic_catalog.logo_updated', 'Updated the logo for '.$department->code.'.', null, [
+            'kind' => 'departments', 'id' => $id, 'code' => $department->code,
+        ]);
+
+        return redirect()->route('academic-catalog.index', ['tab' => 'departments'])
+            ->with('status', 'Logo for '.$department->code.' updated successfully.');
+    }
+
+    public function destroyLogo(Request $request, int $id)
+    {
+        $this->guardLogoEditor($request);
+        $department = DB::table('academic_departments')->find($id);
+        abort_unless($department, 404);
+
+        DB::table('academic_departments')->where('id', $id)->update([
+            'logo_data' => null,
+            'logo_mime' => null,
+            'logo_removed' => true,
+            'updated_at' => now(),
+        ]);
+        AuditLog::record('academic_catalog.logo_removed', 'Removed the logo for '.$department->code.'.', null, [
+            'kind' => 'departments', 'id' => $id, 'code' => $department->code,
+        ]);
+
+        return redirect()->route('academic-catalog.index', ['tab' => 'departments'])
+            ->with('status', 'Logo for '.$department->code.' removed.');
     }
 
     public function store(Request $request, string $kind)

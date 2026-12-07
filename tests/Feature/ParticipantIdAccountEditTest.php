@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\AccountCreated;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -80,6 +81,7 @@ class ParticipantIdAccountEditTest extends TestCase
         });
 
         (require database_path('migrations/2026_11_23_000001_create_academic_catalog_tables.php'))->up();
+        (require database_path('migrations/2026_12_07_000005_add_logo_data_to_academic_departments.php'))->up();
         $college = DB::table('academic_departments')->insertGetId(['code' => 'COECS', 'name' => 'College of Engineering and Computer Studies']);
         $business = DB::table('academic_departments')->insertGetId(['code' => 'CBA', 'name' => 'College of Business']);
         DB::table('academic_programs')->insert([
@@ -246,7 +248,8 @@ class ParticipantIdAccountEditTest extends TestCase
             ->assertOk()
             ->assertSee('Colleges &amp; programs', false)
             ->assertSee('COECS.jpg')
-            ->assertSee('CBA.jpg');
+            ->assertSee('CBA.jpg')
+            ->assertDontSee('data-catalog-logo-open', false);
         $logoColumn = strpos($catalogPage->getContent(), 'class="ac-col-logo">Logo</th>');
         $codeColumn = strpos($catalogPage->getContent(), 'class="ac-col-code">College code</th>');
         $this->assertNotFalse($logoColumn);
@@ -306,6 +309,81 @@ class ParticipantIdAccountEditTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('academic-catalog.index', ['tab' => 'departments']));
         $this->assertDatabaseHas('academic_departments', ['id' => $collegeId, 'is_active' => false]);
+    }
+
+    public function test_archived_catalog_entries_are_separated_from_the_current_directory(): void
+    {
+        $editor = User::factory()->create(['role' => 'coordinator']);
+        $archivedCollegeId = DB::table('academic_departments')->insertGetId([
+            'code' => 'OLD', 'name' => 'Archived College', 'is_active' => false,
+        ]);
+        DB::table('academic_programs')->insert([
+            'department_id' => $archivedCollegeId, 'code' => 'OLDPROGRAM',
+            'name' => 'Archived Program', 'is_active' => false,
+        ]);
+
+        $page = $this->actingAs($editor)->get(route('academic-catalog.index'))
+            ->assertOk()->assertSee('Current entries')->assertSee('Archived');
+
+        $document = new \DOMDocument;
+        @$document->loadHTML($page->getContent());
+        $xpath = new \DOMXPath($document);
+        $archivedRow = $xpath->query('//tr[@data-catalog-row and @data-id="'.$archivedCollegeId.'"]')->item(0);
+
+        $this->assertNotNull($archivedRow);
+        $this->assertTrue($archivedRow->hasAttribute('hidden'), 'Archived colleges should not clutter the default directory view.');
+        $this->assertSame('page', $xpath->evaluate('string(//a[@data-catalog-view="active"]/@aria-current)'));
+
+        $archivePage = $this->get(route('academic-catalog.archived', ['tab' => 'departments']))
+            ->assertOk()->assertSee('Archived');
+        @$document->loadHTML($archivePage->getContent());
+        $xpath = new \DOMXPath($document);
+        $archivedRow = $xpath->query('//tr[@data-catalog-row and @data-id="'.$archivedCollegeId.'"]')->item(0);
+        $this->assertNotNull($archivedRow);
+        $this->assertFalse($archivedRow->hasAttribute('hidden'), 'Archived colleges should appear on the dedicated archive page.');
+        $this->assertSame('page', $xpath->evaluate('string(//a[@data-catalog-view="archived"]/@aria-current)'));
+    }
+
+    public function test_only_celp_head_can_replace_and_remove_college_logos(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $coordinator = User::factory()->create(['role' => 'coordinator']);
+        $collegeId = DB::table('academic_departments')->where('code', 'COECS')->value('id');
+        $image = $this->fakePng(300, 300);
+        $imageBytes = $image->get();
+
+        $this->actingAs($head)->get(route('academic-catalog.index'))
+            ->assertOk()->assertSee('data-catalog-logo-open', false)
+            ->assertSee('data-catalog-logo-canvas', false)
+            ->assertSee('Save cropped logo')
+            ->assertSee('Remove logo');
+
+        $this->actingAs($coordinator)->post(route('academic-catalog.logo.update', $collegeId), ['logo' => $this->fakePng(300, 300)])
+            ->assertForbidden();
+        $this->actingAs($head)->post(route('academic-catalog.logo.update', $collegeId), ['logo' => $image])
+            ->assertRedirect(route('academic-catalog.index', ['tab' => 'departments']))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('academic_departments', [
+            'id' => $collegeId, 'logo_data' => base64_encode($imageBytes),
+            'logo_mime' => 'image/png', 'logo_removed' => false,
+        ]);
+
+        $this->actingAs($coordinator)->get(route('academic-catalog.logo.show', $collegeId))
+            ->assertOk()->assertHeader('Content-Type', 'image/png')->assertContent($imageBytes);
+        $this->actingAs($coordinator)->get(route('academic-catalog.index'))
+            ->assertSee(route('academic-catalog.logo.show', $collegeId), false);
+
+        $this->actingAs($coordinator)->delete(route('academic-catalog.logo.destroy', $collegeId))->assertForbidden();
+        $this->actingAs($head)->delete(route('academic-catalog.logo.destroy', $collegeId))
+            ->assertRedirect(route('academic-catalog.index', ['tab' => 'departments']));
+        $this->assertDatabaseHas('academic_departments', [
+            'id' => $collegeId, 'logo_data' => null, 'logo_mime' => null, 'logo_removed' => true,
+        ]);
+        $this->actingAs($head)->get(route('academic-catalog.index'))
+            ->assertDontSee(route('academic-catalog.logo.show', $collegeId), false)
+            ->assertSee('class="ac-logo-fallback"', false);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'academic_catalog.logo_updated']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'academic_catalog.logo_removed']);
     }
 
     public function test_existing_inactive_and_legacy_values_can_be_preserved(): void
@@ -728,5 +806,24 @@ class ParticipantIdAccountEditTest extends TestCase
             'username' => 'csa.director',
             'office_acronym' => null,
         ]);
+    }
+
+    private function fakePng(int $width, int $height): UploadedFile
+    {
+        $row = "\0".str_repeat("\0", $width * 4);
+        $pixels = gzcompress(str_repeat($row, $height));
+        $contents = "\x89PNG\r\n\x1a\n"
+            .$this->pngChunk('IHDR', pack('NNCCCCC', $width, $height, 8, 6, 0, 0, 0))
+            .$this->pngChunk('IDAT', $pixels)
+            .$this->pngChunk('IEND', '');
+
+        return UploadedFile::fake()->createWithContent('college-logo.png', $contents);
+    }
+
+    private function pngChunk(string $type, string $data): string
+    {
+        $chunk = $type.$data;
+
+        return pack('N', strlen($data)).$chunk.pack('N', crc32($chunk));
     }
 }

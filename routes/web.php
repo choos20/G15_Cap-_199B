@@ -963,6 +963,10 @@ Route::middleware('auth')->group(function () {
     })->name('users.create');
 
     Route::get('/academic-catalog', [AcademicCatalogController::class, 'index'])->name('academic-catalog.index');
+    Route::get('/academic-catalog/archived', [AcademicCatalogController::class, 'archived'])->name('academic-catalog.archived');
+    Route::get('/academic-catalog/departments/{id}/logo', [AcademicCatalogController::class, 'showLogo'])->whereNumber('id')->name('academic-catalog.logo.show');
+    Route::post('/academic-catalog/departments/{id}/logo', [AcademicCatalogController::class, 'updateLogo'])->whereNumber('id')->name('academic-catalog.logo.update');
+    Route::delete('/academic-catalog/departments/{id}/logo', [AcademicCatalogController::class, 'destroyLogo'])->whereNumber('id')->name('academic-catalog.logo.destroy');
     Route::post('/academic-catalog/{kind}', [AcademicCatalogController::class, 'store'])->name('academic-catalog.store');
     Route::put('/academic-catalog/{kind}/{id}', [AcademicCatalogController::class, 'update'])->whereNumber('id')->name('academic-catalog.update');
     Route::delete('/academic-catalog/{kind}/{id}', [AcademicCatalogController::class, 'destroy'])->whereNumber('id')->name('academic-catalog.destroy');

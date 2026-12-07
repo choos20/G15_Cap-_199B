@@ -44,6 +44,23 @@
         .cu-btn-secondary { padding:13px 24px; border-radius:12px; background:#ffffff; color:#0f172a; border:1px solid #d1d5db; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; }
         .cu-btn-primary { padding:13px 26px; border-radius:12px; background:#0b6a4a; color:#ffffff; border:none; font-weight:700; cursor:pointer; }
         .cu-btn-primary:hover { background:#0f8a61; }
+        /* Comfortable reading and larger controls for account administrators. */
+        .cu-create-shell { font-size:1rem; }
+        .cu-section { padding:28px; }
+        .cu-section-title { color:#103a30; font-size:1.22rem; }
+        .cu-section-sub { color:#405b50; font-size:1rem; line-height:1.55; }
+        .cu-section-head { margin-bottom:24px; }
+        .cu-grid { gap:20px; }
+        .cu-field label { color:#183b31; font-size:1rem; line-height:1.5; }
+        .cu-field input[type=text], .cu-field input[type=email], .cu-field input[type=password], .cu-field select, .cu-field textarea { min-height:52px; color:#173a30; font-size:1rem; }
+        .cu-field input::placeholder, .cu-field textarea::placeholder { color:#64756d; opacity:1; }
+        .cu-field .hint { color:#435b50; font-size:.92rem; line-height:1.55; }
+        .cu-role-options { gap:16px; }
+        .cu-role-option { min-height:58px; color:#183b31; font-size:1rem; line-height:1.5; }
+        .cu-role-input:focus-visible + .cu-role-option { outline:3px solid #84d9bc; outline-offset:3px; }
+        .cu-logo-text strong { color:#153b32; font-size:1rem; }
+        .cu-logo-text span { color:#435b50; font-size:.92rem; line-height:1.5; }
+        .cu-btn-secondary,.cu-btn-primary { min-height:50px; font-size:1rem; }
     </style>
 
     @if($errors->any())

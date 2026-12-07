@@ -1,18 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.querySelector('[data-academic-catalog]');
     if (!root) return;
+
     const data = JSON.parse(root.querySelector('[data-catalog-data]').textContent);
     const find = selector => root.querySelector(selector);
     const form = find('[data-catalog-form]');
     const field = name => form.elements.namedItem(name);
     const tabs = Array.from(root.querySelectorAll('[data-catalog-tab]'));
+    const viewButtons = Array.from(root.querySelectorAll('[data-catalog-view]'));
     const search = find('[data-catalog-search]');
-    const availability = find('[data-catalog-availability]');
     const sort = find('[data-catalog-sort]');
-    const state = { kind: 'departments', page: 1, editing: null };
+    const state = { kind: 'departments', view: data.initialView === 'archived' ? 'archived' : 'active', page: 1, editing: null };
     const pageSize = 8;
     const normalize = value => String(value ?? '').trim().toLocaleLowerCase();
-    const isAvailable = entry => Boolean(entry.is_active) && (state.kind === 'departments' || Boolean(entry.department_active));
+    const isOn = value => value === true || value === 1 || value === '1';
+    const isAvailable = entry => isOn(entry.is_active) && (state.kind === 'departments' || isOn(entry.department_active));
     const isProgram = () => state.kind === 'programs';
 
     function updateSelection() {
@@ -23,12 +25,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function updateViewCounts() {
+        const entries = data[state.kind];
+        const currentCount = entries.filter(isAvailable).length;
+        const archivedCount = entries.length - currentCount;
+        find('[data-catalog-view-count="active"]').textContent = String(currentCount);
+        find('[data-catalog-view-count="archived"]').textContent = String(archivedCount);
+    }
+
     function renderRows() {
         const panel = find(`[data-catalog-panel="${state.kind}"]`);
         const query = normalize(search.value);
+        const viewingCurrent = state.view === 'active';
         const entries = data[state.kind].filter(entry => {
             const text = [entry.code, entry.name, entry.department, entry.department_name].map(normalize).join(' ');
-            return text.includes(query) && (availability.value === 'all' || isAvailable(entry) === (availability.value === 'active'));
+            return text.includes(query) && isAvailable(entry) === viewingCurrent;
         }).sort((a, b) => {
             if (sort.value === 'newest') return (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || b.id - a.id;
             const key = sort.value === 'name' ? 'name' : 'code';
@@ -42,35 +53,47 @@ document.addEventListener('DOMContentLoaded', () => {
         rows.forEach(row => { row.hidden = !visible.has(row.dataset.id); });
         const tbody = panel.querySelector('tbody');
         entries.forEach(entry => tbody.append(rows.get(String(entry.id))));
+
         const empty = panel.querySelector('[data-catalog-empty]');
         empty.hidden = entries.length > 0;
         const hasEntries = data[state.kind].length > 0;
-        empty.querySelector('[data-catalog-empty-title]').textContent = hasEntries ? 'No matching entries' : (isProgram() ? 'No programs yet' : 'No colleges or departments yet');
+        const archived = state.view === 'archived';
+        empty.querySelector('[data-catalog-empty-title]').textContent = hasEntries
+            ? (archived ? 'No archived entries' : 'No current entries')
+            : (isProgram() ? 'No programs yet' : 'No colleges or departments yet');
         empty.querySelector('[data-catalog-empty-note]').textContent = hasEntries
-            ? 'Try another search or change the availability filter.'
+            ? (archived ? 'Archived records will appear here and can be reactivated from Edit.' : 'Choose Archived to review entries that are no longer available.')
             : (isProgram() ? 'Add an official program and link it to its college or department.' : 'Add a college or department to start building your program list.');
-        empty.querySelector('[data-catalog-clear]').hidden = !hasEntries;
-        tbody.append(empty);
+        empty.querySelector('[data-catalog-clear]').hidden = !query;
+
         const noun = isProgram() ? 'programs' : 'colleges / departments';
-        find('[data-catalog-range]').textContent = `Showing ${entries.length ? start + 1 : 0}–${Math.min(start + pageSize, entries.length)} of ${entries.length} ${noun}`;
+        const shownTo = Math.min(start + pageSize, entries.length);
+        find('[data-catalog-range]').textContent = `Showing ${entries.length ? start + 1 : 0} to ${shownTo} of ${entries.length} ${archived ? 'archived ' : ''}${noun}`;
         find('[data-catalog-page]').textContent = String(state.page);
         find('[data-catalog-page]').setAttribute('aria-label', `Page ${state.page} of ${pageCount}`);
         find('[data-catalog-prev]').disabled = state.page <= 1;
         find('[data-catalog-next]').disabled = state.page >= pageCount;
+        viewButtons.forEach(link => {
+            const selected = link.dataset.catalogView === state.view;
+            if (selected) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+            link.href = data.viewUrls[link.dataset.catalogView].replace('__TAB__', state.kind);
+        });
+        updateViewCounts();
         updateSelection();
     }
 
     function updateAvailabilityNote() {
         const department = data.departments.find(entry => String(entry.id) === field('department_id').value);
-        const collegeInactive = isProgram() && department && !department.is_active;
+        const collegeInactive = isProgram() && department && !isOn(department.is_active);
         find('[data-catalog-availability-note]').textContent = collegeInactive
-            ? 'This college / department is inactive. Its programs cannot be assigned to new participants until the college / department is active again.'
+            ? 'This college or department is inactive. Its programs cannot be assigned to new participants until it is active again.'
             : field('is_active').value === '0'
-                ? 'Inactive entries stay on existing participant records. They are unavailable for new assignments.'
-                : 'Active entries can be selected when assigning participant details. Inactive entries stay on existing records.';
+                ? 'Archived entries stay on existing participant records. They are unavailable for new assignments.'
+                : 'Current entries can be selected when assigning participant details. Archived entries stay on existing records.';
         if (isProgram() && !state.editing) {
             find('[data-catalog-department-help]').textContent = department?.name
-                || (data.departments.some(entry => entry.is_active) ? 'Choose the college or department offering this program.' : 'Add an active college / department before adding a program.');
+                || (data.departments.some(entry => isOn(entry.is_active)) ? 'Choose the college or department offering this program.' : 'Add an active college or department before adding a program.');
         }
     }
 
@@ -88,10 +111,11 @@ document.addEventListener('DOMContentLoaded', () => {
         field('code').placeholder = program ? 'e.g. BSIT' : 'e.g. COECS';
         field('name').value = recovered?.name ?? entry?.name ?? '';
         field('name').placeholder = program ? 'e.g. Bachelor of Science in Information Technology' : 'e.g. College of Engineering and Computer Studies';
-        field('is_active').value = recovered?.is_active ?? (entry ? (entry.is_active ? '1' : '0') : '1');
+        field('is_active').value = recovered?.is_active ?? (entry ? (isOn(entry.is_active) ? '1' : '0') : '1');
         const department = field('department_id');
         Array.from(department.options).forEach(option => {
-            option.disabled = Boolean(option.value) && option.dataset.active !== '1' && (!editing || option.value !== String(entry.department_id));
+            const entryDepartment = data.departments.find(item => String(item.id) === String(entry?.department_id));
+            option.disabled = Boolean(option.value) && !isOn(option.dataset.active) && (!editing || option.value !== String(entryDepartment?.id));
         });
         department.value = String(entry?.department_id ?? recovered?.department_id ?? '');
         department.disabled = !program || editing;
@@ -107,8 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
         find('[data-catalog-code-help]').textContent = editing ? 'The code is fixed to keep existing participant records consistent.' : `Use a short, recognizable code, such as ${program ? 'BSIT' : 'COECS'}.`;
         find('[data-catalog-cancel]').textContent = editing ? 'Cancel' : 'Clear form';
         find('[data-catalog-save]').textContent = editing ? 'Save changes' : `Add ${noun}`;
-        find('[data-catalog-save]').disabled = program && !editing && !data.departments.some(item => item.is_active);
-        // Once the user selects another entry, previous validation messages no longer apply to its fields.
+        find('[data-catalog-save]').disabled = program && !editing && !data.departments.some(item => isOn(item.is_active));
         form.querySelectorAll('.ac-field-error').forEach(error => {
             error.hidden = !recovered;
             if (recovered) error.closest('.ac-field').querySelector('input, select, textarea')?.setAttribute('aria-invalid', 'true');
@@ -128,8 +151,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function setTab(kind, { focus = false } = {}) {
         state.kind = kind === 'programs' ? 'programs' : 'departments';
         state.page = 1;
+        state.view = data.initialView === 'archived' ? 'archived' : 'active';
         search.value = '';
-        availability.value = 'all';
         tabs.forEach(tab => {
             const selected = tab.dataset.catalogTab === state.kind;
             tab.setAttribute('aria-selected', String(selected));
@@ -153,13 +176,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
     root.querySelectorAll('[data-catalog-edit]').forEach(button => button.addEventListener('click', () => {
-        const entry = data[state.kind].find(item => String(item.id) === button.dataset.id);
-        if (entry) setEditor(entry, { focus: true });
+        const entry = data[button.dataset.kind].find(item => String(item.id) === button.dataset.id);
+        if (entry) {
+            setTab(button.dataset.kind);
+            setEditor(entry, { focus: true });
+        }
     }));
     find('[data-catalog-add]').addEventListener('click', () => setEditor(null, { focus: true }));
     find('[data-catalog-cancel]').addEventListener('click', () => setEditor(null, { focus: true }));
-    [search, availability, sort].forEach(control => control.addEventListener(control === search ? 'input' : 'change', () => { state.page = 1; renderRows(); }));
-    root.querySelectorAll('[data-catalog-clear]').forEach(button => button.addEventListener('click', () => { search.value = ''; availability.value = 'all'; state.page = 1; renderRows(); search.focus(); }));
+    search.addEventListener('input', () => { state.page = 1; renderRows(); });
+    sort.addEventListener('change', () => { state.page = 1; renderRows(); });
+    root.querySelectorAll('[data-catalog-clear]').forEach(button => button.addEventListener('click', () => { search.value = ''; state.page = 1; renderRows(); search.focus(); }));
     find('[data-catalog-prev]').addEventListener('click', () => { state.page -= 1; renderRows(); });
     find('[data-catalog-next]').addEventListener('click', () => { state.page += 1; renderRows(); });
     field('is_active').addEventListener('change', updateAvailabilityNote);
@@ -170,6 +197,221 @@ document.addEventListener('DOMContentLoaded', () => {
         find('[data-catalog-save]').disabled = true;
         find('[data-catalog-save]').textContent = 'Saving...';
     });
+
+    const logoDialog = find('[data-catalog-logo-dialog]');
+    if (logoDialog) {
+        const canvas = find('[data-catalog-logo-canvas]');
+        const context = canvas.getContext('2d');
+        const emptyPreview = find('[data-catalog-logo-empty]');
+        const logoTitle = find('[data-catalog-logo-title]');
+        const logoFeedback = find('[data-catalog-logo-feedback]');
+        const zoomInput = find('[data-catalog-logo-zoom]');
+        const zoomValue = find('[data-catalog-zoom-value]');
+        const fileInput = find('[data-catalog-logo-file]');
+        const uploadForm = find('[data-catalog-logo-upload]');
+        const removeForm = find('[data-catalog-logo-remove]');
+        const removeButton = find('[data-catalog-logo-remove-button]');
+        const saveButton = find('[data-catalog-logo-save]');
+        const activePointer = { id: null, x: 0, y: 0 };
+        let activeEntry = null;
+        let savedImage = null;
+        let cropImage = null;
+        let cropZoom = 1;
+        let offsetX = 0;
+        let offsetY = 0;
+        let objectUrl = null;
+        let preparedSubmit = false;
+        let returnFocus = null;
+
+        function clampOffset(image, zoom, x, y) {
+            const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * zoom;
+            const maxX = Math.max(0, (image.naturalWidth * scale - canvas.width) / 2);
+            const maxY = Math.max(0, (image.naturalHeight * scale - canvas.height) / 2);
+            return { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) };
+        }
+
+        function drawCrop(image) {
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            if (!image) {
+                canvas.hidden = true;
+                emptyPreview.hidden = false;
+                return;
+            }
+            canvas.hidden = false;
+            emptyPreview.hidden = true;
+            const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * cropZoom;
+            const width = image.naturalWidth * scale;
+            const height = image.naturalHeight * scale;
+            const offset = clampOffset(image, cropZoom, offsetX, offsetY);
+            offsetX = offset.x;
+            offsetY = offset.y;
+            context.drawImage(image, (canvas.width - width) / 2 + offsetX, (canvas.height - height) / 2 + offsetY, width, height);
+        }
+
+        function setZoom(value) {
+            const nextZoom = Math.max(1, Math.min(3, Number(value) || 1));
+            if (cropImage) {
+                const ratio = nextZoom / cropZoom;
+                offsetX *= ratio;
+                offsetY *= ratio;
+            }
+            cropZoom = nextZoom;
+            zoomInput.value = cropZoom.toFixed(2);
+            zoomValue.value = `${Math.round(cropZoom * 100)}%`;
+            zoomValue.textContent = `${Math.round(cropZoom * 100)}%`;
+            drawCrop(cropImage || savedImage);
+        }
+
+        function loadSavedPreview(entry) {
+            savedImage = null;
+            if (!entry.logo_url) {
+                drawCrop(null);
+                return;
+            }
+            const image = new Image();
+            image.onload = () => {
+                savedImage = image;
+                if (!cropImage) drawCrop(savedImage);
+            };
+            image.onerror = () => drawCrop(null);
+            image.src = entry.logo_url;
+        }
+
+        root.querySelectorAll('[data-catalog-logo-open]').forEach(button => button.addEventListener('click', () => {
+            activeEntry = data.departments.find(entry => String(entry.id) === button.dataset.id);
+            if (!activeEntry) return;
+            returnFocus = button;
+            logoTitle.textContent = `${activeEntry.code} - ${activeEntry.name}`;
+            uploadForm.action = data.logoUpdateUrls[activeEntry.id];
+            removeForm.action = data.logoRemoveUrls[activeEntry.id];
+            removeButton.hidden = !activeEntry.logo_url;
+            fileInput.value = '';
+            cropImage = null;
+            saveButton.disabled = true;
+            saveButton.textContent = 'Save cropped logo';
+            zoomInput.value = '1';
+            setZoom(1);
+            logoFeedback.textContent = activeEntry.logo_url ? 'Current logo preview. Choose an image to replace it.' : 'No logo is set. Choose an image to add one.';
+            loadSavedPreview(activeEntry);
+            logoDialog.showModal();
+        }));
+
+        root.querySelectorAll('[data-catalog-logo-close]').forEach(button => button.addEventListener('click', () => logoDialog.close()));
+        logoDialog.addEventListener('close', () => returnFocus?.focus());
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+                fileInput.value = '';
+                cropImage = null;
+                saveButton.disabled = true;
+                drawCrop(savedImage);
+                logoFeedback.textContent = 'Choose a PNG, JPG or WebP image that is 2 MB or smaller.';
+                return;
+            }
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            objectUrl = URL.createObjectURL(file);
+            const image = new Image();
+            image.onload = () => {
+                if (image.naturalWidth < 256 || image.naturalHeight < 256) {
+                    fileInput.value = '';
+                    saveButton.disabled = true;
+                    logoFeedback.textContent = 'Choose an image at least 256 pixels wide and tall for a clear logo.';
+                    return;
+                }
+                cropImage = image;
+                cropZoom = 1;
+                offsetX = 0;
+                offsetY = 0;
+                setZoom(1);
+                saveButton.disabled = false;
+                logoFeedback.textContent = 'Drag the image to position it. Adjust Zoom, then save the preview.';
+            };
+            image.onerror = () => {
+                cropImage = null;
+                fileInput.value = '';
+                saveButton.disabled = true;
+                drawCrop(savedImage);
+                logoFeedback.textContent = 'This image could not be opened. Try another PNG, JPG or WebP file.';
+            };
+            image.src = objectUrl;
+        });
+
+        zoomInput.addEventListener('input', () => setZoom(zoomInput.value));
+        find('[data-catalog-logo-center]').addEventListener('click', () => {
+            offsetX = 0;
+            offsetY = 0;
+            drawCrop(cropImage || savedImage);
+        });
+        canvas.addEventListener('pointerdown', event => {
+            if (!cropImage) return;
+            activePointer.id = event.pointerId;
+            activePointer.x = event.clientX;
+            activePointer.y = event.clientY;
+            canvas.setPointerCapture(event.pointerId);
+            canvas.classList.add('is-dragging');
+        });
+        canvas.addEventListener('pointermove', event => {
+            if (activePointer.id !== event.pointerId || !cropImage) return;
+            const rect = canvas.getBoundingClientRect();
+            offsetX += (event.clientX - activePointer.x) * (canvas.width / rect.width);
+            offsetY += (event.clientY - activePointer.y) * (canvas.height / rect.height);
+            activePointer.x = event.clientX;
+            activePointer.y = event.clientY;
+            drawCrop(cropImage);
+        });
+        const endDrag = event => {
+            if (activePointer.id !== event.pointerId) return;
+            activePointer.id = null;
+            canvas.classList.remove('is-dragging');
+        };
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+        canvas.addEventListener('keydown', event => {
+            if (!cropImage || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            const distance = event.shiftKey ? 24 : 8;
+            if (event.key === 'ArrowLeft') offsetX += distance;
+            if (event.key === 'ArrowRight') offsetX -= distance;
+            if (event.key === 'ArrowUp') offsetY += distance;
+            if (event.key === 'ArrowDown') offsetY -= distance;
+            drawCrop(cropImage);
+        });
+
+        uploadForm.addEventListener('submit', event => {
+            if (preparedSubmit) {
+                preparedSubmit = false;
+                return;
+            }
+            event.preventDefault();
+            if (!cropImage || !fileInput.files?.length) return;
+            saveButton.disabled = true;
+            saveButton.textContent = 'Preparing image...';
+            canvas.toBlob(blob => {
+                if (!blob) {
+                    saveButton.disabled = false;
+                    saveButton.textContent = 'Save cropped logo';
+                    logoFeedback.textContent = 'The cropped preview could not be prepared. Please try again.';
+                    return;
+                }
+                const transfer = new DataTransfer();
+                transfer.items.add(new File([blob], `${activeEntry.code.toLowerCase()}-logo.png`, { type: 'image/png' }));
+                fileInput.files = transfer.files;
+                preparedSubmit = true;
+                saveButton.textContent = 'Saving logo...';
+                uploadForm.requestSubmit(saveButton);
+            }, 'image/png');
+        });
+
+        logoDialog.addEventListener('close', () => {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            objectUrl = null;
+            cropImage = null;
+        });
+    }
 
     setTab(data.oldInput?.kind ?? data.initialTab);
     if (data.oldInput) {
