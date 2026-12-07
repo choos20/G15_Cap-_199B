@@ -61,7 +61,7 @@
     <article class="privacy-notice-card" aria-labelledby="privacy-notice-title">
         <header class="privacy-notice-head">
             <h1 id="privacy-notice-title">Privacy Notice and Acceptable Use</h1>
-            <p class="privacy-notice-version">Version 1.0 · Effective Date November 28</p>
+            <p class="privacy-notice-version">Version 1.0 · Effective Date November 28, 2026</p>
         </header>
         <div class="privacy-notice-body">
             <nav class="privacy-notice-toc" aria-label="Table of contents">
