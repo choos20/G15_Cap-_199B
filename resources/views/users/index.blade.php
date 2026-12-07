@@ -319,7 +319,9 @@
                                     {{ $u->affiliation ?: 'College / department not specified' }}
                                     <div style="font-size:.8rem;color:#5b7067;margin-top:3px">{{ $u->program ?: ($u->participant_type === 'employee' ? 'Program not applicable' : 'Program not specified') }}</div>
                                 @else
-                                    @php($unitAcronym = $u->role === 'student_org' ? $u->org_acronym : $u->office_acronym)
+                                    @php
+                                        $unitAcronym = $u->role === 'student_org' ? $u->org_acronym : $u->office_acronym;
+                                    @endphp
                                     @if(filled($unitAcronym))
                                         <strong style="color:#0f172a">{{ $unitAcronym }}</strong>
                                         <div style="font-size:.8rem;color:#5b7067;margin-top:3px">{{ $u->organization_name ?? '—' }}</div>
