@@ -39,6 +39,7 @@
         @case('bell-filled') <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" fill="currentColor" stroke="none"/><path d="M9.5 20h5a2.5 2.5 0 0 1-5 0Z" fill="currentColor" stroke="none"/> @break
         @case('bell') <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a2 2 0 0 0 4 0"/> @break
         @case('user') <circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/> @break
+        @case('users-group') <circle cx="12" cy="7" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/><circle cx="5" cy="9" r="2.5"/><path d="M1.5 20v-2a5 5 0 0 1 6-4.8M22.5 20v-2a5 5 0 0 0-6-4.8"/> @break
         @case('lock') <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/> @break
         @case('user-lock') <circle cx="8.5" cy="8" r="3"/><path d="M3.5 20v-1.4A4.6 4.6 0 0 1 8.1 14h.8a4.6 4.6 0 0 1 4.6 4.6V20"/><rect x="14" y="13" width="7" height="6.5" rx="1.2"/><path d="M15.8 13v-1.4a1.7 1.7 0 0 1 3.4 0V13"/> @break
         @case('archive') <path d="M4 7h16v13H4z"/><path d="M3 4h18v3H3zM9 11h6"/> @break

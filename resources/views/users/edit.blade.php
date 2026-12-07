@@ -307,7 +307,7 @@
                 </div>
 
                 <div class="cu-field">
-                    <label for="organization_name">{{ $isOfficeAccount ? 'Office / department name' : ($user->role === 'student_org' ? 'Student Organization Name' : 'College / department name') }}</label>
+                    <label for="organization_name">{{ $user->role === 'student_org' ? 'Student Organization Name' : 'Organization / Offices' }}</label>
                     <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name', $user->organization_name) }}">
                 </div>
 

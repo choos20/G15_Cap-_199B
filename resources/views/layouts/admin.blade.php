@@ -248,7 +248,7 @@
                 @endif
 
                 <x-sidebar-link route="account.security" icon="user-lock"
-                    :label="in_array($userRole, ['student_org', 'college_department'], true) ? 'Account Security' : 'Security'"
+                    label="Security"
                     :patterns="['account.*', 'login-audit.*']" />
         </nav>
 

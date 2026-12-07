@@ -342,11 +342,11 @@
                 if (isOffice) {
                     organizationSectionTitle.textContent = 'B. Office information';
                     organizationSectionSubtitle.textContent = 'Add the full office name and an optional acronym for Manage Accounts.';
-                    organizationNameLabel.textContent = 'Office / department name';
+                    organizationNameLabel.textContent = 'Organization / Offices';
                 } else if (role === 'college_department') {
                     organizationSectionTitle.textContent = 'B. College / department information';
                     organizationSectionSubtitle.textContent = 'Shown on the account and in Manage Accounts.';
-                    organizationNameLabel.textContent = 'College / department name';
+                    organizationNameLabel.textContent = 'Organization / Offices';
                 } else {
                     organizationSectionTitle.textContent = 'B. Organization information';
                     organizationSectionSubtitle.textContent = 'Shown on the organization account and to CELP reviewers.';
