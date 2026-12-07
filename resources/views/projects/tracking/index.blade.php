@@ -14,8 +14,15 @@
                 <h1>Proposal progress</h1>
                 <p>Follow endorsements, review decisions, returns, and final CSA clearance.</p>
             </div>
-            @if($queueRoute)
-                <a class="pt-button pt-button--primary" href="{{ route($queueRoute) }}"><x-ui-icon name="inbox" :size="17" /> {{ \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] }}</a>
+            @if($queueRoute || in_array(auth()->user()->role, array_keys(\App\Services\WorkflowAssignmentService::STAGES), true))
+                <div class="pt-header-actions">
+                    @if($queueRoute)
+                        <a class="pt-button pt-button--primary" href="{{ route($queueRoute) }}"><x-ui-icon name="inbox" :size="17" /> {{ \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] }}</a>
+                    @endif
+                    @if(in_array(auth()->user()->role, array_keys(\App\Services\WorkflowAssignmentService::STAGES), true))
+                        <a class="pt-button" href="{{ route('workflow-assignments.index') }}"><x-ui-icon name="users-group" :size="17" /> Workflow Assignments</a>
+                    @endif
+                </div>
             @endif
         </header>
 

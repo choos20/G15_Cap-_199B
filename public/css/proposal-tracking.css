@@ -8,6 +8,7 @@
 .pt-eyebrow { display:inline-flex; align-items:center; gap:7px; color:#396556; font-size:.73rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin-bottom:9px; }
 .pt-header { display:flex; justify-content:space-between; align-items:center; gap:24px; margin:4px 0 25px; }
 .pt-header > div { flex:1; min-width:0; }
+.pt-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
 .pt-header p { margin-top:10px; }
 .pt-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 15px; border:1px solid #cedfd6; border-radius:10px; background:#fff; color:#195741; font:600 .83rem/1.4 var(--font-sans); text-decoration:none; cursor:pointer; white-space:nowrap; transition:background .15s,border-color .15s; }
 .pt-button:hover { background:#f1f7f3; border-color:#9dbdae; }
@@ -163,7 +164,7 @@
     .pt-page { font-size:16px; }
     .pt-header { flex-direction:column; align-items:stretch; gap:17px; }
     .pt-header h1 { font-size:1.55rem; }
-    .pt-header > .pt-button { align-self:flex-start; }
+    .pt-header-actions { align-self:flex-start; justify-content:flex-start; }
     .pt-stats { gap:10px; }
     .pt-stat { padding:15px 13px; }
     .pt-stat > span { font-size:.7rem; padding-right:0; min-height:3em; }
