@@ -102,16 +102,22 @@
                     @if($canEdit || $canReview)</form>@endif
 
                     @if($loiReview)
-                    <section class="cc-disclosure" aria-labelledby="signed-loi-title">
-                        <h2 id="signed-loi-title">Signed Letter of Intent</h2>
-                        <p><strong>Document review:</strong> Complete · <strong>Signed LOI:</strong> {{ $project->csa_state === 'awaiting_signed_loi' ? 'Awaiting upload' : ($project->csa_state === 'signed_loi_correction' ? 'Correction requested' : 'Submitted') }} · <strong>Final verification:</strong> {{ $project->status === 'csa_cleared' ? 'Complete' : 'Pending' }}</p>
-                        <p><strong>Required signatory:</strong> {{ $loiReview->signatory }}</p>
-                        <p><strong>Printed copies:</strong> {{ $loiReview->print_instructions }}</p>
-                        <p><a class="cc-button cc-button--small" href="{{ route('csa.documents.download', $loiReview->reviewedDocument) }}">Download reviewed LOI</a>
-                        @if($loiReview->signedDocument)<a class="cc-button cc-button--small" href="{{ route('csa.documents.preview', $loiReview->signedDocument) }}">Preview signed LOI</a>@endif</p>
+                    <section class="cc-loi" aria-labelledby="signed-loi-title">
+                        @php($loiState = $submission->status)
+                        @php($loiDone = $loiState === 'cleared')
+                        @php($loiSubmitted = in_array($loiState, ['signed_loi_submitted', 'cleared'], true))
+                        <div class="cc-loi-heading"><span class="cc-loi-icon"><x-ui-icon name="file" :size="21" /></span><div><span class="cc-loi-eyebrow">CSA clearance</span><h2 id="signed-loi-title">Signed Letter of Intent</h2><p>Follow the instructions below to complete the final verification.</p></div></div>
+                        <ol class="cc-loi-steps" aria-label="CSA clearance progress">
+                            <li class="is-complete"><span class="cc-loi-step-number">1</span><span><strong>Document review</strong><small>Complete</small></span></li>
+                            <li @class(['is-complete' => $loiSubmitted, 'is-current' => ! $loiSubmitted && ! $loiDone])><span class="cc-loi-step-number">2</span><span><strong>Signed LOI</strong><small>{{ $loiState === 'signed_loi_correction' ? 'Correction requested' : ($loiSubmitted ? 'Submitted' : 'Awaiting upload') }}</small></span></li>
+                            <li @class(['is-complete' => $loiDone, 'is-current' => $loiSubmitted && ! $loiDone])><span class="cc-loi-step-number">3</span><span><strong>Final verification</strong><small>{{ $loiDone ? 'Complete' : 'Pending' }}</small></span></li>
+                        </ol>
+                        <div class="cc-loi-details"><div><span>Required signatory</span><strong>{{ $loiReview->signatory }}</strong></div><div><span>Printed copies to deliver</span><strong>{{ $loiReview->print_instructions }}</strong></div></div>
+                        <div class="cc-loi-actions"><a class="cc-button cc-button--small" href="{{ route('csa.documents.download', $loiReview->reviewedDocument) }}"><x-ui-icon name="download" :size="15" /> Download reviewed LOI</a>
+                        @if($loiReview->signedDocument)<a class="cc-button cc-button--small" href="{{ route('csa.documents.preview', $loiReview->signedDocument) }}"><x-ui-icon name="eye" :size="15" /> Preview signed LOI</a>@endif</div>
                         @if($loiReview->correction_reason)<div class="cc-notice cc-notice--warning">{{ $loiReview->correction_reason }}</div>@endif
                         @if($isCurrent && $isOwner && $project->status === 'approved' && in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true))
-                        <form method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.signed_loi', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><label for="signed-loi-file">Upload signed LOI (PDF, Word or image; maximum 5 MB)</label><input id="signed-loi-file" name="signed_loi" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" required><button class="cc-button cc-button--primary" type="submit">Submit signed LOI</button></form>
+                        <form class="cc-loi-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.signed_loi', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><div class="cc-loi-upload-copy"><label for="signed-loi-file">Upload the signed letter</label><p id="signed-loi-help">Choose a PDF, Word document or image, up to 5 MB.</p><input id="signed-loi-file" name="signed_loi" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" aria-describedby="signed-loi-help" required></div><button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="send" :size="16" /> Submit signed LOI</button></form>
                         @elseif($isCurrent && $isCsa && $project->status === 'approved' && $project->csa_state === 'signed_loi_submitted')
                         <form method="POST" action="{{ route('projects.csa_compliance.final_verification', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><div class="cc-field"><label for="loi-correction">Reason if requesting a corrected LOI</label><textarea id="loi-correction" name="reason" maxlength="2000"></textarea></div><label><input type="checkbox" name="signature_verified" value="1"> I verified the signature and signatory.</label><br><label><input type="checkbox" name="printed_received" value="1"> I confirm receipt of the required printed copies.</label><div class="cc-footer"><button class="cc-button cc-button--warning" name="action" value="correct">Request corrected LOI</button><button class="cc-button cc-button--primary" name="action" value="clear">Grant final clearance</button></div></form>
                         @elseif($project->csa_state === 'signed_loi_submitted')<p>Signed LOI submitted · Awaiting CSA verification.</p>@endif
