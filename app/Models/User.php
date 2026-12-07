@@ -311,11 +311,13 @@ class User extends Authenticatable
         return null;
     }
 
-    /** Prefer a personal photo, then use the organization logo for org accounts. */
+    /** Prefer a personal photo, then show an uploaded logo for affiliated accounts. */
     public function accountAvatarUrl(): ?string
     {
+        $logoRoles = array_merge(['student_org', 'college_department'], self::OFFICE_ACCOUNT_ROLES);
+
         return $this->profilePhotoUrl()
-            ?: ($this->role === 'student_org' ? $this->orgLogoUrl() : null);
+            ?: (in_array($this->role, $logoRoles, true) ? $this->orgLogoUrl() : null);
     }
 
     private function imageDataUrl(mixed $data, ?string $mime): string

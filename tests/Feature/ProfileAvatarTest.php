@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class ProfileAvatarTest extends TestCase
@@ -125,6 +126,33 @@ class ProfileAvatarTest extends TestCase
 
         $this->assertNull($user->fresh()->profile_photo_path);
         $this->assertSame([], Storage::disk('public')->allFiles('profile_photos'));
+    }
+
+    public function test_only_celp_head_can_replace_another_accounts_profile_photo(): void
+    {
+        $head = $this->createUser('celp_head');
+        $participant = $this->createUser('participant');
+        $this->mockBackRedirect();
+
+        $request = Request::create('/users/'.$participant->id.'/profile-photo', 'POST');
+        $request->files->set('profile_photo', $this->fakeImage());
+        $request->setUserResolver(fn () => $head);
+        app(ProfilePhotoController::class)->updateManaged($request, $participant);
+
+        $participant->refresh();
+        $this->assertNotNull($participant->profile_photo_path);
+        Storage::disk('public')->assertExists($participant->profile_photo_path);
+
+        $coordinator = $this->createUser('coordinator');
+        $unauthorized = Request::create('/users/'.$participant->id.'/profile-photo', 'POST');
+        $unauthorized->setUserResolver(fn () => $coordinator);
+
+        try {
+            app(ProfilePhotoController::class)->updateManaged($unauthorized, $participant);
+            $this->fail('Only the CELP Head should manage another account profile photo.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
     }
 
     public function test_student_organization_president_can_update_a_co_officer_photo(): void

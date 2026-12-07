@@ -5,11 +5,12 @@
 
 @section('content')
     <style>
+        .cu-create-shell { width:100%; max-width:1240px; margin-inline:auto; }
         .cu-section { padding:28px; }
         .cu-section + .cu-section { border-top:1px solid #e5e7eb; }
         .cu-section-head { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
-        .cu-section-icon { width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:#eef2ff; color:#4338ca; flex-shrink:0; }
-        .cu-section-title { font-size:1.05rem; font-weight:700; color:#0f172a; margin:0; }
+        .cu-section-icon { width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:#eaf6ef; color:#0b7656; flex-shrink:0; }
+        .cu-section-title { font-size:1.08rem; font-weight:750; color:#123d32; margin:0; letter-spacing:-.01em; }
         .cu-section-sub { font-size:0.88rem; color:#52665d; margin-top:2px; }
         .cu-grid { display:grid; gap:18px; }
         .cu-grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -19,25 +20,25 @@
         .cu-field input[type=text], .cu-field input[type=email], .cu-field input[type=password], .cu-field select, .cu-field textarea {
             width:100%; padding:13px 14px; border:1px solid #d1d5db; border-radius:12px; font:inherit; background:#f8fafc; transition:all 150ms ease;
         }
-        .cu-field input:focus, .cu-field select:focus, .cu-field textarea:focus { outline:none; border-color:#3b82f6; background:#fff; box-shadow:0 0 0 4px rgba(59,130,246,0.1); }
+        .cu-field input:focus, .cu-field select:focus, .cu-field textarea:focus { outline:none; border-color:#0b956c; background:#fff; box-shadow:0 0 0 4px rgba(11,149,108,0.1); }
         .cu-field .hint { font-size:0.82rem; color:#5b7067; margin-top:6px; }
         .cu-field select:disabled { background:#f1f5f9; color:#52665d; cursor:not-allowed; }
         .cu-role-card { display:block; cursor:pointer; }
         .cu-role-card input { position:absolute; opacity:0; pointer-events:none; }
         .cu-role-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
         .cu-role-option { display:flex; align-items:center; gap:12px; padding:16px 18px; border-radius:14px; border:2px solid #e5e7eb; background:#f8fafc; transition:all 150ms ease; }
-        .cu-role-option:hover { border-color:#c7d2fe; background:#eef2ff; }
-        .cu-role-input:checked + .cu-role-option { border-color:#4338ca; background:#eef2ff; box-shadow:0 0 0 4px rgba(67,56,202,0.08); }
+        .cu-role-option:hover { border-color:#b9ddca; background:#f4fbf6; }
+        .cu-role-input:checked + .cu-role-option { border-color:#0b7656; background:#eff8f2; box-shadow:0 0 0 4px rgba(11,118,86,0.08); }
         .cu-role-dot { width:18px; height:18px; border-radius:50%; border:2px solid #cbd5e1; flex-shrink:0; position:relative; }
-        .cu-role-input:checked + .cu-role-option .cu-role-dot { border-color:#4338ca; }
-        .cu-role-input:checked + .cu-role-option .cu-role-dot::after { content:''; position:absolute; inset:3px; border-radius:50%; background:#4338ca; }
+        .cu-role-input:checked + .cu-role-option .cu-role-dot { border-color:#0b7656; }
+        .cu-role-input:checked + .cu-role-option .cu-role-dot::after { content:''; position:absolute; inset:3px; border-radius:50%; background:#0b7656; }
         .cu-logo-drop {
-            display:flex; align-items:center; gap:16px; padding:16px; border:2px dashed #cbd5e1; border-radius:16px; background:#f8fbff; cursor:pointer; transition:all 150ms ease;
+            display:flex; align-items:center; gap:16px; padding:16px; border:2px dashed #b9d8c7; border-radius:14px; background:#f6fbf8; cursor:pointer; transition:all 150ms ease;
         }
-        .cu-logo-drop:hover, .cu-logo-drop.active { border-color:#3b82f6; background:#eff6ff; }
-        .cu-logo-preview { width:56px; height:56px; border-radius:14px; background:#dbeafe; color:#1d4ed8; display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; overflow:hidden; }
-        .cu-logo-preview img { width:100%; height:100%; object-fit:cover; }
-        .cu-logo-text strong { display:block; color:#0f172a; font-size:0.92rem; }
+        .cu-logo-drop:hover, .cu-logo-drop.active { border-color:#0b956c; background:#eff8f2; }
+        .cu-logo-preview { width:56px; height:56px; border-radius:14px; background:#e5f4eb; color:#0b7656; display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; overflow:hidden; }
+        .cu-logo-preview img { width:100%; height:100%; object-fit:contain; background:#fff; }
+        .cu-logo-text strong { display:block; color:#123d32; font-size:0.92rem; }
         .cu-logo-text span { color:#52665d; font-size:0.85rem; }
         .cu-actions { display:flex; justify-content:flex-end; gap:12px; padding:24px 28px; background:#f8fafc; border-top:1px solid #e5e7eb; border-radius:0 0 24px 24px; }
         .cu-btn-secondary { padding:13px 24px; border-radius:12px; background:#ffffff; color:#0f172a; border:1px solid #d1d5db; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; }
@@ -56,7 +57,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('users.store') }}" enctype="multipart/form-data" novalidate
+    <form method="POST" action="{{ route('users.store') }}" enctype="multipart/form-data" novalidate class="cu-create-shell"
           data-participant-academics
           data-confirm-navigation
           data-confirm-title="Leave account creation?"
@@ -118,13 +119,13 @@
                         <div class="hint">Use the office's short identifier. It will be saved in uppercase.</div>
                     </div>
                     <div class="cu-field" id="org-logo-field">
-                        <label for="org_logo">Logo</label>
+                        <label for="org_logo">Organization / office logo <span style="color:#64748b;font-weight:500">(optional)</span></label>
                         <input id="org_logo" type="file" name="org_logo" accept="image/*" style="display:none">
                         <div id="cu-logo-drop" class="cu-logo-drop">
                             <div class="cu-logo-preview" id="cu-logo-preview">🏢</div>
                             <div class="cu-logo-text">
-                                <strong id="cu-logo-name">Click to upload a logo</strong>
-                                <span>PNG or JPG, up to 2MB</span>
+                                <strong id="cu-logo-name">Add an official logo</strong>
+                                <span>PNG, JPG, or WebP · up to 2 MB · displayed with this account</span>
                             </div>
                         </div>
                     </div>
@@ -160,7 +161,7 @@
                  differently-named ID and its own extra fields. --}}
             <div id="participant-fields" class="cu-section" style="display:none">
                 <div class="cu-section-head">
-                    <div class="cu-section-icon" style="background:#eff6ff; color:#1d4ed8">
+                    <div class="cu-section-icon" style="background:#eaf6ef; color:#0b7656">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3 2 8l10 5 10-5-10-5zM6 11v4c0 1.7 2.7 3 6 3s6-1.3 6-3v-4" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
                     </div>
                     <div>
@@ -332,7 +333,7 @@
                 show(orgFields, isAffiliatedAccount);
                 show(orgAcronymField, role === 'student_org');
                 show(officeAcronymField, isOffice);
-                show(orgLogoField, isOrg);
+                show(orgLogoField, isAffiliatedAccount);
                 show(orgDescriptionField, isOrg);
                 if (orgAcronymInput) orgAcronymInput.required = role === 'student_org';
                 show(partFields, isParticipant);

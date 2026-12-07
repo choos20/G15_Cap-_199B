@@ -6,6 +6,8 @@
 @section('content')
     @php
         $isOfficeAccount = in_array($user->role, \App\Models\User::OFFICE_ACCOUNT_ROLES, true);
+        $canManageProfilePhoto = auth()->user()->role === 'celp_head' && $user->id !== auth()->id();
+        $userProfilePhotoUrl = $user->profilePhotoUrl();
         $changeOriginals = ['remove_org_logo' => '0'];
         if ($canChangeName) {
             $changeOriginals += [
@@ -95,6 +97,30 @@
         .cu-back-link { display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid #d7e2dc; border-radius:8px; background:#fff; color:#426353; font-size:.82rem; font-weight:650; text-decoration:none; transition:background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
         .cu-back-link:hover { background:#f2fbf6; border-color:#b9d8c5; color:#0b6a4a; }
         .cu-back-link:focus-visible { outline:3px solid rgba(11,149,108,.2); outline-offset:2px; }
+        .cu-photo-card { display:flex; align-items:center; gap:18px; margin-top:18px; padding:22px 24px; border:1px solid #e0e9e4; }
+        .cu-photo-current { display:grid; place-items:center; width:78px; height:78px; flex:0 0 78px; overflow:hidden; border:1px solid #d8e9df; border-radius:50%; background:#f0f8f3; }
+        .cu-photo-current img { width:100%; height:100%; object-fit:cover; }
+        .cu-photo-copy { min-width:0; flex:1; }
+        .cu-photo-title { margin:0; color:#123d32; font-size:.98rem; font-weight:800; }
+        .cu-photo-help { margin:4px 0 0; color:#64756d; font-size:.82rem; line-height:1.55; }
+        .cu-photo-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+        .cu-photo-button { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:8px 12px; border:1px solid #cfe2d7; border-radius:9px; background:#f5fbf7; color:#0b6a4a; font:inherit; font-size:.8rem; font-weight:750; cursor:pointer; }
+        .cu-photo-button:hover { background:#eaf6ef; }
+        .cu-photo-button-primary { border-color:#0b6a4a; background:#0b6a4a; color:#fff; }
+        .cu-photo-button-primary:hover { background:#09583e; }
+        .cu-photo-button-danger { border-color:#fecaca; background:#fff7f7; color:#b91c1c; }
+        .cu-photo-status { margin:7px 0 0; color:#64756d; font-size:.78rem; }
+        .cu-photo-status[hidden] { display:none; }
+        .cu-crop-dialog { width:min(440px,calc(100vw - 28px)); max-width:none; max-height:calc(100dvh - 28px); padding:22px; border:1px solid #dce8e1; border-radius:18px; color:#123d32; box-shadow:0 24px 64px rgba(15,23,42,.25); }
+        .cu-crop-dialog::backdrop { background:rgba(10,29,23,.56); }
+        .cu-crop-title { margin:0; font-size:1.08rem; font-weight:800; }
+        .cu-crop-frame { position:relative; width:min(100%,320px); aspect-ratio:1; margin:18px auto 12px; overflow:hidden; border:2px solid #0b7656; border-radius:14px; background:#e7eee9; touch-action:none; cursor:grab; }
+        .cu-crop-frame:active { cursor:grabbing; }
+        .cu-crop-frame img { position:absolute; max-width:none; max-height:none; user-select:none; -webkit-user-drag:none; pointer-events:none; }
+        .cu-crop-zoom { display:grid; grid-template-columns:auto minmax(0,1fr) 48px; align-items:center; gap:10px; color:#42574e; font-size:.82rem; font-weight:700; }
+        .cu-crop-zoom input { width:100%; accent-color:#0b7656; }
+        .cu-crop-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+        @media(max-width:640px) { .cu-photo-card { align-items:flex-start; flex-wrap:wrap; padding:18px; } .cu-photo-copy { flex-basis:calc(100% - 98px); } .cu-photo-controls { margin-left:96px; } }
     </style>
 
     <div class="cu-form-shell cu-top-navigation">
@@ -369,6 +395,61 @@
         </div>
     </form>
 
+    @if($canManageProfilePhoto)
+        <section class="card cu-photo-card" aria-labelledby="managed-photo-title">
+            <div class="cu-photo-current" id="cu-profile-photo-preview">
+                <x-profile-avatar :name="$user->name" :photo-url="$userProfilePhotoUrl" :size="76" />
+            </div>
+            <div class="cu-photo-copy">
+                <h3 class="cu-photo-title" id="managed-photo-title">Profile photo</h3>
+                <p class="cu-photo-help">CELP Head can replace or remove this photo. Crop it to a square before saving. JPG, PNG, or WebP, up to 2 MB.</p>
+                <form id="managed-profile-photo-form" method="POST" action="{{ route('users.profile-photo.update', $user) }}" enctype="multipart/form-data">
+                    @csrf
+                    <input id="managed-profile-photo-input" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" hidden>
+                    <div class="cu-photo-controls">
+                        <button class="cu-photo-button" type="button" id="managed-photo-choose">Choose photo</button>
+                        @if($userProfilePhotoUrl)
+                            <button class="cu-photo-button" type="button" id="managed-photo-crop-current">Crop current photo</button>
+                        @endif
+                        <button class="cu-photo-button cu-photo-button-primary" type="submit" id="managed-photo-save" disabled>Save photo</button>
+                    </div>
+                    <p class="cu-photo-status" id="managed-photo-status" role="status" aria-live="polite">Choose a photo, then position and crop it before saving.</p>
+                    @error('profile_photo')<p class="cu-photo-status" role="alert" style="color:#b91c1c">{{ $message }}</p>@enderror
+                </form>
+                @if($userProfilePhotoUrl)
+                    <form method="POST" action="{{ route('users.profile-photo.destroy', $user) }}" style="display:inline-flex; margin-top:8px" data-confirm
+                          data-confirm-title="Remove profile photo?"
+                          data-confirm-body="{{ $user->name }} will return to an initials avatar."
+                          data-confirm-name="{{ $user->name }}"
+                          data-confirm-ok="Remove photo"
+                          data-confirm-cancel="Keep photo"
+                          data-confirm-tone="warning">
+                        @csrf
+                        @method('DELETE')
+                        <button class="cu-photo-button cu-photo-button-danger" type="submit">Remove photo</button>
+                    </form>
+                @endif
+            </div>
+        </section>
+
+        <dialog class="cu-crop-dialog" id="managed-photo-crop-dialog" aria-labelledby="managed-photo-crop-title">
+            <h2 class="cu-crop-title" id="managed-photo-crop-title">Adjust profile photo</h2>
+            <p class="cu-photo-help">Drag to position the photo and use the slider to zoom.</p>
+            <div class="cu-crop-frame" id="managed-photo-crop-frame" tabindex="0" aria-label="Photo crop area; drag to reposition">
+                <img id="managed-photo-crop-image" alt="Photo crop preview">
+            </div>
+            <label class="cu-crop-zoom" for="managed-photo-crop-zoom">
+                <span>Zoom</span>
+                <input id="managed-photo-crop-zoom" type="range" min="1" max="3" step="0.01" value="1">
+                <output id="managed-photo-crop-output">100%</output>
+            </label>
+            <div class="cu-crop-actions">
+                <button class="cu-photo-button" type="button" id="managed-photo-crop-cancel">Cancel</button>
+                <button class="cu-photo-button cu-photo-button-primary" type="button" id="managed-photo-crop-apply">Apply crop</button>
+            </div>
+        </dialog>
+    @endif
+
     {{-- Recovery path when the credential email never arrived. Nobody but the
          account holder knows the password, so this is the only way back in. --}}
     @if($user->id !== auth()->id())
@@ -461,4 +542,169 @@
             });
         });
     </script>
+    @if($canManageProfilePhoto)
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const form = document.getElementById('managed-profile-photo-form');
+                const input = document.getElementById('managed-profile-photo-input');
+                const chooseButton = document.getElementById('managed-photo-choose');
+                const cropCurrentButton = document.getElementById('managed-photo-crop-current');
+                const saveButton = document.getElementById('managed-photo-save');
+                const status = document.getElementById('managed-photo-status');
+                const preview = document.getElementById('cu-profile-photo-preview');
+                const dialog = document.getElementById('managed-photo-crop-dialog');
+                const frame = document.getElementById('managed-photo-crop-frame');
+                const cropImage = document.getElementById('managed-photo-crop-image');
+                const zoomInput = document.getElementById('managed-photo-crop-zoom');
+                const zoomOutput = document.getElementById('managed-photo-crop-output');
+                const currentPhotoUrl = @json($userProfilePhotoUrl);
+
+                if (!form || !input || !dialog || !frame || !cropImage) return;
+
+                const state = { ready: false, scale: 1, baseScale: 1, zoom: 1, x: 0, y: 0, drag: null, objectUrl: null };
+                const say = (message, isError = false) => {
+                    status.textContent = message;
+                    status.style.color = isError ? '#b91c1c' : '#64756d';
+                };
+
+                const clampPosition = () => {
+                    const frameWidth = frame.clientWidth;
+                    const frameHeight = frame.clientHeight;
+                    const imageWidth = cropImage.naturalWidth * state.scale;
+                    const imageHeight = cropImage.naturalHeight * state.scale;
+                    state.x = Math.min(0, Math.max(frameWidth - imageWidth, state.x));
+                    state.y = Math.min(0, Math.max(frameHeight - imageHeight, state.y));
+                };
+
+                const renderCropImage = () => {
+                    if (!state.ready) return;
+                    clampPosition();
+                    cropImage.style.width = `${cropImage.naturalWidth * state.scale}px`;
+                    cropImage.style.height = `${cropImage.naturalHeight * state.scale}px`;
+                    cropImage.style.left = `${state.x}px`;
+                    cropImage.style.top = `${state.y}px`;
+                };
+
+                const setZoom = (zoom) => {
+                    if (!state.ready) return;
+                    const centerX = frame.clientWidth / 2;
+                    const centerY = frame.clientHeight / 2;
+                    const ratio = zoom / state.zoom;
+                    state.x = centerX - (centerX - state.x) * ratio;
+                    state.y = centerY - (centerY - state.y) * ratio;
+                    state.zoom = zoom;
+                    state.scale = state.baseScale * zoom;
+                    zoomOutput.value = `${Math.round(zoom * 100)}%`;
+                    zoomOutput.textContent = `${Math.round(zoom * 100)}%`;
+                    renderCropImage();
+                };
+
+                const openCrop = (source) => {
+                    if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+                    state.objectUrl = source instanceof File ? URL.createObjectURL(source) : null;
+                    state.ready = false;
+                    zoomInput.value = '1';
+                    state.zoom = 1;
+                    cropImage.onload = () => {
+                        if (cropImage.naturalWidth < 256 || cropImage.naturalHeight < 256) {
+                            dialog.close();
+                            say('Choose a photo at least 256 by 256 pixels.', true);
+                            return;
+                        }
+                        state.baseScale = Math.max(frame.clientWidth / cropImage.naturalWidth, frame.clientHeight / cropImage.naturalHeight);
+                        state.scale = state.baseScale;
+                        state.x = (frame.clientWidth - cropImage.naturalWidth * state.scale) / 2;
+                        state.y = (frame.clientHeight - cropImage.naturalHeight * state.scale) / 2;
+                        state.ready = true;
+                        renderCropImage();
+                    };
+                    cropImage.onerror = () => {
+                        dialog.close();
+                        say('The selected image could not be opened. Choose a JPG, PNG, or WebP image.', true);
+                    };
+                    cropImage.src = state.objectUrl || source;
+                    dialog.showModal();
+                };
+
+                chooseButton.addEventListener('click', () => input.click());
+                input.addEventListener('change', () => {
+                    const file = input.files?.[0];
+                    input.value = '';
+                    if (!file) return;
+                    if (file.size > 2 * 1024 * 1024) {
+                        say('Choose an image no larger than 2 MB.', true);
+                        return;
+                    }
+                    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                        say('Choose a JPG, PNG, or WebP image.', true);
+                        return;
+                    }
+                    say('Position the photo, apply the crop, then save.');
+                    openCrop(file);
+                });
+
+                if (cropCurrentButton && currentPhotoUrl) {
+                    cropCurrentButton.addEventListener('click', () => openCrop(currentPhotoUrl));
+                }
+
+                zoomInput.addEventListener('input', () => setZoom(Number(zoomInput.value)));
+                frame.addEventListener('pointerdown', (event) => {
+                    if (!state.ready) return;
+                    frame.setPointerCapture(event.pointerId);
+                    state.drag = { x: event.clientX, y: event.clientY, imageX: state.x, imageY: state.y };
+                });
+                frame.addEventListener('pointermove', (event) => {
+                    if (!state.drag) return;
+                    state.x = state.drag.imageX + event.clientX - state.drag.x;
+                    state.y = state.drag.imageY + event.clientY - state.drag.y;
+                    renderCropImage();
+                });
+                frame.addEventListener('pointerup', () => { state.drag = null; });
+                frame.addEventListener('pointercancel', () => { state.drag = null; });
+                frame.addEventListener('keydown', (event) => {
+                    const amount = event.shiftKey ? 10 : 2;
+                    if (event.key === 'ArrowLeft') state.x -= amount;
+                    else if (event.key === 'ArrowRight') state.x += amount;
+                    else if (event.key === 'ArrowUp') state.y -= amount;
+                    else if (event.key === 'ArrowDown') state.y += amount;
+                    else return;
+                    event.preventDefault();
+                    renderCropImage();
+                });
+
+                document.getElementById('managed-photo-crop-cancel').addEventListener('click', () => dialog.close());
+                document.getElementById('managed-photo-crop-apply').addEventListener('click', () => {
+                    if (!state.ready) return;
+                    const frameSize = frame.clientWidth;
+                    const sourceSize = frameSize / state.scale;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const context = canvas.getContext('2d');
+                    context.drawImage(cropImage, -state.x / state.scale, -state.y / state.scale, sourceSize, sourceSize, 0, 0, 512, 512);
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            say('The photo crop could not be prepared. Please try again.', true);
+                            return;
+                        }
+                        const transfer = new DataTransfer();
+                        transfer.items.add(new File([blob], 'profile-photo.jpg', { type: 'image/jpeg' }));
+                        input.files = transfer.files;
+                        preview.innerHTML = `<img src="${canvas.toDataURL('image/jpeg', 0.9)}" alt="Cropped profile photo preview">`;
+                        saveButton.disabled = false;
+                        say('Photo crop ready. Save to apply it to this account.');
+                        dialog.close();
+                    }, 'image/jpeg', 0.9);
+                });
+
+                form.addEventListener('submit', (event) => {
+                    if (!input.files?.length) {
+                        event.preventDefault();
+                        say('Choose and crop a photo before saving.', true);
+                    }
+                });
+                dialog.addEventListener('close', () => { state.drag = null; });
+            });
+        </script>
+    @endif
 @endsection

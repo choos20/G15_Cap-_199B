@@ -1385,6 +1385,10 @@ Route::middleware('auth')->group(function () {
         ->name('account.profile-photo.show');
     Route::delete('/account/profile-photo', [ProfilePhotoController::class, 'destroy'])
         ->name('account.profile-photo.destroy');
+    Route::post('/users/{user}/profile-photo', [ProfilePhotoController::class, 'updateManaged'])
+        ->whereNumber('user')->name('users.profile-photo.update');
+    Route::delete('/users/{user}/profile-photo', [ProfilePhotoController::class, 'destroyManaged'])
+        ->whereNumber('user')->name('users.profile-photo.destroy');
 
     Route::get('/attendance', [AttendanceRecordsController::class, 'index'])->name('attendance.index');
     Route::get('/attendance/activities/{project}', [AttendanceRecordsController::class, 'activity'])->whereNumber('project')->name('attendance.activities.show');

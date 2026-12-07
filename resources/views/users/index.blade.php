@@ -138,6 +138,9 @@
         .uf-opt:hover { background:#f8fafc; }
         .uf-opt input { width:16px; height:16px; accent-color:#0b6a4a; cursor:pointer; flex-shrink:0; margin:0; }
         .uf-opt-count { margin-left:auto; color:#5b7067; font-size:0.82rem; font-variant-numeric:tabular-nums; }
+        .uf-subfilter { margin-top:8px; padding-top:8px; border-top:1px solid #edf2ef; }
+        .uf-subfilter[hidden] { display:none !important; }
+        .uf-subfilter-title { padding:8px 10px 3px; color:#5b7067; font-size:.74rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
         .ua-no-match td { padding:34px; text-align:center; color:#52665d; }
         .ua-no-match[hidden] { display:none; }
         @media(max-width:640px) {
@@ -226,6 +229,17 @@
         $classificationCounts = $users->where('role', 'student_org')
             ->groupBy('org_classification')
             ->map->count();
+        $participantDepartments = $users->where('role', 'participant')
+            ->groupBy(fn ($participant) => filled($participant->affiliation)
+                ? mb_strtolower(trim((string) $participant->affiliation))
+                : '_unspecified')
+            ->map(fn ($group, $key) => [
+                'key' => $key,
+                'label' => $key === '_unspecified' ? 'Not specified' : trim((string) $group->first()->affiliation),
+                'count' => $group->count(),
+            ])
+            ->sortBy(fn ($entry) => mb_strtolower($entry['label']))
+            ->values();
         $assignmentByUserId = $workflowAssignments
             ->filter(fn ($assignment) => $assignment['assignee'] !== null)
             ->mapWithKeys(fn ($assignment) => [(int) $assignment['assignee']->id => $assignment['label']]);
@@ -280,6 +294,18 @@
                                     <input type="radio" name="org_classification_filter" class="uf-classification-check" value="{{ $classification }}">
                                     <span class="ua-pill" style="background:#f0fdf4; color:#166534">{{ $label }}</span>
                                     <span class="uf-opt-count">{{ $classificationCounts->get($classification, 0) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    @endif
+                    @if($roleCounts->has('participant'))
+                        <div class="uf-subfilter" id="uf-participant-department" hidden>
+                            <div class="uf-subfilter-title">Participant department</div>
+                            @foreach($participantDepartments as $department)
+                                <label class="uf-opt">
+                                    <input type="checkbox" class="uf-department-check" value="{{ $department['key'] }}">
+                                    <span>{{ $department['label'] }}</span>
+                                    <span class="uf-opt-count">{{ $department['count'] }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -378,7 +404,7 @@
                             @php
                                 [$roleBg, $roleColor] = $roleColors[$u->role] ?? ['#f1f5f9', '#334155'];
                             @endphp
-                        <tr class="ua-row" data-role="{{ $u->role }}" data-name="{{ mb_strtolower((string) $u->name) }}" data-created-at="{{ optional($u->created_at)->timestamp ?? 0 }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}" data-assignment="{{ $assignmentByUserId->has((int) $u->id) ? $u->id : 'none' }}">
+                        <tr class="ua-row" data-role="{{ $u->role }}" data-name="{{ mb_strtolower((string) $u->name) }}" data-created-at="{{ optional($u->created_at)->timestamp ?? 0 }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}" data-affiliation="{{ $u->role === 'participant' ? (filled($u->affiliation) ? mb_strtolower(trim((string) $u->affiliation)) : '_unspecified') : '' }}" data-assignment="{{ $assignmentByUserId->has((int) $u->id) ? $u->id : 'none' }}">
                             <td data-label="Name">
                                 <div class="ua-name-cell">
                                     <x-profile-avatar :name="$u->name" :photo-url="$u->accountAvatarUrl()" :size="38" />
@@ -492,6 +518,8 @@
             const checks = Array.from(document.querySelectorAll('.uf-check'));
             const classificationPanel = document.getElementById('uf-org-type');
             const classificationChecks = Array.from(document.querySelectorAll('.uf-classification-check'));
+            const participantDepartmentPanel = document.getElementById('uf-participant-department');
+            const departmentChecks = Array.from(document.querySelectorAll('.uf-department-check'));
             const assignmentChecks = Array.from(document.querySelectorAll('.uf-assignment-check'));
             const rows = Array.from(document.querySelectorAll('.ua-row'));
             const groupRows = Array.from(document.querySelectorAll('.ua-group-row'));
@@ -536,25 +564,34 @@
             const apply = () => {
                 const pickedRoles = checks.filter((c) => c.checked).map((c) => c.value);
                 const studentOrgSelected = pickedRoles.includes('student_org');
+                const participantSelected = pickedRoles.includes('participant');
                 if (!studentOrgSelected) {
                     classificationChecks.forEach((c) => { c.checked = c.classList.contains('uf-classification-all'); });
                 }
+                if (!participantSelected) departmentChecks.forEach((c) => { c.checked = false; });
                 const pickedClassifications = studentOrgSelected
                     ? classificationChecks.filter((c) => c.checked && c.value !== '').map((c) => c.value)
                     : [];
+                const pickedDepartments = participantSelected
+                    ? departmentChecks.filter((c) => c.checked).map((c) => c.value)
+                    : [];
                 const pickedAssignments = assignmentChecks.filter((c) => c.checked).map((c) => c.value);
-                const activeFilters = pickedRoles.length + pickedClassifications.length + pickedAssignments.length;
+                const activeFilters = pickedRoles.length + pickedClassifications.length + pickedDepartments.length + pickedAssignments.length;
                 let shown = 0;
 
                 if (classificationPanel) classificationPanel.hidden = !studentOrgSelected;
+                if (participantDepartmentPanel) participantDepartmentPanel.hidden = !participantSelected;
 
                 rows.forEach((row) => {
                     const roleMatch = pickedRoles.length === 0 || pickedRoles.includes(row.dataset.role);
                     const classificationMatch = pickedClassifications.length === 0
                         || row.dataset.role !== 'student_org'
                         || pickedClassifications.includes(row.dataset.orgClassification);
+                    const departmentMatch = pickedDepartments.length === 0
+                        || row.dataset.role !== 'participant'
+                        || pickedDepartments.includes(row.dataset.affiliation);
                     const assignmentMatch = pickedAssignments.length === 0 || pickedAssignments.includes(row.dataset.assignment);
-                    const match = roleMatch && classificationMatch && assignmentMatch;
+                    const match = roleMatch && classificationMatch && departmentMatch && assignmentMatch;
                     row.hidden = !match;
                     if (match) shown += 1;
                 });
@@ -608,6 +645,7 @@
 
             checks.forEach((c) => c.addEventListener('change', apply));
             classificationChecks.forEach((c) => c.addEventListener('change', apply));
+            departmentChecks.forEach((c) => c.addEventListener('change', apply));
             assignmentChecks.forEach((c) => c.addEventListener('change', apply));
             if (sortSelect) sortSelect.addEventListener('change', applySort);
 
@@ -616,6 +654,7 @@
                     checks.forEach((c) => { c.checked = false; });
                     assignmentChecks.forEach((c) => { c.checked = false; });
                     classificationChecks.forEach((c) => { c.checked = c.classList.contains('uf-classification-all'); });
+                    departmentChecks.forEach((c) => { c.checked = false; });
                     apply();
                 });
             }
