@@ -113,7 +113,7 @@
                     <div class="cu-field" id="org-acronym-field" style="display:none">
                         <label for="org_acronym">Organization Acronym <span class="cu-required" aria-hidden="true">*</span></label>
                         <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym') }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off">
-                        <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
+                        <div class="hint" id="org-acronym-hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
                     </div>
                     <div class="cu-field" id="office-acronym-field" style="display:none">
                         <label for="office_acronym">Office Acronym <span style="color:#4b5563;font-weight:500">(optional)</span></label>
@@ -304,6 +304,7 @@
             const organizationSectionTitle = document.getElementById('organization-section-title');
             const organizationSectionSubtitle = document.getElementById('organization-section-subtitle');
             const organizationNameInput = document.getElementById('organization_name');
+            const orgAcronymHint = document.getElementById('org-acronym-hint');
             const partFields = document.getElementById('participant-fields');
             const classField = document.getElementById('classification-field');
             const adminTitle = document.getElementById('cu-admin-title');
@@ -334,12 +335,12 @@
                 const isParticipant = role === 'participant';
 
                 show(orgFields, isAffiliatedAccount);
-                show(orgAcronymField, role === 'student_org');
+                show(orgAcronymField, orgRoles.includes(role));
                 show(officeAcronymField, isOffice);
                 show(orgLogoField, isAffiliatedAccount);
                 show(orgDescriptionField, isOrg);
                 organizationNameInput.required = isAffiliatedAccount;
-                if (orgAcronymInput) orgAcronymInput.required = role === 'student_org';
+                if (orgAcronymInput) orgAcronymInput.required = orgRoles.includes(role);
                 show(partFields, isParticipant);
                 // Only student organizations are classified co/extra-curricular.
                 show(classField, role === 'student_org');
@@ -354,11 +355,15 @@
                     organizationSectionSubtitle.textContent = 'Shown on the account and in Manage Accounts.';
                     setLabelText('organization-name-label', 'College / department name');
                     organizationNameInput.placeholder = 'e.g., College of Computer Studies';
+                    orgAcronymInput.placeholder = 'e.g., CCS or College of Computer Studies';
+                    orgAcronymHint.textContent = 'Use the college or department short identifier. It will be saved in uppercase.';
                 } else {
                     organizationSectionTitle.textContent = 'B. Organization information';
                     organizationSectionSubtitle.textContent = 'Shown on the organization account and to CELP reviewers.';
                     setLabelText('organization-name-label', 'Student Organization Name');
                     organizationNameInput.placeholder = 'e.g., Society of Young Computer Professionals';
+                    orgAcronymInput.placeholder = 'e.g., SYCOMP or UBSA';
+                    orgAcronymHint.textContent = 'Use the organization short identifier. It will be saved in uppercase.';
                 }
 
                 // Section letters shift with whichever middle section is showing.

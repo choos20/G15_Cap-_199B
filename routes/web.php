@@ -1473,7 +1473,7 @@ Route::middleware('auth')->group(function () {
         if ($request->input('role') === 'participant') {
             $request->merge(app(AcademicCatalog::class)->normalize($request->only(AcademicCatalog::PROFILE_FIELDS)));
         }
-        if ($request->input('role') === 'student_org') {
+        if (in_array($request->input('role'), ['student_org', 'college_department'], true)) {
             $request->merge(['org_acronym' => strtoupper(trim((string) $request->input('org_acronym', '')))]);
         }
         if (in_array($request->input('role'), User::OFFICE_ACCOUNT_ROLES, true)) {
@@ -1497,9 +1497,9 @@ Route::middleware('auth')->group(function () {
             'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
             'org_description' => 'nullable|string|max:300',
             'org_acronym' => [
-                Rule::requiredIf(fn () => $request->input('role') === 'student_org'),
+                Rule::requiredIf(fn () => in_array($request->input('role'), ['student_org', 'college_department'], true)),
                 'nullable', 'string', 'max:32',
-                Rule::unique('users', 'org_acronym')->where(fn ($query) => $query->where('role', 'student_org')),
+                Rule::unique('users', 'org_acronym')->where(fn ($query) => $query->where('role', $request->input('role'))),
             ],
             // Student organizations must be classified; colleges/departments must not.
             'org_classification' => [
@@ -1547,6 +1547,7 @@ Route::middleware('auth')->group(function () {
             'email.ends_with' => "Accounts must use an institutional address ending in {$domainList}.",
             'email.unique' => 'That email address is already registered to another account.',
             'organization_name.required' => 'Please enter the student organization, college / department, or office name.',
+            'org_acronym.required' => 'Please enter the organization or college / department acronym.',
             'password.confirmed' => 'Password confirmation does not match.',
             'org_classification.required' => 'Please choose whether this organization is co-curricular or extra-curricular.',
             'participant_type.required' => 'Please choose whether this is a Student, Employee or Alumni account.',
@@ -1598,7 +1599,8 @@ Route::middleware('auth')->group(function () {
             'role' => $request->role,
             'created_by' => $user->id,
             'organization_name' => $request->organization_name,
-            'org_acronym' => $request->input('role') === 'student_org' ? $request->org_acronym : null,
+            'org_acronym' => in_array($request->input('role'), ['student_org', 'college_department'], true)
+                ? $request->org_acronym : null,
             'org_logo' => $orgLogoPath,
             'org_logo_data' => $orgLogoData,
             'org_logo_mime' => $orgLogoMime,

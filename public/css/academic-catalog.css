@@ -155,6 +155,9 @@
 .ac-badge { font-size:.82rem; }
 .ac-parent-inactive { color:#76551f; font-size:.78rem; }
 .ac-edit-button,.ac-archive-button { width:40px; height:40px; }
+.ac-table .ac-col-action { width:120px; padding-right:24px; text-align:right; }
+.ac-table td:last-child { padding-right:24px; text-align:right; }
+.ac-action-group { justify-content:flex-end; gap:8px; }
 .ac-list-footer { color:#4e665c; font-size:.88rem; }
 .ac-pagination button,.ac-pagination > span { min-width:38px; height:38px; }
 .ac-directory-note { color:#4e655b; font-size:.9rem; }

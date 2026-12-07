@@ -12,7 +12,7 @@
 
     <style>
         .sec-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:22px; margin-bottom:16px;
-                    border:1px solid #d8eee5; border-radius:18px; background:linear-gradient(135deg,#ecfdf5 0%,#fff 68%); }
+                    border:1px solid #d8eee5; border-radius:18px; background:#fff; }
         .sec-hero h3 { margin:0; color:#064e3b; font-size:1.1rem; }
         .sec-hero p { margin:7px 0 0; color:#52716a; line-height:1.55; max-width:680px; }
         .sec-hero-mark { display:flex; align-items:center; justify-content:center; flex:0 0 48px; width:48px; height:48px; border-radius:15px; background:#d1fae5; color:#047857; }
