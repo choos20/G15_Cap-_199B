@@ -83,9 +83,32 @@ optgroup {
 }
 
 .content :where([class*="badge"], [class*="pill"], [class*="chip"], [class*="status"], [class*="state"]):not([class*="dot"]):not([class*="icon"]) {
-    color: var(--ui-badge-text) !important;
-    background-color: var(--ui-badge-background) !important;
     opacity: 1 !important;
     font-size: max(14px, 1em) !important;
     font-weight: 600 !important;
+}
+
+/* Preserve status meaning: success stays green, errors stay red, and only
+   inactive or unassigned states use a neutral gray treatment. */
+.content :where(.sec-status.is-on, .ua-status-active, .wa-state:not([class*="empty"])) {
+    color: #14532d !important;
+    background-color: #bbf7d0 !important;
+}
+
+.content :where(.sec-status.is-off, .ua-status-inactive, .wa-state--empty) {
+    color: var(--ui-badge-text) !important;
+    background-color: var(--ui-badge-background) !important;
+}
+
+.content :where(.sec-status.is-required) {
+    color: #1e40af !important;
+    background-color: #dbeafe !important;
+}
+
+.content :where(.alert-success, .notification-flash, .wa-flash, [class*="feedback-success"]) {
+    color: #14532d !important;
+}
+
+.content :where(.alert-error, .field-error, .wa-errors, .scan-status.error, [class*="feedback-error"], [class*="notice--error"]) {
+    color: #991b1b !important;
 }
