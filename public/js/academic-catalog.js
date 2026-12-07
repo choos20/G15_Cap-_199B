@@ -10,6 +10,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewButtons = Array.from(root.querySelectorAll('[data-catalog-view]'));
     const search = find('[data-catalog-search]');
     const sort = find('[data-catalog-sort]');
+    const toolbar = find('.ac-toolbar');
+    const sortFilter = sort.closest('.ac-filter');
+    const viewToggle = find('.ac-view-toggle');
     const departmentFilter = find('[data-catalog-department]');
     const departmentFilterWrap = find('[data-catalog-department-filter]');
     const state = { kind: 'departments', view: data.initialView === 'archived' ? 'archived' : 'active', page: 1, editing: null };
@@ -159,6 +162,8 @@ document.addEventListener('DOMContentLoaded', () => {
         search.value = '';
         departmentFilter.value = '';
         departmentFilterWrap.hidden = !isProgram();
+        if (isProgram()) toolbar.insertBefore(viewToggle, sortFilter);
+        else toolbar.insertBefore(sortFilter, viewToggle);
         tabs.forEach(tab => {
             const selected = tab.dataset.catalogTab === state.kind;
             tab.setAttribute('aria-selected', String(selected));
