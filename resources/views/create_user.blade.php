@@ -107,6 +107,11 @@
                         <label for="organization_name">Student Organization Name</label>
                         <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name') }}">
                     </div>
+                    <div class="cu-field" id="org-acronym-field" style="display:none">
+                        <label for="org_acronym">Organization Acronym / ID <span style="color:#b91c1c">*</span></label>
+                        <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym') }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off">
+                        <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
+                    </div>
                     <div class="cu-field">
                         <label for="org_logo">Logo</label>
                         <input id="org_logo" type="file" name="org_logo" accept="image/*" style="display:none">
@@ -289,6 +294,8 @@
             // classification, so it no longer identifies the role radios alone.
             const roleInputs = document.querySelectorAll('input[name="role"]');
             const orgFields = document.getElementById('organization-fields');
+            const orgAcronymField = document.getElementById('org-acronym-field');
+            const orgAcronymInput = document.getElementById('org_acronym');
             const partFields = document.getElementById('participant-fields');
             const classField = document.getElementById('classification-field');
             const adminTitle = document.getElementById('cu-admin-title');
@@ -309,6 +316,8 @@
                 const isParticipant = role === 'participant';
 
                 show(orgFields, isOrg);
+                show(orgAcronymField, role === 'student_org');
+                if (orgAcronymInput) orgAcronymInput.required = role === 'student_org';
                 show(partFields, isParticipant);
                 // Only student organizations are classified co/extra-curricular.
                 show(classField, role === 'student_org');

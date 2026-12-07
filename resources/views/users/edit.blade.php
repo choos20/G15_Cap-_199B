@@ -31,6 +31,9 @@
                 'org_description' => $user->org_description,
             ];
         }
+        if ($user->role === 'student_org') {
+            $changeOriginals['org_acronym'] = $user->org_acronym;
+        }
     @endphp
     <style>
         .cu-form-shell,.cu-access-card { width:100%; max-width:100%; }
@@ -282,6 +285,14 @@
                     <label for="organization_name">Organization / department name</label>
                     <input type="text" id="organization_name" name="organization_name" value="{{ old('organization_name', $user->organization_name) }}">
                 </div>
+
+                @if($user->role === 'student_org')
+                    <div class="cu-field" style="margin-top:18px">
+                        <label for="org_acronym">Organization Acronym / ID <span style="color:#b91c1c">*</span></label>
+                        <input type="text" id="org_acronym" name="org_acronym" value="{{ old('org_acronym', $user->org_acronym) }}" maxlength="32" placeholder="e.g., SYCOMP or UBSA" autocomplete="off" required>
+                        <div class="hint">Use the organization’s short identifier. It will be saved in uppercase.</div>
+                    </div>
+                @endif
 
                 <div class="cu-field" style="margin-top:18px">
                     <label for="org_logo">Logo</label>

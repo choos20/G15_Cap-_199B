@@ -1451,6 +1451,9 @@ Route::middleware('auth')->group(function () {
         if ($request->input('role') === 'participant') {
             $request->merge(app(AcademicCatalog::class)->normalize($request->only(AcademicCatalog::PROFILE_FIELDS)));
         }
+        if ($request->input('role') === 'student_org') {
+            $request->merge(['org_acronym' => strtoupper(trim((string) $request->input('org_acronym', '')))]);
+        }
 
         $creationRules = [
             'username' => 'required|string|max:255|unique:users,username',
@@ -1463,6 +1466,11 @@ Route::middleware('auth')->group(function () {
             'organization_name' => 'nullable|string|max:255',
             'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
             'org_description' => 'nullable|string|max:300',
+            'org_acronym' => [
+                Rule::requiredIf(fn () => $request->input('role') === 'student_org'),
+                'nullable', 'string', 'max:32',
+                Rule::unique('users', 'org_acronym')->where(fn ($query) => $query->where('role', 'student_org')),
+            ],
             // Student organizations must be classified; colleges/departments must not.
             'org_classification' => [
                 Rule::requiredIf(fn () => $request->input('role') === 'student_org'),
@@ -1556,6 +1564,7 @@ Route::middleware('auth')->group(function () {
             'role' => $request->role,
             'created_by' => $user->id,
             'organization_name' => $request->organization_name,
+            'org_acronym' => $request->input('role') === 'student_org' ? $request->org_acronym : null,
             'org_logo' => $orgLogoPath,
             'org_logo_data' => $orgLogoData,
             'org_logo_mime' => $orgLogoMime,

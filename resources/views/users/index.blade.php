@@ -291,7 +291,12 @@
                                     {{ $u->affiliation ?: 'College / department not specified' }}
                                     <div style="font-size:.8rem;color:#5b7067;margin-top:3px">{{ $u->program ?: ($u->participant_type === 'employee' ? 'Program not applicable' : 'Program not specified') }}</div>
                                 @else
-                                    {{ $u->organization_name ?? '—' }}
+                                    @if($u->role === 'student_org' && filled($u->org_acronym))
+                                        <strong style="color:#0f172a">{{ $u->org_acronym }}</strong>
+                                        <div style="font-size:.8rem;color:#5b7067;margin-top:3px">{{ $u->organization_name ?? '—' }}</div>
+                                    @else
+                                        {{ $u->organization_name ?? '—' }}
+                                    @endif
                                 @endif
                             </td>
                             <td data-label="Status">
