@@ -99,18 +99,40 @@
         }
 
         .ua-modal-overlay {
-            display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:1000;
+            display:none; position:fixed; inset:0; background:rgba(17,24,39,0.55); backdrop-filter:blur(3px); z-index:1000;
             align-items:center; justify-content:center; padding:20px;
         }
         .ua-modal-overlay.active { display:flex; }
-        .ua-modal { background:#fff; border-radius:20px; padding:28px; max-width:420px; width:100%; max-height:calc(100dvh - 40px); overflow-y:auto; box-shadow:0 30px 60px rgba(15,23,42,0.25); }
-        .ua-modal-icon { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.2rem; margin-bottom:16px; }
-        .ua-modal-title { margin:0 0 8px; font-size:1.15rem; font-weight:700; color:#0f172a; line-height:1.4; }
-        .ua-modal-desc { margin:0; color:#52665d; font-size:0.92rem; line-height:1.6; }
-        .ua-modal-warning { display:flex; align-items:center; gap:8px; margin-top:14px; padding:10px 14px; border-radius:10px; background:#fffbeb; color:#92400e; font-size:0.85rem; font-weight:600; }
-        .ua-modal-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:22px; }
-        .ua-modal-cancel { padding:11px 20px; border-radius:10px; background:#fff; color:#0f172a; border:1px solid #d1d5db; font-weight:700; cursor:pointer; }
-        .ua-modal-confirm { padding:11px 20px; border-radius:10px; border:none; font-weight:700; cursor:pointer; color:#fff; }
+        .ua-modal { background:#fff; border-radius:16px; padding:28px; max-width:440px; width:100%; max-height:calc(100dvh - 40px); overflow-y:auto; box-shadow:0 24px 56px rgba(17,24,39,0.28); }
+        .ua-modal-heading { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
+        .ua-modal-icon { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 48px; background:#fee2e2; color:#b91c1c; }
+        .ua-modal-icon svg { width:26px; height:26px; }
+        .ua-modal-title { margin:0; font-size:20px; font-weight:700; color:#111827; line-height:1.35; }
+        .ua-modal-account { margin:0 0 18px; padding:12px; border:1px solid #d1d5db; border-radius:12px; background:#f3f4f6; }
+        .ua-modal-account-name { display:block; color:#111827; font-size:16px; font-weight:700; line-height:1.45; overflow-wrap:anywhere; }
+        .ua-modal-account-email { display:block; margin-top:3px; color:#374151; font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+        .ua-modal-account[hidden], .ua-modal-account-email[hidden], .ua-modal-note[hidden] { display:none !important; }
+        .ua-modal-desc { margin:0; color:#374151; font-size:16px; line-height:1.5; }
+        .ua-modal-note { display:flex; align-items:flex-start; gap:9px; margin-top:14px; color:#374151; font-size:15px; line-height:1.5; }
+        .ua-modal-note svg { width:19px; height:19px; flex:0 0 19px; margin-top:1px; color:#374151; }
+        .ua-modal-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:22px; padding-top:18px; border-top:1px solid #d1d5db; }
+        .ua-modal-cancel, .ua-modal-confirm { min-height:44px; padding:9px 20px; border-radius:10px; font-size:16px; font-weight:600; cursor:pointer; }
+        .ua-modal-cancel { background:#fff; color:#111827; border:2px solid #374151; }
+        .ua-modal-cancel:hover { background:#f3f4f6; }
+        .ua-modal-confirm { border:2px solid #b91c1c; background:#b91c1c; color:#fff; }
+        .ua-modal-confirm:hover { background:#991b1b; border-color:#991b1b; }
+        .ua-modal-confirm:active { background:#7f1d1d; border-color:#7f1d1d; }
+        .ua-modal-cancel:focus-visible, .ua-modal-confirm:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
+        .ua-modal-confirm:focus-visible { outline-color:#fca5a5; }
+        .ua-modal-confirm-activate { background:#0f172a; border-color:#0f172a; }
+        .ua-modal-confirm-activate:hover { background:#1e293b; border-color:#1e293b; }
+        .ua-modal-confirm:disabled { cursor:wait; opacity:.8; }
+        @media(max-width:480px) {
+            .ua-modal-overlay { padding:14px; }
+            .ua-modal { padding:22px; }
+            .ua-modal-actions { flex-direction:column; }
+            .ua-modal-actions button { width:100%; }
+        }
 
         /* Role filter — scopes the table below it. Options are built from the roles
            actually present, so a CSA Director never sees roles it cannot manage. */
@@ -501,12 +523,12 @@
                                         @if($u->is_active)
                                             <form method="POST" action="{{ route('users.deactivate', $u) }}">
                                                 @csrf
-                                                <button type="button" class="ua-action-btn" data-confirm-action="deactivate" data-confirm-name="{{ $u->organization_name ?? $u->name }}">Deactivate</button>
+                                                <button type="button" class="ua-action-btn" data-confirm-action="deactivate" data-confirm-name="{{ $u->organization_name ?? $u->name }}" data-confirm-email="{{ $u->email }}">Deactivate</button>
                                             </form>
                                         @else
                                             <form method="POST" action="{{ route('users.activate', $u) }}">
                                                 @csrf
-                                                <button type="button" class="ua-action-btn ua-action-btn-activate" data-confirm-action="activate" data-confirm-name="{{ $u->organization_name ?? $u->name }}">Reactivate</button>
+                                                <button type="button" class="ua-action-btn ua-action-btn-activate" data-confirm-action="activate" data-confirm-name="{{ $u->organization_name ?? $u->name }}" data-confirm-email="{{ $u->email }}">Reactivate</button>
                                             </form>
                                         @endif
                                     @endif
@@ -527,13 +549,20 @@
         @endif
     </div>
 
-    <div id="ua-confirm-modal" class="ua-modal-overlay">
-        <div class="ua-modal">
-            <div class="ua-modal-icon" id="ua-modal-icon"></div>
-            <h3 class="ua-modal-title" id="ua-modal-title"></h3>
+    <div id="ua-confirm-modal" class="ua-modal-overlay" aria-hidden="true">
+        <div class="ua-modal" role="alertdialog" aria-modal="true" aria-labelledby="ua-modal-title" aria-describedby="ua-modal-desc">
+            <div class="ua-modal-heading">
+                <div class="ua-modal-icon" id="ua-modal-icon" aria-hidden="true"></div>
+                <h3 class="ua-modal-title" id="ua-modal-title"></h3>
+            </div>
+            <div class="ua-modal-account" id="ua-modal-account">
+                <span class="ua-modal-account-name" id="ua-modal-account-name"></span>
+                <span class="ua-modal-account-email" id="ua-modal-account-email"></span>
+            </div>
             <p class="ua-modal-desc" id="ua-modal-desc"></p>
-            <div class="ua-modal-warning" id="ua-modal-warning" style="display:none">
-                ⚠️ This is a dangerous action — it can be undone, but the account loses access until reactivated.
+            <div class="ua-modal-note" id="ua-modal-note">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span id="ua-modal-note-text"></span>
             </div>
             <div class="ua-modal-actions">
                 <button type="button" class="ua-modal-cancel" id="ua-modal-cancel">Cancel</button>
@@ -733,44 +762,42 @@
                     assignmentToggle.focus();
                 }
             });
-
             apply();
 
             const modal = document.getElementById('ua-confirm-modal');
             const iconEl = document.getElementById('ua-modal-icon');
             const titleEl = document.getElementById('ua-modal-title');
             const descEl = document.getElementById('ua-modal-desc');
-            const warningEl = document.getElementById('ua-modal-warning');
+            const accountNameEl = document.getElementById('ua-modal-account-name');
+            const accountEmailEl = document.getElementById('ua-modal-account-email');
+            const noteEl = document.getElementById('ua-modal-note');
+            const noteTextEl = document.getElementById('ua-modal-note-text');
             const confirmBtn = document.getElementById('ua-modal-confirm');
             const cancelBtn = document.getElementById('ua-modal-cancel');
             let pendingForm = null;
+            let lastTrigger = null;
+            const warningIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 21 19a1.7 1.7 0 0 1-1.5 2.5h-15A1.7 1.7 0 0 1 3 19l7.5-15.5a1.7 1.7 0 0 1 3 0Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+            const reactivateIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
             const copy = {
                 deactivate: {
-                    icon: '⚠️',
-                    iconBg: '#fef2f2',
-                    iconColor: '#b91c1c',
-                    title: (name) => `Deactivate ${name}?`,
-                    desc: (name) => `${name} will immediately lose access and won't be able to log in until the account is reactivated.`,
-                    showWarning: true,
+                    title: 'Deactivate this account?',
+                    desc: "They will lose access right away and can't log in until the account is reactivated.",
+                    note: 'You can reactivate this account anytime.',
                     confirmLabel: 'Deactivate account',
-                    confirmBg: '#dc2626',
+                    confirmClass: 'ua-modal-confirm-danger',
                 },
                 activate: {
-                    icon: '↻',
-                    iconBg: '#eff6ff',
-                    iconColor: '#1d4ed8',
-                    title: (name) => `Reactivate ${name}?`,
-                    desc: (name) => `${name} will regain access and can log in again right away.`,
-                    showWarning: false,
                     confirmLabel: 'Reactivate account',
-                    confirmBg: '#0f172a',
+                    confirmClass: 'ua-modal-confirm-activate',
                 },
             };
 
             const closeModal = () => {
                 modal.classList.remove('active');
+                modal.setAttribute('aria-hidden', 'true');
                 pendingForm = null;
+                if (lastTrigger) lastTrigger.focus();
             };
 
             document.querySelectorAll('[data-confirm-action]').forEach((btn) => {
@@ -778,27 +805,55 @@
                     const c = copy[btn.dataset.confirmAction];
                     const name = btn.dataset.confirmName;
 
-                    iconEl.textContent = c.icon;
-                    iconEl.style.background = c.iconBg;
-                    iconEl.style.color = c.iconColor;
-                    titleEl.textContent = c.title(name);
-                    descEl.textContent = c.desc(name);
-                    warningEl.style.display = c.showWarning ? 'flex' : 'none';
+                    lastTrigger = btn;
+                    const isDeactivation = btn.dataset.confirmAction === 'deactivate';
+                    iconEl.innerHTML = isDeactivation ? warningIcon : reactivateIcon;
+                    titleEl.textContent = isDeactivation ? copy.deactivate.title : `Reactivate ${name}?`;
+                    accountNameEl.textContent = name || 'Account';
+                    document.getElementById('ua-modal-account').hidden = !isDeactivation;
+                    accountEmailEl.textContent = btn.dataset.confirmEmail || '';
+                    accountEmailEl.hidden = !btn.dataset.confirmEmail;
+                    descEl.textContent = isDeactivation
+                        ? copy.deactivate.desc
+                        : `${name} will regain access and can log in again right away.`;
+                    noteTextEl.textContent = c.note;
+                    noteEl.hidden = !c.note;
                     confirmBtn.textContent = c.confirmLabel;
                     confirmBtn.disabled = false;
-                    confirmBtn.style.background = c.confirmBg;
+                    confirmBtn.classList.toggle('ua-modal-confirm-danger', c.confirmClass === 'ua-modal-confirm-danger');
+                    confirmBtn.classList.toggle('ua-modal-confirm-activate', c.confirmClass === 'ua-modal-confirm-activate');
 
                     pendingForm = btn.closest('form');
                     modal.classList.add('active');
+                    modal.setAttribute('aria-hidden', 'false');
+                    cancelBtn.focus();
                 });
             });
 
             cancelBtn.addEventListener('click', closeModal);
-            modal.addEventListener('click', (event) => {
-                if (event.target === modal) closeModal();
-            });
             document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && modal.classList.contains('active')) closeModal();
+                if (!modal.classList.contains('active')) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeModal();
+                    return;
+                }
+                if (event.key !== 'Tab') return;
+                const focusable = [cancelBtn, confirmBtn].filter((button) => !button.disabled);
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            });
+            modal.addEventListener('focusin', (event) => {
+                if (modal.classList.contains('active') && !modal.querySelector('.ua-modal').contains(event.target)) {
+                    cancelBtn.focus();
+                }
             });
             confirmBtn.addEventListener('click', () => {
                 if (pendingForm && window.ProjectLinkConfirm.submit(pendingForm)) {
