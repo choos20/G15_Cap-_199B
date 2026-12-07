@@ -33,15 +33,17 @@
             <div class="cfm-icon" id="cfm-icon" aria-hidden="true">
                 <svg class="cfm-icon-warning" width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 9v4.5m0 3.2v.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <svg class="cfm-icon-success" width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12 2.5 2.5L16 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="cfm-icon-archive" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 7h16v13H4zM3 4h18v3H3zm6 7h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
             <h3 class="cfm-title" id="cfm-title"></h3>
         </div>
+        <div class="cfm-item" id="cfm-item" hidden><strong id="cfm-item-name"></strong><span id="cfm-item-caption"></span></div>
         <p class="cfm-body" id="cfm-body"></p>
         <div class="cfm-summary" id="cfm-summary" hidden>
             <div class="cfm-summary-title">Summary of changes</div>
             <div class="cfm-summary-list" id="cfm-summary-list"></div>
         </div>
-        <p class="cfm-note" id="cfm-note" hidden></p>
+        <div class="cfm-note" id="cfm-note" hidden><svg class="cfm-note-alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v5m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="cfm-note-info-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="cfm-note-text"></span></div>
         <div class="cfm-actions">
             <button type="button" class="cfm-cancel" id="cfm-cancel"></button>
             <button type="button" class="cfm-ok" id="cfm-ok"></button>
@@ -71,13 +73,19 @@
     .cfm-icon.is-warning { box-shadow:inset 0 0 0 1px #fef3c7; }
     .cfm-icon.is-danger { width:48px; height:48px; flex-basis:48px; border-radius:50%; background:#FEE2E2; color:#B91C1C; box-shadow:none; }
     .cfm-icon.is-success { background:#ecfdf5; color:#047857; box-shadow:inset 0 0 0 1px #a7f3d0; }
-    .cfm-icon-success, .cfm-icon.is-success .cfm-icon-warning { display:none; }
+    .cfm-icon-success, .cfm-icon-archive, .cfm-icon.is-success .cfm-icon-warning { display:none; }
     .cfm-icon.is-success .cfm-icon-success { display:block; }
+    .cfm-icon.is-archive .cfm-icon-warning { display:none; }
+    .cfm-icon.is-archive .cfm-icon-archive { display:block; }
     .cfm-title { margin:0; font-size:1.18rem; font-weight:750; letter-spacing:-.02em;
                  color:#0f172a; line-height:1.35; }
     .cfm-overlay.is-danger .cfm-title { color:#111827; font-size:20px; font-weight:700; letter-spacing:0; line-height:1.35; }
     .cfm-body { margin:0; color:#52665d; font-size:.95rem; line-height:1.65; }
     .cfm-overlay.is-danger .cfm-body { color:#374151; font-size:16px; line-height:1.5; }
+    .cfm-item { display:grid; gap:3px; margin:0 0 16px; padding:12px; border:1px solid #D1D5DB; border-radius:12px; background:#F3F4F6; }
+    .cfm-item[hidden] { display:none; }
+    .cfm-item strong { color:#111827; font-size:16px; font-weight:600; line-height:1.4; }
+    .cfm-item span { color:#374151; font-size:14px; line-height:1.4; }
     .cfm-body strong { color:#0f172a; font-weight:700; }
     .cfm-summary { margin-top:18px; padding:14px; border:1px solid #dcefe3; border-radius:12px; background:#f7fcf9; }
     .cfm-summary[hidden] { display:none; }
@@ -91,8 +99,15 @@
     .cfm-summary-old { color:#64748b; }
     .cfm-summary-new { color:#145c43; font-weight:700; }
     .cfm-summary-arrow { color:#0b956c; font-size:1rem; text-align:center; }
-    .cfm-note { margin:10px 0 0; padding:10px 12px; border-radius:10px;
+    .cfm-note { display:flex; align-items:flex-start; gap:9px; margin:10px 0 0; padding:10px 12px; border-radius:10px;
                 background:#f8fafc; color:#52665d; font-size:.9rem; line-height:1.55; }
+    .cfm-note[hidden] { display:none; }
+    .cfm-note svg { flex:0 0 18px; margin-top:1px; }
+    .cfm-note-alert-icon, .cfm-note-info-icon { display:none; }
+    .cfm-note.is-alert { background:#FEF2F2; border:1px solid #FCA5A5; color:#7F1D1D; font-size:15px; line-height:1.5; }
+    .cfm-note.is-alert .cfm-note-alert-icon { display:block; color:#B91C1C; }
+    .cfm-note.is-info { padding:0; background:transparent; color:#374151; font-size:15px; line-height:1.5; }
+    .cfm-note.is-info .cfm-note-info-icon { display:block; color:#374151; }
     .cfm-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:24px;
                    padding-top:18px; border-top:1px solid #f1f5f9; }
     .cfm-overlay.is-danger .cfm-actions { gap:12px; margin-top:24px; border-top-color:#D1D5DB; }

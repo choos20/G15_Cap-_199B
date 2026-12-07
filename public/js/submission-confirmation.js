@@ -6,6 +6,10 @@
     const body = document.getElementById('cfm-body');
     const note = document.getElementById('cfm-note');
     const icon = document.getElementById('cfm-icon');
+    const item = document.getElementById('cfm-item');
+    const itemName = document.getElementById('cfm-item-name');
+    const itemCaption = document.getElementById('cfm-item-caption');
+    const noteText = document.getElementById('cfm-note-text');
     const summary = document.getElementById('cfm-summary');
     const summaryList = document.getElementById('cfm-summary-list');
     const confirm = document.getElementById('cfm-ok');
@@ -79,13 +83,20 @@
             element.classList.toggle('is-success', tone === 'success');
             element.classList.toggle('is-danger', tone === 'danger');
         }
+        icon.classList.toggle('is-archive', config.confirmIcon === 'archive');
         dialog.classList.toggle('is-danger', tone === 'danger');
         dialog.setAttribute('role', tone === 'danger' ? 'alertdialog' : 'dialog');
         title.textContent = config.confirmTitle || 'Confirm submission';
         renderBody(config.confirmBody || 'Are you sure you want to submit? Please review your information before confirming.', config.confirmName);
+        item.hidden = !config.confirmItem;
+        itemName.textContent = config.confirmItem || '';
+        itemCaption.textContent = config.confirmItemCaption || '';
         renderSummary(request.form);
         note.hidden = !config.confirmNote;
-        note.textContent = config.confirmNote || '';
+        note.classList.toggle('is-alert', config.confirmNoteTone === 'alert');
+        note.classList.toggle('is-info', config.confirmNoteTone === 'info');
+        noteText.textContent = config.confirmNote || '';
+        dialog.setAttribute('aria-describedby', ['cfm-body', config.confirmNote ? 'cfm-note' : null].filter(Boolean).join(' '));
         confirm.textContent = config.confirmOk || 'Yes, submit';
         cancel.textContent = config.confirmCancel || 'Cancel';
         confirm.disabled = false;

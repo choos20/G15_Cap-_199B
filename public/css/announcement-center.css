@@ -483,3 +483,94 @@
 @media (prefers-reduced-motion: reduce) {
     .header-icon-button, .announcement-center-button, .announcement-audience-option { transition: none; }
 }
+
+/* Announcement readability: keep the existing green palette and strengthen text and controls. */
+.announcement-dropdown {
+    --announcement-ink: #111827;
+    --announcement-muted: #374151;
+    width: min(440px, calc(100vw - 24px));
+    color: #111827;
+}
+.announcement-dropdown__header,
+.announcement-dropdown__footer { padding: 16px 18px; }
+.announcement-dropdown__header strong { color: #111827; font-size: 17px; font-weight: 700; }
+.announcement-dropdown__header a,
+.announcement-dropdown__footer a { color: #065f46; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.announcement-dropdown__tabs a,
+.announcement-dropdown__tabs button { min-height: 44px; padding: 9px 12px; color: #374151; font-size: 14px; font-weight: 700; }
+.announcement-dropdown__tabs a:hover,
+.announcement-dropdown__tabs a[aria-selected="true"],
+.announcement-dropdown__tabs button:hover,
+.announcement-dropdown__tabs button[aria-selected="true"] { color: #065f46; }
+.announcement-dropdown__action { min-height: 40px; padding: 8px 11px; color: #1f2937; font-size: 14px; font-weight: 700; }
+.announcement-dropdown__item { gap: 12px; padding: 14px 16px; }
+.announcement-dropdown__item-title { color: #111827; font-size: 16px; line-height: 1.45; white-space: normal; }
+.announcement-dropdown__item-meta { color: #374151; font-size: 14px; line-height: 1.45; white-space: normal; }
+.announcement-dropdown__empty { padding: 28px 18px; color: #374151; font-size: 16px; line-height: 1.6; }
+.announcement-dropdown__item:focus-visible { outline-color: #166534; }
+
+.announcement-center-shell { color: #111827; font-size: 16px; line-height: 1.6; }
+.announcement-center-page .topbar .title-group h2 { color: #111827; }
+.announcement-center-page .topbar .title-group > div { color: #374151; font-size: 15px; }
+.announcement-center-heading__icon { color: #087451; }
+.announcement-center-eyebrow { color: #374151; font-size: 14px; letter-spacing: .06em; }
+.announcement-center-header h3 { color: #111827; }
+.announcement-center-header p { color: #374151; font-size: 16px; line-height: 1.6; }
+.announcement-center-button { min-height: 44px; color: #1f2937; font-size: 16px; font-weight: 600; }
+.announcement-center-button.is-quiet { color: #1f2937; }
+.announcement-center-button.is-primary { color: #fff; }
+.announcement-center-button:disabled { opacity: 1; color: #374151; background: #e5e7eb; border-color: #9ca3af; cursor: not-allowed; }
+.announcement-center-segments a { min-height: 44px; color: #374151; font-size: 15px; }
+.announcement-center-segments a.is-active { color: #065f46; }
+.announcement-center-result-count { color: #374151; font-size: 15px; }
+.announcement-center-result-count strong { color: #1f2937; }
+.announcement-center-note { color: #374151; font-size: 15px; }
+.announcement-center-tabs > a { min-height: 44px; color: #374151; font-size: 15px; }
+.announcement-center-tabs > a.is-active { color: #065f46; }
+.announcement-center-tab-count { color: #1f2937; font-size: 14px; font-weight: 700; }
+.announcement-center-section-heading { color: #111827; font-size: 18px; }
+.announcement-center-card { border-color: #cbd5d1; }
+.announcement-center-card h4 { color: #111827; font-size: 20px; }
+.announcement-center-card__meta { color: #374151; font-size: 15px; line-height: 1.5; }
+.announcement-center-card__body { color: #111827; font-size: 17px; line-height: 1.65; }
+.announcement-center-pill { border-color: #9ca3af; color: #1f2937; font-size: 14px; font-weight: 600; }
+.announcement-center-pill.is-published,
+.announcement-center-pill.is-unread { color: #14532d; }
+.announcement-center-pill.is-low { color: #1e3a8a; }
+.announcement-center-pill.is-high { color: #7c2d12; }
+.announcement-center-pill.is-urgent { color: #991b1b; }
+.announcement-center-pill.is-draft { color: #374151; }
+.announcement-center-pill.is-archived { color: #78350f; }
+.announcement-center-card__stats { color: #374151; font-size: 15px; }
+.announcement-center-card__stats strong { color: #1f2937; }
+.announcement-center-card__actions .announcement-center-button { font-size: 15px; }
+.announcement-center-empty h4 { color: #111827; font-size: 20px; }
+.announcement-center-empty p { color: #374151; font-size: 16px; line-height: 1.6; }
+.announcement-center-form .form-panel h3 { color: #111827; font-size: 20px; }
+.announcement-form-heading p { color: #374151; font-size: 16px; }
+.announcement-center-form label { color: #1f2937; font-size: 15px; }
+.announcement-center-form input:not([type=checkbox]):not([type=radio]),
+.announcement-center-form select,
+.announcement-center-form textarea { color: #111827; }
+.announcement-center-form :is(input, textarea)::placeholder { color: #4b5563; opacity: 1; }
+.announcement-audience-option strong { color: #111827; font-size: 16px; }
+.announcement-audience-option small { color: #374151; font-size: 14px; }
+.announcement-field-help { color: #374151; font-size: 14px; }
+.announcement-field-group-label { color: #1f2937; font-size: 16px; }
+.announcement-confirm-dialog__body { color: #111827; font-size: 16px; }
+.announcement-confirm-dialog h3 { color: #111827; }
+.announcement-confirm-dialog dt { color: #374151; font-size: 15px; }
+.announcement-confirm-dialog dd { color: #111827; font-size: 16px; }
+.announcement-center-detail .announcement-center-card__body { color: #111827; font-size: 17px; }
+.announcement-center-attachment { color: #1f2937; }
+.announcement-center-attachment strong { font-size: 15px; }
+.announcement-center-attachment small { color: #374151; font-size: 14px; }
+.announcement-center-shell :is(a, button, input, select, textarea):focus-visible { outline: 3px solid #166534; outline-offset: 3px; }
+
+@media (max-width: 640px) {
+    .announcement-dropdown { width: calc(100vw - 24px); }
+    .announcement-center-button { min-height: 44px; }
+    .announcement-center-card h4 { font-size: 19px; }
+    .announcement-center-card__body,
+    .announcement-center-detail .announcement-center-card__body { font-size: 16px; }
+}

@@ -5,11 +5,14 @@
 
 @section('content')
     <style>
-        .la-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:22px; margin-bottom:16px; border:1px solid #dbeafe; border-radius:18px; background:linear-gradient(135deg,#eff6ff 0%,#fff 70%); }
+        .la-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:22px; margin-bottom:16px; border:1px solid #dcefe3; border-radius:18px; background:#fff; }
         .la-hero h3 { margin:0; color:#1e3a8a; font-size:1.1rem; }
         .la-hero p { max-width:720px; margin:7px 0 0; color:#526886; line-height:1.55; }
         .la-mark { display:flex; align-items:center; justify-content:center; flex:0 0 48px; width:48px; height:48px; border-radius:15px; background:#dbeafe; color:#2563eb; }
         .la-mark svg { width:25px; height:25px; }
+        .la-security-link { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:9px 14px; border:1px solid #087f5b; border-radius:10px; color:#fff; background:#087f5b; text-decoration:none; font-size:16px; font-weight:700; white-space:nowrap; }
+        .la-security-link:hover { border-color:#066b4c; background:#066b4c; color:#fff; }
+        .la-security-link:focus-visible { outline:3px solid #1D4ED8; outline-offset:2px; }
         .la-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
         .la-stat { padding:16px 18px; border:1px solid #e5e7eb; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
         .la-stat-label { color:#52665d; font-size:.76rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
@@ -64,7 +67,7 @@
                 <p>Review sign-in patterns for the accounts covered by your role. Passwords and submitted login identifiers are never stored in these records.</p>
             </div>
         </div>
-        <a href="{{ route('account.security') }}" style="display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid #bfdbfe; border-radius:10px; color:#1d4ed8; background:#fff; text-decoration:none; font-size:.82rem; font-weight:800;">My security</a>
+        <a class="la-security-link" href="{{ route('account.security') }}">My security</a>
     </section>
 
     <div class="la-stats">

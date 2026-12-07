@@ -156,14 +156,29 @@
                                                     <div class="ac-action-group">
                                                         <button type="button" class="ac-edit-button" data-catalog-edit data-kind="{{ $kind }}" data-id="{{ $entry->id }}" aria-label="Edit {{ $kind === 'programs' ? 'program' : 'college' }} {{ $entry->code }}" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z M14 5l5 5"/></svg></button>
                                                         @if($entry->is_active)
+                                                            @php
+                                                                $activeProgramsUnderDepartment = $kind === 'departments'
+                                                                    ? $programs->where('department_id', $entry->id)->where('is_active', true)->count()
+                                                                    : 0;
+                                                                $archiveTitle = $kind === 'programs' ? 'Archive this program?' : 'Archive this college / department?';
+                                                                $archiveNote = $kind === 'programs'
+                                                                    ? 'You can reactivate it later from Edit.'
+                                                                    : 'Archive all active programs under this college first. This action is blocked while any program is still active.';
+                                                                if ($kind === 'departments' && $activeProgramsUnderDepartment > 0) {
+                                                                    $archiveNote .= ' Active programs remaining: '.$activeProgramsUnderDepartment.'.';
+                                                                }
+                                                            @endphp
                                                             <form method="POST" action="{{ route('academic-catalog.destroy', [$kind, $entry->id]) }}" class="ac-action-form" data-confirm
-                                                                  data-confirm-title="Archive {{ $kind === 'programs' ? 'program' : 'college / department' }}?"
-                                                                  data-confirm-body="{name} will be marked inactive and hidden from new participant assignments. Existing participant records will keep their saved details."
-                                                                  data-confirm-name="{{ $entry->code }}"
-                                                                  data-confirm-note="{{ $kind === 'programs' ? 'You can reactivate it later from Edit.' : 'Archive all active programs under this college first. The system will block this action while any remain active.' }}"
-                                                                  data-confirm-ok="Archive"
+                                                                  data-confirm-title="{{ $archiveTitle }}"
+                                                                  data-confirm-body="It will be marked inactive and hidden from new participant assignments. Existing participant records keep their saved details."
+                                                                  data-confirm-item="{{ $entry->code }}"
+                                                                  data-confirm-item-caption="{{ $kind === 'programs' ? 'Program' : 'College / department' }}"
+                                                                  data-confirm-note="{{ $archiveNote }}"
+                                                                  data-confirm-note-tone="{{ $kind === 'programs' ? 'info' : 'alert' }}"
+                                                                  data-confirm-icon="archive"
+                                                                  data-confirm-ok="{{ $kind === 'programs' ? 'Archive program' : 'Archive college' }}"
                                                                   data-confirm-cancel="Keep active"
-                                                                  data-confirm-tone="warning">
+                                                                  data-confirm-tone="danger">
                                                                 @csrf
                                                                 @method('DELETE')
                                                                 <button type="submit" class="ac-archive-button" aria-label="Archive {{ $kind === 'programs' ? 'program' : 'college' }} {{ $entry->code }}" title="Archive {{ $entry->code }}"><x-ui-icon name="archive" :size="17" /></button>
