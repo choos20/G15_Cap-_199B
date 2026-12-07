@@ -54,17 +54,20 @@
         .ua-actions :focus-visible { outline:3px solid rgba(37,99,235,0.32); outline-offset:2px; }
         .ua-logo-thumb { width:34px; height:34px; border-radius:8px; object-fit:cover; }
         .ua-email, .ua-organization, .ua-created-by { overflow-wrap:anywhere; word-break:normal; }
+        .ua-assignment-label { display:inline-flex; align-items:center; padding:5px 9px; border:1px solid #d8e9dd; border-radius:999px; background:#f2faf4; color:#246344; font-size:.78rem; font-weight:700; line-height:1.35; }
+        .ua-assignment-empty { color:#75837c; font-size:.84rem; }
 
         @media(min-width:761px) {
-            .ua-table { min-width:1120px; table-layout:auto; }
+            .ua-table { min-width:1320px; table-layout:auto; }
             .ua-table th, .ua-table td { min-width:0; }
             .ua-table th:nth-child(1), .ua-table td:nth-child(1) { min-width:190px; }
             .ua-table th:nth-child(2), .ua-table td:nth-child(2) { min-width:170px; }
             .ua-table th:nth-child(3), .ua-table td:nth-child(3) { min-width:150px; }
             .ua-table th:nth-child(4), .ua-table td:nth-child(4) { min-width:190px; }
-            .ua-table th:nth-child(5), .ua-table td:nth-child(5) { min-width:100px; }
-            .ua-table th:nth-child(6), .ua-table td:nth-child(6) { min-width:135px; }
-            .ua-table th:nth-child(7), .ua-table td:nth-child(7) { min-width:160px; }
+            .ua-table th:nth-child(5), .ua-table td:nth-child(5) { min-width:185px; }
+            .ua-table th:nth-child(6), .ua-table td:nth-child(6) { min-width:100px; }
+            .ua-table th:nth-child(7), .ua-table td:nth-child(7) { min-width:135px; }
+            .ua-table th:nth-child(8), .ua-table td:nth-child(8) { min-width:160px; }
             .ua-actions { flex-wrap:nowrap; }
         }
 
@@ -163,6 +166,11 @@
             {{ session('status') }}
         </div>
     @endif
+    @if(session('error'))
+        <div class="card" role="status" style="border-left:4px solid #d97706; background:#fffbeb; color:#785722; padding:16px 20px; margin-bottom:20px">
+            {{ session('error') }}
+        </div>
+    @endif
 
     @php
         // Only offer roles that exist in this list, ordered by the label map above so
@@ -185,12 +193,15 @@
         $classificationCounts = $users->where('role', 'student_org')
             ->groupBy('org_classification')
             ->map->count();
+        $assignmentByUserId = $workflowAssignments
+            ->filter(fn ($assignment) => $assignment['assignee'] !== null)
+            ->mapWithKeys(fn ($assignment) => [(int) $assignment['assignee']->id => $assignment['label']]);
     @endphp
 
     <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; position:relative">
         <span id="ua-count" style="background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">{{ $users->count() }} {{ \Illuminate\Support\Str::plural('account', $users->count()) }}</span>
 
-        @if($filterRoles->count() > 1 || $roleCounts->has('student_org'))
+        @if($filterRoles->count() > 1 || $roleCounts->has('student_org') || $workflowAssignments->isNotEmpty())
             <div class="uf-wrap">
                 <button type="button" class="uf-btn" id="uf-btn" aria-haspopup="true" aria-expanded="false" aria-controls="uf-panel">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -227,6 +238,22 @@
                             @endforeach
                         </div>
                     @endif
+                    <div class="uf-subfilter">
+                        <div class="uf-subfilter-title">Current assigned personnel</div>
+                        @foreach($workflowAssignments as $assignment)
+                            @if($assignment['assignee'])
+                                <label class="uf-opt">
+                                    <input type="checkbox" class="uf-assignment-check" value="{{ $assignment['assignee']->id }}">
+                                    <span>{{ $assignment['assignee']->name }}</span>
+                                    <span class="uf-opt-count">{{ $assignment['role_label'] }}</span>
+                                </label>
+                            @endif
+                        @endforeach
+                        <label class="uf-opt">
+                            <input type="checkbox" class="uf-assignment-check" value="none">
+                            <span>Not assigned</span>
+                        </label>
+                    </div>
                 </div>
             </div>
         @endif
@@ -258,6 +285,7 @@
                         <th>Email</th>
                         <th>Role</th>
                         <th>Organization</th>
+                        <th>Current Assignment</th>
                         <th>Status</th>
                         <th>Created by</th>
                         <th>Actions</th>
@@ -266,7 +294,7 @@
                 <tbody>
                     @foreach($roleGroups as $role => $groupUsers)
                         <tr class="ua-group-row" data-role="{{ $role }}">
-                            <td colspan="7">
+                            <td colspan="8">
                                 <div class="ua-group-heading">
                                     <span class="ua-group-name">{{ $roleLabels[$role] ?? ucwords(str_replace('_', ' ', $role)) }}</span>
                                     <span class="ua-group-count">{{ $groupUsers->count() }} {{ \Illuminate\Support\Str::plural('account', $groupUsers->count()) }}</span>
@@ -277,7 +305,7 @@
                             @php
                                 [$roleBg, $roleColor] = $roleColors[$u->role] ?? ['#f1f5f9', '#334155'];
                             @endphp
-                        <tr class="ua-row" data-role="{{ $u->role }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}">
+                        <tr class="ua-row" data-role="{{ $u->role }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}" data-assignment="{{ $assignmentByUserId->has((int) $u->id) ? $u->id : 'none' }}">
                             <td data-label="Name">
                                 <div class="ua-name-cell">
                                     <x-profile-avatar :name="$u->name" :photo-url="$u->profilePhotoUrl()" :size="38" />
@@ -297,6 +325,13 @@
                                     @else
                                         {{ $u->organization_name ?? '—' }}
                                     @endif
+                                @endif
+                            </td>
+                            <td data-label="Current Assignment" class="ua-current-assignment">
+                                @if($assignmentByUserId->has((int) $u->id))
+                                    <span class="ua-assignment-label">{{ $assignmentByUserId->get((int) $u->id) }}</span>
+                                @else
+                                    <span class="ua-assignment-empty">Not assigned</span>
                                 @endif
                             </td>
                             <td data-label="Status">
@@ -342,7 +377,7 @@
                         @endforeach
                     @endforeach
                     <tr class="ua-no-match" id="ua-no-match" hidden>
-                        <td colspan="7">No accounts match these filters.</td>
+                        <td colspan="8">No accounts match these filters.</td>
                     </tr>
                 </tbody>
             </table>
@@ -375,6 +410,7 @@
                 const checks = Array.from(document.querySelectorAll('.uf-check'));
                 const classificationPanel = document.getElementById('uf-org-type');
                 const classificationChecks = Array.from(document.querySelectorAll('.uf-classification-check'));
+                const assignmentChecks = Array.from(document.querySelectorAll('.uf-assignment-check'));
                 const rows = Array.from(document.querySelectorAll('.ua-row'));
                 const groupRows = Array.from(document.querySelectorAll('.ua-group-row'));
                 const noMatch = document.getElementById('ua-no-match');
@@ -394,7 +430,8 @@
                     const pickedClassifications = studentOrgSelected
                         ? classificationChecks.filter((c) => c.checked && c.value !== '').map((c) => c.value)
                         : [];
-                    const activeFilters = pickedRoles.length + pickedClassifications.length;
+                    const pickedAssignments = assignmentChecks.filter((c) => c.checked).map((c) => c.value);
+                    const activeFilters = pickedRoles.length + pickedClassifications.length + pickedAssignments.length;
                     let shown = 0;
 
                     if (classificationPanel) classificationPanel.hidden = !studentOrgSelected;
@@ -404,7 +441,8 @@
                         const classificationMatch = pickedClassifications.length === 0
                             || row.dataset.role !== 'student_org'
                             || pickedClassifications.includes(row.dataset.orgClassification);
-                        const match = roleMatch && classificationMatch;
+                        const assignmentMatch = pickedAssignments.length === 0 || pickedAssignments.includes(row.dataset.assignment);
+                        const match = roleMatch && classificationMatch && assignmentMatch;
                         row.hidden = !match;
                         if (match) shown += 1;
                     });
@@ -433,9 +471,11 @@
                 panel.addEventListener('click', (event) => event.stopPropagation());
                 checks.forEach((c) => c.addEventListener('change', apply));
                 classificationChecks.forEach((c) => c.addEventListener('change', apply));
+                assignmentChecks.forEach((c) => c.addEventListener('change', apply));
 
                 clearBtn.addEventListener('click', () => {
                     checks.forEach((c) => { c.checked = false; });
+                    assignmentChecks.forEach((c) => { c.checked = false; });
                     classificationChecks.forEach((c) => { c.checked = c.classList.contains('uf-classification-all'); });
                     apply();
                 });

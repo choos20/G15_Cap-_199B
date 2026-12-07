@@ -9,6 +9,7 @@ use App\Services\CsaComplianceService;
 use App\Services\DocumentPreviewService;
 use App\Services\ProjectDocumentAccess;
 use App\Services\ProjectTrackingService;
+use App\Services\WorkflowAssignmentService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,7 @@ class ProjectController extends Controller
         private readonly ProjectDocumentAccess $documentAccess,
         private readonly ProjectTrackingService $tracking,
         private readonly CsaComplianceService $compliance,
+        private readonly WorkflowAssignmentService $assignments,
     ) {}
 
     public function create(Request $request)
@@ -238,9 +240,10 @@ class ProjectController extends Controller
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->get();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'secretary']);
+        return view('projects.review', ['projects' => $projects, 'for' => 'secretary', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     // Coordinator: list projects endorsed by secretary
@@ -254,9 +257,10 @@ class ProjectController extends Controller
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->get();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'coordinator']);
+        return view('projects.review', ['projects' => $projects, 'for' => 'coordinator', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     public function showForReview(Request $request, Project $project)
@@ -270,6 +274,7 @@ class ProjectController extends Controller
         return view('projects.show_review', [
             'project' => $project->load('attachments', 'creator'),
             'canAct' => $this->tracking->canAct($request->user(), $project),
+            'isCurrentAssignee' => $this->assignments->isAssigned($request->user()),
         ]);
     }
 
@@ -358,6 +363,7 @@ class ProjectController extends Controller
 
         return DB::transaction(function () use ($request, $project) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            $this->assignments->assertAssigned($request->user(), 'celp_secretary', lock: true);
             if ($project->status !== 'submitted') {
                 return redirect()->route('projects.secretary_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
@@ -398,6 +404,7 @@ class ProjectController extends Controller
 
         return DB::transaction(function () use ($request, $project) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            $this->assignments->assertAssigned($request->user(), 'coordinator', lock: true);
             if ($project->status !== 'endorsed_by_secretary') {
                 return redirect()->route('projects.coordinator_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
@@ -438,9 +445,10 @@ class ProjectController extends Controller
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->get();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'celp_head']);
+        return view('projects.review', ['projects' => $projects, 'for' => 'celp_head', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     /**
@@ -538,6 +546,7 @@ class ProjectController extends Controller
 
         return DB::transaction(function () use ($request, $project) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            $this->assignments->assertAssigned($request->user(), 'celp_head', lock: true);
             if ($project->status !== 'endorsed_by_coordinator') {
                 return redirect()->route('projects.celp_head_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }
@@ -581,12 +590,14 @@ class ProjectController extends Controller
         }
 
         $projects = Project::where('status', 'approved')
+            ->whereIn('csa_state', ['submitted', 'signed_loi_submitted'])
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->get();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'csa_director']);
+        return view('projects.review', ['projects' => $projects, 'for' => 'csa_director', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     public function csaDirectorReview(Request $request, Project $project)
@@ -605,6 +616,7 @@ class ProjectController extends Controller
 
         return DB::transaction(function () use ($request, $project, $validated) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
+            $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
             if ($project->status !== 'approved') {
                 return redirect()->route('projects.csa_review')->withErrors(['review' => 'This proposal has already moved to another review stage. Refresh the queue before reviewing it.']);
             }

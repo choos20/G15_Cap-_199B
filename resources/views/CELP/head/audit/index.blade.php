@@ -9,6 +9,7 @@
             'account.created' => ['#eff6ff', '#1d4ed8', 'Account created'],
             'account.reactivated' => ['#ecfdf5', '#047857', 'Account reactivated'],
             'account.deactivated' => ['#fef2f2', '#b91c1c', 'Account deactivated'],
+            'workflow.assignment_changed' => ['#ecfdf5', '#047857', 'Workflow assignment changed'],
             'project.advanced' => ['#ecfdf5', '#047857', 'Project advanced'],
             'project.returned' => ['#fef2f2', '#b91c1c', 'Project returned'],
         ];
@@ -65,6 +66,9 @@
         </a>
         <a href="{{ route('audit.index', array_filter(['scope' => 'project', 'q' => $term])) }}" class="al-chip {{ $scope === 'project' ? 'is-on' : '' }}">
             Projects <span class="al-chip-n">{{ $scopeCounts['project'] }}</span>
+        </a>
+        <a href="{{ route('audit.index', array_filter(['scope' => 'workflow', 'q' => $term])) }}" class="al-chip {{ $scope === 'workflow' ? 'is-on' : '' }}">
+            Workflow assignments <span class="al-chip-n">{{ $scopeCounts['workflow'] }}</span>
         </a>
     </div>
 

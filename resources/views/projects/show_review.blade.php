@@ -127,7 +127,11 @@
                     <div style="color:#52665d">You are not authorized to review this submission.</div>
                 @endif
                 @else
-                    <div style="color:#52665d"><strong>Tracking only at this stage.</strong> {{ $project->nextAction() }}</div>
+                    @if(isset($isCurrentAssignee) && ! $isCurrentAssignee)
+                        <div class="review-card" style="border-left:4px solid #d8e5dc;color:#52665d;padding:14px 16px"><strong>This review stage belongs to the currently assigned reviewer.</strong><div style="margin-top:5px">Your account remains active. You can view this proposal and its history, but cannot change its review decision.</div><a href="{{ route('workflow-assignments.index') }}" style="display:inline-flex;margin-top:9px;color:#0b6a4a;font-weight:700;text-decoration:none">View workflow assignments</a></div>
+                    @else
+                        <div style="color:#52665d"><strong>Tracking only at this stage.</strong> {{ $project->nextAction() }}</div>
+                    @endif
                 @endif
             </div>
         </div>

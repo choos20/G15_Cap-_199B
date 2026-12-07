@@ -14,6 +14,7 @@ use App\Services\CsaComplianceService;
 use App\Services\CsaRequirementService;
 use App\Services\DocumentPreviewService;
 use App\Services\ProjectTrackingService;
+use App\Services\WorkflowAssignmentService;
 use App\Support\CsaUploadLimits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class CsaComplianceController extends Controller
         private readonly ProjectTrackingService $tracking,
         private readonly DocumentPreviewService $documents,
         private readonly CsaRequirementService $requirements,
+        private readonly WorkflowAssignmentService $assignments,
     ) {}
 
     public function show(Request $request, Project $project)
@@ -43,6 +45,7 @@ class CsaComplianceController extends Controller
         $isOwner = in_array($request->user()->role, ['student_org', 'college_department'], true)
             && (int) $request->user()->id === (int) $project->created_by;
         $isCsa = $request->user()->role === 'csa_director';
+        $isCurrentCsaAssignee = $isCsa && $this->assignments->isAssigned($request->user(), 'csa_director');
         $isCurrent = $submission && $current && $submission->id === $current->id;
         $requirements = $this->compliance->requirements($project);
         if ($submission && ! $isCurrent) {
@@ -52,16 +55,17 @@ class CsaComplianceController extends Controller
             ? $submission->currentDocuments()->with('submission')->get()->keyBy('requirement_id') : collect();
         $canEdit = $isOwner && $isCurrent && ! $project->trashed() && $project->status === 'approved'
             && in_array($project->csa_state, ['awaiting_submission', 'changes_requested'], true);
-        $canReview = $isCsa && $isCurrent && ! $project->trashed() && $project->status === 'approved'
+        $canReview = $isCurrentCsaAssignee && $isCurrent && ! $project->trashed() && $project->status === 'approved'
             && $project->csa_state === 'submitted' && $submission->status === 'submitted';
 
         return view('projects.compliance.show', [
             'project' => $project, 'submission' => $submission, 'currentSubmission' => $current,
             'requirements' => $requirements, 'documents' => $documents,
             'isOwner' => $isOwner, 'isCsa' => $isCsa, 'isCurrent' => $isCurrent,
+            'isCurrentCsaAssignee' => $isCurrentCsaAssignee,
             'canEdit' => $canEdit, 'canReview' => $canReview,
-            'canManage' => $isCsa && ! $project->trashed() && $project->status === 'approved' && (! $submission || $isCurrent) && ! in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_submitted', 'signed_loi_correction'], true),
-            'canChangeRequirements' => $isCsa && $isCurrent && ! $project->trashed() && $project->status === 'approved'
+            'canManage' => $isCurrentCsaAssignee && ! $project->trashed() && $project->status === 'approved' && (! $submission || $isCurrent) && ! in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_submitted', 'signed_loi_correction'], true),
+            'canChangeRequirements' => $isCurrentCsaAssignee && $isCurrent && ! $project->trashed() && $project->status === 'approved'
                 && in_array($submission->status, ['draft', 'changes_requested', 'submitted'], true),
             'versions' => CsaSubmission::where('project_id', $project->id)->orderByDesc('version')->get(),
             'endorsedDocuments' => $submission ? CsaDocument::whereIn('id', $submission->endorsement_snapshot['document_ids'] ?? [])->get() : collect(),
@@ -78,8 +82,11 @@ class CsaComplianceController extends Controller
         if ($request->user()->role !== 'csa_director') {
             $this->compliance->assertOwner($request->user(), $project);
         }
-        DB::transaction(function () use ($project): void {
+        DB::transaction(function () use ($project, $request): void {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            if ($request->user()->role === 'csa_director') {
+                $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
+            }
             $this->compliance->openCycle($locked);
         });
 
@@ -141,6 +148,7 @@ class CsaComplianceController extends Controller
         ]);
         DB::transaction(function () use ($request, $project, $validated): void {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
             $this->compliance->review($locked, $request->user(), $validated['edit_token'], $validated['action'],
                 $validated['decisions'] ?? [], $validated['comments'] ?? null, $validated);
         });
@@ -192,6 +200,7 @@ class CsaComplianceController extends Controller
         $validated = $request->validate(['edit_token' => ['required', 'uuid'], 'action' => ['required', 'in:correct,clear'], 'reason' => ['required_if:action,correct', 'nullable', 'string', 'max:2000'], 'signature_verified' => ['exclude_unless:action,clear', 'required', 'accepted'], 'printed_received' => ['exclude_unless:action,clear', 'required', 'accepted']]);
         DB::transaction(function () use ($request, $project, $validated): void {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
             abort_unless($locked->status === 'approved' && $locked->csa_state === 'signed_loi_submitted', 409);
             $submission = $this->compliance->latest($locked);
             abort_unless($submission, 409);
@@ -222,6 +231,7 @@ class CsaComplianceController extends Controller
         $attributes = $this->requirementAttributes($request, true);
         DB::transaction(function () use ($request, $project, $attributes): void {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
             $this->requirements->assertDistinctTitle($attributes['title'], $locked);
             $this->compliance->addRequirement($locked, $request->user(), $request->string('edit_token')->toString(), $attributes);
         });
@@ -250,6 +260,7 @@ class CsaComplianceController extends Controller
         $validated = $request->validate(['edit_token' => ['required', 'uuid']]);
         $count = DB::transaction(function () use ($request, $project, $validated): int {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
 
             return $this->compliance->applyStandard($locked, $request->user(), $validated['edit_token']);
         });
@@ -290,6 +301,7 @@ class CsaComplianceController extends Controller
         ]);
         $changed = DB::transaction(function () use ($request, $project, $requirement, $validated): bool {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
+            $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
             $current = CsaRequirement::whereKey($requirement->id)->lockForUpdate()->firstOrFail();
 
             return $this->requirements->updateActivity($locked, $current, $request->user(), $validated['edit_token'],

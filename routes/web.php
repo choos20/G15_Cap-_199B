@@ -33,6 +33,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StudentOrgController;
 use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\WorkflowAssignmentController;
 use App\Http\Middleware\ExpireInactiveSession;
 use App\Mail\AccountCreated;
 use App\Mail\EmailVerificationOtp;
@@ -44,6 +45,7 @@ use App\Services\AuthenticationProtection;
 use App\Services\LoginActivityRecorder;
 use App\Services\LoginCaptcha;
 use App\Services\MfaService;
+use App\Services\WorkflowAssignmentService;
 use App\Support\AcademicCatalog;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\Request;
@@ -413,6 +415,11 @@ Route::middleware('auth')->prefix('calendar')->name('calendar.')->group(function
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/workflow-assignments', [WorkflowAssignmentController::class, 'index'])->name('workflow-assignments.index');
+    Route::post('/workflow-assignments/{stage}', [WorkflowAssignmentController::class, 'update'])
+        ->where('stage', 'celp_secretary|coordinator|celp_head|csa_director')
+        ->name('workflow-assignments.update');
+
     Route::post('/session/activity', function (Request $request) {
         return response()->json(['lastActivity' => $request->session()->get(ExpireInactiveSession::SESSION_KEY)]);
     })->name('session.activity');
@@ -972,7 +979,10 @@ Route::middleware('auth')->group(function () {
             abort(403, 'Not allowed');
         }
 
-        return view('users.index', ['users' => $users]);
+        return view('users.index', [
+            'users' => $users,
+            'workflowAssignments' => app(WorkflowAssignmentService::class)->rows(),
+        ]);
     })->name('users.index');
 
     Route::get('/users/{user}/edit', function (Request $request, User $user) {
@@ -986,6 +996,7 @@ Route::middleware('auth')->group(function () {
             'canChangeName' => can_change_account_identity($request->user(), $user),
             'canEditAcademics' => AcademicCatalog::canManage($request->user()),
             'academicChoices' => $user->role === 'participant' ? app(AcademicCatalog::class)->choices($user) : null,
+            'workflowAssignment' => app(WorkflowAssignmentService::class)->assignmentForUser($user),
         ]);
     })->name('users.edit');
 
@@ -1002,8 +1013,9 @@ Route::middleware('auth')->group(function () {
             abort(403, 'Not allowed');
         }
 
-        $user->is_active = false;
-        $user->save();
+        if (! app(WorkflowAssignmentService::class)->deactivateIfUnassigned($user)) {
+            return redirect()->route('users.index')->with('error', 'Reassign this workflow stage before deactivating its current reviewer.');
+        }
 
         AuditLog::record(
             'account.deactivated',
@@ -1047,7 +1059,7 @@ Route::middleware('auth')->group(function () {
 
         $entries = AuditLog::query()
             ->with('actor')
-            ->when(in_array($scope, ['account', 'project'], true),
+            ->when(in_array($scope, ['account', 'project', 'workflow'], true),
                 fn ($q) => $q->where('action', 'like', $scope.'.%'))
             ->when($term !== '', function ($q) use ($term) {
                 $needle = '%'.mb_strtolower($term).'%';
@@ -1064,6 +1076,7 @@ Route::middleware('auth')->group(function () {
         $scopeCounts = [
             'account' => AuditLog::where('action', 'like', 'account.%')->count(),
             'project' => AuditLog::where('action', 'like', 'project.%')->count(),
+            'workflow' => AuditLog::where('action', 'like', 'workflow.%')->count(),
         ];
 
         return view('CELP.head.audit.index', [

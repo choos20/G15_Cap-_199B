@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Notification;
 
 class ProjectTrackingService
 {
+    public function __construct(private readonly WorkflowAssignmentService $assignments) {}
+
     public const STAFF_ROLES = ['celp_secretary', 'coordinator', 'celp_head', 'csa_director'];
 
     public const REVIEW_LABELS = [
@@ -91,7 +93,8 @@ class ProjectTrackingService
         return ! $project->trashed()
             && ($user->role !== 'csa_director' || in_array($project->csa_state, ['submitted', 'signed_loi_submitted'], true))
             && isset(Project::REVIEW_STAGES[$user->role])
-            && Project::REVIEW_STAGES[$user->role] === $project->status;
+            && Project::REVIEW_STAGES[$user->role] === $project->status
+            && $this->assignments->isAssigned($user);
     }
 
     public function recordComplianceEvent(Project $project, User $actor, string $action, ?string $comments, array $context = [], bool $notify = true): void
@@ -185,22 +188,15 @@ class ProjectTrackingService
 
     private function notifyChange(Project $project, User $actor, string $title, ?string $detail = null): void
     {
-        $history = $project->workflowHistory()->get(['actor_role', 'context']);
-        $statuses = collect([$project->status])->merge($history->flatMap(
-            fn (AuditLog $entry) => [$entry->context['from_status'] ?? null, $entry->context['to_status'] ?? null]
-        ))->filter()->unique();
-
-        $roles = ['celp_secretary'];
-        foreach (self::REACHED_STATUSES as $role => $reachedStatuses) {
-            if ($statuses->intersect($reachedStatuses)->isNotEmpty() || $history->contains('actor_role', $role)) {
-                $roles[] = $role;
+        $recipientIds = collect([(int) $project->created_by]);
+        if ($stage = $project->awaitingRole()) {
+            $assigneeId = $this->assignments->assignmentForRole($stage)?->user_id;
+            if ($assigneeId) {
+                $recipientIds->push((int) $assigneeId);
             }
         }
-
-        $recipients = User::query()->where('is_active', true)->whereKeyNot($actor->id)
-            ->where(function (Builder $query) use ($roles, $project): void {
-                $query->whereIn('role', $roles)->orWhere('id', $project->created_by);
-            })->get();
+        $recipients = User::query()->where('is_active', true)->whereIn('id', $recipientIds->unique())
+            ->whereKeyNot($actor->id)->get();
         $body = $project->reference().' — '.$project->title.'. '.$project->trackingStatusLabel().'. '.$project->nextAction();
         if (filled($detail)) {
             $body .= ' '.$detail;

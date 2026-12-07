@@ -3,6 +3,7 @@
     <span>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['celp_secretary'] }}</span>
 </a>
 @include('partials.nav_proposal_tracking')
+@include('partials.nav_workflow_assignments')
 
 <details class="nav-group" @if(request()->routeIs('activities.index', 'activities.show', 'organizations.*', 'templates.*')) open @endif>
     <summary>

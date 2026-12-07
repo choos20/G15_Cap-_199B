@@ -228,6 +228,27 @@
                 </div>
             </div>
 
+            @if($workflowAssignment)
+                <section class="cu-section" aria-labelledby="workflow-assignment-title">
+                    <div class="cu-section-head">
+                        <span class="cu-section-icon" style="background:#ecf9f1;color:#08765a"><x-ui-icon name="users" :size="19" /></span>
+                        <div>
+                            <h3 class="cu-section-title" id="workflow-assignment-title">Workflow Assignment</h3>
+                            <p class="cu-section-sub">Current responsibility for this account’s proposal review stage.</p>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 18px;border:1px solid #e2e9e5;border-radius:12px;background:#f8fbf9">
+                        <div>
+                            <strong style="display:block;color:#102b23">{{ $workflowAssignment['label'] }}</strong>
+                            <span style="display:block;margin-top:4px;color:#61736d;font-size:.88rem">
+                                {{ $workflowAssignment['is_assigned'] ? 'This account is the current reviewer for this stage.' : 'This account is not currently assigned. It remains active and can still sign in after a reassignment.' }}
+                            </span>
+                        </div>
+                        <a href="{{ route('workflow-assignments.index') }}" class="cu-manage-link"><x-ui-icon name="arrow-right" :size="16" /> View workflow assignments</a>
+                    </div>
+                </section>
+            @endif
+
             @if($user->role === 'participant')
             <div class="cu-section">
                 <div class="cu-section-top">

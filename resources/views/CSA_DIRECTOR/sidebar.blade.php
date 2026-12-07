@@ -3,6 +3,7 @@
     <span>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['csa_director'] }}</span>
 </a>
 @include('partials.nav_proposal_tracking')
+@include('partials.nav_workflow_assignments')
 <a href="{{ route('csa.requirements.index') }}" class="{{ request()->routeIs('csa.requirements.*') ? 'active' : '' }}" @if(request()->routeIs('csa.requirements.*')) aria-current="page" @endif><x-ui-icon name="clipboard" :size="19" /><span>Compliance checklist</span></a>
 <details class="nav-group" @if(request()->routeIs('activities.index', 'activities.show', 'organizations.*', 'templates.*')) open @endif>
     <summary>

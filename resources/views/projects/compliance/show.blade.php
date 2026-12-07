@@ -15,6 +15,9 @@
     </header>
     @include('projects.compliance.partials.tabs', ['activeTab' => 'compliance'])
     @include('projects.compliance.partials.feedback')
+    @if($isCsa && ! $isCurrentCsaAssignee)
+        <div class="cc-notice cc-notice--neutral"><x-ui-icon name="users" :size="18" /><span>This compliance stage is assigned to another CSA reviewer. Your account remains active and this proposal stays available for reference, but only the assigned reviewer can update its checklist or make a decision. <a href="{{ route('workflow-assignments.index') }}">View current assignments</a>.</span></div>
+    @endif
     @if($submission && ! $isCurrent)
         <div class="cc-notice cc-notice--neutral"><x-ui-icon name="clock" :size="18" /><span>You are viewing the saved record for version {{ $submission->version }}. <a href="{{ route('projects.csa_compliance.show', $project) }}">Return to the current checklist</a>.</span></div>
     @endif
@@ -50,7 +53,7 @@
                     @endif
 
                     @if($requirements->isEmpty())
-                        <div class="cc-empty"><x-ui-icon name="clipboard" :size="28" /><h3>{{ $isCsa ? 'Set this activity’s requirements' : 'Waiting for the CSA checklist' }}</h3><p>{{ $isCsa ? 'Add the documents this activity needs below, or configure a standard checklist for future endorsements.' : 'CSA has not published the document checklist for this activity yet. You will be notified when requirements are added.' }}</p>@if($isCsa)<a href="{{ route('csa.requirements.index') }}">Manage the standard checklist</a>@endif</div>
+                        <div class="cc-empty"><x-ui-icon name="clipboard" :size="28" /><h3>{{ $isCsa ? 'Set this activity’s requirements' : 'Waiting for the CSA checklist' }}</h3><p>{{ $isCsa ? 'Add the documents this activity needs below, or configure a standard checklist for future endorsements.' : 'CSA has not published the document checklist for this activity yet. You will be notified when requirements are added.' }}</p>@if($canManage)<a href="{{ route('csa.requirements.index') }}">Manage the standard checklist</a>@endif</div>
                     @else
                     <table class="cc-table">
                         <caption class="cc-sr-only">CSA requirements and attachments for {{ $project->reference() }}</caption>
@@ -118,7 +121,7 @@
                         @if($loiReview->correction_reason)<div class="cc-notice cc-notice--warning">{{ $loiReview->correction_reason }}</div>@endif
                         @if($isCurrent && $isOwner && $project->status === 'approved' && in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true))
                         <form class="cc-loi-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.signed_loi', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><div class="cc-loi-upload-copy"><label for="signed-loi-file">Upload the signed letter</label><p id="signed-loi-help">Choose a PDF, Word document or image, up to 5 MB.</p><input id="signed-loi-file" name="signed_loi" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" aria-describedby="signed-loi-help" required></div><button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="send" :size="16" /> Submit signed LOI</button></form>
-                        @elseif($isCurrent && $isCsa && $project->status === 'approved' && $project->csa_state === 'signed_loi_submitted')
+                        @elseif($isCurrent && $isCurrentCsaAssignee && $project->status === 'approved' && $project->csa_state === 'signed_loi_submitted')
                         <form method="POST" action="{{ route('projects.csa_compliance.final_verification', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><div class="cc-field"><label for="loi-correction">Reason if requesting a corrected LOI</label><textarea id="loi-correction" name="reason" maxlength="2000"></textarea></div><label><input type="checkbox" name="signature_verified" value="1"> I verified the signature and signatory.</label><br><label><input type="checkbox" name="printed_received" value="1"> I confirm receipt of the required printed copies.</label><div class="cc-footer"><button class="cc-button cc-button--warning" name="action" value="correct">Request corrected LOI</button><button class="cc-button cc-button--primary" name="action" value="clear">Grant final clearance</button></div></form>
                         @elseif($project->csa_state === 'signed_loi_submitted')<p>Signed LOI submitted · Awaiting CSA verification.</p>@endif
                     </section>

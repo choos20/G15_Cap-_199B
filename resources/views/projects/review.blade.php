@@ -44,6 +44,9 @@
 
         @if(session('status'))<div class="proposal-queue-notice" role="status"><x-ui-icon name="check-circle" :size="19" /><span>{{ session('status') }}</span></div>@endif
         @error('review')<div class="proposal-queue-notice proposal-queue-notice--warning" role="alert"><x-ui-icon name="circle-help" :size="19" /><span>{{ $message }}</span></div>@enderror
+        @if(isset($isCurrentAssignee) && ! $isCurrentAssignee)
+            <div class="proposal-queue-notice proposal-queue-notice--warning" role="status"><x-ui-icon name="users" :size="19" /><span>This stage is currently assigned to another {{ \App\Services\WorkflowAssignmentService::STAGES[auth()->user()->role]['role_label'] ?? 'reviewer' }} account. You can still use your account and view proposal history; only the assigned person can take review action. <a href="{{ route('workflow-assignments.index') }}" style="color:inherit;font-weight:750;text-decoration:underline">View current assignments</a></span></div>
+        @endif
 
         <section class="proposal-queue-panel" aria-labelledby="proposal-queue-title">
             <div class="proposal-queue-panel-heading">
