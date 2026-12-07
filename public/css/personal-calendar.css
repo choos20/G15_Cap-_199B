@@ -1,4 +1,5 @@
 .pl-calendar-header{position:relative;flex:0 0 auto}
+.pl-calendar-header .header-icon-button .pl-calendar-trigger-icon{display:block;width:25px;height:25px;flex:0 0 25px}
 .pl-calendar-header .header-icon-button img{width:23px;height:23px;object-fit:contain}
 .pl-calendar-popup{position:absolute;top:calc(100% + 12px);right:0;z-index:80;width:390px;max-width:calc(100vw - 28px);border:1px solid #dce8e2;border-radius:18px;background:#fff;box-shadow:0 18px 50px #123d3026;color:#193d32;max-height:min(650px,calc(100dvh - 110px));overflow:auto}
 .pl-calendar-popup[hidden],.pl-cal [hidden]{display:none!important}

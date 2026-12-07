@@ -24,7 +24,14 @@
                 <x-ui-icon class="ph-stat-arrow" name="chevron-right" :size="16" />
             </a>
             <a class="ph-stat ph-teal" href="{{ route('participant.attendance') }}">
-                <span class="ph-stat-icon"><x-ui-icon name="calendar-check" /></span>
+                <span class="ph-stat-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <circle cx="17" cy="12" r="8" />
+                        <path d="M4 39v-4a13 13 0 0 1 19-11.5M4 39h20" />
+                        <circle cx="35" cy="33" r="11" />
+                        <path d="m30 33 3.5 3.5L40 29" />
+                    </svg>
+                </span>
                 <span class="ph-stat-copy"><span class="ph-stat-label">Activities attended</span><strong data-count-up="{{ $totalAttendedActivities }}" aria-label="{{ $totalAttendedActivities }}">{{ $totalAttendedActivities }}</strong><small>Last 6 months</small></span>
                 <x-ui-icon class="ph-stat-arrow" name="chevron-right" :size="16" />
             </a>
