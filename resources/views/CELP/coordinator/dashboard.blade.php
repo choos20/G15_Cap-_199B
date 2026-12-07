@@ -18,6 +18,7 @@
     @endphp
     <div class="staff-dashboard">
         @if(session('status'))<p class="sd-notice" role="status">{{ session('status') }}</p>@endif
+        <x-dashboard-welcome />
         <x-staff-dashboard-summary :items="$summaryItems" label="Coordinator dashboard summary" />
         <x-staff-review-queue :projects="$queue" :total="$pendingSecondReview"
             title="Awaiting second review" description="Proposals endorsed by the CELP Secretary."
