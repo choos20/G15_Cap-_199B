@@ -5,7 +5,7 @@
 
 @section('content')
     <style>
-        .cu-create-shell { width:100%; max-width:1120px; margin-inline:auto; color:#183b31; font:400 1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+        .cu-create-shell { width:100%; max-width:960px; margin-inline:auto; color:#183b31; font:400 1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
         .cu-create-shell .card { border:1px solid #e2e8e5; border-radius:18px; box-shadow:0 12px 32px rgba(16,58,48,.08); }
         .cu-section { padding:28px 32px; }
         .cu-section + .cu-section { border-top:1px solid #e5ebe8; }
