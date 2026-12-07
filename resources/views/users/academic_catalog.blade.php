@@ -2,6 +2,9 @@
 
 @section('title', 'Colleges & programs')
 @section('subtitle', 'Manage the academic details used in participant accounts and reports')
+@section('topbar-meta')
+    <a class="ac-topbar-back" href="{{ route('users.index') }}"><x-ui-icon name="arrow-left" :size="16" /><span>Back to user accounts</span></a>
+@endsection
 
 @section('content')
     @php
@@ -43,12 +46,6 @@
     <link rel="stylesheet" href="@versionedAsset('css/academic-catalog.css')">
 
     <div class="ac-page" data-academic-catalog>
-        <div class="ac-page-intro">
-            <div>
-                <x-back-button href="{{ route('users.index') }}">Back to user accounts</x-back-button>
-            </div>
-        </div>
-
         @if(session('status'))
             <div class="ac-feedback ac-feedback-success" role="status"><x-ui-icon name="check-circle" /> <span>{{ session('status') }}</span></div>
         @endif
@@ -115,10 +112,18 @@
                             <div class="ac-table-scroll">
                                 <table class="ac-table {{ $kind === 'programs' ? 'ac-table-programs' : '' }}">
                                     <caption class="ac-sr-only">{{ $kind === 'programs' ? 'Programs with their college, full name and availability' : 'Colleges and departments with their full name and availability' }}</caption>
+                                    <colgroup>
+                                        @if($kind === 'departments')<col class="ac-col-logo">@endif
+                                        <col class="ac-col-code">
+                                        <col class="ac-col-name">
+                                        @if($kind === 'programs')<col class="ac-col-college">@endif
+                                        <col class="ac-col-status">
+                                        <col class="ac-col-action">
+                                    </colgroup>
                                     <thead><tr>
                                         @if($kind === 'departments')<th scope="col" class="ac-col-logo">Logo</th>@endif
                                         <th scope="col" class="ac-col-code">{{ $kind === 'programs' ? 'Program code' : 'College code' }}</th>
-                                        <th scope="col">{{ $kind === 'programs' ? 'Program name' : 'College name' }}</th>
+                                        <th scope="col" class="ac-col-name">{{ $kind === 'programs' ? 'Program name' : 'College name' }}</th>
                                         @if($kind === 'programs')<th scope="col" class="ac-col-college">College</th>@endif
                                         <th scope="col" class="ac-col-status">Availability</th>
                                         <th scope="col" class="ac-col-action">Action</th>
@@ -131,7 +136,7 @@
                                             @endphp
                                             <tr data-catalog-row data-kind="{{ $kind }}" data-id="{{ $entry->id }}" @if(!$visibleInInitialView) hidden @endif>
                                                 @if($kind === 'departments')
-                                                    <td class="ac-logo-cell">
+                                                    <td class="ac-logo-cell ac-col-logo">
                                                         @if($canManageLogos)
                                                             <button type="button" class="ac-logo-open" data-catalog-logo-open data-id="{{ $entry->id }}" aria-label="Preview or manage {{ $entry->code }} logo">
                                                                 @if($entry->logo_url)<img class="ac-logo-thumb" src="{{ $entry->logo_url }}" alt="" loading="lazy" decoding="async">@else<span class="ac-logo-fallback" aria-hidden="true"><x-ui-icon name="building" :size="19" /></span>@endif
@@ -143,11 +148,11 @@
                                                         @endif
                                                     </td>
                                                 @endif
-                                                <td><span class="ac-code">{{ $entry->code }}</span></td>
-                                                <td class="ac-entry-name">{{ $entry->name }}</td>
-                                                @if($kind === 'programs')<td><span class="ac-college-code" title="{{ $entry->department_name }}">{{ $entry->department }}</span></td>@endif
-                                                <td><span class="ac-badge {{ $available ? 'is-active' : 'is-inactive' }}"><span aria-hidden="true"></span>{{ $available ? 'Active' : 'Inactive' }}</span>@if($kind === 'programs' && $entry->is_active && !$entry->department_active)<small class="ac-parent-inactive">College inactive</small>@endif</td>
-                                                <td>
+                                                <td class="ac-col-code"><span class="ac-code">{{ $entry->code }}</span></td>
+                                                <td class="ac-entry-name">{{ blank($entry->name) || trim($entry->name) === '.' ? 'No name' : $entry->name }}</td>
+                                                @if($kind === 'programs')<td class="ac-col-college"><span class="ac-college-code" title="{{ $entry->department_name }}">{{ $entry->department }}</span></td>@endif
+                                                <td class="ac-col-status"><span class="ac-badge {{ $available ? 'is-active' : 'is-inactive' }}"><span aria-hidden="true"></span>{{ $available ? 'Active' : 'Inactive' }}</span>@if($kind === 'programs' && $entry->is_active && !$entry->department_active)<small class="ac-parent-inactive">College inactive</small>@endif</td>
+                                                <td class="ac-col-action">
                                                     <div class="ac-action-group">
                                                         <button type="button" class="ac-edit-button" data-catalog-edit data-kind="{{ $kind }}" data-id="{{ $entry->id }}" aria-label="Edit {{ $kind === 'programs' ? 'program' : 'college' }} {{ $entry->code }}" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z M14 5l5 5"/></svg></button>
                                                         @if($entry->is_active)
