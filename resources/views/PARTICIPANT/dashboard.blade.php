@@ -57,7 +57,7 @@
                     </div>
                     <div class="ph-next-footer"><span>You’re enrolled. See the details before you go.</span><a class="ph-button ph-button-light" href="{{ route('participant.activities.show', $nextActivity) }}">View details <x-ui-icon name="arrow-right" :size="16" /></a></div>
                 @else
-                    <div class="ph-next-body"><span class="ph-next-empty-icon"><x-ui-icon name="calendar" :size="28" /></span><div class="ph-next-copy"><h4>Your next opportunity is waiting.</h4><p>Explore community activities and apply for one that interests you.</p></div></div>
+                    <div class="ph-next-body"><span class="ph-next-empty-icon"><x-ui-icon name="calendar" :size="18" /></span><div class="ph-next-copy"><h4>Your next opportunity is waiting.</h4><p>Explore community activities and apply for one that interests you.</p></div></div>
                     <div class="ph-next-footer"><span>Start with an activity that fits you.</span><a class="ph-button ph-button-light" href="{{ route('participant.activities') }}">Find an activity <x-ui-icon name="arrow-right" :size="16" /></a></div>
                 @endif
             </section>

@@ -301,14 +301,16 @@ body{
     background:#e7f8ec14;
     border:1px solid #d8f3e32b;
     border-radius:14px;
-    color:#bce5d3
+    color:#fff
 }
+.ph-next-empty-icon svg{color:#fff;stroke:#fff}
 .ph-next-copy p{
     margin:0;
     max-width:310px;
     font-size:.79rem;
     line-height:1.6;
-    color:#d1e8dc
+    color:#fff!important;
+    opacity:1!important
 }
 .ph-actions{
     display:grid;
