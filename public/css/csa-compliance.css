@@ -1,6 +1,7 @@
 .cc-page{--cc-ink:#19382e;--cc-green:#07533c;--cc-line:#dedfd7;--cc-paper:#fffefa;--cc-muted:#5b6660;max-width:1320px;margin:0 auto;padding:4px 0 28px;color:var(--cc-ink);font-size:.92rem;line-height:1.55}
 .cc-tabs{--cc-green:#07533c;--cc-line:#dedfd7}.cc-tabs svg{flex-shrink:0}
 .cc-page .cc-table{white-space:normal}.cc-review-control select,.cc-review-control textarea{display:block}
+.cc-upload-actions{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}.cc-upload-actions .cc-button{max-width:100%}.cc-upload-actions .cc-selected-file{max-width:100%;margin-top:0;overflow-wrap:anywhere;word-break:break-word}.cc-upload-actions .cc-preview-selected[hidden]{display:none}
 .cc-page *{box-sizing:border-box}.cc-page [hidden]{display:none!important}.cc-page svg{flex-shrink:0}.cc-page a{color:var(--cc-green)}
 .cc-back{display:inline-flex;align-items:center;gap:7px;margin-bottom:20px;text-decoration:none;font-size:.85rem}.cc-back:hover{text-decoration:underline}
 .cc-page-links{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}.cc-page-links .cc-back{margin-bottom:0}
