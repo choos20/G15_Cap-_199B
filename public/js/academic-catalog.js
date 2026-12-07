@@ -10,6 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewButtons = Array.from(root.querySelectorAll('[data-catalog-view]'));
     const search = find('[data-catalog-search]');
     const sort = find('[data-catalog-sort]');
+    const departmentFilter = find('[data-catalog-department]');
+    const departmentFilterWrap = find('[data-catalog-department-filter]');
     const state = { kind: 'departments', view: data.initialView === 'archived' ? 'archived' : 'active', page: 1, editing: null };
     const pageSize = 8;
     const normalize = value => String(value ?? '').trim().toLocaleLowerCase();
@@ -39,7 +41,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const viewingCurrent = state.view === 'active';
         const entries = data[state.kind].filter(entry => {
             const text = [entry.code, entry.name, entry.department, entry.department_name].map(normalize).join(' ');
-            return text.includes(query) && isAvailable(entry) === viewingCurrent;
+            const matchesDepartment = !isProgram() || !departmentFilter.value
+                || normalize(entry.department) === normalize(departmentFilter.value);
+            return text.includes(query) && matchesDepartment && isAvailable(entry) === viewingCurrent;
         }).sort((a, b) => {
             if (sort.value === 'newest') return (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || b.id - a.id;
             const key = sort.value === 'name' ? 'name' : 'code';
@@ -153,6 +157,8 @@ document.addEventListener('DOMContentLoaded', () => {
         state.page = 1;
         state.view = data.initialView === 'archived' ? 'archived' : 'active';
         search.value = '';
+        departmentFilter.value = '';
+        departmentFilterWrap.hidden = !isProgram();
         tabs.forEach(tab => {
             const selected = tab.dataset.catalogTab === state.kind;
             tab.setAttribute('aria-selected', String(selected));
@@ -186,6 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
     find('[data-catalog-cancel]').addEventListener('click', () => setEditor(null, { focus: true }));
     search.addEventListener('input', () => { state.page = 1; renderRows(); });
     sort.addEventListener('change', () => { state.page = 1; renderRows(); });
+    departmentFilter.addEventListener('change', () => { state.page = 1; renderRows(); });
     root.querySelectorAll('[data-catalog-clear]').forEach(button => button.addEventListener('click', () => { search.value = ''; state.page = 1; renderRows(); search.focus(); }));
     find('[data-catalog-prev]').addEventListener('click', () => { state.page -= 1; renderRows(); });
     find('[data-catalog-next]').addEventListener('click', () => { state.page += 1; renderRows(); });

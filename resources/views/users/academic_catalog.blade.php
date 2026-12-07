@@ -46,9 +46,7 @@
         <div class="ac-page-intro">
             <div>
                 <x-back-button href="{{ route('users.index') }}">Back to user accounts</x-back-button>
-                <p>Keep college and program codes separate from their full names. These choices appear on participant profiles and attendance reports.</p>
             </div>
-            <span class="ac-context"><x-ui-icon name="settings" :size="16" /> Academic settings</span>
         </div>
 
         @if(session('status'))
@@ -100,6 +98,15 @@
                         <div class="ac-filter">
                             <label for="ac-sort">Sort by</label>
                             <select id="ac-sort" data-catalog-sort><option value="code">Code: A–Z</option><option value="name">Name: A–Z</option><option value="newest">Newest first</option></select>
+                        </div>
+                        <div class="ac-filter ac-program-filter" data-catalog-department-filter @if($initialTab !== 'programs') hidden @endif>
+                            <label for="ac-program-department">College / Department</label>
+                            <select id="ac-program-department" data-catalog-department>
+                                <option value="">All colleges / departments</option>
+                                @foreach($departments as $department)
+                                    <option value="{{ $department->code }}">{{ $department->code }} — {{ $department->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
 
