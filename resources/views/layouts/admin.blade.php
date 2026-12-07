@@ -20,10 +20,10 @@
     @endif
     @vite('resources/js/proposal-upload-preview.js')
     <style>
-        :root{--sidebar-width:260px;--sidebar:#0b2926;--sidebar-deep:#08211f;--accent:#13b886;--muted:#334155;--text-secondary:#334155;--text-muted:#475569;--card:#ffffff;--text:#16352d}
+        :root{--sidebar-width:260px;--sidebar:#0b2926;--sidebar-deep:#08211f;--accent:#13b886;--muted:var(--ui-text-secondary);--text-secondary:var(--ui-text-secondary);--text-muted:var(--ui-text-secondary);--card:#ffffff;--text:var(--ui-text-primary)}
         *{box-sizing:border-box}
         html{min-width:0; overflow-x:hidden; scrollbar-gutter:stable}
-        body{font-family:var(--font-sans); margin:0; background:#f6f7fb; color:var(--text); font-size:17px; line-height:1.6; min-width:0; overflow-x:hidden}
+        body{font-family:var(--font-sans); margin:0; background:#f6f7fb; color:var(--text); font-size:16px; line-height:1.5; min-width:0; overflow-x:hidden}
         body.nav-open{overflow:hidden}
         .app-shell{min-height:100vh}
         .sidebar{position:fixed; inset:0 auto 0 0; z-index:100; width:var(--sidebar-width); height:auto; overflow:hidden; background:radial-gradient(ellipse at 15% 0%,#12463d 0%,transparent 42%),linear-gradient(180deg,var(--sidebar) 0%,var(--sidebar-deep) 100%); color:#e6f7f2; padding:22px 16px 16px; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.06);}
@@ -78,6 +78,7 @@
         .content :where(p,li,dd,dt,small,time,figcaption){line-height:1.55}
         .content :where(input,select,textarea)::placeholder{color:var(--text-secondary);opacity:1}
         .content :where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid rgba(4,120,87,.34);outline-offset:3px}
+        .sidebar :where(a,summary,small,.profile-avatar-menu__role,.profile-avatar-dropdown label,.profile-avatar-dropdown input,.profile-avatar-action,.profile-avatar-error){font-size:max(14px,1em)!important;opacity:1}
         @media (prefers-contrast: more){
             body{color:#0f2b23}
             .content :where(p,li,dd,dt,small,time,figcaption){color:#304b40 !important}
