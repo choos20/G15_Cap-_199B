@@ -100,6 +100,7 @@
                                 <table class="ac-table {{ $kind === 'programs' ? 'ac-table-programs' : '' }}">
                                     <caption class="ac-sr-only">{{ $kind === 'programs' ? 'Programs with their college, full name and availability' : 'Colleges and departments with their full name and availability' }}</caption>
                                     <thead><tr>
+                                        @if($kind === 'departments')<th scope="col" class="ac-col-logo">Logo</th>@endif
                                         <th scope="col" class="ac-col-code">{{ $kind === 'programs' ? 'Program code' : 'College code' }}</th>
                                         <th scope="col">{{ $kind === 'programs' ? 'Program name' : 'College name' }}</th>
                                         @if($kind === 'programs')<th scope="col" class="ac-col-college">College</th>@endif
@@ -112,6 +113,15 @@
                                                 $available = $entry->is_active && ($kind === 'departments' || $entry->department_active);
                                             @endphp
                                             <tr data-catalog-row data-kind="{{ $kind }}" data-id="{{ $entry->id }}">
+                                                @if($kind === 'departments')
+                                                    <td class="ac-logo-cell">
+                                                        @if($entry->logo_url)
+                                                            <img class="ac-logo-thumb" src="{{ $entry->logo_url }}" alt="{{ $entry->code }} college logo" loading="lazy" decoding="async">
+                                                        @else
+                                                            <span class="ac-logo-fallback" role="img" aria-label="No logo supplied for {{ $entry->code }}"><x-ui-icon name="building" :size="19" /></span>
+                                                        @endif
+                                                    </td>
+                                                @endif
                                                 <td><span class="ac-code">{{ $entry->code }}</span></td>
                                                 <td class="ac-entry-name">{{ $entry->name }}</td>
                                                 @if($kind === 'programs')<td><span class="ac-college-code" title="{{ $entry->department_name }}">{{ $entry->department }}</span></td>@endif
@@ -137,7 +147,7 @@
                                                 </td>
                                             </tr>
                                         @endforeach
-                                        <tr data-catalog-empty @if($entries->isNotEmpty()) hidden @endif><td colspan="{{ $kind === 'programs' ? 5 : 4 }}"><div class="ac-empty"><x-ui-icon name="search" :size="29" /><strong data-catalog-empty-title>No entries yet</strong><p data-catalog-empty-note>Add your first entry to start this list.</p><button type="button" class="ac-text-button" data-catalog-clear hidden>Clear filters</button></div></td></tr>
+                                        <tr data-catalog-empty @if($entries->isNotEmpty()) hidden @endif><td colspan="5"><div class="ac-empty"><x-ui-icon name="search" :size="29" /><strong data-catalog-empty-title>No entries yet</strong><p data-catalog-empty-note>Add your first entry to start this list.</p><button type="button" class="ac-text-button" data-catalog-clear hidden>Clear filters</button></div></td></tr>
                                     </tbody>
                                 </table>
                             </div>

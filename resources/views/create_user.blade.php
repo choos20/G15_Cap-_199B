@@ -5,8 +5,8 @@
 
 @section('content')
     <style>
-        .cu-create-shell { width:100%; max-width:1240px; margin-inline:auto; }
-        .cu-section { padding:28px; }
+        .cu-create-shell { width:100%; max-width:1080px; margin-inline:auto; }
+        .cu-section { padding:24px; }
         .cu-section + .cu-section { border-top:1px solid #e5e7eb; }
         .cu-section-head { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
         .cu-section-icon { width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:#eaf6ef; color:#0b7656; flex-shrink:0; }
@@ -40,7 +40,7 @@
         .cu-logo-preview img { width:100%; height:100%; object-fit:contain; background:#fff; }
         .cu-logo-text strong { display:block; color:#123d32; font-size:0.92rem; }
         .cu-logo-text span { color:#52665d; font-size:0.85rem; }
-        .cu-actions { display:flex; justify-content:flex-end; gap:12px; padding:24px 28px; background:#f8fafc; border-top:1px solid #e5e7eb; border-radius:0 0 24px 24px; }
+        .cu-actions { display:flex; justify-content:flex-end; gap:12px; padding:20px 24px; background:#f8fafc; border-top:1px solid #e5e7eb; border-radius:0 0 24px 24px; }
         .cu-btn-secondary { padding:13px 24px; border-radius:12px; background:#ffffff; color:#0f172a; border:1px solid #d1d5db; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; }
         .cu-btn-primary { padding:13px 26px; border-radius:12px; background:#0b6a4a; color:#ffffff; border:none; font-weight:700; cursor:pointer; }
         .cu-btn-primary:hover { background:#0f8a61; }

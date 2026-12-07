@@ -242,7 +242,16 @@ class ParticipantIdAccountEditTest extends TestCase
     public function test_catalog_is_staff_managed_and_inactive_programs_cannot_be_newly_assigned(): void
     {
         $editor = User::factory()->create(['role' => 'coordinator']);
-        $this->actingAs($editor)->get(route('academic-catalog.index'))->assertOk()->assertSee('Colleges &amp; programs', false);
+        $catalogPage = $this->actingAs($editor)->get(route('academic-catalog.index'))
+            ->assertOk()
+            ->assertSee('Colleges &amp; programs', false)
+            ->assertSee('COECS.jpg')
+            ->assertSee('CBA.jpg');
+        $logoColumn = strpos($catalogPage->getContent(), 'class="ac-col-logo">Logo</th>');
+        $codeColumn = strpos($catalogPage->getContent(), 'class="ac-col-code">College code</th>');
+        $this->assertNotFalse($logoColumn);
+        $this->assertNotFalse($codeColumn);
+        $this->assertLessThan($codeColumn, $logoColumn, 'The college logo column should appear before its acronym.');
         $this->post(route('academic-catalog.store', 'departments'), ['code' => ' cas ', 'name' => 'College of Arts and Sciences'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('academic_departments', ['code' => 'CAS']);
         $departmentId = DB::table('academic_departments')->where('code', 'CAS')->value('id');

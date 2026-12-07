@@ -11,6 +11,14 @@ class AcademicCatalog
 {
     public const PROFILE_FIELDS = ['participant_type', 'affiliation', 'program', 'employment_type', 'year_graduated'];
 
+    private const DEPARTMENT_LOGOS = [
+        'CAS' => 'images/colleges/CAS.jpg',
+        'CBA' => 'images/colleges/CBA.jpg',
+        'CHS' => 'images/colleges/CHS.jpg',
+        'COECS' => 'images/colleges/COECS.jpg',
+        'COED' => 'images/colleges/COED.png',
+    ];
+
     public static function canManage(?User $user): bool
     {
         return in_array($user?->role, ['celp_head', 'coordinator', 'celp_secretary'], true);
@@ -18,9 +26,22 @@ class AcademicCatalog
 
     public function departments(): Collection
     {
-        return Schema::hasTable('academic_departments')
-            ? DB::table('academic_departments')->orderBy('code')->get()
-            : collect();
+        if (! Schema::hasTable('academic_departments')) {
+            return collect();
+        }
+
+        return DB::table('academic_departments')->orderBy('code')->get()->map(function ($department) {
+            $department->logo_url = self::departmentLogoUrl($department);
+
+            return $department;
+        });
+    }
+
+    public static function departmentLogoUrl(object $department): ?string
+    {
+        $path = self::DEPARTMENT_LOGOS[mb_strtoupper(trim((string) ($department->code ?? '')))] ?? null;
+
+        return $path && is_file(public_path($path)) ? asset($path) : null;
     }
 
     public function programs(): Collection
