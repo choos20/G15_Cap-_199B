@@ -440,17 +440,6 @@ class EvaluationResultsService
                 ->sum(fn (Evaluation $evaluation) => (int) $evaluation->expected_beneficiaries);
         $responseRateNumerator = $beneficiaryResponses ?? 0;
 
-        $activityDates = Announcement::query()
-            ->whereIn('id', $activityIds)
-            ->pluck('event_date', 'id');
-        $responseCountsByEvaluation = $evaluations->mapWithKeys(function (Evaluation $evaluation) use ($filters): array {
-            $count = $filters['respondent_type'] === null
-                ? (int) ($evaluation->responses_count ?? 0)
-                : (int) ($evaluation->{$filters['respondent_type'].'_responses_count'} ?? 0);
-
-            return [(int) $evaluation->announcement_id => $count];
-        });
-
         return [
             'totalActivities' => $totalActivities,
             'evaluatedActivities' => $statusCounts['encoding'] + $statusCounts['correction'] + $statusCounts['submitted'],
@@ -470,7 +459,6 @@ class EvaluationResultsService
             'statusCounts' => $statusCounts,
             'criterionAverages' => $this->criterionAverages($evaluations->pluck('id'), null),
             'ratingDistribution' => $this->ratingDistribution($ratingQuery),
-            'monthlyTrend' => $this->monthlyTrend($activityDates, $responseCountsByEvaluation),
             'organizationAverages' => $this->organizationAverages($activityIds, $filters['respondent_type']),
         ];
     }
@@ -1019,27 +1007,6 @@ class EvaluationResultsService
         return $distribution;
     }
 
-    private function monthlyTrend(Collection $activityDates, Collection $responseCountsByActivity): Collection
-    {
-        return $activityDates
-            ->reduce(function (Collection $months, $date, $activityId) use ($responseCountsByActivity): Collection {
-                $month = Carbon::parse($date)->format('Y-m');
-                $current = $months->get($month, ['month' => $month, 'responses' => 0, 'activities' => 0]);
-                $current['responses'] += (int) ($responseCountsByActivity->get((int) $activityId) ?? 0);
-                $current['activities']++;
-                $months->put($month, $current);
-
-                return $months;
-            }, collect())
-            ->sortKeys()
-            ->values()
-            ->map(function (array $item): array {
-                $item['label'] = Carbon::createFromFormat('Y-m', $item['month'])->format('M Y');
-
-                return $item;
-            });
-    }
-
     private function organizationAverages(Collection $activityIds, ?string $respondentType): Collection
     {
         return DB::table('evaluation_response_ratings as ratings')
@@ -1054,7 +1021,6 @@ class EvaluationResultsService
             ->selectRaw('AVG(ratings.score) as average, COUNT(ratings.id) as score_count')
             ->groupBy('users.id', 'users.organization_name', 'users.name')
             ->orderByDesc('average')
-            ->limit(8)
             ->get()
             ->map(fn ($row) => [
                 'organization' => $row->organization,
@@ -1145,7 +1111,6 @@ class EvaluationResultsService
             'statusCounts' => array_fill_keys(array_keys(Evaluation::STATUS_LABELS), 0),
             'criterionAverages' => collect(),
             'ratingDistribution' => array_fill_keys([1, 2, 3, 4, 5], 0),
-            'monthlyTrend' => collect(),
             'organizationAverages' => collect(),
         ];
     }

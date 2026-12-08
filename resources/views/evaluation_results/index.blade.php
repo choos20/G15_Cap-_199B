@@ -5,7 +5,7 @@
 
 @php
     $statusMeta = [
-        'not_started' => ['Not started', '#f1f5f9', '#475569'],
+        'not_started' => ['Not started', '#fee2e2', '#b91c1c'],
         'encoding' => ['Encoding in progress', '#fffbeb', '#92400e'],
         'correction' => ['Reopened for correction', '#fff7ed', '#9a3412'],
         'submitted' => ['Submitted', '#ecfdf5', '#065f46'],
@@ -14,8 +14,6 @@
     $formatRate = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 1).'%';
     $formatCount = fn ($value) => $value === null ? 'N/A' : number_format((int) $value);
     $maxDistribution = max(1, max($dashboard['ratingDistribution']));
-    $maxMonthly = max(1, (int) $dashboard['monthlyTrend']->max('responses'));
-    $maxOrganization = max(1, (float) $dashboard['organizationAverages']->max('average'));
     $beneficiaryCriteria = $dashboard['criterionAverages']->where('respondent_type', 'beneficiary')->values();
     $implementerCriteria = $dashboard['criterionAverages']->where('respondent_type', 'implementer')->values();
     $initialCriterionAverage = $beneficiaryCriteria->isEmpty() ? '-' : number_format((float) $beneficiaryCriteria->avg('average'), 2);
@@ -103,6 +101,7 @@
     .er-card-value { margin-top:6px; color:#103d31; font-size:1.45rem; font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
     .er-card-note { margin-top:7px; color:#64786e; font-size:.73rem; line-height:1.35; }
     .er-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; min-width:0; max-width:100%; }
+    .er-summary-grid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); align-items:stretch; gap:18px; min-width:0; max-width:100%; }
     .er-panel { min-width:0; padding:18px; border:1px solid #e1ebe6; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .er-panel h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-panel-intro { margin:4px 0 16px; color:#64786e; font-size:.83rem; }
@@ -135,6 +134,25 @@
     .er-criterion-legend { display:flex; flex-wrap:wrap; gap:13px; margin-top:13px; color:#64786e; font-size:.7rem; }
     .er-criterion-legend span { display:inline-flex; align-items:center; gap:5px; }
     .er-criterion-legend i { width:9px; height:9px; border-radius:50%; }
+    .er-organization-panel { display:flex; flex-direction:column; min-height:100%; }
+    .er-organization-panel .er-panel-intro { margin-bottom:12px; }
+    .er-organization-list { max-height:220px; overflow-y:auto; padding-right:4px; }
+    .er-organization-item { padding:10px 0; border-bottom:1px solid #edf2ef; }
+    .er-organization-item:first-child { padding-top:3px; }
+    .er-organization-item:last-child { border-bottom:0; }
+    .er-organization-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:8px; }
+    .er-organization-name { min-width:0; color:#334e43; font-size:.88rem; font-weight:650; line-height:1.35; overflow-wrap:anywhere; }
+    .er-organization-score { flex:0 0 auto; color:#123f33; font-size:.84rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .er-organization-rating-row { display:flex; align-items:center; gap:12px; }
+    .er-organization-track { flex:1 1 auto; min-width:40px; height:10px; overflow:hidden; border-radius:999px; background:#e8eeeb; }
+    .er-organization-fill { height:100%; border-radius:inherit; }
+    .er-organization-fill.is-low { background:#dc4c4c; }
+    .er-organization-fill.is-mid { background:#d69a16; }
+    .er-organization-fill.is-high { background:#0b8b61; }
+    .er-organization-stars { flex:0 0 auto; }
+    .er-organization-stars .rating-stars__value { display:none; }
+    .er-organization-stars .rating-stars__visual { font-size:.86rem; }
+    .er-organization-footer { margin-top:auto; padding-top:12px; color:#64786e; font-size:.76rem; }
     .er-bars { display:grid; gap:12px; }
     .er-bar-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(90px,2fr) 140px; align-items:center; gap:10px; }
     .er-bar-label { color:#334e43; font-size:.82rem; line-height:1.3; }
@@ -144,11 +162,6 @@
     .er-bar-value { display:flex; justify-content:flex-end; color:#123f33; font-size:.8rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
     .er-bar-rating { min-width:0; }
     .er-empty { padding:20px 8px; color:#64786e; font-size:.86rem; text-align:center; }
-    .er-trend { display:flex; align-items:flex-end; gap:8px; min-height:170px; padding:4px 0 0; overflow-x:auto; }
-    .er-trend-item { display:grid; flex:1 0 54px; align-content:end; justify-items:center; gap:6px; min-height:150px; }
-    .er-trend-bar { width:28px; min-height:4px; border-radius:7px 7px 2px 2px; background:#13b886; }
-    .er-trend-value { color:#173e34; font-size:.74rem; font-weight:800; }
-    .er-trend-label { color:#64786e; font-size:.68rem; white-space:nowrap; transform:rotate(-30deg); transform-origin:top center; margin-top:5px; }
     .er-status-list { display:grid; gap:10px; }
     .er-status-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid #eef3f0; }
     .er-status-row:last-child { border-bottom:0; }
@@ -181,7 +194,7 @@
     .er-export-menu a:hover { background:#f0fdf7; color:#0b6a4a; }
     .er-pagination { padding:0 18px 18px; }
     @media (max-width:1200px) { .er-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-    @media (max-width:800px) { .er-grid-2 { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:800px) { .er-grid-2,.er-summary-grid { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
     @media (max-width:640px) { .er-criterion-header { flex-direction:column; gap:8px; } .er-criterion-average { display:flex; align-items:baseline; gap:7px; text-align:left; } .er-criterion-tabs { display:flex; width:100%; } .er-criterion-tab { flex:1 1 auto; justify-content:center; padding-inline:7px; } .er-criterion-row { grid-template-columns:minmax(0,1fr) auto; gap:7px 10px; } .er-criterion-name { grid-column:1 / -1; } .er-criterion-bar-cell { grid-column:1; } .er-criterion-score { grid-column:2; grid-row:2; } }
 </style>
@@ -444,23 +457,37 @@
         </section>
     </div>
 
-    <div class="er-grid-2">
-        <section class="er-panel">
-            <h2>Evaluation response trend</h2>
-            <p class="er-panel-intro">Recorded responses grouped by completed activity month.</p>
-            @if($dashboard['monthlyTrend']->isEmpty())
-                <div class="er-empty">No response trend is available for this selection.</div>
+    <div class="er-summary-grid">
+        <section class="er-panel er-organization-panel">
+            <h2>Average ratings by organization</h2>
+            <p class="er-panel-intro">Organizations are identified from the activity creator account.</p>
+            @if($dashboard['organizationAverages']->isEmpty())
+                <div class="er-empty">No organization-level ratings match the selected filters.</div>
             @else
-                <div class="er-trend" aria-label="Monthly response trend">
-                    @foreach($dashboard['monthlyTrend'] as $month)
-                        <div class="er-trend-item" title="{{ $month['label'] }}: {{ $month['responses'] }} responses">
-                            <div class="er-trend-value">{{ $month['responses'] }}</div>
-                            <div class="er-trend-bar" style="height:{{ max(4, ($month['responses'] / $maxMonthly) * 105) }}px"></div>
-                            <div class="er-trend-label">{{ $month['label'] }}</div>
+                <div class="er-organization-list">
+                    @foreach($dashboard['organizationAverages'] as $organization)
+                        @php
+                            $organizationScore = (float) $organization['average'];
+                            $organizationTone = $organizationScore < 3 ? 'is-low' : ($organizationScore < 4 ? 'is-mid' : 'is-high');
+                        @endphp
+                        <div class="er-organization-item">
+                            <div class="er-organization-heading">
+                                <span class="er-organization-name">{{ $organization['organization'] }}</span>
+                                <span class="er-organization-score">{{ number_format($organizationScore, 2) }} / 5</span>
+                            </div>
+                            <div class="er-organization-rating-row">
+                                <div class="er-organization-track" role="img" aria-label="{{ $organization['organization'] }}, {{ number_format($organizationScore, 2) }} out of 5">
+                                    <div class="er-organization-fill {{ $organizationTone }}" style="width:{{ min(100, max(0, ($organizationScore / 5) * 100)) }}%"></div>
+                                </div>
+                                <span class="er-organization-stars"><x-rating-stars compact :value="$organizationScore" :label="'Organization average rating for '.$organization['organization']" /></span>
+                            </div>
                         </div>
                     @endforeach
                 </div>
             @endif
+            <div class="er-organization-footer">
+                {{ $dashboard['organizationAverages']->count() }} {{ $dashboard['organizationAverages']->count() === 1 ? 'organization' : 'organizations' }}
+            </div>
         </section>
 
         <section class="er-panel">
@@ -477,24 +504,6 @@
             </div>
         </section>
     </div>
-
-    <section class="er-panel">
-        <h2>Average ratings by organization or department</h2>
-        <p class="er-panel-intro">Organizations are identified from the activity creator account.</p>
-        @if($dashboard['organizationAverages']->isEmpty())
-            <div class="er-empty">No organization-level ratings match the selected filters.</div>
-        @else
-            <div class="er-bars">
-                @foreach($dashboard['organizationAverages'] as $organization)
-                    <div class="er-bar-row">
-                        <div class="er-bar-label">{{ $organization['organization'] }}</div>
-                        <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($organization['average'] / 5) * 100) }}%"></div></div>
-                        <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$organization['average']" label="Organization average rating" /></div>
-                    </div>
-                @endforeach
-            </div>
-        @endif
-    </section>
 
     <section class="er-table-wrap">
         <div class="er-table-head">

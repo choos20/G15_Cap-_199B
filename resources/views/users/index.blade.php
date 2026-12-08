@@ -42,7 +42,7 @@
         .ua-name-cell { display:flex; align-items:center; gap:12px; }
         .ua-pill { display:inline-flex; padding:5px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; white-space:nowrap; }
         .ua-status-active { background:#dcfce7; color:#166534; }
-        .ua-status-inactive { background:#fef2f2; color:#b91c1c; }
+        .ua-status-inactive { background:#fff1f2; color:#b91c1c; border:1px solid #fecaca; }
         .ua-action-link { color:#2563eb; text-decoration:none; font-weight:700; font-size:0.9rem; }
         .ua-action-btn { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; padding:7px 14px; border-radius:10px; font-weight:700; font-size:0.85rem; cursor:pointer; margin-left:10px; white-space:nowrap; }
         .ua-action-btn-activate { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; }
