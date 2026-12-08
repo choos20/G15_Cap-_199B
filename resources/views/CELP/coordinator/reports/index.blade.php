@@ -5,34 +5,30 @@
 
 @section('content')
     @php
-        $colors = [
-            'activity-progress' => ['#eff6ff', '#1d4ed8'],
-            'participant-involvement' => ['#ecfdf5', '#047857'],
-            'attendance' => ['#fff7ed', '#c2410c'],
-            'evaluation-results' => ['#f5f3ff', '#6d28d9'],
-        ];
         $icons = [
-            'activity-progress' => '<path d="M4 19h16M7 16V9m5 7V5m5 11v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-            'participant-involvement' => '<circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20v-1.5A4.5 4.5 0 0 1 8 14h2a4.5 4.5 0 0 1 4.5 4.5V20M16 8h5m-5 4h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-            'attendance' => '<rect x="4" y="5" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4m8-4v4M4 10h16m-9 4 1.5 1.5L16 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-            'evaluation-results' => '<path d="M12 3.5 14.6 9l6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+            'activity-progress' => 'chart',
+            'participant-involvement' => 'users',
+            'attendance' => 'calendar-check',
+            'evaluation-results' => 'star',
         ];
     @endphp
     <style>
-        .cr-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:16px; }
-        .cr-card { display:flex; gap:15px; min-height:130px; padding:20px; border:1px solid #e4ebe7; border-radius:16px; background:#fff; color:inherit; text-decoration:none; transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease; }
-        .cr-card:hover { transform:translateY(-2px); border-color:#b9d8c8; box-shadow:0 12px 26px rgba(11,42,42,.08); }
-        .cr-icon { display:grid; place-items:center; width:44px; height:44px; flex:0 0 44px; border-radius:14px; }
+        .cr-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+        .cr-card { display:flex; align-items:flex-start; gap:14px; min-width:0; min-height:130px; padding:20px; border:1px solid #e2ebe6; border-radius:14px; background:#fff; color:inherit; text-decoration:none; transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease; }
+        .cr-card:hover { transform:translateY(-1px); border-color:#b9d8c8; box-shadow:0 8px 20px rgba(11,42,42,.08); }
+        .cr-icon { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:#eaf6ef; color:#176b4d; }
+        .cr-card > span:last-child { min-width:0; }
         .cr-card h2 { margin:2px 0 7px; color:#173e34; font-size:1rem; }
         .cr-card p { margin:0; color:#667971; font-size:.85rem; line-height:1.55; }
+        @media(max-width:1100px) { .cr-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:650px) { .cr-grid { grid-template-columns:1fr; } }
+        @media(prefers-reduced-motion:reduce) { .cr-card { transition:none; } .cr-card:hover { transform:none; } }
     </style>
 
     <div class="cr-grid">
         @foreach($reports as $key => $report)
             <a class="cr-card" href="{{ route($reportRoutes['show'], ['report' => $key]) }}">
-                <span class="cr-icon" style="background:{{ $colors[$key][0] }}; color:{{ $colors[$key][1] }}" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">{!! $icons[$key] !!}</svg>
-                </span>
+                <span class="cr-icon"><x-ui-icon :name="$icons[$key]" :size="22" /></span>
                 <span>
                     <h2>{{ $report['title'] }}</h2>
                     <p>{{ $report['description'] }}</p>
