@@ -11,6 +11,7 @@ use App\Models\EvaluationCriterion;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\AcademicPeriod;
+use App\Support\ReportSorting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -36,10 +37,127 @@ class ReportController extends Controller
         }
     }
 
+    private function sortOptions(string $report): array
+    {
+        return match ($report) {
+            'project-status' => [
+                'default' => 'Default order',
+                'partner_asc' => 'Partner A–Z',
+                'partner_desc' => 'Partner Z–A',
+                'project_asc' => 'Project A–Z',
+                'project_desc' => 'Project Z–A',
+                'date_newest' => 'Submitted newest first',
+                'date_oldest' => 'Submitted oldest first',
+                'status_asc' => 'Status A–Z',
+                'status_desc' => 'Status Z–A',
+            ],
+            'activities' => [
+                'default' => 'Default order',
+                'partner_asc' => 'Partner A–Z',
+                'partner_desc' => 'Partner Z–A',
+                'activity_asc' => 'Activity A–Z',
+                'activity_desc' => 'Activity Z–A',
+                'date_newest' => 'Activity date newest first',
+                'date_oldest' => 'Activity date oldest first',
+                'status_asc' => 'Status A–Z',
+                'status_desc' => 'Status Z–A',
+            ],
+            'attendance' => [
+                'default' => 'Default order',
+                'activity_asc' => 'Activity A–Z',
+                'activity_desc' => 'Activity Z–A',
+                'participant_asc' => 'Participant A–Z',
+                'participant_desc' => 'Participant Z–A',
+                'date_newest' => 'Newest check-in first',
+                'date_oldest' => 'Oldest check-in first',
+                'status_asc' => 'Status A–Z',
+                'status_desc' => 'Status Z–A',
+            ],
+            'volunteers' => [
+                'default' => 'Default order',
+                'participant_asc' => 'Participant A–Z',
+                'participant_desc' => 'Participant Z–A',
+                'partner_asc' => 'Partner A–Z',
+                'partner_desc' => 'Partner Z–A',
+                'date_newest' => 'Newest participation first',
+                'date_oldest' => 'Oldest participation first',
+            ],
+            default => [
+                'default' => 'Default order',
+                'partner_asc' => 'Partner A–Z',
+                'partner_desc' => 'Partner Z–A',
+                'activity_asc' => 'Activity A–Z',
+                'activity_desc' => 'Activity Z–A',
+                'date_newest' => 'Activity date newest first',
+                'date_oldest' => 'Activity date oldest first',
+                'status_asc' => 'Status A–Z',
+                'status_desc' => 'Status Z–A',
+                'responses_desc' => 'Most responses first',
+                'responses_asc' => 'Fewest responses first',
+            ],
+        };
+    }
+
+    private function sortDefinitions(string $report): array
+    {
+        return match ($report) {
+            'project-status' => [
+                'partner_asc' => ['key' => 'initiator'],
+                'partner_desc' => ['key' => 'initiator', 'direction' => 'desc'],
+                'project_asc' => ['key' => 'title'],
+                'project_desc' => ['key' => 'title', 'direction' => 'desc'],
+                'date_newest' => ['key' => 'submitted', 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 'submitted', 'type' => 'date'],
+                'status_asc' => ['key' => 'status'],
+                'status_desc' => ['key' => 'status', 'direction' => 'desc'],
+            ],
+            'activities' => [
+                'partner_asc' => ['key' => 'initiator'],
+                'partner_desc' => ['key' => 'initiator', 'direction' => 'desc'],
+                'activity_asc' => ['key' => 'title'],
+                'activity_desc' => ['key' => 'title', 'direction' => 'desc'],
+                'date_newest' => ['key' => 'date', 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 'date', 'type' => 'date'],
+                'status_asc' => ['key' => 'status'],
+                'status_desc' => ['key' => 'status', 'direction' => 'desc'],
+            ],
+            'attendance' => [
+                'activity_asc' => ['key' => 'activity'],
+                'activity_desc' => ['key' => 'activity', 'direction' => 'desc'],
+                'participant_asc' => ['key' => 'name'],
+                'participant_desc' => ['key' => 'name', 'direction' => 'desc'],
+                'date_newest' => ['key' => 'scanned_at', 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 'scanned_at', 'type' => 'date'],
+                'status_asc' => ['key' => 'status'],
+                'status_desc' => ['key' => 'status', 'direction' => 'desc'],
+            ],
+            'volunteers' => [
+                'participant_asc' => ['key' => 'name'],
+                'participant_desc' => ['key' => 'name', 'direction' => 'desc'],
+                'partner_asc' => ['key' => 'initiator'],
+                'partner_desc' => ['key' => 'initiator', 'direction' => 'desc'],
+                'date_newest' => ['key' => 'date', 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 'date', 'type' => 'date'],
+            ],
+            default => [
+                'partner_asc' => ['key' => 'initiator'],
+                'partner_desc' => ['key' => 'initiator', 'direction' => 'desc'],
+                'activity_asc' => ['key' => 'activity'],
+                'activity_desc' => ['key' => 'activity', 'direction' => 'desc'],
+                'date_newest' => ['key' => 'date', 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 'date', 'type' => 'date'],
+                'status_asc' => ['key' => 'status'],
+                'status_desc' => ['key' => 'status', 'direction' => 'desc'],
+                'responses_desc' => ['key' => 'beneficiary_responses', 'type' => 'number', 'direction' => 'desc'],
+                'responses_asc' => ['key' => 'beneficiary_responses', 'type' => 'number'],
+            ],
+        };
+    }
+
     /**
      * Shared filter state pulled off the query string.
      */
-    private function filters(Request $request): array
+    private function filters(Request $request, array $sortOptions = []): array
     {
         $ay = $request->query('ay') ?: AcademicPeriod::current();
         $term = $request->query('term') ?: null;
@@ -55,6 +173,9 @@ class ReportController extends Controller
             'initiator' => $request->query('initiator') ?: null,
             'status' => $request->query('status') ?: null,
             'print' => (bool) $request->query('print'),
+            'sort' => array_key_exists($request->query('sort'), $sortOptions)
+                ? $request->query('sort')
+                : ReportSorting::DEFAULT,
         ];
     }
 
@@ -113,7 +234,8 @@ class ReportController extends Controller
     public function projectStatus(Request $request)
     {
         $this->guard($request);
-        $f = $this->filters($request);
+        $sortOptions = $this->sortOptions('project-status');
+        $f = $this->filters($request, $sortOptions);
 
         $scoped = fn ($q) => $q
             ->when($f['start'], fn ($x) => $x->whereBetween('projects.created_at', [$f['start'], $f['end']]))
@@ -166,6 +288,7 @@ class ReportController extends Controller
             $counts[$r['group']]++;
         }
         $total = array_sum($counts);
+        $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('project-status'));
 
         // Previous AY, same term and initiator, for the comparison column.
         $prevAy = AcademicPeriod::previousLabel($f['ay']);
@@ -196,7 +319,7 @@ class ReportController extends Controller
             'rows' => $rows, 'counts' => $counts, 'total' => $total,
             'prevCounts' => $prevCounts, 'prevAy' => $prevAy,
             'years' => $this->availableYears(), 'initiators' => $this->initiators(),
-            'f' => $f,
+            'f' => $f, 'sortOptions' => $sortOptions,
         ]);
     }
 
@@ -208,7 +331,8 @@ class ReportController extends Controller
     public function activities(Request $request)
     {
         $this->guard($request);
-        $f = $this->filters($request);
+        $sortOptions = $this->sortOptions('activities');
+        $f = $this->filters($request, $sortOptions);
         $type = $request->query('type') ?: null;
 
         $activities = Announcement::query()
@@ -253,6 +377,7 @@ class ReportController extends Controller
             'status' => $a->event_date && $a->event_date->isPast() ? 'Conducted' : 'Scheduled',
             'project' => $a->project->title ?? null,
         ]);
+        $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('activities'));
 
         if ($request->query('format') === 'csv') {
             return $this->csv(
@@ -272,7 +397,7 @@ class ReportController extends Controller
             'years' => $this->availableYears(),
             'initiators' => $this->initiators(),
             'type' => $type,
-            'f' => $f,
+            'f' => $f, 'sortOptions' => $sortOptions,
         ]);
     }
 
@@ -284,7 +409,8 @@ class ReportController extends Controller
     public function attendance(Request $request)
     {
         $this->guard($request);
-        $f = $this->filters($request);
+        $sortOptions = $this->sortOptions('attendance');
+        $f = $this->filters($request, $sortOptions);
         $projectId = $request->query('project') ?: null;
 
         $records = DB::table('attendance_records as ar')
@@ -356,6 +482,7 @@ class ReportController extends Controller
             ->concat($externalRecords->map($formatAttendanceRow))
             ->sortBy([['activity', 'asc'], ['name', 'asc']])
             ->values();
+        $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('attendance'));
 
         // Only projects that actually have attendance, so the picker can't
         // lead to an empty roster.
@@ -381,7 +508,7 @@ class ReportController extends Controller
             'projects' => $projects,
             'projectId' => $projectId,
             'years' => $this->availableYears(),
-            'f' => $f,
+            'f' => $f, 'sortOptions' => $sortOptions,
         ]);
     }
 
@@ -394,7 +521,8 @@ class ReportController extends Controller
     public function volunteers(Request $request)
     {
         $this->guard($request);
-        $f = $this->filters($request);
+        $sortOptions = $this->sortOptions('volunteers');
+        $f = $this->filters($request, $sortOptions);
         $volunteerId = $request->query('volunteer') ?: null;
 
         $joins = DB::table('volunteer_applications as va')
@@ -518,6 +646,7 @@ class ReportController extends Controller
         $rows = $approvedRows->concat($assigned)->concat($externalAssigned)
             ->sortBy([['name', 'asc'], ['date', 'desc']])
             ->values();
+        $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('volunteers'));
 
         // Anyone with an approved application or an assigned activity entry, for the picker.
         $volunteers = User::where(function ($query) {
@@ -546,14 +675,15 @@ class ReportController extends Controller
             'years' => $this->availableYears(),
             'initiators' => $this->initiators(),
             'f' => $f,
-            'certifier' => $request->user(),
+            'certifier' => $request->user(), 'sortOptions' => $sortOptions,
         ]);
     }
 
     public function evaluations(Request $request)
     {
         $this->guard($request);
-        $f = $this->filters($request);
+        $sortOptions = $this->sortOptions('evaluations');
+        $f = $this->filters($request, $sortOptions);
 
         $evaluations = Evaluation::query()
             ->with(['announcement.creator', 'announcement.project', 'responses.ratings.criterion'])
@@ -633,6 +763,7 @@ class ReportController extends Controller
                 'observations' => implode(' | ', $evaluationFeedback['observations']),
             ];
         });
+        $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('evaluations'));
 
         $overallAverageByType = [];
         foreach ($ratingScoresByType as $type => $scores) {
@@ -686,7 +817,7 @@ class ReportController extends Controller
             'overallAverageByType' => $overallAverageByType,
             'years' => $this->availableYears(),
             'initiators' => $this->initiators(),
-            'f' => $f,
+            'f' => $f, 'sortOptions' => $sortOptions,
         ]);
     }
 }

@@ -47,6 +47,7 @@
             <label for="to">To</label>
             <input type="date" name="to" id="to" class="pl-date-control" value="{{ $f['to'] }}">
         </div>
+        @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary pl-date-action pl-date-action-primary">Apply</button>
             <a href="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn">CSV</a>

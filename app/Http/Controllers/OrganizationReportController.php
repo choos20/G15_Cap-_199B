@@ -7,6 +7,7 @@ use App\Models\AttendanceRecord;
 use App\Models\User;
 use App\Support\AcademicPeriod;
 use App\Support\AcademicCatalog;
+use App\Support\ReportSorting;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,77 @@ class OrganizationReportController extends Controller
         abort_unless(in_array($request->user()?->role, ['student_org', 'college_department'], true), 403, 'Not allowed');
     }
 
-    private function filters(Request $request): array
+    private function sortOptions(string $report): array
+    {
+        return match ($report) {
+            'activity-completion' => [
+                'default' => 'Default order',
+                'project_asc' => 'Project A–Z',
+                'project_desc' => 'Project Z–A',
+                'status_asc' => 'Evaluation status A–Z',
+                'date_newest' => 'Submitted newest first',
+                'date_oldest' => 'Submitted oldest first',
+            ],
+            'participant-involvement' => [
+                'default' => 'Default order',
+                'project_asc' => 'Project A–Z',
+                'project_desc' => 'Project Z–A',
+                'count_desc' => 'Most participants first',
+                'count_asc' => 'Fewest participants first',
+            ],
+            'attendance' => [
+                'default' => 'Default order',
+                'activity_asc' => 'Activity A–Z',
+                'participant_asc' => 'Participant A–Z',
+                'participant_desc' => 'Participant Z–A',
+                'date_newest' => 'Newest check-in first',
+                'date_oldest' => 'Oldest check-in first',
+            ],
+            default => [
+                'default' => 'Default order',
+                'activity_asc' => 'Activity A–Z',
+                'activity_desc' => 'Activity Z–A',
+                'status_asc' => 'Evaluation status A–Z',
+                'responses_desc' => 'Most responses first',
+                'responses_asc' => 'Fewest responses first',
+            ],
+        };
+    }
+
+    private function sortDefinitions(string $report): array
+    {
+        return match ($report) {
+            'activity-completion' => [
+                'project_asc' => ['key' => 0],
+                'project_desc' => ['key' => 0, 'direction' => 'desc'],
+                'status_asc' => ['key' => 5],
+                'date_newest' => ['key' => 2, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 2, 'type' => 'date'],
+            ],
+            'participant-involvement' => [
+                'project_asc' => ['key' => 0],
+                'project_desc' => ['key' => 0, 'direction' => 'desc'],
+                'count_desc' => ['key' => 1, 'type' => 'number', 'direction' => 'desc'],
+                'count_asc' => ['key' => 1, 'type' => 'number'],
+            ],
+            'attendance' => [
+                'activity_asc' => ['key' => 0],
+                'participant_asc' => ['key' => 2],
+                'participant_desc' => ['key' => 2, 'direction' => 'desc'],
+                'date_newest' => ['key' => 8, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 8, 'type' => 'date'],
+            ],
+            default => [
+                'activity_asc' => ['key' => 1],
+                'activity_desc' => ['key' => 1, 'direction' => 'desc'],
+                'status_asc' => ['key' => 2],
+                'responses_desc' => ['key' => 3, 'type' => 'number', 'direction' => 'desc'],
+                'responses_asc' => ['key' => 3, 'type' => 'number'],
+            ],
+        };
+    }
+
+    private function filters(Request $request, string $report): array
     {
         $validated = $request->validate([
             'ay' => ['nullable', 'regex:/^\d{4}-\d{4}$/'],
@@ -52,6 +123,7 @@ class OrganizationReportController extends Controller
             'participant_type' => ['nullable', Rule::in(array_merge(array_keys(User::PARTICIPANT_TYPES), ['external_participant', '_unspecified']))],
             'approval_status' => ['nullable', Rule::in(array_keys(Project::STATUS_LABELS))],
             'evaluation_status' => ['nullable', Rule::in(['submitted', 'not_submitted'])],
+            'sort' => ['nullable', Rule::in(array_keys($this->sortOptions($report)))],
         ]);
         $ay = $validated['ay'] ?? AcademicPeriod::current();
         $range = AcademicPeriod::range($ay, $validated['term'] ?? null);
@@ -70,6 +142,7 @@ class OrganizationReportController extends Controller
             'participant_type' => $validated['participant_type'] ?? '',
             'approval_status' => $validated['approval_status'] ?? '',
             'evaluation_status' => $validated['evaluation_status'] ?? '',
+            'sort' => $validated['sort'] ?? ReportSorting::DEFAULT,
             'start' => $range[0],
             'end' => $range[1],
         ];
@@ -146,7 +219,7 @@ class OrganizationReportController extends Controller
         $this->guard($request);
         abort_unless(isset(self::REPORTS[$report]), 404);
 
-        $filters = $this->filters($request);
+        $filters = $this->filters($request, $report);
         $projects = $this->projects($request, $filters);
         $projectIds = $projects->pluck('id')->all();
         $rows = collect();
@@ -458,6 +531,8 @@ class OrganizationReportController extends Controller
             $headings = ['Project', 'Activity', 'Evaluation status', 'Beneficiary responses', 'Volunteer / implementer responses', 'Expected participants', 'Beneficiary average', 'Volunteer / implementer average'];
         }
 
+        $rows = ReportSorting::rows($rows, $filters['sort'], $this->sortDefinitions($report));
+
         if ($request->query('format') === 'csv') {
             if ($report === 'attendance') {
                 $csvRows = $attendanceRows->map(fn (array $participant) => [
@@ -492,6 +567,7 @@ class OrganizationReportController extends Controller
             'activityOptions' => $activityOptions,
             'attendanceRows' => $attendanceRows,
             'attendanceFilterOptions' => $attendanceFilterOptions,
+            'sortOptions' => $this->sortOptions($report),
             'years' => AcademicPeriod::labelsFrom(DB::table('projects')->where('created_by', $request->user()->id)->pluck('created_at')),
         ]);
     }

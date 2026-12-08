@@ -18,7 +18,7 @@
         .or-back { display:inline-flex; }
         .or-toolbar { display:grid; gap:14px; margin-bottom:10px; padding:18px; border:1px solid #e3ece7; border-radius:18px; background:linear-gradient(135deg,#ffffff 0%,#f9fcfa 100%); box-shadow:0 10px 26px rgba(11,42,42,.045); overflow:visible; }
         .or-filter-row { display:grid; grid-template-columns:minmax(120px,.8fr) minmax(140px,.9fr) minmax(200px,1.35fr) minmax(200px,1.25fr) minmax(160px,1fr) minmax(170px,1fr); gap:12px; align-items:end; }
-        .or-report--completion .or-filter-row { grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .or-report--completion .or-filter-row { grid-template-columns:repeat(5,minmax(0,1fr)); }
         .or-date-row { display:grid; grid-template-columns:minmax(188px,1fr) minmax(188px,1fr) auto; gap:12px; align-items:end; }
         .or-filter-row .or-field,.or-date-row .or-field { min-width:0; }
         .or-filter-row .or-field select { width:100%; min-width:0; }
@@ -111,7 +111,7 @@
         .or-button svg { width:16px; height:16px; margin-right:6px; }
         @media(max-width:1100px) {
             .or-filter-row { grid-template-columns:repeat(3,minmax(0,1fr)); }
-            .or-report--completion .or-filter-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .or-report--completion .or-filter-row { grid-template-columns:repeat(3,minmax(0,1fr)); }
             .or-date-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
             .or-actions { grid-column:1/-1; }
         }
@@ -253,6 +253,14 @@
                 </select>
             </div>
         @endif
+        <div class="or-field">
+            <label for="sort">Sort by</label>
+            <select name="sort" id="sort">
+                @foreach($sortOptions as $value => $label)
+                    <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
         </div>
         <div class="or-date-row">
         <div class="or-field or-field--date">

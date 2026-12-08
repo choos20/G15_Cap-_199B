@@ -13,7 +13,7 @@
         .csr-button { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:8px 13px; border:1px solid #d9e4de; border-radius:9px; background:#fff; color:#334b43; font:inherit; font-size:0.82rem; font-weight:700; text-decoration:none; cursor:pointer; }
         .csr-button-primary { border-color:#0b7656; background:#0b7656; color:#fff; }
         .csr-button-primary:hover { background:#086247; }
-        .csr-filter { display:grid; grid-template-columns:minmax(210px,1.5fr) repeat(3,minmax(145px,1fr)) auto; align-items:end; gap:12px; padding:16px; border:1px solid #e6ece9; border-radius:13px; background:#fff; }
+        .csr-filter { display:grid; grid-template-columns:minmax(210px,1.35fr) repeat(4,minmax(145px,1fr)) auto; align-items:end; gap:12px; padding:16px; border:1px solid #e6ece9; border-radius:13px; background:#fff; }
         .csr-field label { display:block; margin-bottom:6px; color:#52645e; font-size:0.8rem; font-weight:700; }
         .csr-field select, .csr-field input { width:100%; min-height:40px; padding:8px 10px; border:1px solid #dbe3e0; border-radius:9px; background:#fff; color:#243b36; font:inherit; font-size:0.84rem; }
         .csr-table-wrap { overflow:auto; border:1px solid #e6ece9; border-radius:13px; background:#fff; }
@@ -70,6 +70,14 @@
                 <select name="ay" id="ay">
                     @foreach($years as $year)
                         <option value="{{ $year }}" @selected($filters['ay'] === $year)>{{ $year }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="csr-field">
+                <label for="sort">Sort by</label>
+                <select name="sort" id="sort">
+                    @foreach($sortOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>

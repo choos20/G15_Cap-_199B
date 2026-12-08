@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\AcademicPeriod;
+use App\Support\ReportSorting;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,89 @@ class CelpStaffReportController extends Controller
         ];
     }
 
-    private function filters(Request $request): array
+    private function sortOptions(string $report): array
+    {
+        return match ($report) {
+            'activity-progress' => [
+                'default' => 'Default order',
+                'initiator_asc' => 'Project initiator A–Z',
+                'initiator_desc' => 'Project initiator Z–A',
+                'project_asc' => 'Project A–Z',
+                'project_desc' => 'Project Z–A',
+                'date_newest' => 'Submitted newest first',
+                'date_oldest' => 'Submitted oldest first',
+            ],
+            'participant-involvement' => [
+                'default' => 'Default order',
+                'initiator_asc' => 'Project initiator A–Z',
+                'initiator_desc' => 'Project initiator Z–A',
+                'project_asc' => 'Project A–Z',
+                'project_desc' => 'Project Z–A',
+                'count_desc' => 'Most involvement first',
+                'count_asc' => 'Least involvement first',
+            ],
+            'attendance' => [
+                'default' => 'Default order',
+                'initiator_asc' => 'Project initiator A–Z',
+                'initiator_desc' => 'Project initiator Z–A',
+                'participant_asc' => 'Participant A–Z',
+                'participant_desc' => 'Participant Z–A',
+                'date_newest' => 'Newest check-in first',
+                'date_oldest' => 'Oldest check-in first',
+            ],
+            default => [
+                'default' => 'Default order',
+                'initiator_asc' => 'Project initiator A–Z',
+                'initiator_desc' => 'Project initiator Z–A',
+                'activity_asc' => 'Activity A–Z',
+                'activity_desc' => 'Activity Z–A',
+                'status_asc' => 'Evaluation status A–Z',
+                'responses_desc' => 'Most responses first',
+                'responses_asc' => 'Fewest responses first',
+            ],
+        };
+    }
+
+    private function sortDefinitions(string $report): array
+    {
+        return match ($report) {
+            'activity-progress' => [
+                'initiator_asc' => ['key' => 0],
+                'initiator_desc' => ['key' => 0, 'direction' => 'desc'],
+                'project_asc' => ['key' => 1],
+                'project_desc' => ['key' => 1, 'direction' => 'desc'],
+                'date_newest' => ['key' => 4, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 4, 'type' => 'date'],
+            ],
+            'participant-involvement' => [
+                'initiator_asc' => ['key' => 0],
+                'initiator_desc' => ['key' => 0, 'direction' => 'desc'],
+                'project_asc' => ['key' => 1],
+                'project_desc' => ['key' => 1, 'direction' => 'desc'],
+                'count_desc' => ['key' => 4, 'type' => 'number', 'direction' => 'desc'],
+                'count_asc' => ['key' => 4, 'type' => 'number'],
+            ],
+            'attendance' => [
+                'initiator_asc' => ['key' => 0],
+                'initiator_desc' => ['key' => 0, 'direction' => 'desc'],
+                'participant_asc' => ['key' => 2],
+                'participant_desc' => ['key' => 2, 'direction' => 'desc'],
+                'date_newest' => ['key' => 4, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 4, 'type' => 'date'],
+            ],
+            default => [
+                'initiator_asc' => ['key' => 0],
+                'initiator_desc' => ['key' => 0, 'direction' => 'desc'],
+                'activity_asc' => ['key' => 1],
+                'activity_desc' => ['key' => 1, 'direction' => 'desc'],
+                'status_asc' => ['key' => 2],
+                'responses_desc' => ['key' => 3, 'type' => 'number', 'direction' => 'desc'],
+                'responses_asc' => ['key' => 3, 'type' => 'number'],
+            ],
+        };
+    }
+
+    private function filters(Request $request, string $report): array
     {
         $validated = $request->validate([
             'ay' => ['nullable', 'regex:/^\d{4}-\d{4}$/'],
@@ -57,6 +140,7 @@ class CelpStaffReportController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'initiator' => ['nullable', 'integer'],
+            'sort' => ['nullable', Rule::in(array_keys($this->sortOptions($report)))],
         ]);
         $ay = $validated['ay'] ?? AcademicPeriod::current();
         $period = AcademicPeriod::range($ay, $validated['term'] ?? null);
@@ -77,6 +161,7 @@ class CelpStaffReportController extends Controller
             'from' => $validated['from'] ?? '',
             'to' => $validated['to'] ?? '',
             'initiator' => $validated['initiator'] ?? '',
+            'sort' => $validated['sort'] ?? ReportSorting::DEFAULT,
             'start' => $period[0],
             'end' => $period[1],
         ];
@@ -148,7 +233,7 @@ class CelpStaffReportController extends Controller
         $this->guard($request);
         abort_unless(isset(self::REPORTS[$report]), 404);
 
-        $filters = $this->filters($request);
+        $filters = $this->filters($request, $report);
         $projects = $this->projects($filters);
         $projectIds = $projects->pluck('id')->all();
         $rows = collect();
@@ -309,6 +394,8 @@ class CelpStaffReportController extends Controller
             $headings = ['Initiator', 'Activity', 'Evaluation status', 'Beneficiary responses', 'Volunteer / implementer responses', 'Expected participants', 'Beneficiary average', 'Volunteer / implementer average'];
         }
 
+        $rows = ReportSorting::rows($rows, $filters['sort'], $this->sortDefinitions($report));
+
         if ($request->query('format') === 'csv') {
             return $this->csv(
                 $report.'-'.$filters['ay'].'.csv',
@@ -329,6 +416,7 @@ class CelpStaffReportController extends Controller
             'initiators' => $this->initiators(),
             'filters' => $filters,
             'reportRoutes' => $this->reportRoutes($request),
+            'sortOptions' => $this->sortOptions($report),
         ]);
     }
 }

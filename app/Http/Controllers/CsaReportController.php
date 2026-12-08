@@ -9,9 +9,11 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\VolunteerApplication;
 use App\Support\AcademicPeriod;
+use App\Support\ReportSorting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CsaReportController extends Controller
@@ -52,13 +54,108 @@ class CsaReportController extends Controller
         abort_unless($request->user()?->role === 'csa_director', 403, 'Not allowed');
     }
 
-    private function filters(Request $request): array
+    private function sortOptions(string $report): array
+    {
+        $options = [
+            'default' => 'Default order',
+            'organization_asc' => 'Organization / partner A–Z',
+            'organization_desc' => 'Organization / partner Z–A',
+            'record_asc' => 'Record A–Z',
+            'record_desc' => 'Record Z–A',
+            'date_newest' => 'Newest date first',
+            'date_oldest' => 'Oldest date first',
+        ];
+
+        if (in_array($report, ['volunteer-roster', 'attendance', 'compliance', 'activity-status', 'evaluation-summary'], true)) {
+            $options['status_asc'] = 'Status A–Z';
+            $options['status_desc'] = 'Status Z–A';
+        }
+
+        return $options;
+    }
+
+    private function sortDefinitions(string $report): array
+    {
+        $definitions = [
+            'accomplishment' => [
+                'organization_asc' => ['key' => 0],
+                'organization_desc' => ['key' => 0, 'direction' => 'desc'],
+                'record_asc' => ['key' => 1],
+                'record_desc' => ['key' => 1, 'direction' => 'desc'],
+                'date_newest' => ['key' => 2, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 2, 'type' => 'date'],
+            ],
+            'volunteer-roster' => [
+                'organization_asc' => ['key' => 0],
+                'organization_desc' => ['key' => 0, 'direction' => 'desc'],
+                'record_asc' => ['key' => 2],
+                'record_desc' => ['key' => 2, 'direction' => 'desc'],
+                'date_newest' => ['key' => 5, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 5, 'type' => 'date'],
+                'status_asc' => ['key' => 4],
+                'status_desc' => ['key' => 4, 'direction' => 'desc'],
+            ],
+            'participation' => [
+                'organization_asc' => ['key' => 0],
+                'organization_desc' => ['key' => 0, 'direction' => 'desc'],
+                'record_asc' => ['key' => 1],
+                'record_desc' => ['key' => 1, 'direction' => 'desc'],
+                'date_newest' => ['key' => 2, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 2, 'type' => 'date'],
+            ],
+            'attendance' => [
+                'organization_asc' => ['key' => 0],
+                'organization_desc' => ['key' => 0, 'direction' => 'desc'],
+                'record_asc' => ['key' => 2],
+                'record_desc' => ['key' => 2, 'direction' => 'desc'],
+                'date_newest' => ['key' => 4, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 4, 'type' => 'date'],
+                'status_asc' => ['key' => 5],
+                'status_desc' => ['key' => 5, 'direction' => 'desc'],
+            ],
+            'compliance' => [
+                'organization_asc' => ['key' => 0],
+                'organization_desc' => ['key' => 0, 'direction' => 'desc'],
+                'record_asc' => ['key' => 1],
+                'record_desc' => ['key' => 1, 'direction' => 'desc'],
+                'date_newest' => ['key' => 2, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 2, 'type' => 'date'],
+                'status_asc' => ['key' => 3],
+                'status_desc' => ['key' => 3, 'direction' => 'desc'],
+            ],
+            'activity-status' => [
+                'organization_asc' => ['key' => 0],
+                'organization_desc' => ['key' => 0, 'direction' => 'desc'],
+                'record_asc' => ['key' => 1],
+                'record_desc' => ['key' => 1, 'direction' => 'desc'],
+                'date_newest' => ['key' => 4, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 4, 'type' => 'date'],
+                'status_asc' => ['key' => 2],
+                'status_desc' => ['key' => 2, 'direction' => 'desc'],
+            ],
+            'evaluation-summary' => [
+                'organization_asc' => ['key' => 0],
+                'organization_desc' => ['key' => 0, 'direction' => 'desc'],
+                'record_asc' => ['key' => 1],
+                'record_desc' => ['key' => 1, 'direction' => 'desc'],
+                'date_newest' => ['key' => 8, 'type' => 'date', 'direction' => 'desc'],
+                'date_oldest' => ['key' => 8, 'type' => 'date'],
+                'status_asc' => ['key' => 2],
+                'status_desc' => ['key' => 2, 'direction' => 'desc'],
+            ],
+        ];
+
+        return $definitions[$report] ?? [];
+    }
+
+    private function filters(Request $request, string $report = 'accomplishment'): array
     {
         $filters = $request->validate([
             'organization' => ['nullable', 'integer'],
             'ay' => ['nullable', 'regex:/^\d{4}-\d{4}$/'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'sort' => ['nullable', Rule::in(array_keys($this->sortOptions($report)))],
         ]);
 
         $academicYear = $filters['ay'] ?? AcademicPeriod::current();
@@ -81,6 +178,7 @@ class CsaReportController extends Controller
             'ay' => $academicYear,
             'from' => $filters['from'] ?? null,
             'to' => $filters['to'] ?? null,
+            'sort' => $filters['sort'] ?? ReportSorting::DEFAULT,
             'start' => $range[0],
             'end' => $range[1],
         ];
@@ -518,8 +616,9 @@ class CsaReportController extends Controller
         $this->guard($request);
         abort_unless(isset(self::REPORTS[$report]), 404);
 
-        $filters = $this->filters($request);
+        $filters = $this->filters($request, $report);
         $data = $this->reportData($report, $filters);
+        $data['rows'] = ReportSorting::rows($data['rows'], $filters['sort'], $this->sortDefinitions($report))->all();
 
         if ($request->query('format') === 'csv') {
             return $this->csv($report . '-' . $filters['ay'] . '.csv', $data['columns'], $data['rows']);
@@ -533,6 +632,7 @@ class CsaReportController extends Controller
             'organizations' => $this->organizations(),
             'years' => $this->years(),
             'filters' => $filters,
+            'sortOptions' => $this->sortOptions($report),
         ]);
     }
 }

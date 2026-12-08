@@ -69,6 +69,14 @@
             </select>
         </div>
         <div class="cr-field">
+            <label for="sort">Sort by</label>
+            <select name="sort" id="sort">
+                @foreach($sortOptions as $value => $label)
+                    <option value="{{ $value }}" @selected($filters['sort'] === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="cr-field">
             <label for="from">From</label>
             <input type="date" name="from" id="from" class="pl-date-control" value="{{ $filters['from'] }}">
         </div>

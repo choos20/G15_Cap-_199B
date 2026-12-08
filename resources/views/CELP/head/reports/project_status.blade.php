@@ -56,6 +56,7 @@
                 @endforeach
             </select>
         </div>
+        @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary">Apply</button>
             <a href="{{ route('reports.project_status', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn">CSV</a>
