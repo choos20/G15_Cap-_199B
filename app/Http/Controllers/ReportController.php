@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\AcademicPeriod;
 use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
+use App\Http\Controllers\Concerns\ExportsReportFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ReportController extends Controller
 {
+    use ExportsReportFiles;
+
     private function guard(Request $request): void
     {
         if ($request->user()->role !== 'celp_head') {
@@ -313,16 +316,16 @@ class ReportController extends Controller
             }
         }
 
+        $exportHeadings = ['Project title', 'Initiator', 'Date submitted', 'Current status', 'Days in queue', 'Reviewer'];
+        $exportRows = $rows->map(fn ($r) => [
+            $r['title'], $r['initiator'], $r['submitted']->format('Y-m-d'),
+            $r['status'], $r['days'], $r['reviewer'] ?? '',
+        ]);
         if ($request->query('format') === 'csv') {
-            return $this->reportCsv(
-                'celp-head.project-status', $f['columns'],
-                "project-status-{$f['ay']}.csv",
-                ['Project title', 'Initiator', 'Date submitted', 'Current status', 'Days in queue', 'Reviewer'],
-                $rows->map(fn ($r) => [
-                    $r['title'], $r['initiator'], $r['submitted']->format('Y-m-d'),
-                    $r['status'], $r['days'], $r['reviewer'] ?? '',
-                ])
-            );
+            return $this->reportCsv('celp-head.project-status', $f['columns'], "project-status-{$f['ay']}.csv", $exportHeadings, $exportRows);
+        }
+        if ($download = $this->exportReportFile($request, 'celp-head.project-status', $exportHeadings, $exportRows, $f)) {
+            return $download;
         }
 
         return view('CELP.head.reports.project_status', [
@@ -389,17 +392,17 @@ class ReportController extends Controller
         ]);
         $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('activities'));
 
+        $exportHeadings = ['Initiator', 'Initiator type', 'Activity title', 'Date conducted', 'Venue', 'Volunteers', 'Attended', 'Status'];
+        $exportRows = $rows->map(fn ($r) => [
+            $r['initiator'], $r['type'], $r['title'],
+            $r['dated'] ? $r['date']->format('Y-m-d') : 'Not scheduled',
+            $r['venue'] ?? '', $r['volunteers'], $r['attended'], $r['status'],
+        ]);
         if ($request->query('format') === 'csv') {
-            return $this->reportCsv(
-                'celp-head.activities', $f['columns'],
-                "activities-{$f['ay']}.csv",
-                ['Initiator', 'Initiator type', 'Activity title', 'Date conducted', 'Venue', 'Volunteers', 'Attended', 'Status'],
-                $rows->map(fn ($r) => [
-                    $r['initiator'], $r['type'], $r['title'],
-                    $r['dated'] ? $r['date']->format('Y-m-d') : 'Not scheduled',
-                    $r['venue'] ?? '', $r['volunteers'], $r['attended'], $r['status'],
-                ])
-            );
+            return $this->reportCsv('celp-head.activities', $f['columns'], "activities-{$f['ay']}.csv", $exportHeadings, $exportRows);
+        }
+        if ($download = $this->exportReportFile($request, 'celp-head.activities', $exportHeadings, $exportRows, $f)) {
+            return $download;
         }
 
         return view('CELP.head.reports.activities', [
@@ -500,18 +503,18 @@ class ReportController extends Controller
         $projects = Project::whereIn('id', DB::table('attendance_sessions')->select('project_id'))
             ->orderBy('title')->get(['id', 'title']);
 
+        $exportHeadings = ['Activity', 'Name', 'ID number', 'Participant type', 'Department / College', 'Recorded at', 'Check-In', 'Check-Out', 'Source', 'Status'];
+        $exportRows = $rows->map(fn ($r) => [
+            $r['activity'], $r['name'], $r['id_number'] ?? '', $r['type'],
+            $r['department'] ?? '', $r['scanned_at']?->format('Y-m-d H:i') ?? '',
+            $r['check_in_status'] ?? '', $r['check_out_status'] ?? '',
+            \in_array($r['attendance_source'], AttendanceRecord::CSV_SOURCES, true) ? 'Organizer CSV' : 'QR', $r['status'],
+        ]);
         if ($request->query('format') === 'csv') {
-            return $this->reportCsv(
-                'celp-head.attendance', $f['columns'],
-                "attendance-{$f['ay']}.csv",
-                ['Activity', 'Name', 'ID number', 'Participant type', 'Department / College', 'Recorded at', 'Check-In', 'Check-Out', 'Source', 'Status'],
-                $rows->map(fn ($r) => [
-                    $r['activity'], $r['name'], $r['id_number'] ?? '', $r['type'],
-                    $r['department'] ?? '', $r['scanned_at']?->format('Y-m-d H:i') ?? '',
-                    $r['check_in_status'] ?? '', $r['check_out_status'] ?? '',
-                    \in_array($r['attendance_source'], AttendanceRecord::CSV_SOURCES, true) ? 'Organizer CSV' : 'QR', $r['status'],
-                ])
-            );
+            return $this->reportCsv('celp-head.attendance', $f['columns'], "attendance-{$f['ay']}.csv", $exportHeadings, $exportRows);
+        }
+        if ($download = $this->exportReportFile($request, 'celp-head.attendance', $exportHeadings, $exportRows, $f)) {
+            return $download;
         }
 
         return view('CELP.head.reports.attendance', [
@@ -667,17 +670,17 @@ class ReportController extends Controller
             })
             ->orderBy('name')->get(['id', 'name', 'id_number']);
 
+        $exportHeadings = ['Participant', 'ID number', 'Department / College', 'Activity', 'Date', 'Initiator', 'Participation type'];
+        $exportRows = $rows->map(fn ($r) => [
+            $r['name'], $r['id_number'] ?? '', $r['department'] ?? '',
+            $r['activity'], $r['date'] ? Carbon::parse($r['date'])->format('Y-m-d') : '',
+            $r['initiator'], $r['participation_type'],
+        ]);
         if ($request->query('format') === 'csv') {
-            return $this->reportCsv(
-                'celp-head.volunteers', $f['columns'],
-                "volunteer-participation-{$f['ay']}.csv",
-                ['Participant', 'ID number', 'Department / College', 'Activity', 'Date', 'Initiator', 'Participation type'],
-                $rows->map(fn ($r) => [
-                    $r['name'], $r['id_number'] ?? '', $r['department'] ?? '',
-                    $r['activity'], $r['date'] ? Carbon::parse($r['date'])->format('Y-m-d') : '',
-                    $r['initiator'], $r['participation_type'],
-                ])
-            );
+            return $this->reportCsv('celp-head.volunteers', $f['columns'], "volunteer-participation-{$f['ay']}.csv", $exportHeadings, $exportRows);
+        }
+        if ($download = $this->exportReportFile($request, 'celp-head.volunteers', $exportHeadings, $exportRows, $f)) {
+            return $download;
         }
 
         return view('CELP.head.reports.volunteers', [
@@ -795,29 +798,20 @@ class ReportController extends Controller
             ];
         });
 
+        $csvSafe = fn ($value) => is_string($value) && preg_match('/^\s*[=+\-@]/', $value) ? "'".$value : $value;
+        $exportHeadings = ['Initiator', 'Activity', 'Activity date', 'Evaluation status', 'Expected beneficiaries', 'Beneficiary responses', 'Volunteer / implementer responses', 'Beneficiary average (1–5)', 'Volunteer / implementer average (1–5)', 'Suggestions', 'Observations'];
+        $exportRows = $rows->map(fn ($row) => [
+            $row['initiator'], $row['activity'], $row['date']?->format('Y-m-d') ?? '', $row['status'],
+            $row['expected'] ?? '', $row['beneficiary_responses'], $row['implementer_responses'],
+            $row['beneficiary_average'] ?? 'No ratings', $row['implementer_average'] ?? 'No ratings',
+            $row['suggestions'], $row['observations'],
+        ]);
         if ($request->query('format') === 'csv') {
-            $csvSafe = fn ($value) => is_string($value) && preg_match('/^\s*[=+\-@]/', $value)
-                ? "'".$value
-                : $value;
-
-            return $this->reportCsv(
-                'celp-head.evaluations', $f['columns'],
-                "participant-feedback-{$f['ay']}.csv",
-                ['Initiator', 'Activity', 'Activity date', 'Evaluation status', 'Expected beneficiaries', 'Beneficiary responses', 'Volunteer / implementer responses', 'Beneficiary average (1–5)', 'Volunteer / implementer average (1–5)', 'Suggestions', 'Observations'],
-                $rows->map(fn ($row) => array_map($csvSafe, [
-                    $row['initiator'],
-                    $row['activity'],
-                    $row['date']?->format('Y-m-d') ?? '',
-                    $row['status'],
-                    $row['expected'] ?? '',
-                    $row['beneficiary_responses'],
-                    $row['implementer_responses'],
-                    $row['beneficiary_average'] ?? 'No ratings',
-                    $row['implementer_average'] ?? 'No ratings',
-                    $row['suggestions'],
-                    $row['observations'],
-                ]))
-            );
+            $csvRows = $exportRows->map(fn (array $row) => array_map($csvSafe, $row));
+            return $this->reportCsv('celp-head.evaluations', $f['columns'], "participant-feedback-{$f['ay']}.csv", $exportHeadings, $csvRows);
+        }
+        if ($download = $this->exportReportFile($request, 'celp-head.evaluations', $exportHeadings, $exportRows, $f)) {
+            return $download;
         }
 
         return view('CELP.head.reports.evaluations', [

@@ -312,14 +312,13 @@
         <div class="or-actions">
             <button type="submit" class="or-button or-button-primary pl-date-action pl-date-action-primary">@if($report === 'activity-completion')<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16l-6.5 7.3V19l-3 1v-6.7L4 6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>@endif Apply filters</button>
             @if(in_array($report, ['attendance', 'activity-completion'], true))<a class="or-button pl-date-action pl-date-action-secondary" href="{{ route('student_org.reports.show', ['report' => $report]) }}">Reset</a>@endif
-            <a class="or-button" href="{{ route('student_org.reports.show', array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('student_org.reports.show', array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">CSV</a>
-            <button type="button" class="or-button" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('student_org.reports.show', array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">Print</button>
+            <x-report-export-menu :csv-url="route('student_org.reports.show', array_merge(['report' => $report], request()->query(), ['format' => 'csv']))" />
         </div>
         </div>
         </form>
         <x-print-options-dialog :report-key="'student-org.'.$report" :role="auth()->user()->role" />
         @if($report === 'attendance')
-            <p class="attendance-roster-note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.5v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>This roster lists people with recorded participation for your activities, including external names entered through an organizer CSV. Academic details follow each participant's current profile. Use “Not specified” to find missing details. Totals, CSV and print follow the applied filters. ID numbers retain leading zeroes.</span></p>
+            <p class="attendance-roster-note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.5v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>This roster lists people with recorded participation for your activities, including external names entered through an organizer CSV. Academic details follow each participant's current profile. Use “Not specified” to find missing details. Totals and downloads follow the applied filters. ID numbers retain leading zeroes.</span></p>
         @else
             <p class="or-note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.5v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Reports include only projects submitted by your organization. The selected period and date range use the project submission date.</span></p>
         @endif

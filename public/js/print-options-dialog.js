@@ -47,7 +47,9 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
     const error = dialog.querySelector('[data-print-options-error]');
     const primary = dialog.querySelector('[data-print-options-confirm]');
     const csvButton = dialog.querySelector('[data-print-options-csv]');
+    const downloadButton = dialog.querySelector('[data-print-options-download]');
     const sameCsv = dialog.querySelector('[data-print-options-same-csv]');
+    const sameCsvChoice = dialog.querySelector('[data-print-options-csv-choice]');
     const columnSelection = window.ProjectLinkReportColumns.useColumnSelection(
         config.reportKey,
         config.role,
@@ -57,6 +59,15 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
     let selected = new Set(columnSelection.get());
     let activeTrigger = null;
     let csvUrl = null;
+    let activeAction = 'print';
+    let activeFormat = 'csv';
+
+    const formatLabels = {
+        csv: 'CSV',
+        docx: 'Word (.docx)',
+        pdf: 'PDF',
+        xlsx: 'Excel (.xlsx)',
+    };
 
     const roleLabels = {
         student_org: 'Student Organization',
@@ -101,6 +112,7 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
         count.textContent = `${chosen} of ${total} columns selected`;
         primary.disabled = chosen === 0;
         csvButton.disabled = chosen === 0;
+        downloadButton.disabled = chosen === 0;
         error.hidden = chosen !== 0;
     };
 
@@ -114,10 +126,23 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
         csvUrl = trigger.dataset.printOptionsCsvUrl || document.querySelector('[data-print-options-csv-link]')?.href || null;
         selected = new Set(columnSelection.get());
         render();
-        const action = trigger.dataset.printOptionsAction || 'print';
-        dialog.querySelector('[data-print-options-subtitle]').textContent = action === 'csv'
-            ? 'Choose the columns to include in the CSV export or printout.'
-            : 'Choose the columns to include in the printed report or CSV export.';
+        activeAction = trigger.dataset.printOptionsAction || 'print';
+        activeFormat = trigger.dataset.printOptionsFormat || 'csv';
+        const directDownload = activeAction === 'download';
+        const directPrint = activeAction === 'print';
+        const label = formatLabels[activeFormat] || 'report';
+        dialog.querySelector('[data-print-options-title]').textContent = directDownload ? `Download ${label}` : directPrint ? 'Print options' : 'Export options';
+        dialog.querySelector('[data-print-options-subtitle]').textContent = directDownload
+            ? `Choose the columns to include in your ${label} download.`
+            : directPrint
+                ? 'Choose the columns to include in the printed report or CSV export.'
+                : 'Choose the columns to include in the CSV export or printed report.';
+        downloadButton.hidden = !directDownload;
+        downloadButton.textContent = `Download ${label}`;
+        primary.hidden = directDownload;
+        csvButton.hidden = directDownload;
+        sameCsvChoice.hidden = directDownload;
+        trigger.closest('details')?.removeAttribute('open');
         if (typeof dialog.showModal === 'function') dialog.showModal();
         else dialog.setAttribute('open', '');
     };
@@ -130,8 +155,20 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
     const ensureSelection = () => {
         if (selected.size) return true;
         error.hidden = false;
-        primary.focus();
+        (activeAction === 'download' ? downloadButton : activeAction === 'csv' ? csvButton : primary).focus();
         return false;
+    };
+
+    const downloadReport = () => {
+        if (!ensureSelection()) return;
+        saveSelection();
+        const target = csvUrl || activeTrigger?.href;
+        if (!target) return;
+        const url = new URL(target, window.location.href);
+        url.searchParams.set('format', activeFormat);
+        url.searchParams.set('columns', [...selected].join(','));
+        close();
+        window.location.assign(url.toString());
     };
 
     const exportCsv = () => {
@@ -272,6 +309,7 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
         if (event.target.closest?.('[data-print-options-close],[data-print-options-cancel]')) close();
         if (event.target.closest?.('[data-print-options-confirm]')) printReport();
         if (event.target.closest?.('[data-print-options-csv]')) exportCsv();
+        if (event.target.closest?.('[data-print-options-download]')) downloadReport();
         if (event.target === dialog) close();
     });
 

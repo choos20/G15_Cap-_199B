@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\AcademicPeriod;
 use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
+use App\Http\Controllers\Concerns\ExportsReportFiles;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CelpStaffReportController extends Controller
 {
+    use ExportsReportFiles;
+
     private const REPORTS = [
         'activity-progress' => [
             'title' => 'Activity progress',
@@ -406,6 +409,9 @@ class CelpStaffReportController extends Controller
                 $csvHeadings,
                 $csvRows
             );
+        }
+        if ($download = $this->exportReportFile($request, 'celp-staff.'.$report, $headings, $rows, $filters)) {
+            return $download;
         }
 
         return view('CELP.coordinator.reports.show', [

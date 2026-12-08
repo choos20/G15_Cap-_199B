@@ -48,8 +48,7 @@
                 'to' => $filters['to'],
             ])) }}">Back to reports</x-back-button>
             <div class="csr-actions">
-                <a class="csr-button" href="{{ route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv'])) }}">Download CSV</a>
-                <button class="csr-button csr-button-primary" type="button" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv'])) }}">Print / Save PDF</button>
+                <x-report-export-menu :csv-url="route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv']))" />
             </div>
         </div>
 

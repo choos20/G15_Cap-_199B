@@ -50,8 +50,7 @@
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary pl-date-action pl-date-action-primary">Apply</button>
-            <a href="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}">CSV</a>
-            <button type="button" class="rp-btn" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}">Print roster</button>
+            <x-report-export-menu :csv-url="route('reports.attendance', array_merge(request()->query(), ['format' => 'csv']))" />
         </div>
     </form>
     <x-print-options-dialog report-key="celp-head.attendance" :role="auth()->user()->role" />

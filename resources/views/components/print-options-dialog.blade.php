@@ -25,7 +25,7 @@
         <header class="pl-print-options__header">
             <div>
                 <span class="pl-print-options__eyebrow">Report output</span>
-                <h2 id="pl-print-options-title">Print options</h2>
+                <h2 id="pl-print-options-title" data-print-options-title>Print options</h2>
                 <p data-print-options-subtitle>Choose the columns you want to include.</p>
             </div>
             <button type="button" class="pl-print-options__close" data-print-options-close aria-label="Close print options">&times;</button>
@@ -53,6 +53,7 @@
             <button type="button" class="pl-print-options__secondary" data-print-options-cancel>Cancel</button>
             <button type="button" class="pl-print-options__secondary" data-print-options-csv>Export CSV</button>
             <button type="button" class="pl-print-options__primary" data-print-options-confirm>Print report</button>
+            <button type="button" class="pl-print-options__primary" data-print-options-download hidden>Download report</button>
         </footer>
     </form>
 </dialog>

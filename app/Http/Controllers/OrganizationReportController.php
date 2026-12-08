@@ -9,6 +9,7 @@ use App\Support\AcademicPeriod;
 use App\Support\AcademicCatalog;
 use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
+use App\Http\Controllers\Concerns\ExportsReportFiles;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrganizationReportController extends Controller
 {
+    use ExportsReportFiles;
+
     private const REPORTS = [
         'activity-completion' => [
             'title' => 'Activity completion',
@@ -558,6 +561,25 @@ class OrganizationReportController extends Controller
             [$csvHeadings, $csvRows] = ReportColumnRegistry::filterCsv('student-org.'.$report, $filters['columns'], $headings, $rows);
 
             return $this->csv($report.'-'.$filters['ay'].'.csv', $csvHeadings, $csvRows);
+        }
+
+        $exportRows = $report === 'attendance'
+            ? $attendanceRows->map(fn (array $participant) => [
+                $participant['activity'],
+                $participant['id_number'] ?? '',
+                $participant['name'],
+                $participant['participant_type'],
+                $participant['program'],
+                $participant['department'],
+                $participant['participation_role'],
+                $participant['status'],
+                $participant['check_in'],
+                $participant['check_out'],
+                $participant['source'],
+            ])
+            : $rows;
+        if ($download = $this->exportReportFile($request, 'student-org.'.$report, $headings, $exportRows, $filters)) {
+            return $download;
         }
 
         return view('STUDENT_ORGANIZATION_PRESIDENT.reports.show', [

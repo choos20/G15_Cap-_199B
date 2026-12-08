@@ -86,8 +86,7 @@
         </div>
         <div class="cr-actions">
             <button type="submit" class="cr-button cr-button-primary pl-date-action pl-date-action-primary">Apply filters</button>
-            <a class="cr-button" href="{{ route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">CSV</a>
-            <button type="button" class="cr-button" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">Print</button>
+            <x-report-export-menu :csv-url="route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv']))" />
         </div>
     </form>
     <x-print-options-dialog :report-key="'celp-staff.'.$report" :role="auth()->user()->role" />
@@ -148,7 +147,7 @@
                         <div class="cr-empty">No written feedback recorded.</div>
                     @endforelse
                     @if($comments->count() > 20)
-                        <p class="cr-no-print" style="color:#82918b; font-size:.78rem">Showing the first 20. Download CSV for all results.</p>
+                        <p class="cr-no-print" style="color:#82918b; font-size:.78rem">Showing the first 20. Use Export to download all results.</p>
                     @endif
                 </section>
             @endforeach

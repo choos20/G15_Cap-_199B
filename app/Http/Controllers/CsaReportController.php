@@ -11,6 +11,7 @@ use App\Models\VolunteerApplication;
 use App\Support\AcademicPeriod;
 use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
+use App\Http\Controllers\Concerns\ExportsReportFiles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CsaReportController extends Controller
 {
+    use ExportsReportFiles;
+
     private const REPORTS = [
         'accomplishment' => [
             'title' => 'Accomplishment Report',
@@ -626,6 +629,9 @@ class CsaReportController extends Controller
             [$csvHeadings, $csvRows] = ReportColumnRegistry::filterCsv('csa.'.$report, $filters['columns'], $data['columns'], $data['rows']);
 
             return $this->csv($report . '-' . $filters['ay'] . '.csv', $csvHeadings, $csvRows);
+        }
+        if ($download = $this->exportReportFile($request, 'csa.'.$report, $data['columns'], $data['rows'], $filters)) {
+            return $download;
         }
 
         return view('CSA_DIRECTOR.reports.show', [
