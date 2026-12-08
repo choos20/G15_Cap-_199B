@@ -21,6 +21,14 @@ class OrganizationDirectoryController extends Controller
     /** Roles that own an organization profile. */
     private const ORG_ROLES = ['student_org', 'college_department'];
 
+    /** Sort choices exposed by the organization directory. */
+    private const SORT_OPTIONS = [
+        'name_asc' => 'Organization name: A–Z',
+        'name_desc' => 'Organization name: Z–A',
+        'newest' => 'Newest first',
+        'oldest' => 'Oldest first',
+    ];
+
     /**
      * Deactivated accounts are excluded: the directory is a public-facing list,
      * and a suspended org should not keep advertising itself.
@@ -40,10 +48,12 @@ class OrganizationDirectoryController extends Controller
         $advocacy = $request->query('advocacy');
         $filters = $request->validate([
             'classification' => ['nullable', Rule::in(array_keys(User::ORG_CLASSIFICATIONS))],
+            'sort' => ['nullable', Rule::in(array_keys(self::SORT_OPTIONS))],
         ]);
         $classification = $filters['classification'] ?? null;
+        $sort = $filters['sort'] ?? 'name_asc';
 
-        $organizations = $this->baseQuery()
+        $organizationsQuery = $this->baseQuery()
             ->withCount(['officers'])
             ->when($term !== '', function ($q) use ($term) {
                 // LOWER() on both sides — Postgres LIKE is case-sensitive.
@@ -60,10 +70,27 @@ class OrganizationDirectoryController extends Controller
                 fn ($q) => $q->whereJsonContains('org_advocacies', $advocacy))
             ->when($classification, fn ($q) => $q
                 ->where('role', 'student_org')
-                ->where('org_classification', $classification))
-            ->orderByRaw('COALESCE(organization_name, name)')
-            ->paginate(12)
-            ->withQueryString();
+                ->where('org_classification', $classification));
+
+        $organizationName = 'LOWER(COALESCE(organization_name, name))';
+        match ($sort) {
+            'name_desc' => $organizationsQuery
+                ->orderByRaw($organizationName . ' DESC')
+                ->orderByDesc('id'),
+            'newest' => $organizationsQuery
+                ->orderByDesc('created_at')
+                ->orderByRaw($organizationName . ' ASC')
+                ->orderByDesc('id'),
+            'oldest' => $organizationsQuery
+                ->orderBy('created_at')
+                ->orderByRaw($organizationName . ' ASC')
+                ->orderBy('id'),
+            default => $organizationsQuery
+                ->orderByRaw($organizationName . ' ASC')
+                ->orderBy('id'),
+        };
+
+        $organizations = $organizationsQuery->paginate(12)->withQueryString();
 
         // Activity counts in one query rather than per card. The aggregate needs
         // an alias — pluck() reads it as a property name, and "count(*)" isn't one.
@@ -86,6 +113,8 @@ class OrganizationDirectoryController extends Controller
             'advocacyOptions' => $advocacyOptions,
             'advocacy' => $advocacy,
             'classification' => $classification,
+            'sort' => $sort,
+            'sortOptions' => self::SORT_OPTIONS,
             'term' => $term,
             'totalCount' => $this->baseQuery()->count(),
         ]);

@@ -10,10 +10,10 @@
         .od-search { display:flex; align-items:center; gap:8px; flex:1 1 280px; min-width:0; max-width:520px;
                      background:#fff; border:1px solid #e2e8f0; border-radius:999px; padding:8px 14px; }
         .od-search input { border:none; outline:none; font:inherit; font-size:0.92rem; width:100%; min-width:0; background:transparent; color:#0f172a; }
-        .od-classification { display:flex; align-items:center; gap:8px; min-height:40px; padding:0 12px;
+        .od-classification, .od-sort { display:flex; align-items:center; gap:8px; min-height:40px; padding:0 12px;
                              border:1px solid #e2e8f0; border-radius:999px; background:#fff; color:#475569; }
-        .od-classification svg { width:16px; height:16px; flex:0 0 16px; color:#52665d; }
-        .od-classification select { max-width:195px; border:0; outline:0; background:transparent; color:#334155;
+        .od-classification svg, .od-sort svg { width:16px; height:16px; flex:0 0 16px; color:#52665d; }
+        .od-classification select, .od-sort select { max-width:195px; border:0; outline:0; background:transparent; color:#334155;
                                    font:inherit; font-size:0.84rem; cursor:pointer; }
         .od-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
         .od-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
@@ -64,6 +64,15 @@
                     @endforeach
                 </select>
             </label>
+            <label class="od-sort">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5v14m0 0-3-3m3 3 3-3M16 19V5m0 0-3 3m3-3 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="od-sr-only">Sort organizations</span>
+                <select name="sort" aria-label="Sort organizations" onchange="this.form.submit()">
+                    @foreach($sortOptions as $sortKey => $sortLabel)
+                        <option value="{{ $sortKey }}" @selected($sort === $sortKey)>{{ $sortLabel }}</option>
+                    @endforeach
+                </select>
+            </label>
         </form>
 
         <span style="margin-left:auto; background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">
@@ -73,10 +82,10 @@
 
     @if($advocacyOptions->isNotEmpty())
         <div class="od-chips">
-            <a href="{{ route('organizations.index', array_filter(['q' => $term, 'classification' => $classification])) }}"
+            <a href="{{ route('organizations.index', array_filter(['q' => $term, 'classification' => $classification, 'sort' => $sort])) }}"
                class="od-chip {{ $advocacy ? '' : 'is-on' }}">All</a>
             @foreach($advocacyOptions as $key => $label)
-                <a href="{{ route('organizations.index', array_filter(['advocacy' => $key, 'q' => $term, 'classification' => $classification])) }}"
+                <a href="{{ route('organizations.index', array_filter(['advocacy' => $key, 'q' => $term, 'classification' => $classification, 'sort' => $sort])) }}"
                    class="od-chip {{ $advocacy === $key ? 'is-on' : '' }}">{{ $label }}</a>
             @endforeach
         </div>
