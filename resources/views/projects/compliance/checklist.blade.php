@@ -8,10 +8,21 @@
     <header class="cc-heading"><div><span class="cc-reference">CSA OFFICE</span><h1>Standard requirements</h1><p>Set the checklist project initiators receive after CELP Head endorsement.</p></div></header>
     @include('projects.compliance.partials.feedback')
     <div class="cc-notice cc-notice--neutral"><x-ui-icon name="file" :size="18" /><span>Required/Optional changes apply to open activity checklists, including documents under review, unless you choose future activities only. Cleared and archived records keep their history. Other edits apply to future checklists.</span></div>
-    @if($duplicateNames->isNotEmpty())<div class="cc-notice cc-notice--warning" role="status"><x-ui-icon name="circle-help" :size="18" /><div><strong>Repeated document names found</strong><p>{{ $duplicateNames->join('; ') }}. Review these entries before adding more requirements.</p></div></div>@endif
+    @if($duplicateNames->isNotEmpty())<div class="cc-notice cc-notice--warning" role="status"><x-ui-icon name="circle-help" :size="18" /><div><strong>Identical document titles found</strong><p>{{ $duplicateNames->join('; ') }}. Review these entries before adding more requirements.</p></div></div>@endif
     <div class="cc-standards-layout">
         <section class="cc-standards" aria-label="Standard checklist items">
+            <div class="cc-standard-filters" data-cc-requirement-filters>
+                <div class="cc-standard-filter-buttons" role="group" aria-label="Filter requirements by activity location">
+                    <button type="button" data-cc-location-filter="all" aria-pressed="true">All activities</button>
+                    <button type="button" data-cc-location-filter="in_campus" aria-pressed="false">In-campus</button>
+                    <button type="button" data-cc-location-filter="within_province" aria-pressed="false">Out-campus · within province</button>
+                    <button type="button" data-cc-location-filter="outside_province" aria-pressed="false">Out-campus · outside province</button>
+                </div>
+                <p class="cc-standard-filter-help">Location views include shared requirements and the matching Activity Form 1. Older Optional entries may overlap newer Required ones; review and deactivate only after confirming CSA policy.</p>
+                <p class="cc-standard-filter-count" data-cc-requirement-count aria-live="polite">Showing {{ $requirements->count() }} {{ \Illuminate\Support\Str::plural('requirement', $requirements->count()) }}</p>
+            </div>
             @forelse($requirements as $requirement)
+                <div class="cc-standard-filter-item" data-cc-standard data-location-scope="{{ $requirement->location_scope ?? 'all' }}" data-requirement-state="{{ ! $requirement->is_active ? 'inactive' : ($requirement->is_required ? 'required' : 'optional') }}" data-requirement-condition="{{ $requirement->condition_key ?? 'always' }}">
                 <details class="cc-standard"><summary><x-ui-icon name="file" :size="18" /> {{ $requirement->title }} <span class="cc-status">{{ ! $requirement->is_active ? 'Inactive' : ($requirement->is_required ? 'Required' : 'Optional') }} · {{ ['all' => 'All activities', 'classified' => 'All three categories', 'in_campus' => 'In-campus', 'within_province' => 'Within province', 'outside_province' => 'Outside province'][$requirement->location_scope ?? 'all'] ?? 'All activities' }}</span><x-ui-icon name="pencil" :size="15" /></summary>
                     @php($counts = $impactCounts[$requirement->id] ?? ['required' => 0, 'optional' => 0])
                     <form method="POST" action="{{ route('csa.requirements.update', $requirement) }}" data-cc-standard-form data-required-count="{{ $counts['required'] }}" data-optional-count="{{ $counts['optional'] }}">@csrf @method('PUT')
@@ -28,6 +39,7 @@
                         <div class="cc-footer"><button class="cc-button" type="submit"><x-ui-icon name="check-circle" :size="16" /> Save requirement</button></div>
                     </form>
                 </details>
+                </div>
             @empty<div class="cc-card cc-empty"><x-ui-icon name="clipboard" :size="28" /><h3>No standard requirements yet</h3><p>Add the documents your office actually requires. You can link an existing CSA form to each item.</p><a href="{{ route('templates.manage') }}">Manage CSA forms</a></div>@endforelse
         </section>
         <section class="cc-card" aria-labelledby="new-requirement-title"><h2 id="new-requirement-title">Add a requirement</h2><p class="cc-intro">Use a clear document name and tell initiators what to provide.</p>

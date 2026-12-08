@@ -34,6 +34,53 @@ document.addEventListener('DOMContentLoaded', () => {
         updateImpact();
     });
 
+    const requirementFilters = document.querySelector('[data-cc-requirement-filters]');
+    if (requirementFilters) {
+        const filterButtons = [...requirementFilters.querySelectorAll('[data-cc-location-filter]')];
+        const requirementCards = [...document.querySelectorAll('[data-cc-standard]')];
+        const count = requirementFilters.querySelector('[data-cc-requirement-count]');
+        const empty = document.querySelector('[data-cc-requirement-empty]');
+        const conditionLabels = {
+            overnight_physical: 'Applies when: overnight or physical activities',
+            speaker: 'Applies when: a speaker is involved',
+            budget: 'Applies when: a budget applies, and always outside the province',
+            waiver_medical: 'Applies when: out-campus, or in-campus overnight/physical activities',
+        };
+
+        requirementCards.forEach((card) => {
+            const label = conditionLabels[card.dataset.requirementCondition];
+            const summary = card.querySelector('summary');
+            const status = summary?.querySelector('.cc-status');
+            if (label && summary && status) {
+                const condition = document.createElement('span');
+                condition.className = 'cc-standard-condition';
+                condition.textContent = label;
+                summary.insertBefore(condition, status);
+            }
+        });
+
+        const applyLocationFilter = (location) => {
+            let visible = 0;
+            requirementCards.forEach((card) => {
+                const scope = card.dataset.locationScope || 'all';
+                const matches = location === 'all' || scope === 'all' || scope === 'classified' || scope === location;
+                card.hidden = !matches;
+                if (matches) visible += 1;
+            });
+
+            filterButtons.forEach((button) => {
+                button.setAttribute('aria-pressed', String(button.dataset.ccLocationFilter === location));
+            });
+            if (count) count.textContent = `Showing ${visible} ${visible === 1 ? 'requirement' : 'requirements'}`;
+            if (empty) empty.hidden = visible > 0 || requirementCards.length === 0;
+        };
+
+        filterButtons.forEach((button) => {
+            button.addEventListener('click', () => applyLocationFilter(button.dataset.ccLocationFilter));
+        });
+        applyLocationFilter('all');
+    }
+
     document.querySelectorAll('[data-cc-dismiss]').forEach((button) => {
         button.addEventListener('click', () => button.closest('[data-cc-feedback]')?.remove());
     });

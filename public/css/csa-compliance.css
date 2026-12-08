@@ -52,3 +52,17 @@
 .csa-applicability__automatic{margin:10px 0 0;padding:10px 12px;border:1px solid #dbe9df;border-radius:8px;background:#f0f8f2;color:#315a3b;font-size:.8rem;line-height:1.5}
 .csa-applicability .error-text{margin-top:5px}
 @media(max-width:650px){.csa-applicability{padding:15px}.csa-applicability__heading{gap:9px}.csa-applicability__tag{font-size:.66rem}.csa-applicability__question{padding:14px 0}.csa-applicability__choices{position:static;margin-top:9px;transform:none}.csa-applicability__choices label{min-width:76px}}
+.cc-standard-filter-item{display:contents}
+.cc-standard-filters{padding:15px 16px;border:1px solid var(--cc-line);border-radius:8px;background:#fff;margin-bottom:2px}
+.cc-standard-filter-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.cc-standard-filter-buttons button{min-height:36px;padding:7px 12px;border:1px solid #cbd8ce;border-radius:999px;background:#fff;color:#315541;font:inherit;font-size:.76rem;font-weight:650;line-height:1.25;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.cc-standard-filter-buttons button:hover{border-color:#6c9a7c;background:#f3f8f4}
+.cc-standard-filter-buttons button[aria-pressed="true"]{border-color:var(--cc-green);background:var(--cc-green);color:#fff}
+.cc-standard-filter-buttons button:focus-visible{outline:3px solid #458978;outline-offset:2px}
+.cc-standard-filter-help{margin:10px 0 0;color:#5b6660;font-size:.76rem;line-height:1.45}
+.cc-standard-filter-count{margin:6px 0 0;color:#315541;font-size:.75rem;font-weight:700}
+.cc-standard-condition{order:2;flex:1 0 100%;margin-left:28px;color:#6a746c;font-size:.72rem;font-weight:500;line-height:1.4}
+.cc-standard summary>.cc-status{order:3}
+.cc-standard summary>svg:last-child{order:4}
+.cc-standard-filter-empty{padding:18px;border:1px dashed #cbd8ce;border-radius:8px;color:#5b6660;background:#fff;font-size:.84rem;text-align:center}
+@media(max-width:650px){.cc-standard-filters{padding:13px}.cc-standard-filter-buttons{gap:6px}.cc-standard-filter-buttons button{flex:1 1 auto}.cc-standard-condition{margin-left:26px}}
