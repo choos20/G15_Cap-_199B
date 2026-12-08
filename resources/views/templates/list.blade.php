@@ -27,8 +27,8 @@
         .tpl-source-unknown { background:#f1f5f9; color:#52665d; }
         .tpl-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
         .tpl-preview-btn, .tpl-download-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
-                            min-width:124px; min-height:42px; padding:0 14px; border-radius:10px; font:inherit;
-                            font-size:0.9rem; font-weight:700; line-height:1; text-decoration:none; white-space:nowrap; }
+                            min-width:124px; min-height:36px; padding:0 14px; border-radius:8px; font:inherit;
+                            font-size:14px; font-weight:500; line-height:1; text-decoration:none; white-space:nowrap; }
         .tpl-preview-btn { color:#087c5b; background:#fff; border:1px solid #087c5b; }
         .tpl-preview-btn:hover { background:#ecfdf5; }
         .tpl-download-btn { color:#fff; background:#087c5b; border:1px solid #087c5b; }
@@ -42,6 +42,11 @@
         .tpl-office select { cursor:pointer; }
         .tpl-submit { border:0; border-radius:999px; padding:10px 18px; background:#0b6a4a; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
         .tpl-search:focus-within, .tpl-office:focus-within, .tpl-submit:focus-visible { outline:2px solid #0b6a4a; outline-offset:2px; }
+        @media (max-width:640px) {
+            .tpl-actions { flex-wrap:nowrap; }
+            .tpl-actions .tpl-preview-btn, .tpl-actions .tpl-download-btn { width:36px; min-width:36px; min-height:36px; padding:0; gap:0; }
+            .tpl-actions .tpl-preview-btn span, .tpl-actions .tpl-download-btn span { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+        }
     </style>
 
     <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px; flex-wrap:wrap">

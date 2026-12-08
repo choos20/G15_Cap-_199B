@@ -5,6 +5,7 @@
 
 @section('content')
     <link rel="stylesheet" href="@versionedAsset('css/template-lifecycle.css')">
+    <script src="@versionedAsset('js/template-actions-menu.js')" defer></script>
     @php
         $templateCount = $templates->count();
         $pdfCount = $templates->filter(fn ($template) => strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)) === 'pdf')->count();
@@ -70,7 +71,7 @@
         .tpl-source-unknown { background:#f1f5f9; color:#52665d; }
         .tpl-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
         .tpl-download-btn, .tpl-replace-btn, .tpl-remove-btn { display:inline-flex; align-items:center; justify-content:center; padding:8px 11px; border-radius:8px; font:inherit; font-size:0.8rem; font-weight:700; text-decoration:none; cursor:pointer; }
-        .tpl-preview-btn, .tpl-download-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:124px; min-height:42px; padding:0 14px; border-radius:10px; font:inherit; font-size:0.9rem; font-weight:700; line-height:1; white-space:nowrap; }
+        .tpl-preview-btn, .tpl-download-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:124px; min-height:36px; padding:0 14px; border-radius:8px; font:inherit; font-size:14px; font-weight:500; line-height:1; white-space:nowrap; }
         .tpl-preview-btn { border:1px solid #087c5b; background:#fff; color:#087c5b; }
         .tpl-preview-btn:hover { background:#ecfdf5; }
         .tpl-download-btn { border:1px solid #087c5b; background:#087c5b; color:#fff; }
@@ -222,21 +223,41 @@
                                     <span>Download</span>
                                 </a>
                                 @if($t->canBeManagedBy(auth()->user()))
-                                    <a class="tpl-replace-btn" href="{{ route('templates.history', $t) }}">History</a>
-                                    @if($archived)
-                                        <form method="POST" action="{{ route('templates.restore', $t) }}" data-confirm data-confirm-title="Restore template?" data-confirm-body="{name} will be available to organizations and participants again." data-confirm-name="{{ $t->original_name }}" data-confirm-ok="Restore template" data-confirm-cancel="Keep archived">
-                                            @csrf
-                                            <button type="submit" class="tpl-replace-btn">Restore</button>
-                                        </form>
-                                    @else
-                                    <form method="POST" action="{{ route('templates.replace', $t->id) }}" enctype="multipart/form-data" style="margin:0" id="tpl-replace-{{ $t->id }}" data-confirm data-confirm-title="Replace this template?" data-confirm-body="The selected file will become the current version of {name}. The previous version will remain in History." data-confirm-name="{{ $t->original_name }}" data-confirm-ok="Replace template">
-                                        @csrf
-                                        <input type="hidden" name="current_version" value="{{ $t->current_version ?? 1 }}">
-                                        <input type="file" name="template" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="if (this.files.length) this.form.requestSubmit()">
-                                        <button type="button" class="tpl-replace-btn" title="The previous version will be preserved in History" onclick="document.querySelector('#tpl-replace-{{ $t->id }} input[type=file]').click()">Replace</button>
-                                    </form>
-                                    <button type="button" class="tpl-archive-btn" data-open-archive data-archive-url="{{ route('templates.archive', $t) }}" data-template-name="{{ $t->original_name }}" data-template-id="{{ $t->id }}">Archive</button>
-                                    @endif
+                                    <div class="tpl-more-actions" data-template-menu>
+                                        <button type="button" class="tpl-more-toggle" data-template-menu-toggle aria-label="More actions" aria-haspopup="menu" aria-expanded="false" aria-controls="tpl-more-menu-{{ $t->id }}">
+                                            <x-ui-icon name="more-horizontal" :size="18" />
+                                        </button>
+                                        <div class="tpl-more-menu" id="tpl-more-menu-{{ $t->id }}" role="menu" hidden>
+                                            <a class="tpl-menu-item" role="menuitem" tabindex="-1" data-template-menu-item href="{{ route('templates.history', $t) }}">
+                                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 4v7h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                                <span>History</span>
+                                            </a>
+                                            @if($archived)
+                                                <form method="POST" action="{{ route('templates.restore', $t) }}" role="none" data-confirm data-confirm-title="Restore template?" data-confirm-body="{name} will be available to organizations and participants again." data-confirm-name="{{ $t->original_name }}" data-confirm-ok="Restore template" data-confirm-cancel="Keep archived">
+                                                    @csrf
+                                                    <button type="submit" class="tpl-menu-item" role="menuitem" tabindex="-1" data-template-menu-item>
+                                                        <x-ui-icon name="restore" :size="18" />
+                                                        <span>Restore</span>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('templates.replace', $t->id) }}" enctype="multipart/form-data" role="none" id="tpl-replace-{{ $t->id }}" data-confirm data-confirm-title="Replace this template?" data-confirm-body="The selected file will become the current version of {name}. The previous version will remain in History." data-confirm-name="{{ $t->original_name }}" data-confirm-ok="Replace template">
+                                                    @csrf
+                                                    <input type="hidden" name="current_version" value="{{ $t->current_version ?? 1 }}">
+                                                    <input type="file" name="template" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="if (this.files.length) this.form.requestSubmit()">
+                                                    <button type="button" class="tpl-menu-item" role="menuitem" tabindex="-1" data-template-menu-item title="The previous version will be preserved in History" onclick="document.querySelector('#tpl-replace-{{ $t->id }} input[type=file]').click()">
+                                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h7m0 0-3-3m3 3-3 3M20 17h-7m0 0 3 3m-3-3 3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                                        <span>Replace file</span>
+                                                    </button>
+                                                </form>
+                                                <div class="tpl-menu-divider" role="separator"></div>
+                                                <button type="button" class="tpl-menu-item tpl-menu-item--archive" role="menuitem" tabindex="-1" data-template-menu-item data-open-archive data-archive-url="{{ route('templates.archive', $t) }}" data-template-name="{{ $t->original_name }}" data-template-id="{{ $t->id }}">
+                                                    <x-ui-icon name="archive" :size="18" />
+                                                    <span>Archive</span>
+                                                </button>
+                                            @endif
+                                        </div>
+                                    </div>
                                 @endif
                             </div>
                         </div>
