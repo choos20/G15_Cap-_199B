@@ -19,7 +19,7 @@
 @endonce
 
 <dialog class="pl-print-options" id="pl-print-options-dialog" data-print-options-dialog
-    data-print-options-config="{{ e(json_encode($dialogConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) }}"
+    data-print-options-config="{{ json_encode($dialogConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
     aria-labelledby="pl-print-options-title">
     <form method="dialog" class="pl-print-options__panel" data-print-options-form>
         <header class="pl-print-options__header">
