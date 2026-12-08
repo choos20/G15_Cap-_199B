@@ -16,7 +16,12 @@
     <style>
         .or-report { min-width:0; }
         .or-back { display:inline-flex; }
-        .or-toolbar { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:10px; padding:18px; border:1px solid #e3ece7; border-radius:18px; background:linear-gradient(135deg,#ffffff 0%,#f9fcfa 100%); box-shadow:0 10px 26px rgba(11,42,42,.045); }
+        .or-toolbar { display:grid; gap:14px; margin-bottom:10px; padding:18px; border:1px solid #e3ece7; border-radius:18px; background:linear-gradient(135deg,#ffffff 0%,#f9fcfa 100%); box-shadow:0 10px 26px rgba(11,42,42,.045); overflow:visible; }
+        .or-filter-row { display:grid; grid-template-columns:minmax(120px,.8fr) minmax(140px,.9fr) minmax(200px,1.35fr) minmax(200px,1.25fr) minmax(160px,1fr) minmax(170px,1fr); gap:12px; align-items:end; }
+        .or-report--completion .or-filter-row { grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .or-date-row { display:grid; grid-template-columns:minmax(188px,1fr) minmax(188px,1fr) auto; gap:12px; align-items:end; }
+        .or-filter-row .or-field,.or-date-row .or-field { min-width:0; }
+        .or-filter-row .or-field select { width:100%; min-width:0; }
         .or-field { display:flex; flex:0 1 auto; flex-direction:column; gap:7px; min-width:142px; }
         .or-field--date { min-width:188px; }
         .or-field label { color:#5f756c; font-size:.7rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
@@ -37,7 +42,7 @@
         .or-date-picker.is-open .or-date-chevron { transform:rotate(180deg); }
         .or-calendar { position:absolute; top:calc(100% + 10px); left:0; z-index:70; width:min(320px,calc(100vw - 32px)); padding:14px; border:1px solid #dce9e3; border-radius:17px; background:#fff; box-shadow:0 22px 46px rgba(11,42,42,.18); }
         .or-calendar[hidden] { display:none; }
-        .or-date-picker--to .or-calendar { right:0; left:auto; }
+        .or-date-picker--to .or-calendar { right:auto; left:0; }
         .or-calendar-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:13px; }
         .or-calendar-title { color:#173e34; font-size:.9rem; font-weight:800; }
         .or-calendar-nav { display:grid; place-items:center; width:31px; height:31px; padding:0; border:1px solid #dfebe5; border-radius:9px; background:#fff; color:#49645a; cursor:pointer; transition:background .16s ease,border-color .16s ease,color .16s ease; }
@@ -54,7 +59,7 @@
         .or-calendar-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding-top:11px; border-top:1px solid #edf2ef; }
         .or-calendar-action { padding:4px 0; border:0; background:none; color:#087c5b; font:inherit; font-size:.77rem; font-weight:800; cursor:pointer; }
         .or-calendar-action:hover { color:#065f46; text-decoration:underline; }
-        .or-actions { display:flex; gap:8px; margin-left:auto; }
+        .or-actions { display:flex; justify-content:flex-end; gap:8px; margin-left:auto; }
         .or-button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 15px; border:1px solid #d9e5df; border-radius:11px; background:#fff; color:#334b42; font:inherit; font-size:.84rem; font-weight:800; text-decoration:none; cursor:pointer; transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease; }
         .or-button:hover { border-color:#9ed4bd; background:#f8fffb; box-shadow:0 7px 16px rgba(11,42,42,.07); transform:translateY(-1px); }
         .or-button-primary { border-color:#0b7656; background:#0b7656; color:#fff; box-shadow:0 7px 14px rgba(11,118,86,.16); }
@@ -104,9 +109,16 @@
         .or-report--completion .or-table tbody tr:hover { background:#f8f9f8; }
         .or-actions { flex-wrap:wrap; }
         .or-button svg { width:16px; height:16px; margin-right:6px; }
+        @media(max-width:1100px) {
+            .or-filter-row { grid-template-columns:repeat(3,minmax(0,1fr)); }
+            .or-report--completion .or-filter-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .or-date-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .or-actions { grid-column:1/-1; }
+        }
         @media(max-width:700px) {
             .or-toolbar { padding:14px; }
-            .or-field,.or-field--date { flex:1 1 calc(50% - 8px); min-width:0; }
+            .or-filter-row,.or-report--completion .or-filter-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .or-date-row { grid-template-columns:1fr; }
             .or-actions { width:100%; margin-left:0; }
             .or-actions>* { flex:1; }
             .or-feedback { grid-template-columns:1fr; }
@@ -114,8 +126,9 @@
             .or-track { grid-column:1/-1; grid-row:2; }
         }
         @media(max-width:460px) {
-            .or-field,.or-field--date { flex-basis:100%; }
+            .or-filter-row,.or-report--completion .or-filter-row { grid-template-columns:1fr; }
             .or-calendar { position:fixed; top:auto; right:12px; bottom:12px; left:12px; width:auto; }
+            .or-date-picker--to .or-calendar { right:12px; left:12px; }
         }
         @media print {
             @page { size:landscape; margin:12mm; }
@@ -161,6 +174,7 @@
         </div>
         <x-back-button class="or-back" href="{{ route('student_org.reports') }}">Back to performance reports</x-back-button>
         <form method="GET" class="or-toolbar">
+        <div class="or-filter-row">
         <div class="or-field">
             <label for="ay">Academic year</label>
             <select name="ay" id="ay">
@@ -196,7 +210,7 @@
         </div>
         @endif
         @if($report === 'attendance')
-            <div class="or-field" style="min-width:230px; flex:1 1 230px;">
+            <div class="or-field">
                 <label for="project">Activity</label>
                 <select name="project" id="project">
                     <option value="">All activities</option>
@@ -239,6 +253,8 @@
                 </select>
             </div>
         @endif
+        </div>
+        <div class="or-date-row">
         <div class="or-field or-field--date">
             <label for="from">Submitted from</label>
             <div class="or-date-picker" data-date-picker data-date-field="from">
@@ -290,6 +306,7 @@
             @if(in_array($report, ['attendance', 'activity-completion'], true))<a class="or-button pl-date-action pl-date-action-secondary" href="{{ route('student_org.reports.show', ['report' => $report]) }}">Reset</a>@endif
             <a class="or-button" href="{{ route('student_org.reports.show', array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">CSV</a>
             <button type="button" class="or-button" onclick="window.print()">Print</button>
+        </div>
         </div>
         </form>
         @if($report === 'attendance')
