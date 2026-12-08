@@ -88,18 +88,18 @@ optgroup {
     font-weight: 600 !important;
 }
 
-/* Preserve status meaning: success stays green, errors stay red, and only
-   inactive or unassigned states use a neutral gray treatment. */
+/* Preserve status meaning: active stays green, while inactive/error states stay red. */
 .content :where(.sec-status.is-on, .ua-status-active, .wa-state:not([class*="empty"])) {
     color: #14532d !important;
     background-color: #bbf7d0 !important;
 }
 
-.content :where(.sec-status.is-off, .ua-status-inactive, .wa-state--empty) {
+.content :where(.wa-state--empty) {
     color: var(--ui-badge-text) !important;
     background-color: var(--ui-badge-background) !important;
 }
 
+.content .sec-status.is-off,
 .content .ua-status-inactive {
     color: #b91c1c !important;
     background-color: #fff1f2 !important;

@@ -24,7 +24,7 @@
     .erd-crumbs { display:flex; align-items:center; gap:7px; color:#64786e; font-size:.84rem; }
     .erd-crumbs a { color:#0b6a4a; font-weight:800; text-decoration:none; }
     .erd-crumbs a:hover { text-decoration:underline; }
-    .erd-hero { padding:23px; border:1px solid #ccecdf; border-radius:18px; background:linear-gradient(120deg,#f0fdf7 0%,#fff 68%); box-shadow:0 8px 24px rgba(11,42,42,.06); }
+    .erd-hero { padding:23px; border:1px solid #ccecdf; border-radius:18px; background:#fff; box-shadow:0 8px 24px rgba(11,42,42,.06); }
     .erd-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; }
     .erd-heading h1 { margin:0; color:#123f33; font-size:clamp(1.35rem,2.6vw,1.85rem); line-height:1.2; }
     .erd-heading p { margin:8px 0 0; color:#52665d; font-size:.92rem; }
