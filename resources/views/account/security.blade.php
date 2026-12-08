@@ -38,7 +38,7 @@
         .sec-status { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; font-size:.72rem; font-weight:800; }
         .sec-status.is-on { background:#ecfdf5; color:#047857; }
         .sec-status.is-required { background:#eff6ff; color:#1d4ed8; }
-        .sec-status.is-off { background:#fff1f2; color:#b91c1c; border:1px solid #fecaca; }
+        #mfa .sec-status.is-off { background:#fff1f2 !important; color:#b91c1c !important; border:1px solid #fecaca !important; }
         .sec-status-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
         .sec-setting-meta { margin-top:16px; padding-top:14px; border-top:1px solid #eef2f7; color:#52665d; font-size:.77rem; line-height:1.5; }
         .sec-inline-form { margin-top:16px; padding-top:16px; border-top:1px solid #eef2f7; }

@@ -178,30 +178,34 @@
     .er-table-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid #edf3ef; }
     .er-table-head h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-table-head p { margin:4px 0 0; color:#64786e; font-size:.82rem; }
-    .er-table-scroll { width:100%; min-width:0; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; }
-    .er-table { display:table !important; width:100%; min-width:1280px; max-width:none !important; table-layout:fixed; border-collapse:collapse; }
-    .er-table .er-col-title { width:15%; }
-    .er-table .er-col-organization { width:14%; }
+    .er-table-scroll { width:100%; min-width:0; max-height:min(70vh,680px); overflow-x:auto; overflow-y:auto; overscroll-behavior:contain; }
+    .er-table { display:table !important; width:100%; min-width:1360px; max-width:none !important; table-layout:fixed; border-collapse:collapse; }
+    .er-table .er-col-title { width:16%; }
+    .er-table .er-col-organization { width:18%; }
     .er-table .er-col-date { width:9%; }
     .er-table .er-col-eligible { width:7%; }
-    .er-table .er-col-responses { width:9%; }
-    .er-table .er-col-response-rate { width:11%; }
-    .er-table .er-col-average { width:9%; }
-    .er-table .er-col-status { width:16%; }
+    .er-table .er-col-responses { width:8%; }
+    .er-table .er-col-response-rate { width:10%; }
+    .er-table .er-col-average { width:8%; }
+    .er-table .er-col-status { width:14%; }
     .er-table .er-col-action { width:10%; }
-    .er-table th { padding:11px 10px; color:#52665d; border-bottom:1px solid #dfeae5; font-size:.72rem; font-weight:850; letter-spacing:.04em; line-height:1.35; text-align:left; text-transform:uppercase; white-space:nowrap; vertical-align:bottom; }
+    .er-table th { position:sticky; top:0; z-index:2; padding:11px 16px; color:#52665d; border-bottom:1px solid #dfeae5; background:#fff; font-size:.72rem; font-weight:850; letter-spacing:.04em; line-height:1.35; text-align:left; text-transform:uppercase; white-space:nowrap; vertical-align:middle; }
     .er-sort-link { display:inline-flex; align-items:center; flex-wrap:nowrap; gap:5px; max-width:100%; color:inherit; text-decoration:none; white-space:nowrap; }
     .er-sort-link:hover { color:#0b6a4a; }
     .er-sort-marker { color:#0b6a4a; font-size:.85rem; }
-    .er-table td { padding:13px; color:#243d33; border-bottom:1px solid #f0f4f2; font-size:.86rem; vertical-align:top; }
-    .er-table td:nth-child(1),.er-table td:nth-child(2) { overflow-wrap:anywhere; }
-    .er-table td:nth-child(8) { vertical-align:middle; white-space:nowrap; }
+    .er-table td { padding:12px 16px; color:#243d33; border-bottom:1px solid #f0f4f2; font-size:.86rem; vertical-align:middle; }
+    .er-table td:nth-child(1) { overflow:hidden; }
+    .er-table td:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .er-activity-title,.er-activity-subtitle { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .er-organization-name { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .er-table td:nth-child(8) { white-space:nowrap; }
     .er-table .er-status-pill { white-space:nowrap; }
     .er-table td:last-child { white-space:nowrap; }
     .er-table tr:last-child td { border-bottom:0; }
     .er-table tr:hover td { background:#fbfefc; }
     .er-activity-title { color:#0b6a4a; font-weight:800; }
     .er-muted { margin-top:3px; color:#64786e; font-size:.76rem; }
+    .er-activity-subtitle { margin-top:3px; color:#64786e; font-size:.76rem; }
     .er-number { color:#123f33; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .er-link { color:#0b6a4a; font-weight:800; text-decoration:none; white-space:nowrap; }
     .er-link:hover { text-decoration:underline; }
@@ -615,11 +619,14 @@
                                 $responses = $rowType === 'implementer'
                                     ? ($evaluation?->implementer_responses_count ?? 0)
                                     : ($rowType === 'beneficiary' ? ($evaluation?->beneficiary_responses_count ?? 0) : ($evaluation?->responses_count ?? 0));
+                                $organizationName = $activity->creator?->organization_name ?: $activity->creator?->name ?: 'Unknown';
+                                $organizationDetail = $activity->creator?->org_college ?: $activity->creator?->affiliation ?: role_label($activity->creator?->role);
+                                $organizationTooltip = $organizationName.($organizationDetail ? ' — '.$organizationDetail : '');
                                 [$statusLabel, $statusBackground, $statusColor] = $statusMeta[$activity->evaluation_status];
                             @endphp
                             <tr>
-                                <td><div class="er-activity-title">{{ $activity->title }}</div><div class="er-muted">{{ $activity->category ?: 'Uncategorized' }}</div></td>
-                                <td><div>{{ $activity->creator?->organization_name ?: $activity->creator?->name ?: 'Unknown' }}</div><div class="er-muted">{{ $activity->creator?->org_college ?: $activity->creator?->affiliation ?: role_label($activity->creator?->role) }}</div></td>
+                                <td><div class="er-activity-title">{{ $activity->title }}</div><div class="er-activity-subtitle">{{ $activity->category ?: 'Uncategorized' }}</div></td>
+                                <td title="{{ $organizationTooltip }}"><span class="er-organization-name">{{ $organizationName }}</span></td>
                                 <td class="er-number">{{ $activity->event_date?->format('M j, Y') ?: 'N/A' }}</td>
                                 <td class="er-number">{{ $eligible ?? 'N/A' }}</td>
                                 <td class="er-number">{{ $responses }}</td>
