@@ -8,6 +8,7 @@ use App\Models\EvaluationCriterion;
 use App\Models\EvaluationCustomAnswer;
 use App\Models\EvaluationCustomQuestion;
 use App\Models\EvaluationResponse;
+use App\Models\EvaluationResponseEvidence;
 use App\Models\EvaluationResponseRating;
 use App\Support\AcademicPeriod;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * Beneficiary evaluations for completed activities.
@@ -202,6 +204,22 @@ class EvaluationController extends Controller
         return Evaluation::firstOrCreate(['announcement_id' => $announcement->id]);
     }
 
+    /** Ensure a new activity gets its own copy of the five default criteria. */
+    private function criteriaFor(Evaluation $evaluation, string $respondentType)
+    {
+        if (! $evaluation->criterionSelections()->where('respondent_type', $respondentType)->exists()) {
+            EvaluationCriterion::active($respondentType)->values()->each(
+                fn ($criterion, int $index) => $evaluation->criterionSelections()->create([
+                    'criterion_id' => $criterion->id,
+                    'respondent_type' => $respondentType,
+                    'sort_order' => $index,
+                ])
+            );
+        }
+
+        return $evaluation->criteriaFor($respondentType);
+    }
+
     public function encode(Request $request, Announcement $announcement)
     {
         $this->authorizeEncoding($request, $announcement);
@@ -217,9 +235,18 @@ class EvaluationController extends Controller
         $editResponse = $request->query('edit_response')
             ? $evaluation->responses()
                 ->where('respondent_type', $respondentType)
-                ->with(['ratings', 'customAnswers'])
+                ->with([
+                    'ratings',
+                    'customAnswers',
+                    'evidence' => fn ($query) => $query->select([
+                        'id', 'evaluation_response_id', 'original_name', 'file_mime', 'file_size', 'uploaded_by', 'created_at',
+                    ]),
+                ])
                 ->findOrFail($request->query('edit_response'))
             : null;
+
+        $criteria = $this->criteriaFor($evaluation, $respondentType);
+        $availableCriteria = EvaluationCriterion::active($respondentType);
 
         return view('STUDENT_ORGANIZATION_PRESIDENT.evaluations.encode', [
             'announcement' => $announcement->load('creator'),
@@ -229,12 +256,14 @@ class EvaluationController extends Controller
             'savedResponses' => $evaluation->responses()
                 ->where('respondent_type', $respondentType)
                 ->orderBy('id')
-                ->get(['id', 'evaluation_id', 'respondent_type', 'created_at']),
+                ->get(['id', 'evaluation_id', 'respondent_type', 'form_number', 'created_at']),
             'respondentTypes' => [
                 'beneficiary' => 'Beneficiary',
                 'implementer' => 'Student Volunteer / Implementer',
             ],
-            'criteria' => EvaluationCriterion::active($respondentType),
+            'criteria' => $criteria,
+            'availableCriteria' => $availableCriteria,
+            'selectedCriterionIds' => $criteria->pluck('id')->map(fn ($id) => (int) $id)->all(),
             'heardAboutOptions' => EvaluationResponse::heardAboutOptions($respondentType),
             'customQuestions' => $evaluation->customQuestions()
                 ->where('respondent_type', $respondentType)
@@ -246,6 +275,10 @@ class EvaluationController extends Controller
                 ->groupBy('respondent_type')
                 ->pluck('total', 'respondent_type'),
             'encodedCount' => $evaluation->responses()->where('respondent_type', $respondentType)->count(),
+            'evidenceCount' => $evaluation->responses()
+                ->where('respondent_type', $respondentType)
+                ->whereHas('evidence')
+                ->count(),
             'totalEncodedCount' => $evaluation->responses()->count(),
             'runningAverage' => $evaluation->overallAverage($respondentType),
             'criterionAverages' => $evaluation->averagesByCriterion($respondentType),
@@ -292,7 +325,7 @@ class EvaluationController extends Controller
                 404
             );
         }
-        $criteria = EvaluationCriterion::active($respondentType);
+        $criteria = $this->criteriaFor($evaluation, $respondentType);
         $questions = $evaluation->customQuestions()
             ->where('respondent_type', $respondentType)
             ->orderBy('sort_order')
@@ -305,6 +338,7 @@ class EvaluationController extends Controller
             'suggestions' => ['nullable', 'string', 'max:1000'],
             'observations' => ['nullable', 'string', 'max:1000'],
             'volunteer_interest' => ['nullable', 'in:yes,no,maybe'],
+            'evidence' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
         ];
         $messages = [];
 
@@ -333,7 +367,39 @@ class EvaluationController extends Controller
 
         $data = $request->validate($rules, $messages);
 
-        DB::transaction(function () use ($data, $evaluation, $criteria, $questions, $respondentType, $request, &$response) {
+        $evidenceFile = $request->file('evidence');
+        if (! $evidenceFile && ! ($response && $response->evidence()->exists())) {
+            return Redirect::back()
+                ->withErrors(['evidence' => 'Attach the scanned or photographed paper form before saving this response.'])
+                ->withInput();
+        }
+
+        $evidenceBytes = null;
+        $evidenceName = null;
+        $evidenceMime = null;
+        if ($evidenceFile) {
+            $evidenceBytes = $evidenceFile->get();
+            abort_unless(is_string($evidenceBytes) && $evidenceBytes !== '', 422, 'The evidence file could not be read. Please retry the upload.');
+            $evidenceName = preg_replace(
+                '/[\r\n\0]/',
+                '',
+                basename(str_replace('\\', '/', $evidenceFile->getClientOriginalName()))
+            ) ?: 'evaluation-proof';
+            $evidenceMime = $evidenceFile->getMimeType() ?: 'application/octet-stream';
+        }
+
+        DB::transaction(function () use (
+            $data,
+            $evaluation,
+            $criteria,
+            $questions,
+            $respondentType,
+            $request,
+            $evidenceBytes,
+            $evidenceName,
+            $evidenceMime,
+            &$response
+        ) {
             $attributes = [
                 'heard_about' => $data['heard_about'] ?? null,
                 'heard_about_sources' => $data['heard_about_sources'] ?? null,
@@ -347,9 +413,26 @@ class EvaluationController extends Controller
                 $response = EvaluationResponse::create($attributes + [
                     'evaluation_id' => $evaluation->id,
                     'respondent_type' => $respondentType,
+                    'form_number' => (int) $evaluation->responses()
+                        ->where('respondent_type', $respondentType)
+                        ->max('form_number') + 1,
                     'source' => EvaluationResponse::SOURCE_PAPER,
                     'encoded_by' => $request->user()->id,
                 ]);
+            }
+
+            if ($evidenceBytes !== null) {
+                EvaluationResponseEvidence::updateOrCreate(
+                    ['evaluation_response_id' => $response->id],
+                    [
+                        'original_name' => $evidenceName,
+                        'file_mime' => $evidenceMime,
+                        'file_size' => strlen($evidenceBytes),
+                        'file_sha256' => hash('sha256', $evidenceBytes),
+                        'file_data' => $evidenceBytes,
+                        'uploaded_by' => $request->user()->id,
+                    ]
+                );
             }
 
             foreach ($criteria as $criterion) {
@@ -510,6 +593,49 @@ class EvaluationController extends Controller
             'announcement' => $announcement,
             'respondent_type' => $respondentType,
         ])->with('status', 'Custom question removed.');
+    }
+
+    /** Save the default rating criteria for this activity only. */
+    public function updateCriteria(Request $request, Announcement $announcement)
+    {
+        $this->authorizeEncoding($request, $announcement);
+        $evaluation = $this->batchFor($announcement);
+        abort_if($evaluation->isSubmitted(), 403, 'This evaluation batch has been submitted and can no longer be edited.');
+        abort_if($evaluation->responses()->exists(), 403, 'Rating questions are locked after the first response is saved.');
+
+        $data = $request->validate([
+            'respondent_type' => ['required', 'in:beneficiary,implementer'],
+            'criteria' => ['required', 'array', 'min:1'],
+            'criteria.*' => ['integer'],
+        ], [
+            'criteria.min' => 'Keep at least one default rating question, or add a custom rating question below.',
+        ]);
+
+        $criterionIds = array_values(array_unique(array_map('intval', $data['criteria'])));
+        $available = EvaluationCriterion::active($data['respondent_type'])
+            ->whereIn('id', $criterionIds)
+            ->get()
+            ->keyBy('id');
+
+        if ($available->count() !== count($criterionIds)) {
+            return Redirect::back()->withErrors(['criteria' => 'One or more selected rating questions is not available.']);
+        }
+
+        DB::transaction(function () use ($evaluation, $data, $criterionIds): void {
+            $evaluation->criterionSelections()->where('respondent_type', $data['respondent_type'])->delete();
+            foreach ($criterionIds as $index => $criterionId) {
+                $evaluation->criterionSelections()->create([
+                    'criterion_id' => $criterionId,
+                    'respondent_type' => $data['respondent_type'],
+                    'sort_order' => $index,
+                ]);
+            }
+        });
+
+        return Redirect::route('evaluations.encode', [
+            'announcement' => $announcement,
+            'respondent_type' => $data['respondent_type'],
+        ])->with('status', 'Rating questions updated for this activity.');
     }
 
     /** Record the beneficiary headcount, so progress reads "12 of 38". */
@@ -681,7 +807,13 @@ class EvaluationController extends Controller
         abort_if($evaluation === null, 404, 'No evaluation has been started for this activity.');
 
         $responses = $evaluation->responses()
-            ->with(['customAnswers.question'])
+            ->with([
+                'customAnswers.question',
+                'encoder:id,name',
+                'evidence' => fn ($query) => $query->select([
+                    'id', 'evaluation_response_id', 'original_name', 'file_mime', 'file_size', 'uploaded_by', 'created_at',
+                ]),
+            ])
             ->orderBy('created_at')
             ->get();
         $responsesByType = $responses->groupBy('respondent_type');
@@ -694,16 +826,17 @@ class EvaluationController extends Controller
             'implementer' => $evaluation->overallAverage('implementer'),
         ];
 
-        $criteria = EvaluationCriterion::query()
-            ->where(function ($query) use ($averages) {
-                $query->where('is_active', true)
-                    ->orWhereIn('id', array_merge(
-                        array_keys($averages['beneficiary']),
-                        array_keys($averages['implementer'])
-                    ));
-            })
-            ->orderBy('sort_order')
-            ->get();
+        $criteria = collect(['beneficiary', 'implementer'])
+            ->flatMap(fn (string $type) => $evaluation->criteriaFor($type))
+            ->merge(EvaluationCriterion::query()
+                ->whereIn('id', array_merge(
+                    array_keys($averages['beneficiary']),
+                    array_keys($averages['implementer'])
+                ))
+                ->get())
+            ->unique('id')
+            ->sortBy(fn ($criterion) => $criterion->respondent_type.'|'.str_pad((string) $criterion->sort_order, 4, '0', STR_PAD_LEFT))
+            ->values();
         $customQuestions = $evaluation->customQuestions()
             ->with(['answers.response'])
             ->orderBy('respondent_type')
@@ -719,6 +852,7 @@ class EvaluationController extends Controller
             'responsesByType' => $responsesByType,
             'customQuestions' => $customQuestions,
             'responseCount' => $responses->count(),
+            'evidenceCount' => $responses->filter(fn ($response) => $response->evidence !== null)->count(),
             'countsBySource' => $evaluation->countsBySource(),
             'sourceCounts' => $responses->pluck('heard_about_sources')->filter()
                 ->flatten()->countBy()->all(),
@@ -731,6 +865,34 @@ class EvaluationController extends Controller
             'canEncode' => $this->canManageEvaluation($request->user(), $announcement, $evaluation),
             'submissionWarning' => $this->submissionWarning($evaluation),
             'history' => $evaluation->history()->with('user')->orderByDesc('id')->get(),
+        ]);
+    }
+
+    /** Stream a proof file only to the activity owner or authorized oversight staff. */
+    public function evidence(Request $request, EvaluationResponse $response)
+    {
+        $evaluation = $response->evaluation()->with('announcement')->firstOrFail();
+        $this->authorizeViewing($request, $evaluation->announcement);
+
+        $evidence = $response->evidence()->firstOrFail();
+        $bytes = $evidence->file_data;
+        abort_unless(is_string($bytes) && $bytes !== '', 404, 'Evidence file is unavailable.');
+
+        $disposition = $request->boolean('download')
+            ? HeaderUtils::DISPOSITION_ATTACHMENT
+            : HeaderUtils::DISPOSITION_INLINE;
+        $safeName = preg_replace(
+            '/[\r\n\0]/',
+            '',
+            basename(str_replace('\\', '/', (string) $evidence->original_name))
+        ) ?: 'evaluation-proof';
+
+        return response($bytes, 200, [
+            'Content-Type' => $evidence->file_mime,
+            'Content-Length' => (string) strlen($bytes),
+            'Content-Disposition' => HeaderUtils::makeDisposition($disposition, $safeName),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 }

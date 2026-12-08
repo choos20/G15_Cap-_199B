@@ -290,13 +290,13 @@
     <details class="erd-private">
         <summary>Anonymized individual response overview</summary>
         <div class="erd-private-body">
-            <p class="erd-intro">This view contains response numbers only. Respondent names, account IDs, and encoder identities are intentionally not exposed.</p>
+            <p class="erd-intro">Respondent names and account IDs remain hidden. Authorized reviewers can see the PI uploader and private proof metadata for each encoded form.</p>
             @if($responseRows->isEmpty())
                 <div class="erd-empty">No individual responses are available.</div>
             @else
                 <div class="erd-table-wrap">
                     <table class="erd-table">
-                        <thead><tr><th>Response</th><th>Respondent type</th><th>Source</th><th>Average rating</th><th>Ratings recorded</th></tr></thead>
+                        <thead><tr><th>Response</th><th>Respondent type</th><th>Source</th><th>Average rating</th><th>Ratings recorded</th><th>Uploader / timestamp</th><th>Private proof</th></tr></thead>
                         <tbody>
                             @foreach($responseRows as $row)
                                 <tr>
@@ -305,13 +305,26 @@
                                     <td>{{ $row['source'] }}</td>
                                     <td class="erd-number"><x-rating-stars compact :value="$row['average']" label="Response average rating" /></td>
                                     <td class="erd-number">{{ $row['rating_count'] }}</td>
+                                    <td>
+                                        <strong>{{ $row['evidence']['uploaded_by'] ?? $row['encoded_by'] }}</strong><br>
+                                        <small>{{ ($row['evidence']['uploaded_at'] ?? $row['encoded_at'])?->timezone(config('app.display_timezone', 'Asia/Manila'))->format('M j, Y g:i A') ?? 'Timestamp unavailable' }}</small>
+                                    </td>
+                                    <td>
+                                        @if($row['evidence'])
+                                            <a class="er-link" href="{{ $row['evidence']['view_url'] }}" target="_blank" rel="noopener">View proof</a>
+                                            <br><a class="er-link" href="{{ $row['evidence']['download_url'] }}">Download</a>
+                                            <small style="display:block; max-width:180px; overflow-wrap:anywhere">{{ $row['evidence']['name'] }}</small>
+                                        @else
+                                            <span style="color:#9a3412">Not attached</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
             @endif
-            <div class="erd-privacy"><strong>Privacy safeguard:</strong> ProjectLink's current evaluation workflow does not store respondent identities with these forms. This page keeps that response data anonymous.</div>
+            <div class="erd-privacy"><strong>Privacy safeguard:</strong> ProjectLink does not store respondent identities with these forms. Uploader and evidence metadata are shown only to authorized reviewers for auditability.</div>
         </div>
     </details>
 

@@ -502,20 +502,29 @@ class EvaluationResultsService
         abort_if($evaluation === null, 404, 'No evaluation has been started for this activity.');
 
         $responses = $evaluation->responses()
-            ->with(['ratings.criterion'])
+            ->with([
+                'ratings.criterion',
+                'encoder:id,name',
+                'evidence' => fn ($query) => $query->select([
+                    'id', 'evaluation_response_id', 'original_name', 'file_mime', 'file_size', 'uploaded_by', 'created_at',
+                ])->with('uploader:id,name'),
+            ])
             ->when($respondentType, fn ($query) => $query->where('respondent_type', $respondentType))
             ->orderBy('id')
             ->get();
         $ratings = $responses->flatMap(fn ($response) => $response->ratings);
         $criterionIds = $ratings->pluck('criterion_id')->filter()->unique()->values();
-        $criteria = EvaluationCriterion::query()
-            ->where(function (Builder $query) use ($criterionIds): void {
-                $query->where('is_active', true)->orWhereIn('id', $criterionIds);
-            })
-            ->when($respondentType, fn (Builder $query) => $query->where('respondent_type', $respondentType))
-            ->orderBy('respondent_type')
-            ->orderBy('sort_order')
-            ->get();
+        $configuredCriteria = collect(['beneficiary', 'implementer'])
+            ->filter(fn (string $type) => $respondentType === null || $respondentType === $type)
+            ->flatMap(fn (string $type) => $evaluation->criteriaFor($type));
+        $criteria = $configuredCriteria
+            ->merge(EvaluationCriterion::query()
+                ->whereIn('id', $criterionIds)
+                ->when($respondentType, fn (Builder $query) => $query->where('respondent_type', $respondentType))
+                ->get())
+            ->unique('id')
+            ->sortBy(fn (EvaluationCriterion $criterion) => $criterion->respondent_type.'|'.str_pad((string) $criterion->sort_order, 4, '0', STR_PAD_LEFT))
+            ->values();
         $ratingsByCriterion = $ratings->groupBy('criterion_id');
 
         $criterionResults = $criteria->map(function (EvaluationCriterion $criterion) use ($ratingsByCriterion): array {
@@ -577,13 +586,25 @@ class EvaluationResultsService
 
         $responseRows = $responses->values()->map(function (EvaluationResponse $response, int $index): array {
             $ratingValues = $response->ratings->pluck('score');
+            $evidence = $response->evidence;
 
             return [
-                'number' => $index + 1,
+                'number' => $response->form_number ?? $index + 1,
                 'type' => $response->respondent_type,
                 'source' => EvaluationResponse::SOURCE_LABELS[$response->source] ?? ucfirst((string) $response->source),
                 'average' => $ratingValues->isEmpty() ? null : round((float) $ratingValues->avg(), 2),
                 'rating_count' => $ratingValues->count(),
+                'encoded_by' => $response->encoder?->name ?? 'Unknown uploader',
+                'encoded_at' => $response->created_at,
+                'evidence' => $evidence ? [
+                    'name' => $evidence->original_name,
+                    'mime' => $evidence->file_mime,
+                    'size' => $evidence->file_size,
+                    'uploaded_by' => $evidence->uploader?->name ?? 'Unknown uploader',
+                    'uploaded_at' => $evidence->created_at,
+                    'view_url' => route('evaluations.responses.evidence', ['response' => $response]),
+                    'download_url' => route('evaluations.responses.evidence', ['response' => $response, 'download' => 1]),
+                ] : null,
             ];
         });
 

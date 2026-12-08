@@ -698,6 +698,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/evaluations/{announcement}/questions/{question}', [EvaluationController::class, 'destroyQuestion'])
         ->name('evaluations.questions.destroy');
 
+    Route::post('/evaluations/{announcement}/criteria', [EvaluationController::class, 'updateCriteria'])
+        ->name('evaluations.criteria.update');
+
     Route::post('/evaluations/{announcement}/target', [EvaluationController::class, 'updateTarget'])
         ->name('evaluations.target');
 
@@ -712,6 +715,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/evaluations/{announcement}/summary', [EvaluationController::class, 'summary'])
         ->name('evaluations.summary');
+
+    Route::get('/evaluation-responses/{response}/evidence', [EvaluationController::class, 'evidence'])
+        ->whereNumber('response')
+        ->name('evaluations.responses.evidence');
 });
 
 Route::controller(OrganizationReportController::class)

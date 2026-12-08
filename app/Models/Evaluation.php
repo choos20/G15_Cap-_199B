@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
  * The evaluation batch for one completed activity.
@@ -49,6 +50,31 @@ class Evaluation extends Model
     public function customQuestions()
     {
         return $this->hasMany(EvaluationCustomQuestion::class);
+    }
+
+    public function criterionSelections()
+    {
+        return $this->hasMany(EvaluationCriterionSelection::class);
+    }
+
+    /**
+     * Return the rating criteria selected for this activity and respondent
+     * group. Older batches fall back to the five active defaults so existing
+     * responses keep rendering exactly as before.
+     */
+    public function criteriaFor(string $respondentType): Collection
+    {
+        $selected = $this->criterionSelections()
+            ->with('criterion')
+            ->where('respondent_type', $respondentType)
+            ->orderBy('sort_order')
+            ->get()
+            ->pluck('criterion')
+            ->filter();
+
+        return $selected->isNotEmpty()
+            ? $selected->values()
+            : EvaluationCriterion::active($respondentType);
     }
 
     public function submitter()

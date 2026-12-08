@@ -191,6 +191,33 @@
         @endforelse
     </div>
 
+    <div class="su-card">
+        <h3>Private paper-form proof</h3>
+        <div class="hint">{{ $evidenceCount }} of {{ $responseCount }} encoded forms have a proof attachment. Only authorized activity owners and oversight staff can open these files.</div>
+        @forelse($responses->sortBy(fn ($response) => [$response->respondent_type, $response->form_number ?? $response->id]) as $response)
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:11px 0; border-top:1px solid #f1f5f9">
+                <div>
+                    <strong style="color:#334155">{{ ucfirst($response->respondent_type) }} Form {{ $response->form_number ?? $loop->iteration }}</strong>
+                    <div style="color:#5b7067; font-size:.8rem; margin-top:3px">
+                        Uploaded by {{ $response->evidence?->uploader?->name ?? $response->encoder?->name ?? 'Unknown uploader' }}
+                        &middot; {{ $response->evidence?->created_at?->timezone(config('app.display_timezone', 'Asia/Manila'))->format('M j, Y g:i A') ?? 'No proof attached' }}
+                    </div>
+                </div>
+                @if($response->evidence)
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+                        <span style="color:#5b7067; font-size:.8rem; overflow-wrap:anywhere">{{ $response->evidence->original_name }}</span>
+                        <a href="{{ route('evaluations.responses.evidence', $response) }}" target="_blank" rel="noopener" style="color:#0b6a4a; font-weight:700; font-size:.84rem">View</a>
+                        <a href="{{ route('evaluations.responses.evidence', ['response' => $response, 'download' => 1]) }}" style="color:#0b6a4a; font-weight:700; font-size:.84rem">Download</a>
+                    </div>
+                @else
+                    <span style="color:#9a3412; font-size:.84rem">Proof not attached</span>
+                @endif
+            </div>
+        @empty
+            <div style="color:#5b7067; font-size:.9rem">No encoded forms are available yet.</div>
+        @endforelse
+    </div>
+
     <div class="su-two">
         <div class="su-card" style="margin-top:0">
             <h3>Suggestions</h3>

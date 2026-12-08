@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int         $id
  * @property int         $evaluation_id
  * @property string      $respondent_type
+ * @property int         $form_number
  * @property string      $source
  * @property string|null $heard_about
  * @property string|null $suggestions
@@ -91,6 +92,11 @@ class EvaluationResponse extends Model
     public function customAnswers()
     {
         return $this->hasMany(EvaluationCustomAnswer::class, 'response_id');
+    }
+
+    public function evidence()
+    {
+        return $this->hasOne(EvaluationResponseEvidence::class, 'evaluation_response_id');
     }
 
     public function encoder()

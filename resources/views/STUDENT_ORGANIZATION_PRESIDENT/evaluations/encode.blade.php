@@ -87,6 +87,14 @@
         .en-question-edit textarea { min-height:70px; resize:vertical; }
         .en-question-edit-actions { display:flex; align-items:center; gap:10px; grid-column:1 / -1; }
         .en-btn-inline { width:auto; display:inline-flex; align-items:center; justify-content:center; padding:7px 10px; font-size:.82rem; }
+        .en-criteria-config { display:grid; gap:8px; margin:14px 0 20px; padding:14px; border:1px solid #dcebe4; border-radius:12px; background:#f8fcfa; }
+        .en-criteria-option { display:flex; align-items:flex-start; gap:9px; padding:8px 0; color:#334155; font-size:.88rem; }
+        .en-criteria-option input { margin-top:3px; accent-color:#0b6a4a; }
+        .en-evidence { margin-top:20px; padding-top:18px; border-top:1px solid #f1f5f9; }
+        .en-evidence-box { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:13px; border:1px dashed #a7d9c1; border-radius:12px; background:#f8fcfa; }
+        .en-evidence-box input { max-width:100%; color:#475569; font-size:.85rem; }
+        .en-evidence-file { color:#0b6a4a; font-size:.84rem; font-weight:700; overflow-wrap:anywhere; }
+        .en-evidence-help { margin:6px 0 0; color:#5b7067; font-size:.78rem; line-height:1.45; }
         @media (max-width:640px) { .en-question-item { align-items:flex-start; flex-direction:column; } .en-question-edit { grid-template-columns:1fr; } }
     </style>
 
@@ -156,11 +164,34 @@
 
     <div class="en-card" style="margin-bottom:18px">
         <div class="en-card-head">
-            <h3>Additional questions</h3>
+            <h3>Rating questions &amp; additional questions</h3>
             @if($questionsLocked)
                 <span class="en-scale">Locked because responses have been saved.</span>
             @else
-                <span class="en-scale">You can add questions until the first response is saved.</span>
+                <span class="en-scale">Keep the defaults, remove any you do not need, or add more below.</span>
+            @endif
+        </div>
+        <div class="en-criteria-config">
+            <div>
+                <strong style="color:#0f172a">Default rating questions</strong>
+                <div class="en-scale" style="margin-top:3px">The default is five questions. This activity can use fewer or keep all five.</div>
+            </div>
+            @if($questionsLocked)
+                @foreach($criteria as $criterion)
+                    <div class="en-criteria-option"><span aria-hidden="true">✓</span><span>{{ $criterion->label }}</span></div>
+                @endforeach
+            @else
+                <form method="POST" action="{{ route('evaluations.criteria.update', $announcement) }}">
+                    @csrf
+                    <input type="hidden" name="respondent_type" value="{{ $respondentType }}">
+                    @foreach($availableCriteria as $criterion)
+                        <label class="en-criteria-option">
+                            <input type="checkbox" name="criteria[]" value="{{ $criterion->id }}" @checked(in_array((int) $criterion->id, $selectedCriterionIds, true))>
+                            <span>{{ $criterion->label }}</span>
+                        </label>
+                    @endforeach
+                    <button type="submit" class="en-btn en-btn-ghost en-btn-inline" style="margin-top:6px">Save rating questions</button>
+                </form>
             @endif
         </div>
         @forelse($customQuestions as $question)
@@ -266,14 +297,14 @@
                     <a href="{{ route('evaluations.encode', [$announcement, 'respondent_type' => $respondentType, 'edit_response' => $savedResponse->id]) }}"
                        class="en-btn en-btn-ghost en-btn-inline"
                        @if($editResponse?->id === $savedResponse->id) aria-current="page" style="border-color:#0b6a4a; color:#0b6a4a" @endif>
-                        Form {{ $loop->iteration }}{{ $editResponse?->id === $savedResponse->id ? ' · Editing' : ' · Edit' }}
+                        Form {{ $savedResponse->form_number ?? $loop->iteration }}{{ $editResponse?->id === $savedResponse->id ? ' · Editing' : ' · Edit' }}
                     </a>
                 @endforeach
             </div>
         </div>
     @endif
 
-    <form method="POST"
+    <form method="POST" enctype="multipart/form-data"
           action="{{ $editResponse
               ? route('evaluations.responses.update', [$announcement, $editResponse])
               : route('evaluations.responses.store', $announcement) }}">
@@ -302,7 +333,7 @@
                     <div class="en-card-head">
                         <h3>{{ $respondentTypes[$respondentType] }} rating criteria</h3>
                         <span class="en-formno">
-                            Form {{ $editResponse ? $savedResponses->search(fn ($saved) => $saved->id === $editResponse->id) + 1 : $encodedCount + 1 }}
+                            Form {{ $editResponse?->form_number ?? ($encodedCount + 1) }}
                             @if($target !== null) of {{ $target }} received @endif
                             @if($editResponse) · Editing saved form @endif
                         </span>
@@ -398,6 +429,17 @@
                                       placeholder="Notes about turnout, venue, or logistics...">{{ old('observations', $editResponse?->observations) }}</textarea>
                         </div>
                     </div>
+
+                    <div class="en-evidence">
+                        <label class="en-label" for="evidence">Paper form proof <span>&mdash; private and linked to this form</span></label>
+                        <div class="en-evidence-box">
+                            <input id="evidence" name="evidence" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" @if(! $editResponse || ! $editResponse->evidence) required @endif>
+                            @if($editResponse?->evidence)
+                                <span class="en-evidence-file">Current proof: {{ $editResponse->evidence->original_name }}</span>
+                            @endif
+                        </div>
+                        <p class="en-evidence-help">Attach a scan or clear photo of the encoded paper form (PDF, JPG, PNG, or WEBP; maximum 10 MB). Uploading a new file replaces the current proof.</p>
+                    </div>
                 </div>
             </div>
 
@@ -408,6 +450,7 @@
                     <div class="en-sub">
                         @if($target !== null) of {{ $target }} paper forms received @else forms encoded so far @endif
                     </div>
+                    <div class="en-sub">{{ $evidenceCount }} proof attachment{{ $evidenceCount === 1 ? '' : 's' }} linked</div>
                     @if($target)
                         <div class="en-bar"><i style="width:{{ $pct }}%"></i></div>
                     @endif
