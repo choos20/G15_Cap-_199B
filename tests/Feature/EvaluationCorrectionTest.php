@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\EvaluationController;
+use App\Models\Announcement;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -100,5 +102,17 @@ class EvaluationCorrectionTest extends TestCase
         DB::table('evaluations')->insert(['announcement_id' => $activity, 'submitted_at' => now(), 'submitted_by' => $owner->id]);
         $this->actingAs($other)->post(route('evaluations.reopen', $activity), ['reason' => 'Correction'])->assertForbidden();
         $this->assertDatabaseCount('evaluation_history', 0);
+    }
+
+    public function test_activity_owner_can_view_summary_when_database_returns_owner_id_as_string(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $announcement = new Announcement;
+        $announcement->setRawAttributes(['created_by' => (string) $owner->id]);
+
+        $method = new \ReflectionMethod(EvaluationController::class, 'canManageEvaluation');
+        $method->setAccessible(true);
+
+        $this->assertTrue($method->invoke(new EvaluationController, $owner, $announcement));
     }
 }

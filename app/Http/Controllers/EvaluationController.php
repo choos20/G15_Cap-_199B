@@ -144,7 +144,7 @@ class EvaluationController extends Controller
 
         $evaluation ??= $announcement->evaluation;
 
-        return $announcement->created_by === $user->id
+        return (int) $announcement->created_by === (int) $user->id
             || ($evaluation
                 && ($evaluation->isSubmitted() || $evaluation->correction_in_progress)
                 && (int) $evaluation->submitted_by === (int) $user->id);
