@@ -25,7 +25,7 @@
 
         .ac-card { overflow: hidden; border: .5px solid var(--ac-border); border-radius: 18px; background: var(--ac-surface); box-shadow: var(--ac-shadow); }
         .ac-banner { position: relative; height: 132px; overflow: hidden; padding: 20px 28px; background: linear-gradient(135deg, var(--ac-primary), var(--ac-secondary)); }
-        .ac-banner-label { position: relative; z-index: 1; color: rgba(255,255,255,.8); font-size: 12px; font-weight: 600; letter-spacing: .1em; }
+        .ac-banner-label { position: relative; z-index: 1; color: rgba(255,255,255,.85) !important; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
         .ac-banner-shape { position: absolute; display: block; border-radius: 50%; background: rgba(255,255,255,.16); pointer-events: none; }
         .ac-banner-shape--one { top: -46px; right: -20px; width: 140px; height: 140px; background: rgba(255,255,255,.12); }
         .ac-banner-shape--two { right: 86px; bottom: -34px; width: 78px; height: 78px; background: rgba(255,255,255,.2); }
@@ -39,13 +39,14 @@
 
         .ac-body { padding: 44px 28px 24px; }
         .ac-title { margin: 0; color: var(--ac-text); font-size: 24px; font-weight: 600; line-height: 1.2; }
-        .ac-title:focus-visible { outline: 3px solid rgba(47,191,113,.45); outline-offset: 6px; border-radius: 4px; }
+        .ac-title:focus, .ac-title:focus-visible { outline: none; }
         .ac-lede { max-width: 560px; margin: 9px 0 0; color: var(--ac-muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 
         .ac-summary { overflow: hidden; margin-top: 22px; border: .5px solid var(--ac-border); border-radius: 14px; background: var(--ac-surface); }
         .ac-summary-head { position: relative; display: flex; min-width: 0; align-items: center; gap: 13px; padding: 15px 16px; background: linear-gradient(110deg, var(--ac-tint), transparent 72%); }
         .ac-avatar-wrap { position: relative; display: grid; width: 58px; height: 58px; flex: 0 0 58px; place-items: center; border: 3px solid var(--ac-secondary); border-radius: 50%; background: var(--ac-surface); }
-        .ac-avatar-wrap > [aria-hidden="true"] { width: 52px !important; height: 52px !important; flex: 0 0 52px !important; border: 0 !important; border-radius: 50% !important; }
+        .ac-avatar-wrap > [aria-hidden="true"] { width: 52px !important; height: 52px !important; flex: 0 0 52px !important; border: 0 !important; border-radius: 50% !important; color: #FFFFFF !important; }
+        .ac-avatar-wrap > [aria-hidden="true"] span { color: #FFFFFF !important; }
         .ac-status-dot { position: absolute; right: -1px; bottom: 1px; width: 14px; height: 14px; border: 2px solid var(--ac-surface); border-radius: 50%; background: var(--ac-accent); }
         .ac-summary-identity { min-width: 0; }
         .ac-name { min-width: 0; overflow-wrap: anywhere; color: var(--ac-text); font-size: 17px; font-weight: 600; line-height: 1.25; }
@@ -77,9 +78,10 @@
 
         .ac-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: .5px solid rgba(15,81,50,.2); }
         .ac-btn { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border: .5px solid transparent; border-radius: 8px; color: var(--ac-text); font: 500 14px/1.3 'Source Sans 3', var(--font-sans), sans-serif; text-decoration: none; cursor: pointer; }
-        .ac-btn svg { width: 16px; height: 16px; flex: 0 0 16px; }
-        .ac-actions a.pl-back-button { min-height: 40px; margin: 0; padding: 8px 14px; border: .5px solid transparent; border-radius: 8px; color: #fff; font: 500 14px/1.3 'Source Sans 3', var(--font-sans), sans-serif; text-decoration: none; }
-        .ac-actions a.pl-back-button:hover { color: #fff; background: linear-gradient(135deg, var(--ac-primary), var(--ac-secondary)); text-decoration: none; }
+        .ac-btn svg { width: 16px !important; height: 16px !important; flex: 0 0 16px; }
+        .ac-actions a.pl-back-button { min-height: 40px; margin: 0; padding: 8px 14px; border: 1px solid #0F5132; border-radius: 8px; background-color: #0F5132; background-image: linear-gradient(135deg, #0F5132, #1B7A4C); color: #FFFFFF; font: 500 14px/1.3 'Source Sans 3', var(--font-sans), sans-serif; text-decoration: none; }
+        .ac-actions a.pl-back-button:hover { background-color: #0B3D26; background-image: none; color: #FFFFFF; text-decoration: none; }
+        .ac-actions a.pl-back-button:focus-visible { outline: 2px solid #2FBF71; outline-offset: 2px; }
         .ac-btn:focus-visible, .ac-resend:focus-visible { outline: 3px solid rgba(47,191,113,.48); outline-offset: 3px; }
         .ac-primary { background: linear-gradient(135deg, var(--ac-primary), var(--ac-secondary)); color: #fff; }
         .ac-primary:hover { filter: brightness(1.08); }
