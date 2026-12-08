@@ -331,9 +331,10 @@ class EvaluationResultsService
             $status = $this->statusOf($evaluation);
             $eligible = $respondentType === 'implementer' ? null : $evaluation?->expected_beneficiaries;
             $responseCount = $selectedResponses->count();
-            $responseRate = $eligible !== null && (int) $eligible > 0
-                ? round(($responseCount / (int) $eligible) * 100, 1)
-                : null;
+            $beneficiaryResponseCount = $respondentType === 'implementer'
+                ? 0
+                : $responses->where('respondent_type', 'beneficiary')->count();
+            $responseRate = $this->responseRate($beneficiaryResponseCount, $eligible !== null ? (int) $eligible : null);
 
             return [
                 'id' => (int) $activity->id,
@@ -341,8 +342,10 @@ class EvaluationResultsService
                 'organization' => $activity->creator?->organization_name ?: $activity->creator?->name ?: 'Unknown',
                 'date' => $activity->event_date,
                 'responses' => $responseCount,
+                'beneficiary_responses' => $beneficiaryResponseCount,
                 'eligible' => $eligible,
                 'response_rate' => $responseRate,
+                'response_rate_exceeded' => $eligible !== null && (int) $eligible > 0 && $beneficiaryResponseCount > (int) $eligible,
                 'average' => $selectedRatings->isEmpty() ? null : round((float) $selectedRatings->avg('score'), 2),
                 'status' => $status,
                 'status_label' => Evaluation::STATUS_LABELS[$status] ?? ucfirst(str_replace('_', ' ', $status)),
@@ -439,6 +442,13 @@ class EvaluationResultsService
                 ->filter(fn (Evaluation $evaluation) => $evaluation->expected_beneficiaries !== null)
                 ->sum(fn (Evaluation $evaluation) => (int) $evaluation->expected_beneficiaries);
         $responseRateNumerator = $beneficiaryResponses ?? 0;
+        $responseRateExceededActivities = $respondentScope === 'implementer'
+            ? 0
+            : $evaluations->filter(fn (Evaluation $evaluation) =>
+                $evaluation->expected_beneficiaries !== null
+                && (int) $evaluation->expected_beneficiaries > 0
+                && (int) ($evaluation->beneficiary_responses_count ?? 0) > (int) $evaluation->expected_beneficiaries
+            )->count();
 
         return [
             'totalActivities' => $totalActivities,
@@ -450,10 +460,9 @@ class EvaluationResultsService
             'beneficiaryAverage' => $beneficiaryAverage === null ? null : round((float) $beneficiaryAverage, 2),
             'implementerAverage' => $implementerAverage === null ? null : round((float) $implementerAverage, 2),
             'eligibleRespondents' => $eligibleRespondents !== null && $eligibleRespondents > 0 ? $eligibleRespondents : null,
-            'responseRate' => $eligibleRespondents !== null && $eligibleRespondents > 0
-                ? round(($responseRateNumerator / $eligibleRespondents) * 100, 1)
-                : null,
+            'responseRate' => $this->responseRate($responseRateNumerator, $eligibleRespondents !== null ? (int) $eligibleRespondents : null),
             'responseRateLabel' => 'Beneficiary response rate',
+            'responseRateExceededActivities' => $responseRateExceededActivities,
             'completedEvaluations' => $statusCounts['submitted'],
             'pendingEvaluations' => $totalActivities - $statusCounts['submitted'],
             'statusCounts' => $statusCounts,
@@ -554,9 +563,8 @@ class EvaluationResultsService
                 'label' => $label,
                 'responses' => $count,
                 'eligible' => $eligible,
-                'rate' => $eligible !== null && (int) $eligible > 0
-                    ? round(($count / (int) $eligible) * 100, 1)
-                    : null,
+                'rate' => $this->responseRate($count, $eligible !== null ? (int) $eligible : null),
+                'exceeds_eligible' => $eligible !== null && (int) $eligible > 0 && $count > (int) $eligible,
             ];
         }
 
@@ -737,6 +745,7 @@ class EvaluationResultsService
             return;
         }
 
+        $responseRateSql = 'CASE WHEN COUNT(rate_responses.id) > rate_evaluations.expected_beneficiaries THEN 100 ELSE COUNT(rate_responses.id) * 100.0 / NULLIF(rate_evaluations.expected_beneficiaries, 0) END';
         $rateQuery = DB::table('evaluations as rate_evaluations')
             ->leftJoin('evaluation_responses as rate_responses', function ($join): void {
                 $join->on('rate_responses.evaluation_id', '=', 'rate_evaluations.id')
@@ -750,14 +759,14 @@ class EvaluationResultsService
             ->when(
                 $filters['response_rate_min'] !== null,
                 fn ($rates) => $rates->havingRaw(
-                    '(COUNT(rate_responses.id) * 100.0 / NULLIF(rate_evaluations.expected_beneficiaries, 0)) >= ?',
+                    "{$responseRateSql} >= ?",
                     [$filters['response_rate_min']]
                 )
             )
             ->when(
                 $filters['response_rate_max'] !== null,
                 fn ($rates) => $rates->havingRaw(
-                    '(COUNT(rate_responses.id) * 100.0 / NULLIF(rate_evaluations.expected_beneficiaries, 0)) <= ?',
+                    "{$responseRateSql} <= ?",
                     [$filters['response_rate_max']]
                 )
             );
@@ -785,7 +794,8 @@ class EvaluationResultsService
                 break;
             case 'response_rate':
                 $query->orderByRaw(
-                    "(SELECT COUNT(order_rate_responses.id) * 100.0 / NULLIF(order_rate_evaluations.expected_beneficiaries, 0)
+                    "(SELECT CASE WHEN COUNT(order_rate_responses.id) > order_rate_evaluations.expected_beneficiaries THEN 100
+                        ELSE COUNT(order_rate_responses.id) * 100.0 / NULLIF(order_rate_evaluations.expected_beneficiaries, 0) END
                         FROM evaluations AS order_rate_evaluations
                         LEFT JOIN evaluation_responses AS order_rate_responses
                             ON order_rate_responses.evaluation_id = order_rate_evaluations.id
@@ -1076,10 +1086,18 @@ class EvaluationResultsService
             $numerator = $respondentType === 'implementer'
                 ? ($evaluation?->implementer_responses_count ?? 0)
                 : ($evaluation?->beneficiary_responses_count ?? 0);
-            $activity->response_rate = $denominator !== null && (int) $denominator > 0
-                ? round(((int) $numerator / (int) $denominator) * 100, 1)
-                : null;
+            $activity->response_rate_exceeded = $denominator !== null && (int) $denominator > 0 && (int) $numerator > (int) $denominator;
+            $activity->response_rate = $this->responseRate((int) $numerator, $denominator !== null ? (int) $denominator : null);
         }
+    }
+
+    private function responseRate(int $responses, ?int $eligible): ?float
+    {
+        if ($eligible === null || $eligible <= 0) {
+            return null;
+        }
+
+        return round(min(100, max(0, ($responses / $eligible) * 100)), 1);
     }
 
     private function statusOf(?Evaluation $evaluation): string
@@ -1106,6 +1124,7 @@ class EvaluationResultsService
             'eligibleRespondents' => null,
             'responseRate' => null,
             'responseRateLabel' => 'Beneficiary response rate',
+            'responseRateExceededActivities' => 0,
             'completedEvaluations' => 0,
             'pendingEvaluations' => 0,
             'statusCounts' => array_fill_keys(array_keys(Evaluation::STATUS_LABELS), 0),

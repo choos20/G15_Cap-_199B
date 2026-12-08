@@ -48,6 +48,7 @@
     .erd-card-label { min-height:36px; color:#52665d; font-size:.76rem; font-weight:850; line-height:1.35; }
     .erd-card-value { margin-top:6px; color:#103d31; font-size:1.45rem; font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
     .erd-card-note { margin-top:7px; color:#64786e; font-size:.73rem; line-height:1.35; }
+    .erd-card-note.is-warning { color:#b42318; font-weight:700; }
     .erd-panel { min-width:0; padding:19px; border:1px solid #e1ebe6; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .erd-panel h2 { margin:0; color:#173e34; font-size:1.02rem; }
     .erd-intro { margin:4px 0 16px; color:#64786e; font-size:.83rem; }
@@ -151,7 +152,15 @@
         <article class="erd-card">
             <div class="erd-card-label">Beneficiary response rate</div>
             <div class="erd-card-value">{{ $formatRate($responseStats['beneficiary']['rate']) }}</div>
-            <div class="erd-card-note">N/A when eligible count is unavailable</div>
+            <div class="erd-card-note {{ $responseStats['beneficiary']['exceeds_eligible'] ? 'is-warning' : '' }}">
+                @if($responseStats['beneficiary']['exceeds_eligible'])
+                    {{ $responseStats['beneficiary']['responses'] }} responses recorded for {{ $responseStats['beneficiary']['eligible'] }} eligible beneficiaries; review the counts.
+                @elseif($responseStats['beneficiary']['eligible'] !== null && (int) $responseStats['beneficiary']['eligible'] > 0)
+                    Based on {{ $responseStats['beneficiary']['eligible'] }} stored eligible beneficiaries
+                @else
+                    N/A when eligible count is unavailable
+                @endif
+            </div>
         </article>
     </section>
 

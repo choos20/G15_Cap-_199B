@@ -36,6 +36,8 @@
     .cmp-card-stats { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:15px; padding-top:12px; border-top:1px solid #edf3ef; }
     .cmp-stat-label { color:#64786e; font-size:.7rem; }
     .cmp-stat-value { margin-top:3px; color:#173e34; font-size:1.1rem; font-weight:850; font-variant-numeric:tabular-nums; }
+    .cmp-rate-warning { display:block; margin-top:3px; color:#b42318; font-size:.68rem; font-weight:700; line-height:1.3; }
+    .cmp-rate-warning-icon { color:#b42318; font-size:.8rem; font-weight:900; cursor:help; }
     .cmp-status { display:inline-flex; margin-top:12px; padding:4px 9px; border-radius:999px; font-size:.72rem; font-weight:850; }
     .cmp-panel { padding:19px; border:1px solid #e1ebe6; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .cmp-panel h2 { margin:0; color:#173e34; font-size:1.02rem; }
@@ -94,7 +96,15 @@
                 <div class="cmp-card-stats">
                     <div><div class="cmp-stat-label">Average rating</div><div class="cmp-stat-value"><x-rating-stars compact :value="$activity['average']" label="Activity average rating" /></div></div>
                     <div><div class="cmp-stat-label">Responses</div><div class="cmp-stat-value">{{ $activity['responses'] }}</div></div>
-                    <div><div class="cmp-stat-label">Response rate</div><div class="cmp-stat-value">{{ $formatRate($activity['response_rate']) }}</div></div>
+                    <div>
+                        <div class="cmp-stat-label">Response rate</div>
+                        <div class="cmp-stat-value">
+                            {{ $formatRate($activity['response_rate']) }}
+                            @if($activity['response_rate_exceeded'])
+                                <span class="cmp-rate-warning">{{ $activity['beneficiary_responses'] }} beneficiary responses for {{ $activity['eligible'] }} eligible; review counts.</span>
+                            @endif
+                        </div>
+                    </div>
                     <div><div class="cmp-stat-label">Eligible</div><div class="cmp-stat-value">{{ $activity['eligible'] ?? 'N/A' }}</div></div>
                 </div>
                 <span class="cmp-status" style="background:{{ $statusBackground }}; color:{{ $statusColor }}">{{ $activity['status_label'] }}</span>
@@ -129,7 +139,12 @@
                             <td>{{ $activity['organization'] }}</td>
                             <td>{{ $activity['date']?->format('M j, Y') ?: 'N/A' }}</td>
                             <td class="cmp-number">{{ $activity['responses'] }}</td>
-                            <td class="cmp-number">{{ $formatRate($activity['response_rate']) }}</td>
+                            <td class="cmp-number">
+                                {{ $formatRate($activity['response_rate']) }}
+                                @if($activity['response_rate_exceeded'])
+                                    <span class="cmp-rate-warning-icon" role="img" aria-label="Beneficiary responses exceed eligible count" title="{{ $activity['beneficiary_responses'] }} beneficiary responses for {{ $activity['eligible'] }} eligible respondents; review the counts.">!</span>
+                                @endif
+                            </td>
                             <td class="cmp-number"><x-rating-stars compact :value="$activity['average']" label="Activity average rating" /></td>
                             <td>{{ $activity['status_label'] }}</td>
                         </tr>

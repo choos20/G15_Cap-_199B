@@ -64,6 +64,10 @@
         'Beneficiary average rating' => $dashboard['beneficiaryAverage'],
         'Implementer average rating' => $dashboard['implementerAverage'],
     ];
+    $responseRateExceededActivities = (int) ($dashboard['responseRateExceededActivities'] ?? 0);
+    $responseRateNote = $responseRateExceededActivities > 0
+        ? $responseRateExceededActivities.' '.($responseRateExceededActivities === 1 ? 'activity has' : 'activities have').' more beneficiary responses than eligible respondents; review the counts.'
+        : ($dashboard['eligibleRespondents'] ? 'Based on '.$dashboard['eligibleRespondents'].' stored eligible respondents' : 'N/A until an eligible count is recorded');
 @endphp
 
 @section('content')
@@ -100,6 +104,7 @@
     .er-card-label { min-height:37px; color:#52665d; font-size:.76rem; font-weight:800; line-height:1.35; }
     .er-card-value { margin-top:6px; color:#103d31; font-size:1.45rem; font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
     .er-card-note { margin-top:7px; color:#64786e; font-size:.73rem; line-height:1.35; }
+    .er-card-note.is-warning { color:#b42318; font-weight:700; }
     .er-grid-2,.er-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; min-width:0; max-width:100%; }
     .er-summary-grid { align-items:stretch; }
     .er-panel { min-width:0; padding:18px; border:1px solid #e1ebe6; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
@@ -207,6 +212,7 @@
     .er-muted { margin-top:3px; color:#64786e; font-size:.76rem; }
     .er-activity-subtitle { margin-top:3px; color:#64786e; font-size:.76rem; }
     .er-number { color:#123f33; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .er-rate-warning { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:4px; border:1px solid #fecaca; border-radius:50%; background:#fff1f2; color:#b91c1c; font-size:.7rem; font-weight:900; vertical-align:middle; cursor:help; }
     .er-link { color:#0b6a4a; font-weight:800; text-decoration:none; white-space:nowrap; }
     .er-link:hover { text-decoration:underline; }
     .er-export { position:relative; flex:0 0 auto; margin-left:auto; }
@@ -397,7 +403,7 @@
             ['Activities in scope', $dashboard['totalActivities'], 'Completed approved activities matching the filters'],
             ['Evaluated activities', $dashboard['evaluatedActivities'], 'Activities with responses or a submitted batch'],
             ['Beneficiary responses', $formatCount($dashboard['beneficiaryResponseCount']), 'Valid beneficiary forms in scope'],
-            [$dashboard['responseRateLabel'], $formatRate($dashboard['responseRate']), $dashboard['eligibleRespondents'] ? 'Based on '.$dashboard['eligibleRespondents'].' stored eligible respondents' : 'N/A until an eligible count is recorded'],
+            [$dashboard['responseRateLabel'], $formatRate($dashboard['responseRate']), $responseRateNote],
             ['Implementer responses', $formatCount($dashboard['implementerResponseCount']), 'Volunteer / implementer forms in scope'],
             ['Overall average rating', $formatAverage($dashboard['overallAverage']), 'Based on the selected respondent scope'],
             ['Beneficiary average rating', $formatAverage($dashboard['beneficiaryAverage']), 'Valid beneficiary 1–5 ratings'],
@@ -414,7 +420,7 @@
                         {{ $value }}
                     @endif
                 </div>
-                <div class="er-card-note">{{ $note }}</div>
+                <div class="er-card-note {{ $label === $dashboard['responseRateLabel'] && $responseRateExceededActivities > 0 ? 'is-warning' : '' }}">{{ $note }}</div>
             </article>
         @endforeach
     </section>
@@ -616,6 +622,8 @@
                                 $evaluation = $activity->evaluation;
                                 $rowType = $filters['respondent_type'];
                                 $eligible = $rowType === 'implementer' ? null : $evaluation?->expected_beneficiaries;
+                                $beneficiaryResponseCount = $evaluation?->beneficiary_responses_count ?? 0;
+                                $responseRateExceeded = $rowType !== 'implementer' && $eligible !== null && (int) $eligible > 0 && $beneficiaryResponseCount > (int) $eligible;
                                 $responses = $rowType === 'implementer'
                                     ? ($evaluation?->implementer_responses_count ?? 0)
                                     : ($rowType === 'beneficiary' ? ($evaluation?->beneficiary_responses_count ?? 0) : ($evaluation?->responses_count ?? 0));
@@ -630,7 +638,12 @@
                                 <td class="er-number">{{ $activity->event_date?->format('M j, Y') ?: 'N/A' }}</td>
                                 <td class="er-number">{{ $eligible ?? 'N/A' }}</td>
                                 <td class="er-number">{{ $responses }}</td>
-                                <td class="er-number">{{ $formatRate($activity->response_rate) }}</td>
+                                <td class="er-number">
+                                    {{ $formatRate($activity->response_rate) }}
+                                    @if($responseRateExceeded)
+                                        <span class="er-rate-warning" role="img" aria-label="Beneficiary responses exceed eligible count" title="{{ $beneficiaryResponseCount }} beneficiary responses for {{ $eligible }} eligible respondents; review the counts.">!</span>
+                                    @endif
+                                </td>
                                 <td class="er-number">{{ $formatAverage($activity->overall_average) }}</td>
                                 <td><span class="er-status-pill" style="background:{{ $statusBackground }}; color:{{ $statusColor }}">{{ $statusLabel }}</span></td>
                                 <td>
