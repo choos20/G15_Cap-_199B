@@ -36,7 +36,9 @@ class OrgOfficer extends Model
     public function avatarUrl(): ?string
     {
         return $this->avatar_path
-            ? asset('storage/' . $this->avatar_path)
+            // Use the active request host instead of a potentially stale
+            // APP_URL when the app is running behind DigitalOcean's proxy.
+            ? url('/storage/' . ltrim($this->avatar_path, '/'))
             : null;
     }
 }

@@ -289,7 +289,10 @@ class User extends Authenticatable
         $disk = Storage::disk('public');
 
         return $disk->exists($this->org_logo)
-            ? $disk->url($this->org_logo)
+            // Build the URL from the active request host. The disk URL is
+            // based on APP_URL, which can remain stale on App Platform after
+            // a domain or deployment environment change.
+            ? url('/storage/' . ltrim($this->org_logo, '/'))
             : null;
     }
 

@@ -14,6 +14,7 @@ use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -177,6 +178,26 @@ class ProfileAvatarTest extends TestCase
         $officer->refresh();
         $this->assertNotNull($officer->avatar_path);
         Storage::disk('public')->assertExists($officer->avatar_path);
+    }
+
+    public function test_organization_image_urls_use_the_active_application_host(): void
+    {
+        $organization = $this->createUser('student_org');
+        $organization->forceFill(['org_logo' => 'org_logos/logo.png'])->save();
+        Storage::disk('public')->put('org_logos/logo.png', 'logo');
+
+        $officer = new OrgOfficer(['avatar_path' => 'org_officer_avatars/officer.png']);
+        URL::forceRootUrl('https://projectlink.example');
+        URL::forceScheme('https');
+
+        $this->assertSame(
+            'https://projectlink.example/storage/org_logos/logo.png',
+            $organization->fresh()->orgLogoUrl()
+        );
+        $this->assertSame(
+            'https://projectlink.example/storage/org_officer_avatars/officer.png',
+            $officer->avatarUrl()
+        );
     }
 
     private function createUser(string $role): User
