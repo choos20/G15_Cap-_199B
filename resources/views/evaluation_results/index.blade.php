@@ -16,6 +16,13 @@
     $maxDistribution = max(1, max($dashboard['ratingDistribution']));
     $maxMonthly = max(1, (int) $dashboard['monthlyTrend']->max('responses'));
     $maxOrganization = max(1, (float) $dashboard['organizationAverages']->max('average'));
+    $beneficiaryCriteria = $dashboard['criterionAverages']->where('respondent_type', 'beneficiary')->values();
+    $implementerCriteria = $dashboard['criterionAverages']->where('respondent_type', 'implementer')->values();
+    $initialCriterionAverage = $beneficiaryCriteria->isEmpty() ? '-' : number_format((float) $beneficiaryCriteria->avg('average'), 2);
+    $criterionGroups = [
+        ['key' => 'beneficiary', 'label' => 'Beneficiary', 'items' => $beneficiaryCriteria],
+        ['key' => 'implementer', 'label' => 'Volunteer / implementer', 'items' => $implementerCriteria],
+    ];
     $hasFilters = collect($filters)->except(['ay', 'term', 'start', 'end', 'sort', 'direction'])->contains(fn ($value) => $value !== null && $value !== '');
     $quickBaseQuery = request()->except([
         'page',
@@ -99,6 +106,35 @@
     .er-panel { min-width:0; padding:18px; border:1px solid #e1ebe6; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .er-panel h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-panel-intro { margin:4px 0 16px; color:#64786e; font-size:.83rem; }
+    .er-criterion-panel { border-radius:12px; box-shadow:none; }
+    .er-criterion-header { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:16px; }
+    .er-criterion-heading { min-width:0; }
+    .er-criterion-heading h2 { margin:0; }
+    .er-criterion-heading .er-panel-intro { margin:5px 0 0; }
+    .er-criterion-average { flex:0 0 auto; display:grid; gap:3px; color:#52665d; font-size:.72rem; font-weight:700; text-align:right; }
+    .er-criterion-average strong { color:#123f33; font-size:1.05rem; font-variant-numeric:tabular-nums; }
+    .er-criterion-tabs { display:inline-flex; gap:3px; max-width:100%; margin:0 0 10px; padding:3px; border:1px solid #e1ebe6; border-radius:999px; background:#f5f8f6; }
+    .er-criterion-tab { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:6px 11px; border:1px solid transparent; border-radius:999px; background:transparent; color:#52665d; font:inherit; font-size:.78rem; font-weight:700; white-space:nowrap; cursor:pointer; }
+    .er-criterion-tab[aria-selected="true"] { border-color:#dce7e2; background:#fff; color:#123f33; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+    .er-criterion-tab:focus-visible { outline:2px solid #0b6a4a; outline-offset:2px; }
+    .er-criterion-count { color:#64786e; font-size:.7rem; font-variant-numeric:tabular-nums; }
+    .er-criterion-groups { display:grid; }
+    .er-criterion-group-title { margin:13px 0 0; padding:0 0 7px; color:#52665d; font-size:.7rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
+    .er-criterion-row { display:grid; grid-template-columns:minmax(145px,1fr) minmax(90px,2fr) minmax(125px,.65fr); align-items:center; gap:12px; min-height:53px; padding:9px 0; border-bottom:1px solid #edf2ef; }
+    .er-criterion-row[hidden],.er-criterion-group[hidden],.er-criterion-group-title[hidden] { display:none; }
+    .er-criterion-row:last-child { border-bottom:0; }
+    .er-criterion-name { min-width:0; color:#334e43; font-size:.83rem; font-weight:650; line-height:1.35; }
+    .er-criterion-bar-cell { display:flex; align-items:center; gap:8px; min-width:0; }
+    .er-criterion-track { flex:1 1 auto; min-width:35px; height:9px; overflow:hidden; border-radius:999px; background:#e8eeeb; }
+    .er-criterion-fill { height:100%; border-radius:inherit; }
+    .er-criterion-fill.is-low { background:#dc4c4c; }
+    .er-criterion-fill.is-mid { background:#d69a16; }
+    .er-criterion-fill.is-high { background:#0b8b61; }
+    .er-criterion-attention { flex:0 0 auto; padding:3px 7px; border:1px solid #f1caca; border-radius:999px; background:#fff5f5; color:#a53232; font-size:.65rem; font-weight:750; white-space:nowrap; }
+    .er-criterion-score { color:#123f33; font-size:.82rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .er-criterion-legend { display:flex; flex-wrap:wrap; gap:13px; margin-top:13px; color:#64786e; font-size:.7rem; }
+    .er-criterion-legend span { display:inline-flex; align-items:center; gap:5px; }
+    .er-criterion-legend i { width:9px; height:9px; border-radius:50%; }
     .er-bars { display:grid; gap:12px; }
     .er-bar-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(90px,2fr) 140px; align-items:center; gap:10px; }
     .er-bar-label { color:#334e43; font-size:.82rem; line-height:1.3; }
@@ -147,6 +183,7 @@
     @media (max-width:1200px) { .er-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:800px) { .er-grid-2 { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
+    @media (max-width:640px) { .er-criterion-header { flex-direction:column; gap:8px; } .er-criterion-average { display:flex; align-items:baseline; gap:7px; text-align:left; } .er-criterion-tabs { display:flex; width:100%; } .er-criterion-tab { flex:1 1 auto; justify-content:center; padding-inline:7px; } .er-criterion-row { grid-template-columns:minmax(0,1fr) auto; gap:7px 10px; } .er-criterion-name { grid-column:1 / -1; } .er-criterion-bar-cell { grid-column:1; } .er-criterion-score { grid-column:2; grid-row:2; } }
 </style>
 
 <div class="er-page">
@@ -329,22 +366,67 @@
     </section>
 
     <div class="er-grid-2">
-        <section class="er-panel">
-            <h2>Average rating by evaluation criterion</h2>
-            <p class="er-panel-intro">Only submitted 1–5 scores are averaged; unanswered items are not treated as zero.</p>
+        <section class="er-panel er-criterion-panel" aria-labelledby="er-criterion-title">
+            <div class="er-criterion-header">
+                <div class="er-criterion-heading">
+                    <h2 id="er-criterion-title">Average rating by criterion</h2>
+                    <p class="er-panel-intro">Only submitted 1&#8211;5 scores are averaged. Blank items aren't counted as zero.</p>
+                </div>
+                <div class="er-criterion-average" aria-live="polite">
+                    <span>Group average</span>
+                    <strong><span data-criterion-average>{{ $initialCriterionAverage }}</span> / 5</strong>
+                </div>
+            </div>
+
+            <div class="er-criterion-tabs" role="tablist" aria-label="Filter criteria by respondent role" data-criterion-tablist>
+                <button class="er-criterion-tab" id="er-criterion-tab-beneficiary" type="button" role="tab" aria-selected="true" aria-controls="er-criterion-list" tabindex="0" data-criterion-role-filter="beneficiary">
+                    Beneficiary <span class="er-criterion-count">{{ $beneficiaryCriteria->count() }}</span>
+                </button>
+                <button class="er-criterion-tab" id="er-criterion-tab-implementer" type="button" role="tab" aria-selected="false" aria-controls="er-criterion-list" tabindex="-1" data-criterion-role-filter="implementer">
+                    Volunteer / implementer <span class="er-criterion-count">{{ $implementerCriteria->count() }}</span>
+                </button>
+                <button class="er-criterion-tab" id="er-criterion-tab-all" type="button" role="tab" aria-selected="false" aria-controls="er-criterion-list" tabindex="-1" data-criterion-role-filter="all">
+                    All <span class="er-criterion-count">{{ $dashboard['criterionAverages']->count() }}</span>
+                </button>
+            </div>
+
+            <div id="er-criterion-list" role="tabpanel" aria-labelledby="er-criterion-tab-beneficiary" tabindex="0" data-criterion-list>
             @if($dashboard['criterionAverages']->isEmpty())
                 <div class="er-empty">No criterion ratings match the selected filters.</div>
             @else
-                <div class="er-bars">
-                    @foreach($dashboard['criterionAverages'] as $criterion)
-                        <div class="er-bar-row">
-                            <div class="er-bar-label">{{ $criterion['label'] }}<br><small>{{ $criterion['respondent_type'] === 'implementer' ? 'Volunteer / implementer' : 'Beneficiary' }}</small></div>
-                            <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($criterion['average'] / 5) * 100) }}%"></div></div>
-                            <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$criterion['average']" :label="$criterion['label'].' average rating'" /></div>
+                <div class="er-criterion-groups">
+                    @foreach($criterionGroups as $group)
+                        <div class="er-criterion-group" data-criterion-group="{{ $group['key'] }}">
+                            <h3 class="er-criterion-group-title" data-criterion-group-heading hidden>{{ $group['label'] }}</h3>
+                            @foreach($group['items'] as $criterion)
+                                @php
+                                    $criterionScore = (float) $criterion['average'];
+                                    $criterionTone = $criterionScore < 3 ? 'is-low' : ($criterionScore < 4 ? 'is-mid' : 'is-high');
+                                @endphp
+                                <div class="er-criterion-row" data-criterion-item data-role="{{ $group['key'] }}" data-score="{{ $criterionScore }}" @if($group['key'] !== 'beneficiary') hidden @endif>
+                                    <div class="er-criterion-name">{{ $criterion['label'] }}</div>
+                                    <div class="er-criterion-bar-cell">
+                                        <div class="er-criterion-track" role="img" aria-label="{{ $criterion['label'] }}, {{ number_format($criterionScore, 2) }} out of 5">
+                                            <div class="er-criterion-fill {{ $criterionTone }}" style="width:{{ min(100, max(0, ($criterionScore / 5) * 100)) }}%"></div>
+                                        </div>
+                                        @if($criterionScore < 3)
+                                            <span class="er-criterion-attention">Needs attention</span>
+                                        @endif
+                                    </div>
+                                    <div class="er-criterion-score">{{ number_format($criterionScore, 2) }} / 5</div>
+                                </div>
+                            @endforeach
                         </div>
                     @endforeach
                 </div>
             @endif
+            </div>
+
+            <div class="er-criterion-legend" aria-label="Rating score legend">
+                <span><i style="background:#dc4c4c"></i>Below 3.0</span>
+                <span><i style="background:#d69a16"></i>3.0&#8211;3.9</span>
+                <span><i style="background:#0b8b61"></i>4.0 and above</span>
+            </div>
         </section>
 
         <section class="er-panel">
@@ -491,6 +573,66 @@
 </div>
 
 <script>
+    (() => {
+        const tablist = document.querySelector('[data-criterion-tablist]');
+        if (!tablist) return;
+
+        const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+        const rows = Array.from(document.querySelectorAll('[data-criterion-item]'));
+        const groups = Array.from(document.querySelectorAll('[data-criterion-group]'));
+        const average = document.querySelector('[data-criterion-average]');
+        const panel = document.querySelector('[data-criterion-list]');
+
+        const activateTab = (tab, moveFocus = false) => {
+            const role = tab.dataset.criterionRoleFilter;
+            tabs.forEach((candidate) => {
+                const selected = candidate === tab;
+                candidate.setAttribute('aria-selected', String(selected));
+                candidate.tabIndex = selected ? 0 : -1;
+            });
+
+            rows.forEach((row) => {
+                row.hidden = role !== 'all' && row.dataset.role !== role;
+            });
+
+            groups.forEach((group) => {
+                const visibleRows = group.querySelectorAll('[data-criterion-item]:not([hidden])').length;
+                group.hidden = visibleRows === 0;
+                const heading = group.querySelector('[data-criterion-group-heading]');
+                if (heading) heading.hidden = role !== 'all' || visibleRows === 0;
+            });
+
+            const visibleScores = rows
+                .filter((row) => !row.hidden)
+                .map((row) => Number(row.dataset.score))
+                .filter((score) => Number.isFinite(score));
+            const groupAverage = visibleScores.length
+                ? (visibleScores.reduce((total, score) => total + score, 0) / visibleScores.length).toFixed(2)
+                : '-';
+
+            if (average) average.textContent = groupAverage;
+            if (panel) panel.setAttribute('aria-labelledby', tab.id);
+            if (moveFocus) tab.focus();
+        };
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => activateTab(tab));
+            tab.addEventListener('keydown', (event) => {
+                let nextIndex = index;
+                if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+                else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+                else if (event.key === 'Home') nextIndex = 0;
+                else if (event.key === 'End') nextIndex = tabs.length - 1;
+                else return;
+
+                event.preventDefault();
+                activateTab(tabs[nextIndex], true);
+            });
+        });
+
+        activateTab(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') || tabs[0]);
+    })();
+
     (() => {
         const respondentFilter = document.getElementById('er-respondent');
         const responseRateFilters = Array.from(document.querySelectorAll('[data-response-rate-filter]'));

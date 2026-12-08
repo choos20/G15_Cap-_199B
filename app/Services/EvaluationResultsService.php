@@ -468,7 +468,7 @@ class EvaluationResultsService
             'completedEvaluations' => $statusCounts['submitted'],
             'pendingEvaluations' => $totalActivities - $statusCounts['submitted'],
             'statusCounts' => $statusCounts,
-            'criterionAverages' => $this->criterionAverages($evaluations->pluck('id'), $filters['respondent_type']),
+            'criterionAverages' => $this->criterionAverages($evaluations->pluck('id'), null),
             'ratingDistribution' => $this->ratingDistribution($ratingQuery),
             'monthlyTrend' => $this->monthlyTrend($activityDates, $responseCountsByEvaluation),
             'organizationAverages' => $this->organizationAverages($activityIds, $filters['respondent_type']),
