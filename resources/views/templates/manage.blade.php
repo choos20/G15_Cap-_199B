@@ -5,7 +5,9 @@
 
 @section('content')
     <link rel="stylesheet" href="@versionedAsset('css/template-lifecycle.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/template-upload-preview.css')">
     <script src="@versionedAsset('js/template-actions-menu.js')" defer></script>
+    @vite('resources/js/template-upload-preview.js')
     @php
         $templateCount = $templates->count();
         $pdfCount = $templates->filter(fn ($template) => strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)) === 'pdf')->count();
@@ -153,7 +155,8 @@
                 </div>
                 <div id="tpl-selected-file" class="tpl-selected-file">
                     <div class="tpl-selected-icon" id="tpl-selected-icon" aria-hidden="true"></div>
-                    <div class="tpl-selected-info"><strong id="tpl-selected-name"></strong><span id="tpl-selected-size"></span></div>
+                    <div class="tpl-selected-info"><strong id="tpl-selected-name"></strong><div class="tpl-selected-meta"><span id="tpl-selected-type" class="tpl-file-type"></span><span id="tpl-selected-size"></span></div></div>
+                    <button type="button" class="tpl-upload-preview-btn" id="tpl-upload-preview" data-template-upload-preview disabled><x-ui-icon name="eye" :size="17" /> <span>Preview</span></button>
                     <button type="button" class="tpl-selected-remove" id="tpl-selected-remove">Clear selection</button>
                 </div>
                 @error('template')<div role="alert" style="color:#b91c1c; font-size:0.88rem; margin-top:10px">{{ $message }}</div>@enderror
@@ -212,7 +215,7 @@
                                 </div>
                             </div>
                             <div class="tpl-actions">
-                                <a href="{{ route('templates.preview', $t->id) }}" class="tpl-preview-btn" data-file-preview
+                                <a href="{{ route('templates.preview', $t->id) }}" class="tpl-preview-btn" data-template-preview
                                    data-preview-name="{{ $t->original_name }}" data-preview-url="{{ route('templates.preview.content', $t) }}"
                                    data-download-url="{{ route('templates.download', $t) }}">
                                     <x-ui-icon name="eye" :size="18" />
@@ -287,7 +290,9 @@
             const selectedFile = document.getElementById('tpl-selected-file');
             const selectedName = document.getElementById('tpl-selected-name');
             const selectedSize = document.getElementById('tpl-selected-size');
+            const selectedType = document.getElementById('tpl-selected-type');
             const selectedIcon = document.getElementById('tpl-selected-icon');
+            const previewButton = document.getElementById('tpl-upload-preview');
             const removeBtn = document.getElementById('tpl-selected-remove');
             const uploadBtn = document.getElementById('tpl-upload-btn');
             const searchInput = document.getElementById('tpl-search');
@@ -354,9 +359,16 @@
                 return ['xls', 'xlsx'].includes(extension) ? 'excel' : 'word';
             };
             const documentIconLabels = {pdf: 'PDF document', word: 'Word document', excel: 'Excel spreadsheet'};
+            const formatBytes = (bytes) => bytes < 1024 * 1024
+                ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+                : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+            const displayFileName = (name) => {
+                try { return decodeURIComponent(name); } catch (_) { return name; }
+            };
 
             const showFile = (file) => {
                 const iconType = iconFor(file.name);
+                const extension = file.name.split('.').pop()?.toUpperCase() || 'FILE';
                 selectedIcon.innerHTML = '';
                 const iconImage = document.createElement('img');
                 iconImage.src = documentIconAssets[iconType];
@@ -365,19 +377,23 @@
                 iconImage.height = 42;
                 iconImage.style.cssText = 'display:block;width:42px;height:42px;object-fit:contain;';
                 selectedIcon.appendChild(iconImage);
-                selectedName.textContent = file.name;
-                selectedSize.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+                selectedName.textContent = displayFileName(file.name);
+                selectedType.textContent = extension;
+                selectedSize.textContent = `${extension} · ${formatBytes(file.size)}`;
                 selectedFile.style.display = 'flex';
                 dropzone.style.display = 'none';
                 uploadBtn.classList.add('enabled');
+                previewButton.disabled = false;
             };
 
             const clearFile = () => {
+                window.ProjectLinkTemplatePreview?.clearUpload();
                 const dt = new DataTransfer();
                 fileInput.files = dt.files;
                 selectedFile.style.display = 'none';
                 dropzone.style.display = 'flex';
                 uploadBtn.classList.remove('enabled');
+                previewButton.disabled = true;
             };
 
             dropzone.addEventListener('click', () => fileInput.click());

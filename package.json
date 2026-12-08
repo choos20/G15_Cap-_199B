@@ -16,6 +16,8 @@
     },
     "dependencies": {
         "docx-preview": "^0.4.1",
+        "dompurify": "^3.5.1",
+        "mammoth": "^1.13.1",
         "xlsx": "^0.18.5"
     }
 }

@@ -4,6 +4,8 @@
 @section('subtitle','Download the official forms you need from CELP and CSA')
 
 @section('content')
+    <link rel="stylesheet" href="@versionedAsset('css/template-upload-preview.css')">
+    @vite('resources/js/template-upload-preview.js')
     {{--
         Read-only twin of templates/manage. Same rows, same uploader and date,
         but no upload card and no Remove or Replace controls — those endpoints
@@ -119,7 +121,7 @@
                         </div>
                     </div>
                     <div class="tpl-actions">
-                        <a href="{{ route('templates.preview', $t->id) }}" class="tpl-preview-btn" data-file-preview
+                        <a href="{{ route('templates.preview', $t->id) }}" class="tpl-preview-btn" data-template-preview
                            data-preview-name="{{ $t->original_name }}" data-preview-url="{{ route('templates.preview.content', $t) }}"
                            data-download-url="{{ route('templates.download', $t) }}">
                             <x-ui-icon name="eye" :size="18" />

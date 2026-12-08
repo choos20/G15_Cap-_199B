@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/js/csa-compliance.js',
                 'resources/js/document-viewer.js',
                 'resources/js/proposal-upload-preview.js',
+                'resources/js/template-upload-preview.js',
                 'resources/js/proposal-success-modal.js',
             ],
             refresh: true,
