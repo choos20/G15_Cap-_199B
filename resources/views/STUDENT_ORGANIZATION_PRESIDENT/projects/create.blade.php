@@ -27,7 +27,8 @@
             letter-spacing:-0.02em;
             color:#0f172a;
         }
-        .upload-card > form { max-width:840px; margin-inline:auto; }
+        .proposal-content { width:100%; max-width:840px; margin-inline:auto; }
+        .upload-card > form { width:100%; max-width:none; margin:0; }
         .upload-card .intro {
             margin:0 0 24px;
             color:#475569;
@@ -246,6 +247,7 @@
     </style>
     <div class="upload-page cc-page">
         <div class="upload-card">
+            <div class="proposal-content">
             <nav class="cc-tabs" aria-label="Submission purpose"><a href="{{ route('projects.create') }}" aria-current="page"><x-ui-icon name="file" :size="17" /> Proposal to CELP</a><a href="{{ route('student_org.csa_compliance') }}"><x-ui-icon name="shield" :size="17" /> CSA compliance requirements</a></nav>
             <div class="proposal-form-header">
                 <x-back-button href="{{ route('student_org.dashboard') }}">Back to dashboard</x-back-button>
@@ -304,6 +306,7 @@
                     <button type="submit" class="button-primary" data-confirm data-confirm-title="Submit this proposal?" data-confirm-body="Are you sure you want to submit this proposal to CELP? Review the details and selected attachments before confirming." data-confirm-ok="Yes, submit proposal" data-confirm-cancel="Keep editing">Submit to CELP</button>
                 </div>
             </form>
+            </div>
             <script>
                 document.addEventListener('DOMContentLoaded', function () {
                     const fileInput = document.getElementById('attachments');

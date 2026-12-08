@@ -25,7 +25,8 @@
             letter-spacing:-0.02em;
             color:#0f172a;
         }
-        .upload-card > form { max-width:840px; margin-inline:auto; }
+        .proposal-content { width:100%; max-width:840px; margin-inline:auto; }
+        .upload-card > form { width:100%; max-width:none; margin:0; }
         .upload-card .intro {
             margin:0 0 24px;
             color:#475569;
@@ -211,6 +212,7 @@
 
     <div class="upload-page">
         <div class="upload-card">
+            <div class="proposal-content">
             <div class="proposal-form-header">
                 <a class="proposal-back-link" href="{{ route('student_org.notifications') }}">
                     <x-ui-icon name="arrow-left" :size="17" />
@@ -303,6 +305,7 @@
                     <button type="submit" class="button-primary" data-confirm data-confirm-title="Resubmit this proposal?" data-confirm-body="Are you sure you want to resubmit this proposal for CELP review? Review your changes and attachments before confirming." data-confirm-ok="Yes, resubmit proposal" data-confirm-cancel="Keep editing">Resubmit Proposal</button>
                 </div>
             </form>
+            </div>
         </div>
     </div>
 
