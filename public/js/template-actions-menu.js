@@ -18,7 +18,8 @@
     const close = (menu, returnFocus = false) => {
         if (!menu) return;
         const toggle = menu.querySelector('[data-template-menu-toggle]');
-        menu.hidden = true;
+        menu.setAttribute('hidden', '');
+        menu.classList.remove('is-open');
         menu.classList.remove('is-upward');
         toggle?.setAttribute('aria-expanded', 'false');
         if (returnFocus) toggle?.focus({preventScroll: true});
@@ -29,7 +30,8 @@
     const open = (menu, focusFirst = false) => {
         const toggle = menu.querySelector('[data-template-menu-toggle]');
         closeOthers(menu);
-        menu.hidden = false;
+        menu.removeAttribute('hidden');
+        menu.classList.add('is-open');
         menu.classList.remove('is-upward');
         toggle?.setAttribute('aria-expanded', 'true');
 
@@ -53,10 +55,15 @@
 
     menus.forEach((menu) => {
         const toggle = menu.querySelector('[data-template-menu-toggle]');
+        toggle?.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            menu.hasAttribute('hidden') ? open(menu) : close(menu);
+        });
         toggle?.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                menu.hidden ? open(menu, true) : close(menu, true);
+                menu.hasAttribute('hidden') ? open(menu, true) : close(menu, true);
             }
         });
         menu.addEventListener('keydown', (event) => {
@@ -65,22 +72,12 @@
             if (event.key === 'Escape') { event.preventDefault(); close(menu, true); }
             if (event.key === 'Tab') close(menu);
         });
+        menu.addEventListener('click', (event) => {
+            if (event.target.closest?.('[data-template-menu-item]')) close(menu);
+        });
     });
 
     document.addEventListener('click', (event) => {
-        const toggle = event.target.closest?.('[data-template-menu-toggle]');
-        if (toggle) {
-            const menu = toggle.closest('[data-template-menu]');
-            if (menu) menu.hidden ? open(menu) : close(menu);
-            return;
-        }
-
-        const item = event.target.closest?.('[data-template-menu-item]');
-        if (item) {
-            close(item.closest('[data-template-menu]'));
-            return;
-        }
-
         if (!event.target.closest?.('[data-template-menu]')) menus.forEach((menu) => close(menu));
     });
 })();
