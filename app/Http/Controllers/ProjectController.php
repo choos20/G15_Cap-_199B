@@ -61,15 +61,21 @@ class ProjectController extends Controller
                 ->with('status', 'This proposal was already submitted. Check "My proposals" to confirm, or start a new submission from Create proposal.');
         }
 
+        $collectsCsaDetails = $request->boolean('csa_applicability_form')
+            && in_array($request->input('csa_location'), ['in_campus', 'within_province', 'outside_province'], true);
+        $asksForBudgetApplicability = $collectsCsaDetails
+            && in_array($request->input('csa_location'), ['in_campus', 'within_province'], true);
+
         $request->validate([
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:300',
             'csa_location' => 'required|in:in_campus,within_province,outside_province',
-            // Kept optional for legacy clients and older projects. These
-            // questions are no longer shown in the proposal UI.
-            'csa_overnight_physical' => 'sometimes|boolean',
-            'csa_has_speaker' => 'sometimes|boolean',
-            'csa_budget_applicable' => 'sometimes|boolean',
+            // The explicit applicability answers are required by the current
+            // form while legacy clients can continue to omit them.
+            'csa_applicability_form' => 'sometimes|in:1',
+            'csa_overnight_physical' => ($collectsCsaDetails ? 'required' : 'sometimes').'|boolean',
+            'csa_has_speaker' => ($collectsCsaDetails ? 'required' : 'sometimes').'|boolean',
+            'csa_budget_applicable' => ($asksForBudgetApplicability ? 'required' : 'sometimes').'|boolean',
             'attachments' => 'required|array|min:1|max:'.self::MAX_ATTACHMENTS,
             'attachments.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip|max:'.self::MAX_ATTACHMENT_SIZE_KB,
         ], [
@@ -78,6 +84,9 @@ class ProjectController extends Controller
             'attachments.required' => 'Please upload at least one attachment.',
             'attachments.min' => 'Please upload at least one attachment.',
             'description.max' => 'Description may not exceed 300 characters.',
+            'csa_overnight_physical.required' => 'Please answer whether the activity involves an overnight stay or physical activities.',
+            'csa_has_speaker.required' => 'Please answer whether the activity includes an invited speaker or resource person.',
+            'csa_budget_applicable.required' => 'Please answer whether the activity needs a separate budget proposal.',
             'attachments.max' => 'You may upload up to '.self::MAX_ATTACHMENTS.' files only.',
             'attachments.*.mimes' => 'Only PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG, WEBP, and ZIP files are allowed.',
             'attachments.*.max' => 'Each file must be 5MB or smaller.',
@@ -96,7 +105,8 @@ class ProjectController extends Controller
                 'csa_location' => $request->csa_location,
                 'csa_overnight_physical' => $request->boolean('csa_overnight_physical'),
                 'csa_has_speaker' => $request->boolean('csa_has_speaker'),
-                'csa_budget_applicable' => $request->boolean('csa_budget_applicable'),
+                'csa_budget_applicable' => $request->input('csa_location') === 'outside_province'
+                    || $request->boolean('csa_budget_applicable'),
                 'created_by' => $user->id,
                 'status' => 'submitted',
             ]);
@@ -154,13 +164,19 @@ class ProjectController extends Controller
             abort(403, 'Only returned proposals can be resubmitted.');
         }
 
+        $collectsCsaDetails = $request->boolean('csa_applicability_form')
+            && in_array($request->input('csa_location'), ['in_campus', 'within_province', 'outside_province'], true);
+        $asksForBudgetApplicability = $collectsCsaDetails
+            && in_array($request->input('csa_location'), ['in_campus', 'within_province'], true);
+
         $request->validate([
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:300',
             'csa_location' => 'required|in:in_campus,within_province,outside_province',
-            'csa_overnight_physical' => 'sometimes|boolean',
-            'csa_has_speaker' => 'sometimes|boolean',
-            'csa_budget_applicable' => 'sometimes|boolean',
+            'csa_applicability_form' => 'sometimes|in:1',
+            'csa_overnight_physical' => ($collectsCsaDetails ? 'required' : 'sometimes').'|boolean',
+            'csa_has_speaker' => ($collectsCsaDetails ? 'required' : 'sometimes').'|boolean',
+            'csa_budget_applicable' => ($asksForBudgetApplicability ? 'required' : 'sometimes').'|boolean',
             'attachments' => 'nullable|array|max:'.self::MAX_ATTACHMENTS,
             'attachments.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip|max:'.self::MAX_ATTACHMENT_SIZE_KB,
             'remove_attachments' => 'nullable|array',
@@ -169,6 +185,9 @@ class ProjectController extends Controller
             'title.max' => 'Title may not exceed 120 characters.',
             'description.required' => 'Please enter a project description.',
             'description.max' => 'Description may not exceed 300 characters.',
+            'csa_overnight_physical.required' => 'Please answer whether the activity involves an overnight stay or physical activities.',
+            'csa_has_speaker.required' => 'Please answer whether the activity includes an invited speaker or resource person.',
+            'csa_budget_applicable.required' => 'Please answer whether the activity needs a separate budget proposal.',
             'attachments.max' => 'You may upload up to '.self::MAX_ATTACHMENTS.' files only.',
             'attachments.*.mimes' => 'Only PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG, WEBP, and ZIP files are allowed.',
             'attachments.*.max' => 'Each file must be 5MB or smaller.',
@@ -209,14 +228,22 @@ class ProjectController extends Controller
             $project->title = $request->title;
             $project->description = $request->description;
             $project->csa_location = $request->csa_location;
-            if ($request->has('csa_overnight_physical')) {
+            if ($request->boolean('csa_applicability_form')) {
                 $project->csa_overnight_physical = $request->boolean('csa_overnight_physical');
-            }
-            if ($request->has('csa_has_speaker')) {
                 $project->csa_has_speaker = $request->boolean('csa_has_speaker');
-            }
-            if ($request->has('csa_budget_applicable')) {
-                $project->csa_budget_applicable = $request->boolean('csa_budget_applicable');
+                $project->csa_budget_applicable = $request->input('csa_location') === 'outside_province'
+                    || $request->boolean('csa_budget_applicable');
+            } else {
+                if ($request->has('csa_overnight_physical')) {
+                    $project->csa_overnight_physical = $request->boolean('csa_overnight_physical');
+                }
+                if ($request->has('csa_has_speaker')) {
+                    $project->csa_has_speaker = $request->boolean('csa_has_speaker');
+                }
+                if ($request->has('csa_budget_applicable')) {
+                    $project->csa_budget_applicable = $request->input('csa_location') === 'outside_province'
+                        || $request->boolean('csa_budget_applicable');
+                }
             }
             $project->status = 'submitted';
             $project->review_comments = null;

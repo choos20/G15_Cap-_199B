@@ -4,6 +4,7 @@
 @section('subtitle', 'Review reviewer comments, update your proposal, and resubmit')
 
 @section('content')
+    <link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
     <style>
         .upload-page {
             min-height:calc(100vh - 100px);
