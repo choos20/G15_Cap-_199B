@@ -12,14 +12,25 @@
     <div class="cc-standards-layout">
         <section class="cc-standards" aria-label="Standard checklist items">
             <div class="cc-standard-filters" data-cc-requirement-filters>
-                <div class="cc-standard-filter-buttons" role="group" aria-label="Filter requirements by activity location">
-                    <button type="button" data-cc-location-filter="all" aria-pressed="true">All activities</button>
-                    <button type="button" data-cc-location-filter="in_campus" aria-pressed="false">In-campus</button>
-                    <button type="button" data-cc-location-filter="within_province" aria-pressed="false">Out-campus · within province</button>
-                    <button type="button" data-cc-location-filter="outside_province" aria-pressed="false">Out-campus · outside province</button>
+                <div class="cc-standard-filter-toolbar">
+                    <details class="cc-standard-filter-menu">
+                        <summary class="cc-standard-filter-trigger" aria-label="Filter requirements">
+                            <x-ui-icon name="filter" :size="16" /> <span>Filter</span> <x-ui-icon name="chevron-down" :size="14" />
+                        </summary>
+                        <div class="cc-standard-filter-popover">
+                            <label for="cc-location-filter">Activity location</label>
+                            <select id="cc-location-filter" data-cc-location-filter>
+                                <option value="all">All activities</option>
+                                <option value="in_campus">In-campus</option>
+                                <option value="within_province">Out-campus · within province</option>
+                                <option value="outside_province">Out-campus · outside province</option>
+                            </select>
+                            <label class="cc-standard-filter-inactive"><input type="checkbox" data-cc-show-inactive> <span>Show inactive requirements</span></label>
+                        </div>
+                    </details>
+                    <p class="cc-standard-filter-help">Location filters include shared requirements and the matching Activity Form 1.</p>
                 </div>
-                <p class="cc-standard-filter-help">Location views include shared requirements and the matching Activity Form 1. Older Optional entries may overlap newer Required ones; review and deactivate only after confirming CSA policy.</p>
-                <p class="cc-standard-filter-count" data-cc-requirement-count aria-live="polite">Showing {{ $requirements->count() }} {{ \Illuminate\Support\Str::plural('requirement', $requirements->count()) }}</p>
+                <p class="cc-standard-filter-count" data-cc-requirement-count aria-live="polite">Showing {{ $requirements->where('is_active', true)->count() }} {{ \Illuminate\Support\Str::plural('requirement', $requirements->where('is_active', true)->count()) }}</p>
             </div>
             @forelse($requirements as $requirement)
                 @php
@@ -35,7 +46,7 @@
                     $requirementStatus = ! $requirement->is_active ? 'inactive' : ($requirement->is_required ? 'required' : 'optional');
                     $statusLabel = ! $requirement->is_active ? 'Inactive' : ($requirement->is_required ? 'Required' : 'Optional');
                 @endphp
-                <div class="cc-standard-filter-item" data-cc-standard data-location-scope="{{ $locationScope }}" data-requirement-state="{{ $requirementStatus }}">
+                <div class="cc-standard-filter-item" data-cc-standard data-location-scope="{{ $locationScope }}" data-requirement-state="{{ $requirementStatus }}" @if(! $requirement->is_active) hidden @endif>
                     <details class="cc-standard">
                         <summary>
                             <x-ui-icon name="file" :size="18" />
@@ -63,6 +74,7 @@
                     </details>
                 </div>
             @empty<div class="cc-card cc-empty"><x-ui-icon name="clipboard" :size="28" /><h3>No standard requirements yet</h3><p>Add the documents your office actually requires. You can link an existing CSA form to each item.</p><a href="{{ route('templates.manage') }}">Manage CSA forms</a></div>@endforelse
+            <p class="cc-standard-filter-empty" data-cc-requirement-empty hidden>No requirements match these filters. Try another location or include inactive requirements.</p>
         </section>
         <section class="cc-card" aria-labelledby="new-requirement-title"><h2 id="new-requirement-title">Add a requirement</h2><p class="cc-intro">Use a clear document name and tell initiators what to provide.</p>
             <form method="POST" action="{{ route('csa.requirements.store') }}">@csrf

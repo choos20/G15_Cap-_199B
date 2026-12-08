@@ -36,38 +36,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const requirementFilters = document.querySelector('[data-cc-requirement-filters]');
     if (requirementFilters) {
-        const filterButtons = [...requirementFilters.querySelectorAll('[data-cc-location-filter]')];
+        const locationFilter = requirementFilters.querySelector('[data-cc-location-filter]');
+        const showInactive = requirementFilters.querySelector('[data-cc-show-inactive]');
         const requirementCards = [...document.querySelectorAll('[data-cc-standard]')];
         const count = requirementFilters.querySelector('[data-cc-requirement-count]');
         const empty = document.querySelector('[data-cc-requirement-empty]');
         const locationLabels = {
+            all: 'All activities',
             in_campus: 'In-campus',
             within_province: 'Out-campus · within province',
             outside_province: 'Out-campus · outside province',
         };
-        const applyLocationFilter = (location) => {
+        const applyRequirementFilters = () => {
+            const location = locationFilter?.value || 'all';
+            const includeInactive = Boolean(showInactive?.checked);
             let visible = 0;
             requirementCards.forEach((card) => {
                 const scope = card.dataset.locationScope || 'all';
-                const matches = location === 'all' || scope === 'all' || scope === 'classified' || scope === location;
+                const isInactive = card.dataset.requirementState === 'inactive';
+                const matchesLocation = location === 'all' || scope === 'all' || scope === 'classified' || scope === location;
+                const matches = matchesLocation && (includeInactive || !isInactive);
                 card.hidden = !matches;
                 if (matches) visible += 1;
             });
 
-            filterButtons.forEach((button) => {
-                button.setAttribute('aria-pressed', String(button.dataset.ccLocationFilter === location));
-            });
             if (count) {
-                const resultCount = `${visible} ${visible === 1 ? 'requirement' : 'requirements'}`;
-                count.textContent = location === 'all' ? `Showing all ${resultCount}` : `Showing ${locationLabels[location]} · ${resultCount}`;
+                count.textContent = `Showing ${visible} ${visible === 1 ? 'requirement' : 'requirements'} · ${locationLabels[location] || locationLabels.all}`;
             }
             if (empty) empty.hidden = visible > 0 || requirementCards.length === 0;
         };
 
-        filterButtons.forEach((button) => {
-            button.addEventListener('click', () => applyLocationFilter(button.dataset.ccLocationFilter));
-        });
-        applyLocationFilter('all');
+        locationFilter?.addEventListener('change', applyRequirementFilters);
+        showInactive?.addEventListener('change', applyRequirementFilters);
+        applyRequirementFilters();
     }
 
     document.querySelectorAll('[data-cc-dismiss]').forEach((button) => {
