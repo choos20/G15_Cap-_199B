@@ -178,12 +178,26 @@
     .er-table-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px; border-bottom:1px solid #edf3ef; }
     .er-table-head h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-table-head p { margin:4px 0 0; color:#64786e; font-size:.82rem; }
-    .er-table { display:table !important; width:100%; min-width:980px; max-width:none !important; border-collapse:collapse; }
-    .er-table th { padding:11px 13px; color:#52665d; border-bottom:1px solid #dfeae5; font-size:.72rem; font-weight:850; letter-spacing:.04em; text-align:left; text-transform:uppercase; white-space:nowrap; }
-    .er-sort-link { display:inline-flex; align-items:center; gap:5px; color:inherit; text-decoration:none; }
+    .er-table-scroll { width:100%; min-width:0; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; }
+    .er-table { display:table !important; width:100%; min-width:1280px; max-width:none !important; table-layout:fixed; border-collapse:collapse; }
+    .er-table .er-col-title { width:16%; }
+    .er-table .er-col-organization { width:17%; }
+    .er-table .er-col-date { width:10%; }
+    .er-table .er-col-eligible { width:8%; }
+    .er-table .er-col-responses { width:6%; }
+    .er-table .er-col-response-rate { width:10%; }
+    .er-table .er-col-average { width:10%; }
+    .er-table .er-col-status { width:15%; }
+    .er-table .er-col-action { width:8%; }
+    .er-table th { padding:11px 13px; color:#52665d; border-bottom:1px solid #dfeae5; font-size:.72rem; font-weight:850; letter-spacing:.04em; line-height:1.35; text-align:left; text-transform:uppercase; white-space:normal; vertical-align:bottom; }
+    .er-sort-link { display:inline-flex; align-items:center; flex-wrap:wrap; gap:5px; max-width:100%; color:inherit; text-decoration:none; }
     .er-sort-link:hover { color:#0b6a4a; }
     .er-sort-marker { color:#0b6a4a; font-size:.85rem; }
     .er-table td { padding:13px; color:#243d33; border-bottom:1px solid #f0f4f2; font-size:.86rem; vertical-align:top; }
+    .er-table td:nth-child(1),.er-table td:nth-child(2) { overflow-wrap:anywhere; }
+    .er-table td:nth-child(8) { vertical-align:middle; white-space:nowrap; }
+    .er-table .er-status-pill { white-space:nowrap; }
+    .er-table td:last-child { white-space:nowrap; }
     .er-table tr:last-child td { border-bottom:0; }
     .er-table tr:hover td { background:#fbfefc; }
     .er-activity-title { color:#0b6a4a; font-weight:800; }
@@ -191,18 +205,34 @@
     .er-number { color:#123f33; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .er-link { color:#0b6a4a; font-weight:800; text-decoration:none; white-space:nowrap; }
     .er-link:hover { text-decoration:underline; }
-    .er-export { position:relative; flex:0 0 auto; }
-    .er-export summary { display:inline-flex; align-items:center; gap:7px; min-height:39px; padding:8px 13px; border:1px solid #d7e4dd; border-radius:9px; background:#fff; color:#315247; font-size:.84rem; font-weight:850; cursor:pointer; list-style:none; }
-    .er-export summary::-webkit-details-marker { display:none; }
-    .er-export summary::after { content:'⌄'; font-size:1rem; }
-    .er-export[open] summary::after { content:'⌃'; }
-    .er-export-menu { position:absolute; right:0; z-index:20; display:grid; min-width:190px; margin-top:7px; padding:6px; border:1px solid #dcebe4; border-radius:11px; background:#fff; box-shadow:0 14px 30px rgba(15,23,42,.14); }
-    .er-export-menu a { padding:9px 10px; border-radius:7px; color:#315247; font-size:.82rem; font-weight:700; text-decoration:none; white-space:nowrap; }
-    .er-export-menu a:hover { background:#f0fdf7; color:#0b6a4a; }
+    .er-export { position:relative; flex:0 0 auto; margin-left:auto; }
+    .er-export-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 14px; border:1px solid #d7e4dd; border-radius:999px; background:#fff; color:#315247; font:inherit; font-size:.84rem; font-weight:850; cursor:pointer; }
+    .er-export-button:hover,.er-export-button[aria-expanded="true"] { border-color:#9ed7bf; background:#f7fcf9; }
+    .er-export-button:focus-visible,.er-export-item:focus-visible { outline:2px solid #0b6a4a; outline-offset:2px; }
+    .er-export-button svg { flex:0 0 auto; }
+    .er-export-chevron { transition:transform 160ms ease; }
+    .er-export-button[aria-expanded="true"] .er-export-chevron { transform:rotate(180deg); }
+    .er-export-button[aria-busy="true"] { cursor:wait; }
+    .er-export-menu { position:fixed; z-index:1200; display:grid; box-sizing:border-box; width:250px; max-width:calc(100vw - 24px); max-height:calc(100vh - 24px); overflow-y:auto; gap:2px; margin:0; padding:9px; border:1px solid #dce5e0; border-radius:12px; background:#fff; box-shadow:0 14px 30px rgba(15,23,42,.16); }
+    .er-export-menu[hidden] { display:none; }
+    .er-export-group-label { padding:5px 9px 7px; color:#718078; font-size:.68rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+    .er-export-item { display:flex; align-items:center; gap:10px; min-width:0; padding:9px 10px; border-radius:8px; color:#315247; text-decoration:none; }
+    .er-export-item:hover,.er-export-item:focus-visible { background:#f2f8f5; color:#0b6a4a; }
+    .er-export-icon { display:inline-flex; flex:0 0 30px; align-items:center; justify-content:center; width:30px; height:30px; border-radius:9px; font-size:.57rem; font-weight:900; letter-spacing:.02em; }
+    .er-export-icon--csv { background:#f0f3f2; color:#586b62; }
+    .er-export-icon--word { background:#e8f2ff; color:#175b9e; }
+    .er-export-icon--pdf { background:#fff0f0; color:#a83a3a; }
+    .er-export-icon--excel { background:#e5f7ef; color:#087251; }
+    .er-export-icon--print { background:#f0f3f2; color:#586b62; }
+    .er-export-icon--print svg { width:17px; height:17px; }
+    .er-export-item-copy { display:grid; min-width:0; gap:2px; }
+    .er-export-item-label { color:#173e34; font-size:.82rem; font-weight:750; line-height:1.2; }
+    .er-export-item-hint { color:#718078; font-size:.71rem; line-height:1.25; }
+    .er-export-divider { height:1px; margin:5px 4px; background:#e7eeea; }
     .er-pagination { padding:0 18px 18px; }
     @media (max-width:1200px) { .er-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:800px) { .er-grid-2,.er-summary-grid { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
+    @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-panel,.er-table-head { padding:15px; } .er-table-head { flex-wrap:wrap; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
     @media (max-width:640px) { .er-criterion-header { flex-direction:column; gap:8px; } .er-criterion-average { display:flex; align-items:baseline; gap:7px; text-align:left; } .er-criterion-tabs { display:flex; width:100%; } .er-criterion-tab { flex:1 1 auto; justify-content:center; padding-inline:7px; } .er-criterion-row { grid-template-columns:minmax(0,1fr) auto; gap:7px 10px; } .er-criterion-name { grid-column:1 / -1; } .er-criterion-bar-cell { grid-column:1; } .er-criterion-score { grid-column:2; grid-row:2; } }
 </style>
 
@@ -518,16 +548,37 @@
                 <h2>Activity evaluation results</h2>
                 <p>{{ $activities->total() }} activities match the current filters. Results are paginated at 10 records per page.</p>
             </div>
-            <details class="er-export">
-                <summary>Export</summary>
-                <div class="er-export-menu">
-                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}">Download CSV</a>
-                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'docx'])) }}">Download Word (.docx)</a>
-                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'pdf'])) }}">Download PDF</a>
-                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}">Download Excel (.xlsx)</a>
-                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}">Print results</a>
+            <div class="er-export" data-er-export>
+                <button type="button" class="er-export-button" id="er-export-button" aria-haspopup="menu" aria-expanded="false" aria-controls="er-export-menu" data-er-export-toggle>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" /></svg>
+                    <span data-er-export-label aria-live="polite">Export</span>
+                    <svg class="er-export-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div class="er-export-menu" id="er-export-menu" role="menu" aria-label="Evaluation results export options" hidden>
+                    <div class="er-export-group-label">Download</div>
+                    <a class="er-export-item" href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" role="menuitem" tabindex="-1" data-er-export-item data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}">
+                        <span class="er-export-icon er-export-icon--csv" aria-hidden="true">CSV</span>
+                        <span class="er-export-item-copy"><span class="er-export-item-label">CSV</span><small class="er-export-item-hint">Raw data, opens anywhere</small></span>
+                    </a>
+                    <a class="er-export-item" href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'docx'])) }}" role="menuitem" tabindex="-1" data-er-export-item data-er-export-download>
+                        <span class="er-export-icon er-export-icon--word" aria-hidden="true">DOCX</span>
+                        <span class="er-export-item-copy"><span class="er-export-item-label">Word (.docx)</span><small class="er-export-item-hint">Editable report</small></span>
+                    </a>
+                    <a class="er-export-item" href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" role="menuitem" tabindex="-1" data-er-export-item data-er-export-download>
+                        <span class="er-export-icon er-export-icon--pdf" aria-hidden="true">PDF</span>
+                        <span class="er-export-item-copy"><span class="er-export-item-label">PDF</span><small class="er-export-item-hint">Ready to share</small></span>
+                    </a>
+                    <a class="er-export-item" href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" role="menuitem" tabindex="-1" data-er-export-item data-er-export-download>
+                        <span class="er-export-icon er-export-icon--excel" aria-hidden="true">XLSX</span>
+                        <span class="er-export-item-copy"><span class="er-export-item-label">Excel (.xlsx)</span><small class="er-export-item-hint">Sortable spreadsheet</small></span>
+                    </a>
+                    <div class="er-export-divider" role="separator"></div>
+                    <a class="er-export-item" href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}" role="menuitem" tabindex="-1" data-er-export-item data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}">
+                        <span class="er-export-icon er-export-icon--print" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7zM17 11h.01"/></svg></span>
+                        <span class="er-export-item-copy"><span class="er-export-item-label">Print results</span></span>
+                    </a>
                 </div>
-            </details>
+            </div>
         </div>
         @if($activities->isEmpty())
             <div class="er-empty" style="padding:52px 20px">
@@ -535,8 +586,13 @@
                 Try resetting the filters or record an evaluation batch for a completed approved activity.
             </div>
         @else
-            <div style="overflow:auto">
+            <div class="er-table-scroll">
                 <table class="er-table">
+                    <colgroup>
+                        <col class="er-col-title"><col class="er-col-organization"><col class="er-col-date">
+                        <col class="er-col-eligible"><col class="er-col-responses"><col class="er-col-response-rate">
+                        <col class="er-col-average"><col class="er-col-status"><col class="er-col-action">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th><a class="er-sort-link" href="{{ $sortUrl('title') }}">Activity title <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('title') }}</span></a></th>
@@ -544,7 +600,7 @@
                             <th><a class="er-sort-link" href="{{ $sortUrl('date') }}">Activity date <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('date') }}</span></a></th>
                             <th>Eligible respondents</th>
                             <th><a class="er-sort-link" href="{{ $sortUrl('responses') }}">Responses <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('responses') }}</span></a></th>
-                            <th><a class="er-sort-link" href="{{ $sortUrl('response_rate') }}">Response rate<br><small>{{ $dashboard['responseRateLabel'] }}</small> <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('response_rate') }}</span></a></th>
+                            <th><a class="er-sort-link" aria-label="Response rate, beneficiary response rate" href="{{ $sortUrl('response_rate') }}">Response rate<br><small title="{{ $dashboard['responseRateLabel'] }}">Beneficiary rate</small> <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('response_rate') }}</span></a></th>
                             <th><a class="er-sort-link" href="{{ $sortUrl('average') }}">Average rating <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('average') }}</span></a></th>
                             <th><a class="er-sort-link" href="{{ $sortUrl('status') }}">Status <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('status') }}</span></a></th>
                             <th>Action</th>
@@ -674,6 +730,136 @@
 
         respondentFilter.addEventListener('change', syncResponseRateFilters);
         syncResponseRateFilters();
+    })();
+
+    (() => {
+        const button = document.querySelector('[data-er-export-toggle]');
+        const menu = document.querySelector('[role="menu"][aria-label="Evaluation results export options"]');
+        const label = button?.querySelector('[data-er-export-label]');
+        if (!button || !menu || !label) return;
+
+        const items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
+        let preparing = false;
+        let preparingTimer = null;
+
+        document.body.append(menu);
+
+        const positionMenu = () => {
+            if (menu.hidden) return;
+
+            menu.style.left = '0px';
+            menu.style.top = '0px';
+            const buttonRect = button.getBoundingClientRect();
+            const menuRect = menu.getBoundingClientRect();
+            const gutter = 12;
+            const left = Math.max(gutter, Math.min(buttonRect.right - menuRect.width, window.innerWidth - menuRect.width - gutter));
+            let top = buttonRect.bottom + 6;
+            if (top + menuRect.height > window.innerHeight - gutter) {
+                top = Math.max(gutter, buttonRect.top - menuRect.height - 6);
+            }
+
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+        };
+
+        const focusItem = (index) => {
+            const selectedIndex = (index + items.length) % items.length;
+            items.forEach((item, itemIndex) => { item.tabIndex = itemIndex === selectedIndex ? 0 : -1; });
+            items[selectedIndex]?.focus();
+        };
+
+        const closeMenu = (restoreFocus = false) => {
+            if (menu.hidden) return;
+            menu.hidden = true;
+            button.setAttribute('aria-expanded', 'false');
+            items.forEach((item) => { item.tabIndex = -1; });
+            if (restoreFocus) button.focus();
+        };
+
+        const openMenu = (focusIndex = 0) => {
+            if (preparing) return;
+            menu.hidden = false;
+            button.setAttribute('aria-expanded', 'true');
+            positionMenu();
+            focusItem(focusIndex);
+        };
+
+        const showPreparing = () => {
+            if (preparing) return;
+            preparing = true;
+            label.textContent = 'Preparing…';
+            button.setAttribute('aria-busy', 'true');
+            window.clearTimeout(preparingTimer);
+            preparingTimer = window.setTimeout(() => {
+                preparing = false;
+                label.textContent = 'Export';
+                button.removeAttribute('aria-busy');
+            }, 12000);
+        };
+
+        button.addEventListener('click', () => {
+            if (preparing) return;
+            if (menu.hidden) openMenu();
+            else closeMenu(true);
+        });
+
+        button.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            openMenu(event.key === 'ArrowUp' ? items.length - 1 : 0);
+        });
+
+        menu.addEventListener('keydown', (event) => {
+            const currentIndex = items.indexOf(document.activeElement);
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeMenu(true);
+            } else if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                focusItem(currentIndex + 1);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                focusItem(currentIndex - 1);
+            } else if (event.key === 'Home') {
+                event.preventDefault();
+                focusItem(0);
+            } else if (event.key === 'End') {
+                event.preventDefault();
+                focusItem(items.length - 1);
+            }
+        });
+
+        menu.addEventListener('click', (event) => {
+            const item = event.target.closest?.('[data-er-export-item]');
+            if (!item) return;
+            closeMenu(true);
+            if (item.hasAttribute('data-er-export-download')) showPreparing();
+        });
+
+        document.addEventListener('pointerdown', (event) => {
+            if (!menu.hidden && !menu.contains(event.target) && !button.contains(event.target)) closeMenu();
+        });
+
+        document.addEventListener('focusin', (event) => {
+            if (!menu.hidden && !menu.contains(event.target) && event.target !== button) closeMenu();
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !menu.hidden) {
+                event.preventDefault();
+                closeMenu(true);
+            }
+        });
+
+        window.addEventListener('resize', positionMenu);
+        window.addEventListener('scroll', positionMenu, true);
+
+        const printOptionsDialog = document.querySelector('[data-print-options-dialog]');
+        ['[data-print-options-csv]', '[data-print-options-confirm]'].forEach((selector) => {
+            printOptionsDialog?.querySelector(selector)?.addEventListener('click', () => {
+                if (printOptionsDialog.querySelector('[data-print-options-column]:checked')) showPreparing();
+            });
+        });
     })();
 </script>
 
