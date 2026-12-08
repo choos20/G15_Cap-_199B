@@ -20,7 +20,7 @@
         };
     @endphp
 
-    <form method="GET" class="rp-bar">
+    <form method="GET" class="rp-bar" data-print-options-filter-form>
         <div class="rp-field">
             <label for="ay">Academic year</label>
             <select name="ay" id="ay">
@@ -59,10 +59,11 @@
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary">Apply</button>
-            <a href="{{ route('reports.project_status', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn">CSV</a>
-            <button type="button" class="rp-btn" onclick="window.print()">Print</button>
+            <a href="{{ route('reports.project_status', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('reports.project_status', array_merge(request()->query(), ['format' => 'csv'])) }}">CSV</a>
+            <button type="button" class="rp-btn" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('reports.project_status', array_merge(request()->query(), ['format' => 'csv'])) }}">Print</button>
         </div>
     </form>
+    <x-print-options-dialog report-key="celp-head.project-status" :role="auth()->user()->role" />
 
     <div class="card" style="padding:24px; margin-bottom:18px">
         <div style="display:flex; align-items:baseline; justify-content:space-between; gap:16px">
@@ -88,23 +89,23 @@
             <table class="rp-table" style="margin-top:20px">
                 <thead>
                     <tr>
-                        <th>Status</th><th>Count</th><th>Share</th>
-                        <th>A.Y. {{ $prevAy }}</th><th>Change</th>
+                        <th data-print-column="summary_status">Status</th><th data-print-column="summary_count">Count</th><th data-print-column="summary_share">Share</th>
+                        <th data-print-column="summary_previous_year">A.Y. {{ $prevAy }}</th><th data-print-column="summary_change">Change</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($counts as $group => $n)
                         <tr>
-                            <td>
+                            <td data-print-column="summary_status">
                                 <span style="display:inline-flex; align-items:center; gap:8px">
                                     <span style="width:10px; height:10px; border-radius:3px; background:{{ $tones[$group][0] }}"></span>
                                     {{ $group }}
                                 </span>
                             </td>
-                            <td class="rp-num">{{ $n }}</td>
-                            <td class="rp-num">{{ $total ? round($n / $total * 100) : 0 }}%</td>
-                            <td class="rp-num rp-muted">{{ $prevCounts[$group] }}</td>
-                            <td class="rp-num">{{ $delta($n, $prevCounts[$group]) }}</td>
+                            <td class="rp-num" data-print-column="summary_count">{{ $n }}</td>
+                            <td class="rp-num" data-print-column="summary_share">{{ $total ? round($n / $total * 100) : 0 }}%</td>
+                            <td class="rp-num rp-muted" data-print-column="summary_previous_year">{{ $prevCounts[$group] }}</td>
+                            <td class="rp-num" data-print-column="summary_change">{{ $delta($n, $prevCounts[$group]) }}</td>
                         </tr>
                     @endforeach
                 </tbody>

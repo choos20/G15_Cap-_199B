@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\VolunteerApplication;
 use App\Support\AcademicPeriod;
+use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -179,6 +180,7 @@ class CsaReportController extends Controller
             'from' => $filters['from'] ?? null,
             'to' => $filters['to'] ?? null,
             'sort' => $filters['sort'] ?? ReportSorting::DEFAULT,
+            'columns' => $request->query('columns'),
             'start' => $range[0],
             'end' => $range[1],
         ];
@@ -621,7 +623,9 @@ class CsaReportController extends Controller
         $data['rows'] = ReportSorting::rows($data['rows'], $filters['sort'], $this->sortDefinitions($report))->all();
 
         if ($request->query('format') === 'csv') {
-            return $this->csv($report . '-' . $filters['ay'] . '.csv', $data['columns'], $data['rows']);
+            [$csvHeadings, $csvRows] = ReportColumnRegistry::filterCsv('csa.'.$report, $filters['columns'], $data['columns'], $data['rows']);
+
+            return $this->csv($report . '-' . $filters['ay'] . '.csv', $csvHeadings, $csvRows);
         }
 
         return view('CSA_DIRECTOR.reports.show', [

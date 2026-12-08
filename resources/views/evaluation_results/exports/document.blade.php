@@ -1,6 +1,24 @@
 @php
     $dashboard = $data['dashboard'];
     $detail = $data['detail'];
+    $mainHeadings = array_keys($data['rows']->first() ?? ['Activity title' => '']);
+    [$printMainHeadings, $printMainRows] = \App\Support\ReportColumnRegistry::filterCsv(
+        'evaluation-results.overview',
+        $data['filters']['columns'] ?? null,
+        $mainHeadings,
+        $data['rows']->map(fn ($row) => array_values($row))
+    );
+    [$printResponseHeadings, $printResponseRows] = \App\Support\ReportColumnRegistry::filterCsv(
+        'evaluation-results.detail',
+        $data['filters']['columns'] ?? null,
+        ['Response', 'Respondent type', 'Source', 'Average rating', 'Ratings recorded'],
+        collect($detail['responseRows'] ?? [])->map(fn ($row) => [
+            'Form '.$row['number'], $row['type'], $row['source'], $row['average'] ?? 'N/A', $row['rating_count'],
+        ])
+    );
+    $printReportKey = $data['isDetail'] ? 'evaluation-results.detail' : 'evaluation-results.overview';
+    $printCsvUrl = url()->current().'?'.http_build_query(array_merge(request()->query(), ['format' => 'csv']));
+    $printUrl = url()->current().'?'.http_build_query(array_merge(request()->query(), ['format' => 'print']));
     $formatAverage = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 2).' / 5';
     $formatRate = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 1).'%';
     $metrics = [
@@ -48,9 +66,10 @@
     </style>
 </head>
 <body>
-    <div class="screen-actions"><button type="button" onclick="window.print()">Print</button></div>
+    <div class="screen-actions"><button type="button" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ $printCsvUrl }}" data-print-options-print-url="{{ $printUrl }}">Print</button><x-print-options-dialog :report-key="$printReportKey" :role="auth()->user()->role" /></div>
     <header class="brand">
         <h1>HOLY NAME UNIVERSITY</h1>
+        <div class="meta">Role: {{ role_label(auth()->user()->role) }}</div>
         <h2>ProjectLink · {{ $data['title'] }}</h2>
         <div class="meta">Generated {{ now()->timezone(config('app.display_timezone', 'Asia/Manila'))->format('F j, Y g:i A') }} · {{ $data['filterSummary'] }}</div>
     </header>
@@ -63,9 +82,9 @@
 
     <h3>Activity evaluation results</h3>
     <table>
-        <thead><tr>@foreach(array_keys($data['rows']->first() ?? ['Activity title' => '']) as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead>
+        <thead><tr>@foreach($printMainHeadings as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead>
         <tbody>
-            @forelse($data['rows'] as $row)
+            @forelse($printMainRows as $row)
                 <tr>@foreach($row as $value)<td>{{ $value }}</td>@endforeach</tr>
             @empty
                 <tr><td>No activities match the selected filters.</td></tr>
@@ -93,8 +112,8 @@
             </section>
             <section>
                 <h3>Anonymous response overview</h3>
-                <table><thead><tr><th>Response</th><th>Type</th><th>Source</th><th>Average</th><th>Ratings</th></tr></thead><tbody>
-                    @foreach($detail['responseRows'] as $row)<tr><td>Form {{ $row['number'] }}</td><td>{{ $row['type'] }}</td><td>{{ $row['source'] }}</td><td>{{ $formatAverage($row['average']) }}</td><td>{{ $row['rating_count'] }}</td></tr>@endforeach
+                    <table><thead><tr>@foreach($printResponseHeadings as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead><tbody>
+                    @foreach($printResponseRows as $row)<tr>@foreach($row as $value)<td>{{ $value }}</td>@endforeach</tr>@endforeach
                 </tbody></table>
             </section>
         </div>

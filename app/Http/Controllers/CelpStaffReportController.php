@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\AcademicPeriod;
+use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -162,6 +163,7 @@ class CelpStaffReportController extends Controller
             'to' => $validated['to'] ?? '',
             'initiator' => $validated['initiator'] ?? '',
             'sort' => $validated['sort'] ?? ReportSorting::DEFAULT,
+            'columns' => $request->query('columns'),
             'start' => $period[0],
             'end' => $period[1],
         ];
@@ -397,10 +399,12 @@ class CelpStaffReportController extends Controller
         $rows = ReportSorting::rows($rows, $filters['sort'], $this->sortDefinitions($report));
 
         if ($request->query('format') === 'csv') {
+            [$csvHeadings, $csvRows] = ReportColumnRegistry::filterCsv('celp-staff.'.$report, $filters['columns'], $headings, $rows);
+
             return $this->csv(
                 $report.'-'.$filters['ay'].'.csv',
-                $headings,
-                $rows
+                $csvHeadings,
+                $csvRows
             );
         }
 

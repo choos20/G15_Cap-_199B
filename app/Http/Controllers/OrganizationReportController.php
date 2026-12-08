@@ -7,6 +7,7 @@ use App\Models\AttendanceRecord;
 use App\Models\User;
 use App\Support\AcademicPeriod;
 use App\Support\AcademicCatalog;
+use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -143,6 +144,7 @@ class OrganizationReportController extends Controller
             'approval_status' => $validated['approval_status'] ?? '',
             'evaluation_status' => $validated['evaluation_status'] ?? '',
             'sort' => $validated['sort'] ?? ReportSorting::DEFAULT,
+            'columns' => $request->query('columns'),
             'start' => $range[0],
             'end' => $range[1],
         ];
@@ -548,11 +550,14 @@ class OrganizationReportController extends Controller
                     $participant['check_out'],
                     $participant['source'],
                 ]);
+                [$csvHeadings, $csvRows] = ReportColumnRegistry::filterCsv('student-org.attendance', $filters['columns'], $headings, $csvRows);
 
-                return $this->csv($report.'-'.$filters['ay'].'.csv', $headings, $csvRows);
+                return $this->csv($report.'-'.$filters['ay'].'.csv', $csvHeadings, $csvRows);
             }
 
-            return $this->csv($report.'-'.$filters['ay'].'.csv', $headings, $rows);
+            [$csvHeadings, $csvRows] = ReportColumnRegistry::filterCsv('student-org.'.$report, $filters['columns'], $headings, $rows);
+
+            return $this->csv($report.'-'.$filters['ay'].'.csv', $csvHeadings, $csvRows);
         }
 
         return view('STUDENT_ORGANIZATION_PRESIDENT.reports.show', [

@@ -6,7 +6,7 @@
 @section('content')
     @include('CELP.head.reports.partials.shell', ['reportTitle' => 'Participant Feedback Report'])
 
-    <form method="GET" class="rp-bar">
+    <form method="GET" class="rp-bar" data-print-options-filter-form>
         <div class="rp-field">
             <label for="ay">Academic year</label>
             <select name="ay" id="ay">
@@ -46,10 +46,11 @@
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary pl-date-action pl-date-action-primary">Apply</button>
-            <a href="{{ route('reports.evaluations', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn">CSV</a>
-            <button type="button" class="rp-btn" onclick="window.print()">Print</button>
+            <a href="{{ route('reports.evaluations', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('reports.evaluations', array_merge(request()->query(), ['format' => 'csv'])) }}">CSV</a>
+            <button type="button" class="rp-btn" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('reports.evaluations', array_merge(request()->query(), ['format' => 'csv'])) }}">Print</button>
         </div>
     </form>
+    <x-print-options-dialog report-key="celp-head.evaluations" :role="auth()->user()->role" />
 
     <style>
         .ef-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:13px; margin-bottom:18px; }
@@ -115,14 +116,14 @@
             <table class="rp-table">
                 <thead>
                     <tr>
-                        <th>Initiator / activity</th><th>Date</th><th>Status</th>
+                        <th data-print-column="initiator activity">Initiator / activity</th><th>Date</th><th>Status</th>
                         <th>Beneficiary responses</th><th>Volunteer / implementer responses</th><th>Expected beneficiaries</th><th>Beneficiary average</th><th>Volunteer / implementer average</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($rows as $row)
                         <tr>
-                            <td><strong>{{ $row['activity'] }}</strong><div class="rp-muted" style="font-size:.8rem; margin-top:3px">{{ $row['initiator'] }}</div></td>
+                            <td data-print-column="initiator activity"><strong>{{ $row['activity'] }}</strong><div class="rp-muted" style="font-size:.8rem; margin-top:3px">{{ $row['initiator'] }}</div></td>
                             <td>{{ $row['date']?->format('M j, Y') ?? '—' }}</td>
                             <td>{{ $row['status'] }}</td>
                             <td class="rp-num">{{ $row['beneficiary_responses'] }}</td>

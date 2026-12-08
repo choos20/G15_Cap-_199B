@@ -12,7 +12,7 @@
         @media print { .rp-sig-col { display:table-cell; width:22%; } }
     </style>
 
-    <form method="GET" class="rp-bar">
+    <form method="GET" class="rp-bar" data-print-options-filter-form>
         <div class="rp-field">
             <label for="project">Activity</label>
             <select name="project" id="project">
@@ -50,10 +50,11 @@
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary pl-date-action pl-date-action-primary">Apply</button>
-            <a href="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn">CSV</a>
-            <button type="button" class="rp-btn" onclick="window.print()">Print roster</button>
+            <a href="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}">CSV</a>
+            <button type="button" class="rp-btn" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('reports.attendance', array_merge(request()->query(), ['format' => 'csv'])) }}">Print roster</button>
         </div>
     </form>
+    <x-print-options-dialog report-key="celp-head.attendance" :role="auth()->user()->role" />
 
     <div class="card" style="padding:0; overflow:auto">
         @if($rows->isEmpty())
@@ -72,7 +73,7 @@
             @foreach($groups as $activity => $items)
                 <div class="rp-group">
                     <div class="rp-group-head">
-                        {{ $activity }}
+                        <span data-print-column="activity">{{ $activity }}</span>
                         <span class="rp-muted" style="font-weight:400">&middot; {{ $items->count() }} {{ \Illuminate\Support\Str::plural('participant', $items->count()) }}</span>
                     </div>
                     <table class="rp-table">

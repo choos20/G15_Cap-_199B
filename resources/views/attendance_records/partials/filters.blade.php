@@ -1,4 +1,4 @@
-<form method="get" action="{{ url()->current() }}" class="ar-filters">
+<form method="get" action="{{ url()->current() }}" class="ar-filters" data-print-options-filter-form>
     @unless($context)<input type="hidden" name="view" value="{{ $view }}">@endunless
     <div class="ar-filter-main">
         <div class="ar-field ar-field--search"><label for="attendance-q">Search attendance</label><input id="attendance-q" name="q" type="search" maxlength="150" value="{{ $filters['q'] ?? '' }}" placeholder="Name, ID, activity, or organizer"></div>

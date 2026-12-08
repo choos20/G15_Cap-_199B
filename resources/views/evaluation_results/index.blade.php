@@ -192,7 +192,7 @@
         <summary>
             <span class="er-filter-summary">Filter evaluation results <small>Academic period, activity, status, respondent group, average rating, and response rate</small></span>
         </summary>
-        <form method="GET" action="{{ route('evaluation_results.index') }}" class="er-filter-form">
+        <form method="GET" action="{{ route('evaluation_results.index') }}" class="er-filter-form" data-print-options-filter-form>
             <div class="er-filter-grid">
                 <div class="er-field">
                     <label for="er-q">Search</label>
@@ -500,11 +500,11 @@
             <details class="er-export">
                 <summary>Export</summary>
                 <div class="er-export-menu">
-                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}">Download CSV</a>
+                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}">Download CSV</a>
                     <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'docx'])) }}">Download Word (.docx)</a>
                     <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'pdf'])) }}">Download PDF</a>
                     <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}">Download Excel (.xlsx)</a>
-                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}">Print results</a>
+                    <a href="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.export', array_merge(request()->query(), ['format' => 'print'])) }}">Print results</a>
                 </div>
             </details>
         </div>
@@ -564,6 +564,7 @@
             <div class="er-pagination">{{ $activities->links('partials.pagination') }}</div>
         @endif
     </section>
+    <x-print-options-dialog report-key="evaluation-results.overview" :role="auth()->user()->role" />
 </div>
 
 <script>

@@ -48,12 +48,12 @@
                 'to' => $filters['to'],
             ])) }}">Back to reports</x-back-button>
             <div class="csr-actions">
-                <a class="csr-button" href="{{ route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv'])) }}">Download CSV</a>
-                <button class="csr-button csr-button-primary" type="button" onclick="window.print()">Print / Save PDF</button>
+                <a class="csr-button" href="{{ route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv'])) }}">Download CSV</a>
+                <button class="csr-button csr-button-primary" type="button" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('csa.reports.show', array_merge(['report' => $report], array_filter(request()->query(), fn ($value) => $value !== '' && $value !== null), ['format' => 'csv'])) }}">Print / Save PDF</button>
             </div>
         </div>
 
-        <form method="GET" action="{{ route('csa.reports.show', ['report' => $report]) }}" class="csr-filter">
+        <form method="GET" action="{{ route('csa.reports.show', ['report' => $report]) }}" class="csr-filter" data-print-options-filter-form>
             <div class="csr-field">
                 <label for="organization">Student organization</label>
                 <select name="organization" id="organization">
@@ -91,6 +91,7 @@
             </div>
             <button class="csr-button csr-button-primary pl-date-action pl-date-action-primary" type="submit">Apply</button>
         </form>
+        <x-print-options-dialog :report-key="'csa.'.$report" :role="auth()->user()->role" />
 
         <div class="csr-print-heading">
             <h1 style="margin:0; color:#173e34; font-size:18pt">{{ $definition['title'] }}</h1>

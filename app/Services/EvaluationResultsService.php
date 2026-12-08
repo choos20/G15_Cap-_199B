@@ -80,6 +80,7 @@ class EvaluationResultsService
             'rating_max' => ['nullable', 'numeric', 'between:1,5'],
             'sort' => ['nullable', Rule::in(array_keys(self::SORT_LABELS))],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
+            'columns' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $ay = $validated['ay'] ?? 'all';
@@ -144,6 +145,7 @@ class EvaluationResultsService
             'response_rate_max' => $responseRateMax !== null ? (float) $responseRateMax : null,
             'sort' => $validated['sort'] ?? 'date',
             'direction' => $validated['direction'] ?? 'desc',
+            'columns' => $validated['columns'] ?? null,
             'start' => $range[0] ?? null,
             'end' => $range[1] ?? null,
         ];

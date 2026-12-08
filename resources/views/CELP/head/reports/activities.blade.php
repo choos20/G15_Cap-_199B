@@ -6,7 +6,7 @@
 @section('content')
     @include('CELP.head.reports.partials.shell', ['reportTitle' => 'Activities Conducted by Project Initiator'])
 
-    <form method="GET" class="rp-bar">
+    <form method="GET" class="rp-bar" data-print-options-filter-form>
         <div class="rp-field">
             <label for="ay">Academic year</label>
             <select name="ay" id="ay">
@@ -52,10 +52,11 @@
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary pl-date-action pl-date-action-primary">Apply</button>
-            <a href="{{ route('reports.activities', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn">CSV</a>
-            <button type="button" class="rp-btn" onclick="window.print()">Print</button>
+            <a href="{{ route('reports.activities', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('reports.activities', array_merge(request()->query(), ['format' => 'csv'])) }}">CSV</a>
+            <button type="button" class="rp-btn" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('reports.activities', array_merge(request()->query(), ['format' => 'csv'])) }}">Print</button>
         </div>
     </form>
+    <x-print-options-dialog report-key="celp-head.activities" :role="auth()->user()->role" />
 
     <div class="card" style="padding:0; overflow:auto">
         @if($rows->isEmpty())
@@ -72,9 +73,9 @@
             @foreach($groups as $initiator => $items)
                 <div class="rp-group">
                     <div class="rp-group-head">
-                        {{ $initiator }}
+                        <span data-print-column="initiator">{{ $initiator }}</span>
                         <span class="rp-muted" style="font-weight:400">
-                            &middot; {{ $items->first()['type'] }} &middot; {{ $items->count() }} {{ \Illuminate\Support\Str::plural('activity', $items->count()) }}
+                            <span data-print-column="initiator_type">&middot; {{ $items->first()['type'] }}</span> &middot; {{ $items->count() }} {{ \Illuminate\Support\Str::plural('activity', $items->count()) }}
                         </span>
                     </div>
                     <table class="rp-table">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\AttendanceRecordsService;
 use App\Support\AcademicPeriod;
+use App\Support\ReportColumnRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -60,6 +61,7 @@ class AttendanceRecordsController extends Controller
             'status' => ['nullable', Rule::in(array_keys(AttendanceRecordsService::STATUSES))],
             'source' => ['nullable', Rule::in(array_keys(AttendanceRecordsService::SOURCES))],
             'format' => ['nullable', Rule::in(['csv', 'print'])],
+            'columns' => ['nullable', 'string', 'max:2000'],
         ], [
             'ay.required_with' => 'Choose an academic year when filtering by semester or term.',
             'ay.regex' => 'Choose an academic year such as 2026-2027.',
@@ -84,6 +86,7 @@ class AttendanceRecordsController extends Controller
             return view('attendance_records.print', [
                 'entries' => $this->attendance->entries($filters)->orderBy('session_date')->orderBy('name')->cursor()->map(fn ($entry) => $this->attendance->present($entry)),
                 'summary' => $summary, 'filters' => $filters, 'context' => $context,
+                'selectedColumns' => ReportColumnRegistry::selectedIds('attendance-records.entries', $filters['columns'] ?? null),
             ]);
         }
         $rows = match ($view) {
@@ -108,17 +111,24 @@ class AttendanceRecordsController extends Controller
 
     private function csv(array $filters)
     {
-        return response()->streamDownload(function () use ($filters): void {
-            $stream = fopen('php://output', 'wb');
-            fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['Activity', 'Initiator', 'Session date', 'Name', 'ID number', 'Participant type', 'Program', 'College / department', 'Check-in', 'Check-out', 'Attendance status', 'Source', 'Recorded at']);
-            foreach ($this->attendance->entries($filters)->orderBy('session_date')->orderBy('name')->orderBy('participant_kind')->orderBy('participant_id')->cursor() as $entry) {
+        $headings = ['Activity', 'Initiator', 'Session date', 'Name', 'ID number', 'Participant type', 'Program', 'College / department', 'Check-in', 'Check-out', 'Attendance status', 'Source', 'Recorded at'];
+        $rows = collect($this->attendance->entries($filters)->orderBy('session_date')->orderBy('name')->orderBy('participant_kind')->orderBy('participant_id')->cursor())
+            ->map(function ($entry): array {
                 $entry = $this->attendance->present($entry);
-                $cells = [
+
+                return [
                     $entry->activity, $entry->initiator, $entry->date_label, $entry->name, $entry->id_number,
                     $entry->type_label, $entry->program_label, $entry->department_label,
                     $entry->check_in_label, $entry->check_out_label, $entry->status_label, $entry->source_label, $entry->recorded_label,
                 ];
+            });
+        [$headings, $rows] = ReportColumnRegistry::filterCsv('attendance-records.entries', $filters['columns'] ?? null, $headings, $rows);
+
+        return response()->streamDownload(function () use ($headings, $rows): void {
+            $stream = fopen('php://output', 'wb');
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, $headings);
+            foreach ($rows as $cells) {
                 fputcsv($stream, array_map(static function ($cell): string {
                     $value = (string) $cell;
 

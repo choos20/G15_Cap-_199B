@@ -28,10 +28,11 @@
                 </p>
             </div>
             <div class="ar-actions">
-                <a class="ar-button" href="{{ url()->current() }}?{{ http_build_query(array_merge($linkFilters, ['view' => $filters['view'], 'format' => 'csv'])) }}"><x-ui-icon name="download" :size="17" /> Download entries (CSV)</a>
-                <a class="ar-button ar-button--primary" href="{{ url()->current() }}?{{ http_build_query(array_merge($linkFilters, ['view' => $filters['view'], 'format' => 'print'])) }}"><x-ui-icon name="file" :size="17" /> Print entries</a>
+                <a class="ar-button" href="{{ url()->current() }}?{{ http_build_query(array_merge($linkFilters, ['view' => $filters['view'], 'format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ url()->current() }}?{{ http_build_query(array_merge($linkFilters, ['view' => $filters['view'], 'format' => 'csv'])) }}"><x-ui-icon name="download" :size="17" /> Download entries (CSV)</a>
+                <a class="ar-button ar-button--primary" href="{{ url()->current() }}?{{ http_build_query(array_merge($linkFilters, ['view' => $filters['view'], 'format' => 'print'])) }}" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ url()->current() }}?{{ http_build_query(array_merge($linkFilters, ['view' => $filters['view'], 'format' => 'csv'])) }}" data-print-options-print-url="{{ url()->current() }}?{{ http_build_query(array_merge($linkFilters, ['view' => $filters['view'], 'format' => 'print'])) }}"><x-ui-icon name="file" :size="17" /> Print entries</a>
             </div>
         </header>
+        <x-print-options-dialog report-key="attendance-records.entries" :role="auth()->user()->role" />
 
         <div class="ar-stats" aria-label="Attendance totals for the selected filters">
             <div class="ar-stat"><span>Activities</span><strong>{{ number_format($summary['activities']) }}</strong><small>Within the selected filters</small><x-ui-icon name="calendar" :size="23" /></div>

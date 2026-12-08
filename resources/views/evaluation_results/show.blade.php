@@ -106,13 +106,14 @@
                 <details class="erd-export">
                     <summary>Export</summary>
                     <div class="erd-export-menu">
-                        <a href="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'csv'])) }}">Download CSV</a>
+                        <a href="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'print'])) }}">Download CSV</a>
                         <a href="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'docx'])) }}">Download Word (.docx)</a>
                         <a href="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'pdf'])) }}">Download PDF</a>
                         <a href="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'xlsx'])) }}">Download Excel (.xlsx)</a>
-                        <a href="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'print'])) }}">Print results</a>
+                        <a href="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'print'])) }}" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'csv'])) }}" data-print-options-print-url="{{ route('evaluation_results.activity_export', array_merge($backQuery, ['announcement' => $announcement, 'format' => 'print'])) }}">Print results</a>
                     </div>
                 </details>
+                <x-print-options-dialog report-key="evaluation-results.detail" :role="auth()->user()->role" />
                 <span class="erd-status" style="background:{{ $statusBackground }}; color:{{ $statusColor }}">{{ $statusText }}</span>
             </div>
         </div>

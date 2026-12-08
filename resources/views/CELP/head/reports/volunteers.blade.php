@@ -12,7 +12,7 @@
             : 'Activity Participation Record (Consolidated)',
     ])
 
-    <form method="GET" class="rp-bar">
+    <form method="GET" class="rp-bar" data-print-options-filter-form>
         <div class="rp-field">
             <label for="volunteer">View</label>
             <select name="volunteer" id="volunteer">
@@ -53,10 +53,11 @@
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary">Apply</button>
-            <a href="{{ route('reports.volunteers', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn">CSV</a>
-            <button type="button" class="rp-btn" onclick="window.print()">Print</button>
+            <a href="{{ route('reports.volunteers', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rp-btn" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route('reports.volunteers', array_merge(request()->query(), ['format' => 'csv'])) }}">CSV</a>
+            <button type="button" class="rp-btn" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route('reports.volunteers', array_merge(request()->query(), ['format' => 'csv'])) }}">Print</button>
         </div>
     </form>
+    <x-print-options-dialog report-key="celp-head.volunteers" :role="auth()->user()->role" />
 
     <div class="card" style="padding:0; overflow:auto">
         @if($rows->isEmpty())
@@ -76,7 +77,7 @@
                 @php $first = $items->first(); @endphp
                 <div class="rp-group">
                     <div class="rp-group-head">
-                        {{ $name }}
+                        <span data-print-column="participant">{{ $name }}</span>
                         <span class="rp-muted" style="font-weight:400">
                             &middot; ID {{ $first['id_number'] ?? '—' }}
                             &middot; {{ $first['department'] ?? 'Department not set' }}

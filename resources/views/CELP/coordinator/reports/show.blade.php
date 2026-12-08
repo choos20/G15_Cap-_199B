@@ -39,7 +39,7 @@
 
     <x-back-button href="{{ route($reportRoutes['index']) }}">Back to reports</x-back-button>
 
-    <form method="GET" class="cr-toolbar">
+    <form method="GET" class="cr-toolbar" data-print-options-filter-form>
         <div class="cr-field">
             <label for="ay">Academic year</label>
             <select name="ay" id="ay">
@@ -86,10 +86,11 @@
         </div>
         <div class="cr-actions">
             <button type="submit" class="cr-button cr-button-primary pl-date-action pl-date-action-primary">Apply filters</button>
-            <a class="cr-button" href="{{ route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">CSV</a>
-            <button type="button" class="cr-button" onclick="window.print()">Print</button>
+            <a class="cr-button" href="{{ route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}" data-print-options-trigger data-print-options-action="csv" data-print-options-csv-url="{{ route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">CSV</a>
+            <button type="button" class="cr-button" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ route($reportRoutes['show'], array_merge(['report' => $report], request()->query(), ['format' => 'csv'])) }}">Print</button>
         </div>
     </form>
+    <x-print-options-dialog :report-key="'celp-staff.'.$report" :role="auth()->user()->role" />
     <p class="cr-filter-note">The academic year and date range are based on when projects were submitted.</p>
 
     <div class="cr-summary">

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Announcement;
 use App\Models\Evaluation;
 use App\Support\AcademicPeriod;
+use App\Support\ReportColumnRegistry;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use PhpOffice\PhpWord\IOFactory;
@@ -173,8 +174,16 @@ class EvaluationResultsExportService
     private function csv(array $data)
     {
         $filename = $this->filename($data, 'csv');
+        $mainHeadings = array_keys($data['rows']->first() ?? ['Activity title' => '']);
+        $mainRows = $data['rows']->map(fn ($row) => array_values($row))->all();
+        [$mainHeadings, $mainRows] = ReportColumnRegistry::filterCsv(
+            'evaluation-results.overview',
+            $data['filters']['columns'] ?? null,
+            $mainHeadings,
+            $mainRows
+        );
 
-        return response()->streamDownload(function () use ($data): void {
+        return response()->streamDownload(function () use ($data, $mainHeadings, $mainRows): void {
             $output = fopen('php://output', 'wb');
             if ($output === false) {
                 throw new \RuntimeException('Unable to open the CSV output stream.');
@@ -182,13 +191,13 @@ class EvaluationResultsExportService
 
             try {
                 fwrite($output, "\xEF\xBB\xBF");
-                fputcsv($output, array_keys($data['rows']->first() ?? ['Activity title' => '']));
-                foreach ($data['rows'] as $row) {
-                    fputcsv($output, array_map(fn ($value) => $this->spreadsheetSafe($value), array_values($row)));
+                fputcsv($output, $mainHeadings);
+                foreach ($mainRows as $row) {
+                    fputcsv($output, array_map(fn ($value) => $this->spreadsheetSafe($value), $row));
                 }
 
                 if ($data['isDetail']) {
-                    $this->writeDetailCsv($output, $data['detail']);
+                    $this->writeDetailCsv($output, $data['detail'], $data['filters']['columns'] ?? null);
                 } else {
                     fputcsv($output, []);
                     fputcsv($output, ['Summary metric', 'Value']);
@@ -202,7 +211,7 @@ class EvaluationResultsExportService
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    private function writeDetailCsv($output, array $detail): void
+    private function writeDetailCsv($output, array $detail, string|array|null $selectedColumns = null): void
     {
         fputcsv($output, []);
         fputcsv($output, ['Criterion', 'Respondent type', 'Average rating', 'Scores recorded']);
@@ -222,9 +231,17 @@ class EvaluationResultsExportService
         }
 
         fputcsv($output, []);
-        fputcsv($output, ['Anonymous response', 'Respondent type', 'Source', 'Average rating', 'Ratings recorded']);
-        foreach ($detail['responseRows'] as $row) {
-            fputcsv($output, [$row['number'], $row['type'], $row['source'], $row['average'] ?? 'N/A', $row['rating_count']]);
+        [$responseHeadings, $responseRows] = ReportColumnRegistry::filterCsv(
+            'evaluation-results.detail',
+            $selectedColumns,
+            ['Response', 'Respondent type', 'Source', 'Average rating', 'Ratings recorded'],
+            collect($detail['responseRows'])->map(fn ($row) => [
+                'Form '.$row['number'], $row['type'], $row['source'], $row['average'] ?? 'N/A', $row['rating_count'],
+            ])
+        );
+        fputcsv($output, $responseHeadings);
+        foreach ($responseRows as $row) {
+            fputcsv($output, $row);
         }
 
         foreach ([

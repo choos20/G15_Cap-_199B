@@ -11,6 +11,7 @@ use App\Models\EvaluationCriterion;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\AcademicPeriod;
+use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -176,6 +177,7 @@ class ReportController extends Controller
             'sort' => array_key_exists($request->query('sort'), $sortOptions)
                 ? $request->query('sort')
                 : ReportSorting::DEFAULT,
+            'columns' => $request->query('columns'),
         ];
     }
 
@@ -214,6 +216,13 @@ class ReportController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ]);
+    }
+
+    private function reportCsv(string $reportKey, string|array|null $selectedColumns, string $filename, array $headings, iterable $rows): StreamedResponse
+    {
+        [$filteredHeadings, $filteredRows] = ReportColumnRegistry::filterCsv($reportKey, $selectedColumns, $headings, $rows);
+
+        return $this->csv($filename, $filteredHeadings, $filteredRows);
     }
 
     public function index(Request $request)
@@ -305,7 +314,8 @@ class ReportController extends Controller
         }
 
         if ($request->query('format') === 'csv') {
-            return $this->csv(
+            return $this->reportCsv(
+                'celp-head.project-status', $f['columns'],
                 "project-status-{$f['ay']}.csv",
                 ['Project title', 'Initiator', 'Date submitted', 'Current status', 'Days in queue', 'Reviewer'],
                 $rows->map(fn ($r) => [
@@ -380,7 +390,8 @@ class ReportController extends Controller
         $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('activities'));
 
         if ($request->query('format') === 'csv') {
-            return $this->csv(
+            return $this->reportCsv(
+                'celp-head.activities', $f['columns'],
                 "activities-{$f['ay']}.csv",
                 ['Initiator', 'Initiator type', 'Activity title', 'Date conducted', 'Venue', 'Volunteers', 'Attended', 'Status'],
                 $rows->map(fn ($r) => [
@@ -490,7 +501,8 @@ class ReportController extends Controller
             ->orderBy('title')->get(['id', 'title']);
 
         if ($request->query('format') === 'csv') {
-            return $this->csv(
+            return $this->reportCsv(
+                'celp-head.attendance', $f['columns'],
                 "attendance-{$f['ay']}.csv",
                 ['Activity', 'Name', 'ID number', 'Participant type', 'Department / College', 'Recorded at', 'Check-In', 'Check-Out', 'Source', 'Status'],
                 $rows->map(fn ($r) => [
@@ -656,7 +668,8 @@ class ReportController extends Controller
             ->orderBy('name')->get(['id', 'name', 'id_number']);
 
         if ($request->query('format') === 'csv') {
-            return $this->csv(
+            return $this->reportCsv(
+                'celp-head.volunteers', $f['columns'],
                 "volunteer-participation-{$f['ay']}.csv",
                 ['Participant', 'ID number', 'Department / College', 'Activity', 'Date', 'Initiator', 'Participation type'],
                 $rows->map(fn ($r) => [
@@ -787,7 +800,8 @@ class ReportController extends Controller
                 ? "'".$value
                 : $value;
 
-            return $this->csv(
+            return $this->reportCsv(
+                'celp-head.evaluations', $f['columns'],
                 "participant-feedback-{$f['ay']}.csv",
                 ['Initiator', 'Activity', 'Activity date', 'Evaluation status', 'Expected beneficiaries', 'Beneficiary responses', 'Volunteer / implementer responses', 'Beneficiary average (1–5)', 'Volunteer / implementer average (1–5)', 'Suggestions', 'Observations'],
                 $rows->map(fn ($row) => array_map($csvSafe, [
