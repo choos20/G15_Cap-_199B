@@ -16,7 +16,6 @@
     $maxDistribution = max(1, max($dashboard['ratingDistribution']));
     $maxMonthly = max(1, (int) $dashboard['monthlyTrend']->max('responses'));
     $maxOrganization = max(1, (float) $dashboard['organizationAverages']->max('average'));
-    $selectedComparisonIds = collect((array) request()->query('activities', []))->map(fn ($id) => (int) $id)->all();
     $hasFilters = collect($filters)->except(['ay', 'term', 'start', 'end', 'sort', 'direction'])->contains(fn ($value) => $value !== null && $value !== '');
     $quickBaseQuery = request()->except([
         'page',
@@ -145,14 +144,6 @@
     .er-export-menu a { padding:9px 10px; border-radius:7px; color:#315247; font-size:.82rem; font-weight:700; text-decoration:none; white-space:nowrap; }
     .er-export-menu a:hover { background:#f0fdf7; color:#0b6a4a; }
     .er-pagination { padding:0 18px 18px; }
-    .er-compare-card { display:grid; gap:14px; padding:18px; border:1px solid #ccecdf; border-radius:15px; background:linear-gradient(120deg,#f0fdf7 0%,#fff 70%); box-shadow:0 6px 18px rgba(11,42,42,.05); }
-    .er-compare-card h2 { margin:0; color:#173e34; font-size:1rem; }
-    .er-compare-card p { margin:4px 0 0; color:#52665d; font-size:.84rem; }
-    .er-compare-form { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
-    .er-compare-field { display:grid; flex:1 1 420px; gap:5px; min-width:0; }
-    .er-compare-field label { margin:0; color:#475569; font-size:.76rem; font-weight:800; letter-spacing:.03em; text-transform:uppercase; }
-    .er-compare-field select { width:100%; min-height:44px; padding:9px 11px; border:1px solid #dbe5e1; border-radius:9px; color:#0f172a; background:#fff; font:inherit; font-size:.9rem; }
-    .er-compare-help { color:#64786e; font-size:.76rem; }
     @media (max-width:1200px) { .er-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:800px) { .er-grid-2 { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
@@ -286,7 +277,6 @@
                             <option value="{{ $rate }}" @selected((string) $filters['response_rate_max'] === (string) $rate)>{{ $rate }}%</option>
                         @endforeach
                     </select>
-                    <small style="color:#64786e;font-size:.72rem">Not available for implementer-only scope.</small>
                 </div>
                 <div class="er-field">
                     <label for="er-sort">Sort results by</label>
@@ -406,71 +396,21 @@
         </section>
     </div>
 
-    <div class="er-grid-2">
-        <section class="er-panel">
-            <h2>Average ratings by organization or department</h2>
-            <p class="er-panel-intro">Organizations are identified from the activity creator account.</p>
-            @if($dashboard['organizationAverages']->isEmpty())
-                <div class="er-empty">No organization-level ratings match the selected filters.</div>
-            @else
-                <div class="er-bars">
-                    @foreach($dashboard['organizationAverages'] as $organization)
-                        <div class="er-bar-row">
-                            <div class="er-bar-label">{{ $organization['organization'] }}</div>
-                            <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($organization['average'] / $maxOrganization) * 100) }}%"></div></div>
-                            <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$organization['average']" label="Organization average rating" /></div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-        </section>
-
-        <section class="er-panel">
-            <h2>Activity performance comparison</h2>
-            <p class="er-panel-intro">Highest average ratings with at least one recorded response.</p>
-            @if($dashboard['topActivities']->isEmpty())
-                <div class="er-empty">No comparable activity ratings match the selected filters.</div>
-            @else
-                <div class="er-bars">
-                    @foreach($dashboard['topActivities'] as $activity)
-                        <div class="er-bar-row">
-                            <div class="er-bar-label">{{ \Illuminate\Support\Str::limit($activity['title'], 42) }}<br><small>{{ $activity['organization'] }}</small></div>
-                            <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($activity['average'] / 5) * 100) }}%"></div></div>
-                            <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$activity['average']" label="Activity average rating" /></div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-        </section>
-    </div>
-
-    <section class="er-compare-card">
-        <div>
-            <h2>Compare activities</h2>
-            <p>Select two to four response-bearing activities from the current filtered scope. Overall ratings and response rates are always compared; criterion-level results are shown only when the stored criteria are compatible.</p>
-        </div>
-        @if($comparisonCandidates->isEmpty())
-            <div class="er-empty" style="padding:12px 8px">No response-bearing activities are available for comparison under the current filters.</div>
+    <section class="er-panel">
+        <h2>Average ratings by organization or department</h2>
+        <p class="er-panel-intro">Organizations are identified from the activity creator account.</p>
+        @if($dashboard['organizationAverages']->isEmpty())
+            <div class="er-empty">No organization-level ratings match the selected filters.</div>
         @else
-            <form method="GET" action="{{ route('evaluation_results.compare') }}" class="er-compare-form">
-                @foreach(['q', 'ay', 'term', 'from', 'to', 'college', 'initiator', 'category', 'status', 'respondent_type', 'average_rating_min', 'average_rating_max', 'response_rate_min', 'response_rate_max', 'sort', 'direction'] as $filterKey)
-                    @if($filters[$filterKey] !== null && $filters[$filterKey] !== '')
-                        <input type="hidden" name="{{ $filterKey }}" value="{{ $filters[$filterKey] }}">
-                    @endif
+            <div class="er-bars">
+                @foreach($dashboard['organizationAverages'] as $organization)
+                    <div class="er-bar-row">
+                        <div class="er-bar-label">{{ $organization['organization'] }}</div>
+                        <div class="er-bar-track"><div class="er-bar-fill" style="width:{{ min(100, ($organization['average'] / 5) * 100) }}%"></div></div>
+                        <div class="er-bar-value er-bar-rating"><x-rating-stars compact :value="$organization['average']" label="Organization average rating" /></div>
+                    </div>
                 @endforeach
-                <div class="er-compare-field">
-                    <label for="er-compare-activities">Activities to compare</label>
-                    <select id="er-compare-activities" name="activities[]" multiple size="4" required aria-describedby="er-compare-help">
-                        @foreach($comparisonCandidates as $candidate)
-                            <option value="{{ $candidate->id }}" @selected(in_array((int) $candidate->id, $selectedComparisonIds, true))>
-                                {{ $candidate->title }} — {{ $candidate->creator?->organization_name ?: $candidate->creator?->name ?: 'Unknown' }}{{ $candidate->event_date ? ' · '.$candidate->event_date->format('M j, Y') : '' }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <span id="er-compare-help" class="er-compare-help">Hold Ctrl/Cmd to select multiple activities. Maximum 4.</span>
-                </div>
-                <button class="er-btn er-btn-primary" type="submit">Compare selected</button>
-            </form>
+            </div>
         @endif
     </section>
 

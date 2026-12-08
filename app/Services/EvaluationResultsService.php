@@ -242,17 +242,6 @@ class EvaluationResultsService
         return $activities;
     }
 
-    /** Activities that can be selected for a comparison from the current scope. */
-    public function comparisonCandidates(array $filters): Collection
-    {
-        $query = $this->activityQuery($filters)
-            ->whereHas('evaluation.responses')
-            ->with(['creator', 'evaluation']);
-        $this->applyOrdering($query, $filters);
-
-        return $query->limit(50)->get();
-    }
-
     /**
      * Compare two to four activities while keeping incompatible instruments
      * visible but disabling misleading criterion-level comparisons.
@@ -483,7 +472,6 @@ class EvaluationResultsService
             'ratingDistribution' => $this->ratingDistribution($ratingQuery),
             'monthlyTrend' => $this->monthlyTrend($activityDates, $responseCountsByEvaluation),
             'organizationAverages' => $this->organizationAverages($activityIds, $filters['respondent_type']),
-            'topActivities' => $this->topActivities($activityIds, $filters['respondent_type']),
         ];
     }
 
@@ -1075,31 +1063,6 @@ class EvaluationResultsService
             ]);
     }
 
-    private function topActivities(Collection $activityIds, ?string $respondentType): Collection
-    {
-        return DB::table('evaluation_response_ratings as ratings')
-            ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
-            ->join('evaluations', 'evaluations.id', '=', 'responses.evaluation_id')
-            ->join('announcements', 'announcements.id', '=', 'evaluations.announcement_id')
-            ->join('users', 'users.id', '=', 'announcements.created_by')
-            ->whereIn('announcements.id', $activityIds)
-            ->when($respondentType, fn ($query) => $query->where('responses.respondent_type', $respondentType))
-            ->select('announcements.id', 'announcements.title')
-            ->selectRaw("COALESCE(NULLIF(users.organization_name, ''), users.name) as organization")
-            ->selectRaw('AVG(ratings.score) as average, COUNT(DISTINCT responses.id) as responses')
-            ->groupBy('announcements.id', 'announcements.title', 'users.organization_name', 'users.name')
-            ->orderByDesc('average')
-            ->limit(6)
-            ->get()
-            ->map(fn ($row) => [
-                'id' => (int) $row->id,
-                'title' => $row->title,
-                'organization' => $row->organization,
-                'average' => round((float) $row->average, 2),
-                'responses' => (int) $row->responses,
-            ]);
-    }
-
     private function decorateRows(Collection $activities, ?string $respondentType): void
     {
         $evaluationIds = $activities->pluck('evaluation.id')->filter()->values();
@@ -1184,7 +1147,6 @@ class EvaluationResultsService
             'ratingDistribution' => array_fill_keys([1, 2, 3, 4, 5], 0),
             'monthlyTrend' => collect(),
             'organizationAverages' => collect(),
-            'topActivities' => collect(),
         ];
     }
 }

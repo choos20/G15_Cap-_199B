@@ -27,7 +27,6 @@ class EvaluationResultsController extends Controller
             'options' => $this->results->filterOptions($filters),
             'dashboard' => $this->results->dashboard($filters),
             'activities' => $this->results->paginate($filters),
-            'comparisonCandidates' => $this->results->comparisonCandidates($filters),
         ]);
     }
 
