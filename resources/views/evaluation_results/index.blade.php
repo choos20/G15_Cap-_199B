@@ -130,7 +130,14 @@
     .er-criterion-fill.is-mid { background:#d69a16; }
     .er-criterion-fill.is-high { background:#0b8b61; }
     .er-criterion-attention { flex:0 0 auto; padding:3px 7px; border:1px solid #f1caca; border-radius:999px; background:#fff5f5; color:#a53232; font-size:.65rem; font-weight:750; white-space:nowrap; }
-    .er-criterion-score { color:#123f33; font-size:.82rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .er-criterion-score { display:flex; align-items:center; justify-content:flex-end; min-width:0; text-align:right; white-space:nowrap; }
+    .er-criterion-score .rating-stars { gap:.25rem; }
+    .er-criterion-score .rating-stars__visual { font-size:.78rem; }
+    .er-criterion-score .rating-stars__value { font-size:.73rem; }
+    .er-criterion-score .rating-stars__value small { font-size:.64rem; }
+    .er-criterion-score .rating-stars__fill.er-criterion-star-animated { animation:er-criterion-star-reveal .72s cubic-bezier(.2,.75,.25,1) both; }
+    @keyframes er-criterion-star-reveal { from { clip-path:inset(0 100% 0 0); opacity:.45; } to { clip-path:inset(0 0 0 0); opacity:1; } }
+    @media (prefers-reduced-motion:reduce) { .er-criterion-score .rating-stars__fill.er-criterion-star-animated { animation:none; } }
     .er-criterion-legend { display:flex; flex-wrap:wrap; gap:13px; margin-top:13px; color:#64786e; font-size:.7rem; }
     .er-criterion-legend span { display:inline-flex; align-items:center; gap:5px; }
     .er-criterion-legend i { width:9px; height:9px; border-radius:50%; }
@@ -426,7 +433,7 @@
                                             <span class="er-criterion-attention">Needs attention</span>
                                         @endif
                                     </div>
-                                    <div class="er-criterion-score">{{ number_format($criterionScore, 2) }} / 5</div>
+                                    <div class="er-criterion-score"><x-rating-stars compact :value="$criterionScore" :label="$criterion['label'].' average rating'" /></div>
                                 </div>
                             @endforeach
                         </div>
@@ -592,6 +599,15 @@
         const average = document.querySelector('[data-criterion-average]');
         const panel = document.querySelector('[data-criterion-list]');
 
+        const replayStarAnimation = (row) => {
+            const filledStars = row.querySelector('.er-criterion-score .rating-stars__fill');
+            if (!filledStars) return;
+
+            filledStars.classList.remove('er-criterion-star-animated');
+            void filledStars.offsetWidth;
+            filledStars.classList.add('er-criterion-star-animated');
+        };
+
         const activateTab = (tab, moveFocus = false) => {
             const role = tab.dataset.criterionRoleFilter;
             tabs.forEach((candidate) => {
@@ -603,6 +619,7 @@
             rows.forEach((row) => {
                 row.hidden = role !== 'all' && row.dataset.role !== role;
             });
+            rows.filter((row) => !row.hidden).forEach(replayStarAnimation);
 
             groups.forEach((group) => {
                 const visibleRows = group.querySelectorAll('[data-criterion-item]:not([hidden])').length;

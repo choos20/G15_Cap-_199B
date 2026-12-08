@@ -248,7 +248,10 @@
                         <strong>{{ $question['question'] }}</strong><br>
                         <small>{{ $question['type'] }} · {{ $question['count'] }} answers</small>
                         @if($question['average'] !== null)
-                            <div style="margin-top:7px" class="erd-number">{{ number_format($question['average'], 2) }} / 5 average</div>
+                            <div style="display:flex; align-items:center; gap:7px; margin-top:7px">
+                                <x-rating-stars compact :value="$question['average']" :label="$question['question'].' average rating'" />
+                                <span class="erd-number">average</span>
+                            </div>
                         @elseif($question['counts'])
                             <div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:8px">
                                 @foreach($question['counts'] as $answer => $count)
