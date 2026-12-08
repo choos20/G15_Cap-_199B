@@ -84,7 +84,7 @@
         <div class="op-sub">
             {{ collect([
                 $org->org_acronym,
-                $org->org_college ?: role_label($org->role),
+                $org->initiatorTypeLabel() ?: 'Student Organization',
                 $org->org_year_founded ? 'Founded ' . $org->org_year_founded : null,
             ])->filter()->implode(' · ') }}
         </div>

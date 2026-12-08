@@ -63,7 +63,6 @@ class OrgProfileController extends Controller
 
         $validated = $request->validate([
             'org_acronym' => ['nullable', 'string', 'max:32'],
-            'org_college' => ['nullable', 'string', 'max:150'],
             // Founding year can't precede the university or sit in the future.
             'org_year_founded' => ['nullable', 'integer', 'min:1900', 'max:'.now()->year],
             'org_description' => ['nullable', 'string', 'max:200'],
@@ -95,7 +94,6 @@ class OrgProfileController extends Controller
 
         $org->fill([
             'org_acronym' => $trimmedOrNull($validated['org_acronym'] ?? null),
-            'org_college' => $trimmedOrNull($validated['org_college'] ?? null),
             'org_year_founded' => $validated['org_year_founded'] ?? null,
             'org_description' => $trimmedOrNull($validated['org_description'] ?? null),
             'org_vision' => $trimmedOrNull($validated['org_vision'] ?? null),
@@ -106,7 +104,7 @@ class OrgProfileController extends Controller
         ]);
 
         $editableFields = [
-            'org_acronym', 'org_college', 'org_year_founded', 'org_description',
+            'org_acronym', 'org_year_founded', 'org_description',
             'org_vision', 'org_mission', 'org_goals', 'org_advocacies',
             'org_logo', 'org_logo_data', 'org_logo_mime',
         ];

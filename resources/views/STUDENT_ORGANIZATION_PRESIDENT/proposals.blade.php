@@ -70,6 +70,16 @@
                                 $statusLabel = str_replace('_', ' ', $project->status);
                                 $submittedAt = $project->created_at?->copy()->timezone('Asia/Manila');
                                 $updatedAt = ($archived ? $project->archived_at : $project->updated_at)?->copy()->timezone('Asia/Manila');
+                                $csaActionLabel = $project->status === 'csa_cleared'
+                                    ? 'View CSA record'
+                                    : match ($project->csa_state) {
+                                        'changes_requested' => 'Revise CSA requirements',
+                                        'submitted' => 'View CSA submission',
+                                        'awaiting_signed_loi' => 'Upload signed LOI',
+                                        'signed_loi_correction' => 'Correct signed LOI',
+                                        'signed_loi_submitted' => 'View CSA status',
+                                        default => 'Complete CSA requirements',
+                                    };
                             @endphp
                             <tr data-title="{{ strtolower($project->title) }}" data-status="{{ strtolower($statusLabel) }}" data-month="{{ $project->created_at?->format('Y-m') }}">
                                 <td data-label="Proposal"><span class="proposal-reference">{{ $project->reference() }}</span><span class="proposal-title">{{ $project->title }}</span></td>
@@ -80,7 +90,7 @@
                                     <div class="mp-row-actions">
                                         <a class="pt-button pt-button--primary mp-track" href="{{ route('projects.tracking.show', $project) }}" aria-label="Track proposal: {{ $project->title }}"><x-ui-icon name="clock" :size="17" /> Track proposal</a>
                                         @if(! $archived && in_array($project->status, ['approved', 'csa_cleared'], true))
-                                            <a class="pt-button" href="{{ route('projects.csa_compliance.show', $project) }}" aria-label="CSA compliance: {{ $project->title }}"><x-ui-icon name="shield" :size="16" /> {{ $project->status === 'csa_cleared' || $project->csa_state === 'submitted' ? 'CSA submission' : 'CSA requirements' }}</a>
+                                            <a class="pt-button" href="{{ route('projects.csa_compliance.show', $project) }}" aria-label="{{ $csaActionLabel }}: {{ $project->title }}"><x-ui-icon name="shield" :size="16" /> {{ $csaActionLabel }}</a>
                                         @endif
                                         @if($archived)
                                             <form method="POST" action="{{ route('student_org.projects.restore', $project) }}">

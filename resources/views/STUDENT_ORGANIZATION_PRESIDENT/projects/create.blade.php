@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Submit proposal')
-@section('subtitle', 'Submit a proposal to CELP or continue an endorsed activity’s CSA requirements')
+@section('subtitle', 'Submit a proposal to CELP')
 
 @section('content')
     <link rel="stylesheet" href="@versionedAsset('css/csa-compliance.css')">
@@ -248,7 +248,6 @@
     <div class="upload-page cc-page">
         <div class="upload-card">
             <div class="proposal-content">
-            <nav class="cc-tabs" aria-label="Submission purpose"><a href="{{ route('projects.create') }}" aria-current="page"><x-ui-icon name="file" :size="17" /> Proposal to CELP</a><a href="{{ route('student_org.csa_compliance') }}"><x-ui-icon name="shield" :size="17" /> CSA compliance requirements</a></nav>
             <div class="proposal-form-header">
                 <x-back-button href="{{ route('student_org.dashboard') }}">Back to dashboard</x-back-button>
             </div>

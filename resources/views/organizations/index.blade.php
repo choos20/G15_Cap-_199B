@@ -110,7 +110,7 @@
                         <div style="min-width:0">
                             <div class="od-name">{{ $o->organization_name ?? $o->name }}</div>
                             <div class="od-sub">
-                                {{ $o->org_acronym ? $o->org_acronym . ' · ' : '' }}{{ $o->org_college ?: role_label($o->role) }}
+                                {{ $o->org_acronym ? $o->org_acronym . ' · ' : '' }}{{ $o->initiatorTypeLabel() ?: 'Student Organization' }}
                             </div>
                         </div>
                     </div>

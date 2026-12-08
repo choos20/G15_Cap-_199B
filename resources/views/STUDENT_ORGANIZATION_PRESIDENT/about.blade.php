@@ -10,7 +10,6 @@
         $profileChangeOriginals = [
             'org_acronym' => $org->org_acronym,
             'org_year_founded' => $org->org_year_founded,
-            'org_college' => $org->org_college,
             'org_description' => $org->org_description,
             'org_vision' => $org->org_vision,
             'org_mission' => $org->org_mission,
@@ -218,11 +217,6 @@
                             </div>
                         </div>
 
-                        <div class="ab-field">
-                            <div class="ab-label"><label for="org_college">College or department</label></div>
-                            <input class="ab-input" id="org_college" name="org_college" type="text" maxlength="150"
-                                   value="{{ old('org_college', $org->org_college) }}" placeholder="e.g. College of Computer Studies">
-                        </div>
                     </div>
 
                     <div class="ab-card">
@@ -519,7 +513,7 @@
                     @if($logoUrl)<img src="{{ $logoUrl }}" alt="">@else<span style="font-size:1.4rem">🏢</span>@endif
                 </div>
                 <div class="ab-pv-name" id="pv-name">{{ $org->org_acronym ?: $org->organization_name ?: 'Your organization' }}</div>
-                <div class="ab-pv-sub" id="pv-college">{{ $org->org_college ?: 'College or department' }}</div>
+                <div class="ab-pv-sub">{{ $org->initiatorTypeLabel() ?: 'Student Organization' }}</div>
                 <div class="ab-pv-desc" id="pv-desc">{{ $org->org_description ?: 'Your short description appears here.' }}</div>
                 <div class="ab-pv-tags" id="pv-tags" @if(empty($advocacies)) style="display:none" @endif>
                     @foreach($org->advocacyLabels() as $label)
@@ -558,7 +552,6 @@
                 });
             };
             bind('org_acronym', 'pv-name', {!! json_encode($org->organization_name ?: 'Your organization') !!});
-            bind('org_college', 'pv-college', 'College or department');
             bind('org_description', 'pv-desc', 'Your short description appears here.');
 
             const desc = document.getElementById('org_description');
