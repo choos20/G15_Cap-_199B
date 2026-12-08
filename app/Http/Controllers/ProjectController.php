@@ -65,9 +65,11 @@ class ProjectController extends Controller
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:300',
             'csa_location' => 'required|in:in_campus,within_province,outside_province',
-            'csa_overnight_physical' => 'required|boolean',
-            'csa_has_speaker' => 'required|boolean',
-            'csa_budget_applicable' => 'required|boolean',
+            // Kept optional for legacy clients and older projects. These
+            // questions are no longer shown in the proposal UI.
+            'csa_overnight_physical' => 'sometimes|boolean',
+            'csa_has_speaker' => 'sometimes|boolean',
+            'csa_budget_applicable' => 'sometimes|boolean',
             'attachments' => 'required|array|min:1|max:'.self::MAX_ATTACHMENTS,
             'attachments.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip|max:'.self::MAX_ATTACHMENT_SIZE_KB,
         ], [
@@ -156,9 +158,9 @@ class ProjectController extends Controller
             'title' => 'required|string|max:120',
             'description' => 'required|string|max:300',
             'csa_location' => 'required|in:in_campus,within_province,outside_province',
-            'csa_overnight_physical' => 'required|boolean',
-            'csa_has_speaker' => 'required|boolean',
-            'csa_budget_applicable' => 'required|boolean',
+            'csa_overnight_physical' => 'sometimes|boolean',
+            'csa_has_speaker' => 'sometimes|boolean',
+            'csa_budget_applicable' => 'sometimes|boolean',
             'attachments' => 'nullable|array|max:'.self::MAX_ATTACHMENTS,
             'attachments.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip|max:'.self::MAX_ATTACHMENT_SIZE_KB,
             'remove_attachments' => 'nullable|array',
@@ -207,9 +209,15 @@ class ProjectController extends Controller
             $project->title = $request->title;
             $project->description = $request->description;
             $project->csa_location = $request->csa_location;
-            $project->csa_overnight_physical = $request->boolean('csa_overnight_physical');
-            $project->csa_has_speaker = $request->boolean('csa_has_speaker');
-            $project->csa_budget_applicable = $request->boolean('csa_budget_applicable');
+            if ($request->has('csa_overnight_physical')) {
+                $project->csa_overnight_physical = $request->boolean('csa_overnight_physical');
+            }
+            if ($request->has('csa_has_speaker')) {
+                $project->csa_has_speaker = $request->boolean('csa_has_speaker');
+            }
+            if ($request->has('csa_budget_applicable')) {
+                $project->csa_budget_applicable = $request->boolean('csa_budget_applicable');
+            }
             $project->status = 'submitted';
             $project->review_comments = null;
             $project->save();

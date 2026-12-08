@@ -25,7 +25,7 @@
             letter-spacing:-0.02em;
             color:#0f172a;
         }
-        .upload-card > form { max-width:840px; }
+        .upload-card > form { max-width:840px; margin-inline:auto; }
         .upload-card .intro {
             margin:0 0 24px;
             color:#475569;

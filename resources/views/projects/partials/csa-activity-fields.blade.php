@@ -9,16 +9,3 @@
     </select>
     @error('csa_location')<div class="error-text">{{ $message }}</div>@enderror
 </div>
-@foreach(['csa_overnight_physical' => 'Does the activity involve an overnight stay or physical activities?', 'csa_has_speaker' => 'Does the activity require speaker data?', 'csa_budget_applicable' => 'Is a budget proposal applicable?'] as $field => $label)
-    @php($selectedAnswer = old($field, $activity?->$field === null ? '' : (int) $activity->$field))
-    <div class="upload-field">
-        <label for="{{ $field }}">{{ $label }}</label>
-        <select class="text-input" id="{{ $field }}" name="{{ $field }}" required>
-            <option value="">Select yes or no</option>
-            <option value="1" @selected((string) $selectedAnswer === '1')>Yes</option>
-            <option value="0" @selected((string) $selectedAnswer === '0')>No</option>
-        </select>
-        @error($field)<div class="error-text">{{ $message }}</div>@enderror
-    </div>
-@endforeach
-<p class="field-helper">These answers determine the CSA checklist after CELP endorsement. A budget proposal is always required for outside-province activities.</p>
