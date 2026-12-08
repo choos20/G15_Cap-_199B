@@ -1089,8 +1089,8 @@
                 const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     tileSize: 256,
                     detectRetina: true,
-                    maxZoom: 19,
-                    maxNativeZoom: 19,
+                    maxZoom: 23,
+                    maxNativeZoom: 23,
                     keepBuffer: 3,
                     updateWhenZooming: false,
                     updateWhenIdle: true,
@@ -1098,13 +1098,23 @@
                 }).addTo(map);
                 const hybridLayer = L.layerGroup([
                     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                        tileSize: 256, detectRetina: true, maxZoom: 19, maxNativeZoom: 19, attribution: 'Imagery &copy; Esri',
+                        tileSize: 256, detectRetina: true, maxZoom: 23, maxNativeZoom: 23, attribution: 'Imagery &copy; Esri',
                     }),
                     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-                        tileSize: 256, detectRetina: true, maxZoom: 19, maxNativeZoom: 19, opacity: 0.88, attribution: 'Labels &copy; Esri',
+                        tileSize: 256, detectRetina: true, maxZoom: 23, maxNativeZoom: 23, opacity: 0.88, attribution: 'Labels &copy; Esri',
                     }),
                 ]);
-                L.control.layers({ 'Satellite': satelliteLayer, 'Hybrid': hybridLayer }, null, { position: 'topright' }).addTo(map);
+                const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    tileSize: 256,
+                    detectRetina: true,
+                    maxZoom: 23,
+                    maxNativeZoom: 23,
+                    keepBuffer: 3,
+                    updateWhenZooming: false,
+                    updateWhenIdle: true,
+                    attribution: 'Map tiles &copy; Esri, HERE, Garmin, Intermap, increment P Corp., and the GIS User Community',
+                });
+                L.control.layers({ 'Satellite': satelliteLayer, 'Hybrid': hybridLayer, 'Street map': streetLayer }, null, { position: 'topright' }).addTo(map);
                 L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(map);
                 setTimeout(() => map.invalidateSize(), 150);
 

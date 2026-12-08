@@ -443,8 +443,8 @@
                 const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     tileSize: 256,
                     detectRetina: true,
-                    maxZoom: 19,
-                    maxNativeZoom: 19,
+                    maxZoom: 23,
+                    maxNativeZoom: 23,
                     keepBuffer: 3,
                     updateWhenZooming: false,
                     updateWhenIdle: true,
@@ -453,8 +453,8 @@
                 const fallbackImageryLayer = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     tileSize: 256,
                     detectRetina: true,
-                    maxZoom: 19,
-                    maxNativeZoom: 19,
+                    maxZoom: 23,
+                    maxNativeZoom: 23,
                     keepBuffer: 3,
                     updateWhenZooming: false,
                     updateWhenIdle: true,
@@ -463,8 +463,8 @@
                 const referenceLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
                     tileSize: 256,
                     detectRetina: true,
-                    maxZoom: 19,
-                    maxNativeZoom: 19,
+                    maxZoom: 23,
+                    maxNativeZoom: 23,
                     opacity: 0.88,
                     attribution: 'Labels &copy; Esri',
                 });
