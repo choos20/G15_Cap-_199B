@@ -1,83 +1,97 @@
 (() => {
-    const menus = Array.from(document.querySelectorAll('[data-template-menu]'));
-    if (!menus.length) return;
+    const records = Array.from(document.querySelectorAll('[data-template-menu]')).map((root) => {
+        const toggle = root.querySelector('[data-template-menu-toggle]');
+        const menu = root.querySelector('.tpl-more-menu');
+        if (!toggle || !menu) return null;
+        menu.classList.add('tpl-more-menu--portal');
+        document.body.appendChild(menu);
+        return {root, toggle, menu};
+    }).filter(Boolean);
+    if (!records.length) return;
 
-    const itemsFor = (menu) => Array.from(menu.querySelectorAll('[data-template-menu-item]'))
+    let active = null;
+
+    const itemsFor = (record) => Array.from(record.menu.querySelectorAll('[data-template-menu-item]'))
         .filter((item) => !item.hidden && item.offsetParent !== null);
 
-    const scrollBoundary = (element) => {
-        let parent = element.parentElement;
-        while (parent && parent !== document.body) {
-            const style = window.getComputedStyle(parent);
-            if (/(auto|scroll|overlay)/.test(`${style.overflow}${style.overflowY}${style.overflowX}`)) return parent.getBoundingClientRect();
-            parent = parent.parentElement;
-        }
-        return {top: 0, bottom: window.innerHeight};
+    const close = (record, returnFocus = false) => {
+        if (!record) return;
+        record.menu.setAttribute('hidden', '');
+        record.menu.classList.remove('is-open', 'is-upward');
+        record.toggle.setAttribute('aria-expanded', 'false');
+        if (active === record) active = null;
+        if (returnFocus) record.toggle.focus({preventScroll: true});
     };
 
-    const close = (menu, returnFocus = false) => {
-        if (!menu) return;
-        const toggle = menu.querySelector('[data-template-menu-toggle]');
-        menu.setAttribute('hidden', '');
-        menu.classList.remove('is-open');
-        menu.classList.remove('is-upward');
-        toggle?.setAttribute('aria-expanded', 'false');
-        if (returnFocus) toggle?.focus({preventScroll: true});
+    const closeOthers = (except) => records.forEach((record) => {
+        if (record !== except) close(record);
+    });
+
+    const position = (record) => {
+        if (!record || record.menu.hasAttribute('hidden')) return;
+        const rect = record.toggle.getBoundingClientRect();
+        const menuRect = record.menu.getBoundingClientRect();
+        const gap = 6;
+        const margin = 8;
+        const spaceBelow = window.innerHeight - rect.bottom - gap;
+        const spaceAbove = rect.top - gap;
+        const openUpward = spaceBelow < menuRect.height + margin && spaceAbove >= menuRect.height + margin;
+        const top = openUpward ? rect.top - menuRect.height - gap : rect.bottom + gap;
+        const rightAlignedLeft = rect.right - menuRect.width;
+        const left = Math.min(Math.max(margin, rightAlignedLeft), Math.max(margin, window.innerWidth - menuRect.width - margin));
+
+        record.menu.style.top = `${Math.max(margin, top)}px`;
+        record.menu.style.left = `${left}px`;
+        record.menu.style.right = 'auto';
+        record.menu.classList.toggle('is-upward', openUpward);
     };
 
-    const closeOthers = (except) => menus.forEach((menu) => { if (menu !== except) close(menu); });
-
-    const open = (menu, focusFirst = false) => {
-        const toggle = menu.querySelector('[data-template-menu-toggle]');
-        closeOthers(menu);
-        menu.removeAttribute('hidden');
-        menu.classList.add('is-open');
-        menu.classList.remove('is-upward');
-        toggle?.setAttribute('aria-expanded', 'true');
-
-        const menuRect = menu.getBoundingClientRect();
-        const toggleRect = toggle.getBoundingClientRect();
-        const boundary = scrollBoundary(menu);
-        const opensDown = toggleRect.bottom + menuRect.height <= boundary.bottom - 8;
-        const fitsUp = toggleRect.top - menuRect.height >= boundary.top + 8;
-        if (!opensDown && fitsUp) menu.classList.add('is-upward');
-
-        if (focusFirst) itemsFor(menu)[0]?.focus({preventScroll: true});
+    const open = (record, focusFirst = false) => {
+        closeOthers(record);
+        active = record;
+        record.menu.removeAttribute('hidden');
+        record.menu.classList.add('is-open');
+        record.toggle.setAttribute('aria-expanded', 'true');
+        position(record);
+        if (focusFirst) itemsFor(record)[0]?.focus({preventScroll: true});
     };
 
-    const moveFocus = (menu, direction) => {
-        const items = itemsFor(menu);
+    const moveFocus = (record, direction) => {
+        const items = itemsFor(record);
         if (!items.length) return;
         const current = items.indexOf(document.activeElement);
         const next = current < 0 ? 0 : (current + direction + items.length) % items.length;
         items[next].focus({preventScroll: true});
     };
 
-    menus.forEach((menu) => {
-        const toggle = menu.querySelector('[data-template-menu-toggle]');
-        toggle?.addEventListener('click', (event) => {
+    records.forEach((record) => {
+        record.toggle.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
-            menu.hasAttribute('hidden') ? open(menu) : close(menu);
+            record.menu.hasAttribute('hidden') ? open(record) : close(record);
         });
-        toggle?.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                menu.hasAttribute('hidden') ? open(menu, true) : close(menu, true);
-            }
+        record.toggle.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            record.menu.hasAttribute('hidden') ? open(record, true) : close(record, true);
         });
-        menu.addEventListener('keydown', (event) => {
-            if (event.key === 'ArrowDown') { event.preventDefault(); moveFocus(menu, 1); }
-            if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(menu, -1); }
-            if (event.key === 'Escape') { event.preventDefault(); close(menu, true); }
-            if (event.key === 'Tab') close(menu);
+        record.menu.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown') { event.preventDefault(); moveFocus(record, 1); }
+            if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(record, -1); }
+            if (event.key === 'Escape') { event.preventDefault(); close(record, true); }
+            if (event.key === 'Tab') close(record);
         });
-        menu.addEventListener('click', (event) => {
-            if (event.target.closest?.('[data-template-menu-item]')) close(menu);
+        record.menu.addEventListener('click', (event) => {
+            if (event.target.closest?.('[data-template-menu-item]')) close(record);
         });
     });
 
-    document.addEventListener('click', (event) => {
-        if (!event.target.closest?.('[data-template-menu]')) menus.forEach((menu) => close(menu));
-    });
+    document.addEventListener('pointerdown', (event) => {
+        if (!active || !(event.target instanceof Node)) return;
+        if (active.toggle.contains(event.target) || active.menu.contains(event.target)) return;
+        close(active);
+    }, true);
+
+    window.addEventListener('scroll', () => { if (active) position(active); }, true);
+    window.addEventListener('resize', () => { if (active) position(active); });
 })();
