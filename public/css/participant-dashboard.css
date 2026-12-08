@@ -186,7 +186,7 @@ body{
     color:var(--ph-muted)
 }
 .ph-next{
-    background:linear-gradient(115deg,#124c40,#1a6251);
+    background:#145346;
     color:#fff;
     border-color:#145346;
     scroll-margin-top:16px
@@ -584,8 +584,7 @@ body{
     content:"";
     inset:24px 8px 27px;
     border-bottom:1px solid #dbe7e0;
-    background:linear-gradient(to top,#e9f0ec 1px,transparent 1px);
-    background-size:100% 33.333%;
+    background:transparent;
     pointer-events:none
 }
 .ph-chart-month{

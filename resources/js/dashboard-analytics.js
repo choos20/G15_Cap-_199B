@@ -4,12 +4,12 @@ import {chartRows, chartTotals, countAxis, internalRecordUrl, periodRange} from 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const number = new Intl.NumberFormat(document.documentElement.lang || 'en');
 const themes = {
-    emerald: {top:'#58d6b0', bottom:'#057454', color:'#078d70'},
-    amber: {top:'#ffda7a', bottom:'#d18b0d', color:'#c98208'},
-    rose: {top:'#fc9ab4', bottom:'#d43c6b', color:'#d94e74'},
-    blue: {top:'#8abaff', bottom:'#2f66db', color:'#2563eb'},
-    purple: {top:'#c1a1ff', bottom:'#8050d8', color:'#7c3aed'},
-    neutral: {top:'#c4d0c9', bottom:'#73897b', color:'#73897b'},
+    emerald: {color:'#078d70'},
+    amber: {color:'#c98208'},
+    rose: {color:'#d94e74'},
+    blue: {color:'#2563eb'},
+    purple: {color:'#7c3aed'},
+    neutral: {color:'#73897b'},
 };
 let nextId = 0;
 let tooltip;
@@ -131,14 +131,7 @@ function initColumns(root) {
         const plotHeight = bottom - top;
         const axis = countAxis(Math.max(0, ...selected.map(row => mode === 'grouped' ? Math.max(...row.values) : row.total)));
         const chart = svg('svg', {viewBox:`0 0 ${width} ${height}`, class:'pl-column-svg', role:'group', 'aria-label':`${root.querySelector('h3').textContent}. ${selected[0]?.periodLabel || ''} to ${selected.at(-1)?.periodLabel || ''}. ${total} ${config.unit}.`});
-        const definitions = svg('defs');
-        [...config.series, {key:'total',color:'#078d70'}].forEach((item, index) => {
-            const theme = themes[themeFor(item)];
-            const gradient = svg('linearGradient', {id:`${id}-fill-${index}`, x1:'0',y1:'0',x2:'0',y2:'1'});
-            gradient.append(svg('stop',{offset:'0%', 'stop-color':theme.top}), svg('stop',{offset:'100%','stop-color':theme.bottom}));
-            definitions.append(gradient);
-        });
-        chart.append(definitions);
+        const seriesColors = [...config.series, {key:'total',color:'#078d70'}].map(item => themes[themeFor(item)].color);
         axis.ticks.forEach(tick => {
             const y = bottom - tick / axis.max * plotHeight;
             chart.append(svg('line',{x1:left,y1:y,x2:right,y2:y,class:'pl-gridline'}), svg('text',{x:left-10,y:y+4,'text-anchor':'end',class:'pl-axis-label'},number.format(tick)));
@@ -157,12 +150,12 @@ function initColumns(root) {
             const bars = svg('g',{'data-column-bars':''});
             if (mode === 'total') {
                 const barHeight = row.total / axis.max * plotHeight;
-                if (row.total) bars.append(svg('rect',{x:center-barWidth/2,y:bottom-barHeight,width:barWidth,height:barHeight,rx:9,fill:`url(#${id}-fill-${config.series.length})`,class:'pl-bar','data-count':row.total}));
+                if (row.total) bars.append(svg('rect',{x:center-barWidth/2,y:bottom-barHeight,width:barWidth,height:barHeight,rx:9,fill:seriesColors[config.series.length],class:'pl-bar','data-count':row.total}));
             } else if (mode === 'grouped') {
                 row.values.forEach((value, seriesIndex) => {
                     const barHeight = value / axis.max * plotHeight;
                     const individualWidth = Math.max(3,(barWidth-4)/config.series.length);
-                    if (value) bars.append(svg('rect',{x:center-barWidth/2+seriesIndex*(individualWidth+2),y:bottom-barHeight,width:individualWidth,height:barHeight,rx:Math.min(5,individualWidth/2),fill:`url(#${id}-fill-${seriesIndex})`,class:'pl-bar','data-count':value}));
+                    if (value) bars.append(svg('rect',{x:center-barWidth/2+seriesIndex*(individualWidth+2),y:bottom-barHeight,width:individualWidth,height:barHeight,rx:Math.min(5,individualWidth/2),fill:seriesColors[seriesIndex],class:'pl-bar','data-count':value}));
                     group.append(svg('text',{x:center-barWidth/2+seriesIndex*(individualWidth+2)+individualWidth/2,y:bottom-barHeight-8,'text-anchor':'middle',class:'pl-total-label'},number.format(value)));
                 });
             } else {
@@ -170,13 +163,15 @@ function initColumns(root) {
                 const stackHeight = row.total / axis.max * plotHeight;
                 const clip = svg('clipPath',{id:clipId});
                 clip.append(svg('rect',{x:center-barWidth/2,y:bottom-stackHeight,width:barWidth,height:stackHeight,rx:9}));
+                const definitions = svg('defs');
                 definitions.append(clip);
+                chart.append(definitions);
                 let stacked = 0;
                 row.values.forEach((value, seriesIndex) => {
                     const barHeight = value / axis.max * plotHeight;
                     const y = bottom - (stacked + value) / axis.max * plotHeight;
                     if (value) {
-                        bars.append(svg('rect',{x:center-barWidth/2,y,width:barWidth,height:barHeight,fill:`url(#${id}-fill-${seriesIndex})`,'clip-path':`url(#${clipId})`,class:'pl-bar','data-count':value}));
+                        bars.append(svg('rect',{x:center-barWidth/2,y,width:barWidth,height:barHeight,fill:seriesColors[seriesIndex],'clip-path':`url(#${clipId})`,class:'pl-bar','data-count':value}));
                         if (barHeight >= 24) group.append(svg('text',{x:center,y:y+barHeight/2+4,'text-anchor':'middle',class:'pl-segment-label','data-tone':themeFor(config.series[seriesIndex])},number.format(value)));
                     }
                     stacked += value;

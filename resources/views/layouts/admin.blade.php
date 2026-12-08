@@ -26,15 +26,15 @@
         body{font-family:var(--font-sans); margin:0; background:#f6f7fb; color:var(--text); font-size:16px; line-height:1.5; min-width:0; overflow-x:hidden}
         body.nav-open{overflow:hidden}
         .app-shell{min-height:100vh}
-        .sidebar{position:fixed; inset:0 auto 0 0; z-index:100; width:var(--sidebar-width); height:auto; overflow:hidden; background:radial-gradient(ellipse at 15% 0%,#12463d 0%,transparent 42%),linear-gradient(180deg,var(--sidebar) 0%,var(--sidebar-deep) 100%); color:#e6f7f2; padding:22px 16px 16px; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.06);}
+        .sidebar{position:fixed; inset:0 auto 0 0; z-index:100; width:var(--sidebar-width); height:auto; overflow:hidden; background:var(--sidebar); color:#e6f7f2; padding:22px 16px 16px; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.06);}
         .brand{display:flex; align-items:center; gap:12px; margin-bottom:18px; padding:0 4px}
-        .brand .logo{width:44px; height:44px; background:linear-gradient(135deg,#10b981,#0ea5a0); border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#05201f}
+        .brand .logo{width:44px; height:44px; background:#10b981; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#05201f}
         .nav{flex:1 1 auto; margin-top:10px; padding:0 2px 8px; display:flex; flex-direction:column; gap:5px; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgba(148,163,184,0.35) transparent}
         .nav a{position:relative; min-height:44px; color:#d5e8e2; text-decoration:none; padding:10px 12px; border:1px solid transparent; border-radius:11px; display:flex; align-items:center; gap:12px; font-weight:600; font-size:0.9rem; line-height:1.3; transition:background 160ms ease,color 160ms ease,border-color 160ms ease,transform 160ms ease}
         .nav a svg{width:19px; height:19px; flex-shrink:0; opacity:0.86; color:#a8c9bd; transition:color 160ms ease,opacity 160ms ease}
         .nav a:hover{background:rgba(255,255,255,0.07); color:#fff; border-color:rgba(255,255,255,0.06); transform:translateX(2px)}
         .nav a:hover svg{color:#d1fae5; opacity:1}
-        .nav a.active{background:linear-gradient(100deg,#087c5b 0%,#0c6a51 100%); color:#fff; border-color:rgba(110,231,183,0.26); box-shadow:0 8px 20px rgba(2,8,8,0.18),inset 0 1px 0 rgba(255,255,255,0.1)}
+        .nav a.active{background:#087c5b; color:#fff; border-color:rgba(110,231,183,0.26); box-shadow:0 3px 9px rgba(2,8,8,0.16)}
         .nav a.active svg{color:#d1fae5; opacity:1}
         .nav a.active::before{content:''; position:absolute; left:-1px; top:9px; bottom:9px; width:3px; background:#6ee7b7; border-radius:0 4px 4px 0}
         .nav .nav-group{min-width:0}

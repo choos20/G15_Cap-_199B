@@ -13,10 +13,10 @@
         .csa-dashboard { display:grid; gap:18px; }
         .csa-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
         .csa-stat { display:flex; align-items:center; gap:13px; min-width:0; padding:17px; border:1px solid #e5eaf0; border-radius:14px; background:#fff; }
-        .csa-stat-icon { display:flex; align-items:center; justify-content:center; width:46px; height:46px; flex:0 0 46px; border:1px solid #e2e8f0; border-radius:14px; background:linear-gradient(145deg,#f8fafc,#eef2f6); color:#475569; }
-        .csa-stat-icon.is-pending { border-color:#f4dfb5; background:linear-gradient(145deg,#fffaf0,#fff2d9); color:#b45309; }
-        .csa-stat-icon.is-approved { border-color:#d2eadc; background:linear-gradient(145deg,#f2fbf5,#e5f5eb); color:#08734e; }
-        .csa-stat-icon.is-forms { border-color:#dce2fa; background:linear-gradient(145deg,#f5f6ff,#e9edff); color:#4338ca; }
+        .csa-stat-icon { display:flex; align-items:center; justify-content:center; width:46px; height:46px; flex:0 0 46px; border:1px solid #e2e8f0; border-radius:14px; background:#f1f5f9; color:#475569; }
+        .csa-stat-icon.is-pending { border-color:#f4dfb5; background:#fff7e7; color:#b45309; }
+        .csa-stat-icon.is-approved { border-color:#d2eadc; background:#eaf7ef; color:#08734e; }
+        .csa-stat-icon.is-forms { border-color:#dce2fa; background:#eef0ff; color:#4338ca; }
         .csa-stat-icon svg { width:23px; height:23px; }
         .csa-stat-label { color:#52665d; font-size:0.82rem; font-weight:700; line-height:1.35; }
         .csa-stat-value { margin-top:4px; color:#102e2a; font-size:1.55rem; font-weight:800; line-height:1.1; }

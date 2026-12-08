@@ -67,12 +67,6 @@
 <style>
     .er-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
     .er-page > * { min-width:0; max-width:100%; }
-    .er-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:24px; border:1px solid #ccecdf; border-radius:18px; background:linear-gradient(120deg,#f0fdf7 0%,#fff 68%); box-shadow:0 8px 24px rgba(11,42,42,.06); }
-    .er-hero-copy { display:flex; gap:15px; align-items:flex-start; min-width:0; }
-    .er-hero-icon { display:grid; place-items:center; width:48px; height:48px; flex:0 0 48px; border-radius:14px; background:#0b6a4a; color:#fff; box-shadow:0 8px 18px rgba(11,106,74,.2); }
-    .er-hero h1 { margin:0; color:#123f33; font-size:clamp(1.25rem,2.5vw,1.7rem); line-height:1.2; }
-    .er-hero p { margin:7px 0 0; color:#52665d; font-size:.95rem; max-width:760px; }
-    .er-context { flex:0 0 auto; padding:9px 12px; border-radius:10px; background:#fff; border:1px solid #dcebe4; color:#356252; font-size:.78rem; font-weight:700; }
     .er-filter-card { overflow:hidden; border:1px solid #dce7e2; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .er-filter-card summary { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:15px 18px; color:#173e34; font-weight:800; cursor:pointer; list-style:none; }
     .er-filter-card summary::-webkit-details-marker { display:none; }
@@ -160,22 +154,11 @@
     .er-compare-field select { width:100%; min-height:44px; padding:9px 11px; border:1px solid #dbe5e1; border-radius:9px; color:#0f172a; background:#fff; font:inherit; font-size:.9rem; }
     .er-compare-help { color:#64786e; font-size:.76rem; }
     @media (max-width:1200px) { .er-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-    @media (max-width:800px) { .er-hero { flex-direction:column; } .er-grid-2 { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-hero { padding:18px; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
+    @media (max-width:800px) { .er-grid-2 { grid-template-columns:1fr; } .er-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:560px) { .er-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .er-filter-grid { grid-template-columns:1fr; } .er-panel,.er-table-head { padding:15px; } .er-card { padding:13px; } .er-card-value { font-size:1.22rem; } .er-bar-row { grid-template-columns:1fr 1.2fr 125px; gap:7px; } }
 </style>
 
 <div class="er-page">
-    <section class="er-hero">
-        <div class="er-hero-copy">
-            <div class="er-hero-icon"><x-ui-icon name="chart" :size="25" /></div>
-            <div>
-                <h1>Activity Evaluation Results and Analytics</h1>
-                <p>Review evaluation progress, response coverage, and rating patterns using the existing ProjectLink evaluation records.</p>
-            </div>
-        </div>
-        <div class="er-context">Separate from formal Reports</div>
-    </section>
-
     <nav class="er-quick-filters" aria-label="Quick evaluation filters">
         <span class="er-quick-label">Quick filters</span>
         @foreach($quickFilters as $quickFilter)

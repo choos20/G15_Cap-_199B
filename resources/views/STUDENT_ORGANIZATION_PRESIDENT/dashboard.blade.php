@@ -25,10 +25,10 @@
         .org-dashboard{display:grid;gap:18px}
         .org-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
         .org-stat{display:flex;align-items:center;gap:13px;min-width:0;padding:17px;border:1px solid #e5eaf0;border-radius:14px;background:#fff}
-        .org-stat-icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;border:1px solid #dce9e3;border-radius:13px;background:linear-gradient(145deg,#f4fbf7,#e8f5ee);color:#08734e}
-        .org-stat-icon.is-review{border-color:#f2e0bd;background:linear-gradient(145deg,#fffaf0,#fff2d9);color:#a16207}
-        .org-stat-icon.is-returned{border-color:#f2d6d6;background:linear-gradient(145deg,#fff7f7,#feecec);color:#b42318}
-        .org-stat-icon.is-approved{border-color:#d3e9dc;background:linear-gradient(145deg,#f2fbf5,#e5f5eb);color:#08734e}
+        .org-stat-icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;border:1px solid #dce9e3;border-radius:13px;background:#edf7f1;color:#08734e}
+        .org-stat-icon.is-review{border-color:#f2e0bd;background:#fff7e7;color:#a16207}
+        .org-stat-icon.is-returned{border-color:#f2d6d6;background:#fff1f2;color:#b42318}
+        .org-stat-icon.is-approved{border-color:#d3e9dc;background:#eaf7ef;color:#08734e}
         .org-stat-icon svg{width:22px;height:22px}
         .org-stat-label{color:#52665d;font-size:.8rem;font-weight:700;line-height:1.35}
         .org-stat-value{margin-top:4px;color:#102e2a;font-size:1.55rem;font-weight:800;line-height:1.1}
