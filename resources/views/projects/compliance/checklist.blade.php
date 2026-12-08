@@ -22,8 +22,30 @@
                 <p class="cc-standard-filter-count" data-cc-requirement-count aria-live="polite">Showing {{ $requirements->count() }} {{ \Illuminate\Support\Str::plural('requirement', $requirements->count()) }}</p>
             </div>
             @forelse($requirements as $requirement)
-                <div class="cc-standard-filter-item" data-cc-standard data-location-scope="{{ $requirement->location_scope ?? 'all' }}" data-requirement-state="{{ ! $requirement->is_active ? 'inactive' : ($requirement->is_required ? 'required' : 'optional') }}" data-requirement-condition="{{ $requirement->condition_key ?? 'always' }}">
-                <details class="cc-standard"><summary><x-ui-icon name="file" :size="18" /> {{ $requirement->title }} <span class="cc-status">{{ ! $requirement->is_active ? 'Inactive' : ($requirement->is_required ? 'Required' : 'Optional') }} · {{ ['all' => 'All activities', 'classified' => 'All three categories', 'in_campus' => 'In-campus', 'within_province' => 'Within province', 'outside_province' => 'Outside province'][$requirement->location_scope ?? 'all'] ?? 'All activities' }}</span><x-ui-icon name="pencil" :size="15" /></summary>
+                @php
+                    $locationScope = $requirement->location_scope ?? 'all';
+                    $locationLabel = ['all' => 'All activities', 'classified' => 'All three categories', 'in_campus' => 'In-campus', 'within_province' => 'Within province', 'outside_province' => 'Outside province'][$locationScope] ?? 'All activities';
+                    $conditionLabel = match ($requirement->condition_key ?? 'always') {
+                        'overnight_physical' => 'overnight or physical activities',
+                        'speaker' => 'a speaker is involved',
+                        'budget' => 'a budget applies, and always outside the province',
+                        'waiver_medical' => 'out-campus, or in-campus overnight/physical activities',
+                        default => null,
+                    };
+                    $requirementStatus = ! $requirement->is_active ? 'inactive' : ($requirement->is_required ? 'required' : 'optional');
+                    $statusLabel = ! $requirement->is_active ? 'Inactive' : ($requirement->is_required ? 'Required' : 'Optional');
+                @endphp
+                <div class="cc-standard-filter-item" data-cc-standard data-location-scope="{{ $locationScope }}" data-requirement-state="{{ $requirementStatus }}">
+                    <details class="cc-standard">
+                        <summary>
+                            <x-ui-icon name="file" :size="18" />
+                            <span class="cc-standard-copy">
+                                <span class="cc-standard-title">{{ $requirement->title }}</span>
+                                @if($conditionLabel)<span class="cc-standard-condition">Applies when: {{ $conditionLabel }}</span>@endif
+                            </span>
+                            <span class="cc-status">{{ $statusLabel }} · {{ $locationLabel }}</span>
+                            <x-ui-icon name="pencil" :size="15" />
+                        </summary>
                     @php($counts = $impactCounts[$requirement->id] ?? ['required' => 0, 'optional' => 0])
                     <form method="POST" action="{{ route('csa.requirements.update', $requirement) }}" data-cc-standard-form data-required-count="{{ $counts['required'] }}" data-optional-count="{{ $counts['optional'] }}">@csrf @method('PUT')
                         @include('projects.compliance.partials.requirement-fields', ['prefix' => 'standard-'.$requirement->id, 'item' => $requirement])
@@ -38,7 +60,7 @@
                         <div class="cc-field cc-scope-field"><label for="standard-{{ $requirement->id }}-reason">Reason for change <span>(optional)</span></label><textarea id="standard-{{ $requirement->id }}-reason" name="change_reason" maxlength="2000" placeholder="Explain a correction for affected project initiators.">{{ old('change_reason') }}</textarea></div>
                         <div class="cc-footer"><button class="cc-button" type="submit"><x-ui-icon name="check-circle" :size="16" /> Save requirement</button></div>
                     </form>
-                </details>
+                    </details>
                 </div>
             @empty<div class="cc-card cc-empty"><x-ui-icon name="clipboard" :size="28" /><h3>No standard requirements yet</h3><p>Add the documents your office actually requires. You can link an existing CSA form to each item.</p><a href="{{ route('templates.manage') }}">Manage CSA forms</a></div>@endforelse
         </section>

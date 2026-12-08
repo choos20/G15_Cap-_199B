@@ -40,25 +40,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const requirementCards = [...document.querySelectorAll('[data-cc-standard]')];
         const count = requirementFilters.querySelector('[data-cc-requirement-count]');
         const empty = document.querySelector('[data-cc-requirement-empty]');
-        const conditionLabels = {
-            overnight_physical: 'Applies when: overnight or physical activities',
-            speaker: 'Applies when: a speaker is involved',
-            budget: 'Applies when: a budget applies, and always outside the province',
-            waiver_medical: 'Applies when: out-campus, or in-campus overnight/physical activities',
+        const locationLabels = {
+            in_campus: 'In-campus',
+            within_province: 'Out-campus · within province',
+            outside_province: 'Out-campus · outside province',
         };
-
-        requirementCards.forEach((card) => {
-            const label = conditionLabels[card.dataset.requirementCondition];
-            const summary = card.querySelector('summary');
-            const status = summary?.querySelector('.cc-status');
-            if (label && summary && status) {
-                const condition = document.createElement('span');
-                condition.className = 'cc-standard-condition';
-                condition.textContent = label;
-                summary.insertBefore(condition, status);
-            }
-        });
-
         const applyLocationFilter = (location) => {
             let visible = 0;
             requirementCards.forEach((card) => {
@@ -71,7 +57,10 @@ document.addEventListener('DOMContentLoaded', () => {
             filterButtons.forEach((button) => {
                 button.setAttribute('aria-pressed', String(button.dataset.ccLocationFilter === location));
             });
-            if (count) count.textContent = `Showing ${visible} ${visible === 1 ? 'requirement' : 'requirements'}`;
+            if (count) {
+                const resultCount = `${visible} ${visible === 1 ? 'requirement' : 'requirements'}`;
+                count.textContent = location === 'all' ? `Showing all ${resultCount}` : `Showing ${locationLabels[location]} · ${resultCount}`;
+            }
             if (empty) empty.hidden = visible > 0 || requirementCards.length === 0;
         };
 

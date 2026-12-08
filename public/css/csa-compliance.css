@@ -61,8 +61,8 @@
 .cc-standard-filter-buttons button:focus-visible{outline:3px solid #458978;outline-offset:2px}
 .cc-standard-filter-help{margin:10px 0 0;color:#5b6660;font-size:.76rem;line-height:1.45}
 .cc-standard-filter-count{margin:6px 0 0;color:#315541;font-size:.75rem;font-weight:700}
-.cc-standard-condition{order:2;flex:1 0 100%;margin-left:28px;color:#6a746c;font-size:.72rem;font-weight:500;line-height:1.4}
-.cc-standard summary>.cc-status{order:3}
-.cc-standard summary>svg:last-child{order:4}
+.cc-standard-copy{display:grid;gap:3px;flex:1 1 260px;min-width:0}
+.cc-standard-title{min-width:0;overflow-wrap:anywhere;color:#19382e}
+.cc-standard-condition{display:block;color:#6a746c;font-size:.72rem;font-weight:500;line-height:1.4}
 .cc-standard-filter-empty{padding:18px;border:1px dashed #cbd8ce;border-radius:8px;color:#5b6660;background:#fff;font-size:.84rem;text-align:center}
-@media(max-width:650px){.cc-standard-filters{padding:13px}.cc-standard-filter-buttons{gap:6px}.cc-standard-filter-buttons button{flex:1 1 auto}.cc-standard-condition{margin-left:26px}}
+@media(max-width:650px){.cc-standard-filters{padding:13px}.cc-standard-filter-buttons{gap:6px}.cc-standard-filter-buttons button{flex:1 1 auto}.cc-standard-copy{flex-basis:calc(100% - 32px)}}
