@@ -19,19 +19,6 @@
     </div>
 </details>
 
-<details class="nav-group" @if(request()->routeIs('student_org.evaluations')) open @endif>
-    <summary>
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 9h2v6H4V9zm3 2h10l3-3v8l-3-3H7v-2z" fill="currentColor"/></svg>
-        <span>Engagement</span>
-    </summary>
-    <div class="nav-group-links">
-        <a href="{{ route('student_org.evaluations') }}" class="{{ request()->routeIs('student_org.evaluations') ? 'active' : '' }}">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-            <span>Evaluations</span>
-        </a>
-    </div>
-</details>
-
 @include('partials.nav_attendance_records')
 <a href="{{ route('reports.secretary') }}" class="{{ request()->routeIs('reports.secretary*') ? 'active' : '' }}">
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 17h3v-6H5v6zm5 0h3v-10h-3v10zm5 0h3v-4h-3v4z" fill="currentColor"/></svg>
