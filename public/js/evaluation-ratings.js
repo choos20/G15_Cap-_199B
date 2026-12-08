@@ -1,6 +1,9 @@
 (() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const start = (root) => {
+        root.querySelectorAll('.evaluation-ratings__row').forEach((row, index) => {
+            row.style.setProperty('--rating-reveal-delay', `${index * 65}ms`);
+        });
         root.classList.add('is-animated');
         root.querySelectorAll('[data-rating-value]').forEach((element) => {
             const target = Number(element.dataset.ratingValue);

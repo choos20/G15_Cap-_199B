@@ -71,3 +71,9 @@
 .cc-standard-condition{display:block;color:#6a746c;font-size:.72rem;font-weight:500;line-height:1.4}
 .cc-standard-filter-empty{padding:18px;border:1px dashed #cbd8ce;border-radius:8px;color:#5b6660;background:#fff;font-size:.84rem;text-align:center}
 @media(max-width:650px){.cc-standard-filters{padding:12px}.cc-standard-filter-toolbar{align-items:flex-start;flex-direction:column;gap:9px}.cc-standard-filter-menu{align-self:flex-end}.cc-standard-filter-popover{left:auto;right:0}.cc-standard-copy{flex-basis:calc(100% - 32px)}}
+.cc-standard.cc-standard--filter-enter{animation:cc-standard-enter .24s ease-out both}
+.cc-notice[data-cc-feedback]{animation:cc-feedback-enter .24s ease-out both}
+.cc-selected-file--updated{animation:cc-file-selected .24s ease-out both}
+@keyframes cc-standard-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cc-feedback-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cc-file-selected{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}

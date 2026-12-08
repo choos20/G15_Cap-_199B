@@ -38,3 +38,8 @@
 @media(max-width:360px){.pl-chart-summary{align-items:flex-start;flex-direction:column}.pl-radial-layout,.pl-radial-pipeline .pl-radial-layout{grid-template-columns:minmax(0,1fr)}.pl-radial-visual{max-width:210px;justify-self:center}.pl-pipeline{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.pl-analytics *,.pl-pipeline *{animation:none!important;transition:none!important}.pl-analytics-tooltip{backdrop-filter:none}}
 @media(prefers-contrast:more){.pl-analytics-heading p,.pl-legend-label,.pl-axis-label,.pl-radial-name{color:#244b38;fill:#244b38}.pl-analytics,.pl-pipeline-step{border-color:#8caa99}}
+.pl-pipeline.is-animated .pl-pipeline-step{animation:pl-pipeline-step-in 360ms ease-out both}
+.pl-pipeline.is-animated .pl-pipeline-step:nth-child(2){animation-delay:55ms}
+.pl-pipeline.is-animated .pl-pipeline-step:nth-child(3){animation-delay:110ms}
+.pl-pipeline.is-animated .pl-pipeline-step:nth-child(4){animation-delay:165ms}
+@keyframes pl-pipeline-step-in{from{opacity:0}to{opacity:1}}

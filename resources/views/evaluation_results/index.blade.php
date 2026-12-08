@@ -675,10 +675,11 @@
         const average = document.querySelector('[data-criterion-average]');
         const panel = document.querySelector('[data-criterion-list]');
 
-        const replayStarAnimation = (row) => {
+        const replayStarAnimation = (row, index = 0) => {
             const filledStars = row.querySelector('.er-criterion-score .rating-stars__fill');
             if (!filledStars) return;
 
+            filledStars.style.animationDelay = `${index * 55}ms`;
             filledStars.classList.remove('er-criterion-star-animated');
             void filledStars.offsetWidth;
             filledStars.classList.add('er-criterion-star-animated');

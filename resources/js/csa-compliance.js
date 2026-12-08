@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
             within_province: 'Out-campus · within province',
             outside_province: 'Out-campus · outside province',
         };
-        const applyRequirementFilters = () => {
+        const applyRequirementFilters = (animateEntries = false) => {
             const location = locationFilter?.value || 'all';
             const includeInactive = Boolean(showInactive?.checked);
             let visible = 0;
@@ -56,7 +56,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isInactive = card.dataset.requirementState === 'inactive';
                 const matchesLocation = location === 'all' || scope === 'all' || scope === 'classified' || scope === location;
                 const matches = matchesLocation && (includeInactive || !isInactive);
+                const wasHidden = card.hidden;
+                const details = card.querySelector('.cc-standard');
                 card.hidden = !matches;
+                if (matches && wasHidden && animateEntries && details) {
+                    details.classList.remove('cc-standard--filter-enter');
+                    void details.offsetWidth;
+                    details.classList.add('cc-standard--filter-enter');
+                } else if (!matches) {
+                    details?.classList.remove('cc-standard--filter-enter');
+                }
                 if (matches) visible += 1;
             });
 
@@ -66,8 +75,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (empty) empty.hidden = visible > 0 || requirementCards.length === 0;
         };
 
-        locationFilter?.addEventListener('change', applyRequirementFilters);
-        showInactive?.addEventListener('change', applyRequirementFilters);
+        locationFilter?.addEventListener('change', () => applyRequirementFilters(true));
+        showInactive?.addEventListener('change', () => applyRequirementFilters(true));
         applyRequirementFilters();
     }
 
@@ -166,6 +175,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const trigger = document.querySelector(`[data-cc-preview-trigger="${input.id}"]`);
 
             if (output) output.textContent = file ? `New file: ${file.name}` : '';
+            if (output && file) {
+                output.classList.remove('cc-selected-file--updated');
+                void output.offsetWidth;
+                output.classList.add('cc-selected-file--updated');
+            } else {
+                output?.classList.remove('cc-selected-file--updated');
+            }
             if (trigger) trigger.hidden = !file;
         });
     });

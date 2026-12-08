@@ -33,7 +33,7 @@
 .pt-stage--done .pt-stage-status { color:#26704b; }
 .pt-stage--current .pt-stage-number { color:#fff; background:#b42318; border-color:#b42318; box-shadow:0 0 0 7px #fee4e2; }
 .pt-stage--current .pt-stage-status { padding:4px 10px; border-radius:99px; background:#fee4e2; color:#912018; font-weight:600; }
-.pt-stage--returned .pt-stage-number { background:#b42318; border-color:#b42318; box-shadow:0 0 0 7px #fee4e2; animation:pt-return-pulse 1.8s ease-in-out infinite; }
+.pt-stage--returned .pt-stage-number { background:#b42318; border-color:#b42318; box-shadow:0 0 0 7px #fee4e2; animation:pt-return-arrive .6s ease-out both; }
 .pt-stage--returned .pt-stage-status { background:#fee4e2; color:#912018; }
 .pt-stage--paused .pt-stage-number { background:#62717c; border-color:#62717c; box-shadow:0 0 0 7px #edf1f4; }
 .pt-stage--paused .pt-stage-status { background:#edf1f4; color:#4f606d; }
@@ -43,9 +43,10 @@
 @keyframes pt-line-fill { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 @keyframes pt-line-fill-vertical { from { transform:scaleY(0); } to { transform:scaleY(1); } }
 @keyframes pt-check-draw { to { stroke-dashoffset:0; } }
-@keyframes pt-return-pulse {
-    0%,100% { box-shadow:0 0 0 5px #fee4e2,0 0 0 0 rgb(180 35 24 / 0%); }
-    50% { box-shadow:0 0 0 8px #fee4e2,0 0 0 13px rgb(180 35 24 / 12%); }
+@keyframes pt-return-arrive {
+    0% { transform:scale(.92); box-shadow:0 0 0 0 rgb(180 35 24 / 0%); }
+    70% { transform:scale(1.04); box-shadow:0 0 0 10px rgb(180 35 24 / 12%); }
+    100% { transform:scale(1); box-shadow:0 0 0 7px #fee4e2; }
 }
 @media (prefers-reduced-motion:reduce) {
     .pt-stage.pt-stage--done::after { animation:none; }
