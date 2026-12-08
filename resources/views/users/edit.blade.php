@@ -347,7 +347,7 @@
                 @endif
 
                 <div class="cu-field" style="margin-top:18px">
-                    <label for="org_logo">Logo</label>
+                    <label for="org_logo">Organization logo</label>
                     <input id="org_logo" type="file" name="org_logo" accept="image/*" style="display:none">
                     <div id="cu-logo-drop" class="cu-logo-drop">
                         <div class="cu-logo-preview" id="cu-logo-preview">
@@ -358,8 +358,8 @@
                             @endif
                         </div>
                         <div class="cu-logo-text">
-                            <strong id="cu-logo-name">{{ $user->org_logo ? 'Click to replace the logo' : 'Click to upload a logo' }}</strong>
-                            <span>PNG or JPG, up to 2MB</span>
+                            <strong id="cu-logo-name">{{ $user->orgLogoUrl() ? 'Click to replace the logo' : 'Click to upload a logo' }}</strong>
+                            <span>Shown on the organization profile. The president’s profile photo below is separate. PNG, JPG, or WebP, up to 2 MB.</span>
                         </div>
                     </div>
                     @if($user->orgLogoUrl())
