@@ -100,8 +100,8 @@
     .er-card-label { min-height:37px; color:#52665d; font-size:.76rem; font-weight:800; line-height:1.35; }
     .er-card-value { margin-top:6px; color:#103d31; font-size:1.45rem; font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
     .er-card-note { margin-top:7px; color:#64786e; font-size:.73rem; line-height:1.35; }
-    .er-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; min-width:0; max-width:100%; }
-    .er-summary-grid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); align-items:stretch; gap:18px; min-width:0; max-width:100%; }
+    .er-grid-2,.er-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; min-width:0; max-width:100%; }
+    .er-summary-grid { align-items:stretch; }
     .er-panel { min-width:0; padding:18px; border:1px solid #e1ebe6; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.05); }
     .er-panel h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-panel-intro { margin:4px 0 16px; color:#64786e; font-size:.83rem; }
