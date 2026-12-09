@@ -49,6 +49,7 @@
         .od-card:hover .od-card-cta, .od-card:focus-visible .od-card-cta { opacity:1; transform:translateX(0); }
         .od-grid.is-loading { visibility:hidden; }
         .od-skeleton-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:16px; }
+        .od-skeleton-grid[hidden] { display:none !important; }
         .od-skeleton-card { min-width:0; min-height:300px; padding:24px; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,0.05); }
         .od-skeleton-head { display:flex; align-items:center; gap:14px; }
         .od-skeleton-copy { display:grid; flex:1; gap:9px; }
