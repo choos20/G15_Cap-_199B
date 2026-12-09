@@ -36,7 +36,7 @@
                 <label>Confirm new password</label>
                 <input type="password" name="password_confirmation" style="width:100%; padding:8px; border-radius:6px">
             </div>
-            <div><button style="padding:8px 12px; background:#0fbf91; border:none; border-radius:8px">Update password</button></div>
+            <div><button style="padding:8px 12px; background:#0fbf91; color:#ffffff; border:none; border-radius:8px">Update password</button></div>
         </form>
     </div>
 @endsection

@@ -122,7 +122,7 @@
     .cfm-ok:disabled, .cfm-cancel:disabled { opacity:.65; cursor:wait; }
     .cfm-ok.is-warning { background:#b45309; border-color:#b45309; }
     .cfm-ok.is-warning:hover { background:#92400e; border-color:#92400e; }
-    .cfm-ok.is-success { background:#0b6a4a; border-color:#0b6a4a; }
+    .cfm-ok.is-success { background:#0b6a4a; border-color:#0b6a4a; color:#fff; }
     .cfm-ok.is-success:hover { background:#095a3e; border-color:#095a3e; }
     .cfm-overlay.is-danger .cfm-cancel,
     .cfm-overlay.is-danger .cfm-ok { min-height:44px; border-radius:10px; font-size:16px; font-weight:600; }

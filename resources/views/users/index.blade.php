@@ -125,7 +125,7 @@
         .ua-modal-confirm:active { background:#7f1d1d; border-color:#7f1d1d; }
         .ua-modal-cancel:focus-visible, .ua-modal-confirm:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
         .ua-modal-confirm:focus-visible { outline-color:#fca5a5; }
-        .ua-modal-confirm-activate { background:#166534; border-color:#166534; }
+        .ua-modal-confirm-activate { background:#166534; border-color:#166534; color:#fff; }
         .ua-modal-confirm-activate:hover { background:#14532d; border-color:#14532d; }
         .ua-modal-confirm-activate:active { background:#052e16; border-color:#052e16; }
         .ua-modal-confirm-activate:focus-visible { outline-color:#1d4ed8; }

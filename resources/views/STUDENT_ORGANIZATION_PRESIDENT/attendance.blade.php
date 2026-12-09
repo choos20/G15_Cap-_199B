@@ -532,7 +532,7 @@
         .btn-primary, .btn-secondary, .btn-danger { min-width:0; gap:7px; padding:10px 12px; border-radius:10px; font-size:.78rem; line-height:1.25; text-align:center; transition:transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease; }
         .btn-primary svg, .btn-secondary svg, .btn-danger svg { flex:0 0 16px; width:16px; height:16px; }
         .btn-primary:hover, .btn-secondary:hover, .btn-danger:hover { transform:translateY(-1px); box-shadow:0 7px 15px rgba(15,42,42,.08); }
-        .btn-primary { background:#087c5b; }
+        .btn-primary { background:#087c5b; color:#fff; }
         .btn-primary:hover { background:#06694d; }
         .btn-secondary { border-color:#d2e2da; background:#fff; color:#275146; }
         .btn-secondary:hover { border-color:#8ed6b7; background:#f2fbf6; }
