@@ -82,7 +82,7 @@
     <x-dashboard-welcome />
 
     <div class="csa-stats">
-        <div class="csa-stat">
+        <div class="csa-stat pl-interactive-card">
             <div class="csa-stat-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -96,7 +96,7 @@
                 <a class="csa-stat-link" href="{{ route('users.index') }}">Manage accounts</a>
             </div>
         </div>
-        <div class="csa-stat">
+        <div class="csa-stat pl-interactive-card">
             <div class="csa-stat-icon is-pending" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -111,7 +111,7 @@
                 <a class="csa-stat-link" href="{{ route('projects.csa_review') }}">Open clearance queue</a>
             </div>
         </div>
-        <div class="csa-stat">
+        <div class="csa-stat pl-interactive-card">
             <div class="csa-stat-icon is-approved" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
@@ -124,7 +124,7 @@
                 <a class="csa-stat-link" href="{{ route('csa.reports.index') }}">View reports</a>
             </div>
         </div>
-        <div class="csa-stat">
+        <div class="csa-stat pl-interactive-card">
             <div class="csa-stat-icon is-forms" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M7 3.75h7l4.25 4.3V20a1.25 1.25 0 0 1-1.25 1.25H7A1.25 1.25 0 0 1 5.75 20V5A1.25 1.25 0 0 1 7 3.75Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>

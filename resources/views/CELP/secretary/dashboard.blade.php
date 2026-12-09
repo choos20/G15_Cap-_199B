@@ -96,7 +96,7 @@
         <x-dashboard-welcome />
 
         <section class="csd-stats" aria-label="Secretary dashboard summary">
-            <div class="csd-stat">
+            <div class="csd-stat pl-interactive-card">
                 <span class="csd-stat-icon is-pending" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z" fill="currentColor"/></svg>
                 </span>
@@ -106,7 +106,7 @@
                     <a class="csd-stat-link csd-focus" href="{{ route('projects.secretary_review') }}">Open endorsement queue</a>
                 </div>
             </div>
-            <div class="csd-stat">
+            <div class="csd-stat pl-interactive-card">
                 <span class="csd-stat-icon is-returned" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12l7 7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
@@ -115,7 +115,7 @@
                     <div class="csd-stat-value" data-count-up="{{ $returnedCount }}" aria-label="{{ $returnedCount }}">{{ $returnedCount }}</div>
                 </div>
             </div>
-            <div class="csd-stat">
+            <div class="csd-stat pl-interactive-card">
                 <span class="csd-stat-icon is-templates" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M5 6h14M5 12h14M5 18h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </span>
@@ -125,7 +125,7 @@
                     <a class="csd-stat-link csd-focus" href="{{ route('templates.manage') }}">Manage templates</a>
                 </div>
             </div>
-            <div class="csd-stat">
+            <div class="csd-stat pl-interactive-card">
                 <span class="csd-stat-icon is-records" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v4H4zM4 10h16v10H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 14h8m-8 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </span>
