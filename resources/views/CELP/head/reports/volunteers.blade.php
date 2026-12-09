@@ -4,7 +4,21 @@
 @section('subtitle', $pageSubtitle ?? 'Approved volunteers and assigned activity participants')
 
 @section('content')
-    @php $individual = (bool) $volunteerId && $groups->count() === 1; @endphp
+    @php
+        $individual = (bool) $volunteerId && $groups->count() === 1;
+        $participantTypes = [
+            'student' => 'Student',
+            'employee' => 'Employee',
+            'alumni' => 'Alumni',
+            'external_participant' => 'External participant',
+            '_unspecified' => 'Not specified',
+        ];
+        $participationTypes = [
+            'approved_volunteer' => 'Approved volunteer',
+            'assigned_participant' => 'Assigned participant',
+            'external_participant' => 'External participant',
+        ];
+    @endphp
 
     @include('CELP.head.reports.partials.shell', [
         'reportTitle' => $individual
@@ -14,7 +28,7 @@
 
     <form method="GET" class="rp-bar" data-print-options-filter-form>
         <div class="rp-field">
-            <label for="volunteer">View</label>
+            <label for="volunteer">Participant</label>
             <select name="volunteer" id="volunteer">
                 <option value="">Consolidated — all participants</option>
                 @foreach($volunteers as $v)
@@ -23,6 +37,10 @@
                     </option>
                 @endforeach
             </select>
+        </div>
+        <div class="rp-field">
+            <label for="q">Search</label>
+            <input type="search" name="q" id="q" value="{{ $f['q'] }}" placeholder="Name, ID, activity">
         </div>
         <div class="rp-field">
             <label for="ay">Academic year</label>
@@ -50,9 +68,54 @@
                 @endforeach
             </select>
         </div>
+        <div class="rp-field">
+            <label for="department">College / department</label>
+            <select name="department" id="department">
+                <option value="">All departments</option>
+                @foreach($departments as $department)
+                    <option value="{{ $department }}" @selected($f['department'] === $department)>{{ $department }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="rp-field">
+            <label for="program">Program</label>
+            <select name="program" id="program">
+                <option value="">All programs</option>
+                @foreach($programs as $program)
+                    <option value="{{ $program }}" @selected($f['program'] === $program)>{{ $program }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="rp-field">
+            <label for="participant_type">Participant type</label>
+            <select name="participant_type" id="participant_type">
+                <option value="">All participant types</option>
+                @foreach($participantTypes as $key => $label)
+                    <option value="{{ $key }}" @selected($f['participant_type'] === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="rp-field">
+            <label for="participation_type">Participation type</label>
+            <select name="participation_type" id="participation_type">
+                <option value="">All participation types</option>
+                @foreach($participationTypes as $key => $label)
+                    <option value="{{ $key }}" @selected($f['participation_type'] === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="rp-field">
+            <label for="from">From date</label>
+            <input type="date" name="from" id="from" value="{{ $f['from'] }}">
+        </div>
+        <div class="rp-field">
+            <label for="to">To date</label>
+            <input type="date" name="to" id="to" value="{{ $f['to'] }}">
+        </div>
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary">Apply</button>
+            <a class="rp-btn" href="{{ route($reportRoute ?? 'reports.volunteers') }}">Reset</a>
             <x-report-export-menu :csv-url="route($reportRoute ?? 'reports.volunteers', array_merge(request()->query(), ['format' => 'csv']))" />
         </div>
     </form>
@@ -79,7 +142,9 @@
                         <span data-print-column="participant">{{ $name }}</span>
                         <span class="rp-muted" style="font-weight:400">
                             &middot; ID {{ $first['id_number'] ?? '—' }}
-                            &middot; {{ $first['department'] ?? 'Department not set' }}
+                            &middot; {{ $first['department'] ?: 'Department not set' }}
+                            &middot; {{ $first['program'] ?: 'Program not set' }}
+                            &middot; {{ $participantTypes[$first['participant_type'] ?? '_unspecified'] ?? 'Not specified' }}
                             &middot; {{ $items->count() }} {{ \Illuminate\Support\Str::plural('activity', $items->count()) }}
                         </span>
                     </div>

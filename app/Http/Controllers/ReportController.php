@@ -17,6 +17,7 @@ use App\Http\Controllers\Concerns\ExportsReportFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -557,8 +558,14 @@ class ReportController extends Controller
         $this->volunteerGuard($request);
         $sortOptions = $this->sortOptions('volunteers');
         $f = $this->filters($request, $sortOptions);
+        $f['q'] = trim((string) $request->query('q', ''));
+        $f['department'] = trim((string) $request->query('department', ''));
+        $f['program'] = trim((string) $request->query('program', ''));
+        $f['participant_type'] = trim((string) $request->query('participant_type', ''));
+        $f['participation_type'] = trim((string) $request->query('participation_type', ''));
         $volunteerId = $request->query('volunteer') ?: null;
         $initiatorRoles = $this->volunteerInitiatorRoles($request);
+        $hasProgramColumn = Schema::hasColumn('users', 'program');
 
         $joins = DB::table('volunteer_applications as va')
             ->join('announcements as a', 'va.announcement_id', '=', 'a.id')
@@ -573,10 +580,14 @@ class ReportController extends Controller
                 'va.decided_at',
                 DB::raw("'Approved volunteer' as participation_type")
             )
+            ->selectRaw($hasProgramColumn ? 'u.program as program' : 'NULL as program')
+            ->selectRaw("CASE WHEN u.role = 'external_participant' THEN 'external_participant' WHEN u.participant_type IN ('student', 'employee', 'alumni') THEN u.participant_type ELSE '_unspecified' END as participant_type")
             ->when($f['start'], fn ($q) => $q->whereRaw(
                 'COALESCE(a.event_date, a.published_at, va.created_at) BETWEEN ? AND ?',
                 [$f['start'], $f['end']]
             ))
+            ->when($f['from'], fn ($q) => $q->whereDate(DB::raw('COALESCE(a.event_date, a.published_at, va.created_at)'), '>=', $f['from']))
+            ->when($f['to'], fn ($q) => $q->whereDate(DB::raw('COALESCE(a.event_date, a.published_at, va.created_at)'), '<=', $f['to']))
             ->when($volunteerId, fn ($q) => $q->where('u.id', $volunteerId))
             ->when($f['initiator'], fn ($q) => $q->where('org.id', $f['initiator']))
             ->orderBy('u.name')
@@ -588,10 +599,13 @@ class ReportController extends Controller
             'name' => $r->name,
             'id_number' => $r->id_number,
             'department' => $r->affiliation,
+            'program' => $r->program,
+            'participant_type' => $r->participant_type,
             'activity' => $r->activity,
             'date' => $r->event_date ?? $r->published_at ?? $r->decided_at,
             'initiator' => $r->organization_name ?? $r->org_name,
             'participation_type' => $r->participation_type,
+            'participation_key' => 'approved_volunteer',
         ]);
 
         $assignedDateSql = '(SELECT COALESCE(event_date, published_at, created_at) FROM announcements WHERE announcements.project_id = p.id ORDER BY id DESC LIMIT 1)';
@@ -614,12 +628,15 @@ class ReportController extends Controller
                 'u.name',
                 'u.id_number',
                 'u.affiliation',
+                'u.participant_type',
                 'p.title as activity',
                 'org.name as org_name',
                 'org.organization_name',
                 'ap.participation_type',
             )
             ->selectRaw("COALESCE({$assignedDateSql}, ap.created_at) as participation_date")
+            ->selectRaw($hasProgramColumn ? 'u.program as program' : 'NULL as program')
+            ->selectRaw("CASE WHEN u.role = 'external_participant' THEN 'external_participant' WHEN u.participant_type IN ('student', 'employee', 'alumni') THEN u.participant_type ELSE '_unspecified' END as participant_type")
             ->when($f['start'], fn ($q) => $q->whereRaw(
                 "COALESCE({$assignedDateSql}, ap.created_at) BETWEEN ? AND ?",
                 [$f['start'], $f['end']]
@@ -634,13 +651,15 @@ class ReportController extends Controller
                 'name' => $r->name,
                 'id_number' => $r->id_number,
                 'department' => $r->affiliation,
+                'program' => $r->program,
+                'participant_type' => $r->participant_type,
                 'activity' => $r->activity,
                 'date' => $r->participation_date,
                 'initiator' => $r->organization_name ?? $r->org_name,
                 'participation_type' => $r->participation_type === ActivityParticipant::ATTENDANCE_REQUIRED
                     ? 'Assigned participant — attendance required'
                     : 'Assigned participant — participation only',
-            ]);
+            ])->map(fn (array $row) => $row + ['participation_key' => 'assigned_participant']);
 
         $externalAssigned = DB::table('project_participant_enrollments as ap')
             ->join('projects as p', 'ap.project_id', '=', 'p.id')
@@ -673,17 +692,50 @@ class ReportController extends Controller
                 'name' => $r->name,
                 'id_number' => $r->participant_id_number ?? $r->roster_code,
                 'department' => null,
+                'program' => null,
+                'participant_type' => 'external_participant',
                 'activity' => $r->activity,
                 'date' => $r->participation_date,
                 'initiator' => $r->organization_name ?? $r->org_name,
                 'participation_type' => $r->participation_type === ActivityParticipant::ATTENDANCE_REQUIRED
                     ? 'External participant — attendance required'
                     : 'External participant — participation only',
-            ]);
+            ])->map(fn (array $row) => $row + ['participation_key' => 'external_participant']);
 
         $rows = $approvedRows->concat($assigned)->concat($externalAssigned)
             ->sortBy([['name', 'asc'], ['date', 'desc']])
             ->values();
+        $departments = $rows->pluck('department')->filter()->unique()->sort()->values();
+        $programs = $rows->pluck('program')->filter()->unique()->sort()->values();
+        $search = mb_strtolower($f['q']);
+        $rows = $rows->filter(function (array $row) use ($f, $search): bool {
+            if ($search !== '') {
+                $haystack = mb_strtolower(implode(' ', [
+                    $row['name'] ?? '', $row['id_number'] ?? '', $row['activity'] ?? '',
+                    $row['initiator'] ?? '', $row['department'] ?? '', $row['program'] ?? '',
+                ]));
+                if (! str_contains($haystack, $search)) {
+                    return false;
+                }
+            }
+            $filterValues = [
+                'department' => $f['department'],
+                'program' => $f['program'],
+                'participant_type' => $f['participant_type'],
+                'participation_key' => $f['participation_type'],
+            ];
+            foreach ($filterValues as $field => $value) {
+                if ($value === '') {
+                    continue;
+                }
+                $rowValue = (string) ($row[$field] ?? '');
+                if ($value === '_unspecified' ? $rowValue !== '' : mb_strtolower($rowValue) !== mb_strtolower($value)) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
         $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('volunteers'));
 
         // Anyone with an approved application or an assigned activity entry, for the picker.
@@ -703,9 +755,16 @@ class ReportController extends Controller
             })
             ->orderBy('name')->get(['id', 'name', 'id_number']);
 
-        $exportHeadings = ['Participant', 'ID number', 'Department / College', 'Activity', 'Date', 'Initiator', 'Participation type'];
+        $exportHeadings = ['Participant', 'ID number', 'Department / College', 'Program', 'Participant type', 'Activity', 'Date', 'Initiator', 'Participation type'];
         $exportRows = $rows->map(fn ($r) => [
-            $r['name'], $r['id_number'] ?? '', $r['department'] ?? '',
+            $r['name'], $r['id_number'] ?? '', $r['department'] ?? '', $r['program'] ?? '',
+            match ($r['participant_type'] ?? null) {
+                'student' => 'Student',
+                'employee' => 'Employee',
+                'alumni' => 'Alumni',
+                'external_participant' => 'External participant',
+                default => 'Not specified',
+            },
             $r['activity'], $r['date'] ? Carbon::parse($r['date'])->format('Y-m-d') : '',
             $r['initiator'], $r['participation_type'],
         ]);
@@ -723,6 +782,8 @@ class ReportController extends Controller
             'rows' => $rows,
             'volunteers' => $volunteers,
             'volunteerId' => $volunteerId,
+            'departments' => $departments,
+            'programs' => $programs,
             'years' => $this->availableYears(),
             'initiators' => $this->volunteerInitiators($request),
             'f' => $f,
