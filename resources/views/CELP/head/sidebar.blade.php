@@ -1,4 +1,4 @@
-<details class="nav-group" @if(request()->routeIs('projects.celp_head_review*', 'projects.all', 'projects.tracking.*', 'workflow-assignments.*', 'audit.index')) open @endif>
+<details class="nav-group" @if(request()->routeIs('projects.celp_head_review*', 'projects.tracking.*', 'workflow-assignments.*', 'audit.index')) open @endif>
     <summary>
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
         <span>Project oversight</span>
@@ -8,10 +8,6 @@
         <a href="{{ route('projects.celp_head_review') }}" class="{{ request()->routeIs('projects.celp_head_review*') ? 'active' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 4h12v16H6zM9 8h6m-6 4h6m-6 4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['celp_head'] }}</span>
-        </a>
-        <a href="{{ route('projects.all') }}" class="{{ request()->routeIs('projects.all') ? 'active' : '' }}">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 5h16v4H4zM4 11h16v4H4zM4 17h16v3H4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-            <span>All Projects</span>
         </a>
         <a href="{{ route('audit.index') }}" class="{{ request()->routeIs('audit.index') ? 'active' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 3h9l5 5v13H6V3zm8 1v5h5M9 13h7m-7 4h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
