@@ -16,16 +16,72 @@
 
 .nav .nav-group--initiator .nav-group-links a.active {
     border-color: rgba(110, 231, 183, .32);
-    background: #087c5b;
+    background: transparent;
     color: #fff;
-    box-shadow: 0 5px 14px rgba(2, 8, 8, .14);
+    box-shadow: none;
     font-weight: 750;
+}
+
+/* Keep the current text-based navigation, but animate its active row like a sliding pill. */
+.nav a.active,
+.nav .nav-group-links a.active {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.nav a.active::before,
+.nav .nav-group-links a.active::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    inset: 1px;
+    border-radius: inherit;
+    background: #087c5b;
+    border: 1px solid rgba(110, 231, 183, .26);
+    box-shadow: 0 5px 14px rgba(2, 8, 8, .14);
+    transform-origin: left center;
+    animation: nav-active-pill-slide 240ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.nav .nav-group-links a.active::before {
+    inset: 0;
+    background: rgba(8, 124, 91, .4);
+    border-color: rgba(110, 231, 183, .2);
+    box-shadow: none;
+}
+
+.nav a.active > *,
+.nav .nav-group-links a.active > * {
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes nav-active-pill-slide {
+    from {
+        opacity: .25;
+        transform: translateX(-16px) scaleX(.88);
+    }
+    65% {
+        opacity: 1;
+        transform: translateX(2px) scaleX(1.015);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scaleX(1);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .nav a,
     .nav .nav-group summary,
-    .nav .nav-group summary::after {
+    .nav .nav-group summary::after,
+    .nav a.active::before,
+    .nav .nav-group-links a.active::before {
         transition: none;
+        animation: none;
     }
 }

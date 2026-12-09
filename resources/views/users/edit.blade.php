@@ -131,29 +131,29 @@
     </div>
 
     @if(session('status'))
-        <div class="card" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
+        <div class="card cu-form-shell cu-feedback" style="border-left:4px solid #16a34a; background:#ecfdf5; color:#134e4a; padding:16px 20px; margin-bottom:20px">
             {{ session('status') }}
         </div>
     @endif
     @if(session('error'))
-        <div class="card" style="border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d; padding:16px 20px; margin-bottom:20px">
+        <div class="card cu-form-shell cu-feedback" style="border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d; padding:16px 20px; margin-bottom:20px">
             {{ session('error') }}
         </div>
     @endif
     @if(session('conflict'))
-        <div class="card" style="border-left:4px solid #d97706; background:#fffbeb; color:#92400e; padding:16px 20px; margin-bottom:20px">
+        <div class="card cu-form-shell cu-feedback" style="border-left:4px solid #d97706; background:#fffbeb; color:#92400e; padding:16px 20px; margin-bottom:20px">
             <strong style="display:block; margin-bottom:4px">Conflict detected</strong>
             {{ session('conflict') }}
         </div>
     @endif
     @if(session('email_change_warning'))
-        <div class="card" style="border-left:4px solid #d97706; background:#fffbeb; color:#92400e; padding:16px 20px; margin-bottom:20px">
+        <div class="card cu-form-shell cu-feedback" style="border-left:4px solid #d97706; background:#fffbeb; color:#92400e; padding:16px 20px; margin-bottom:20px">
             {{ session('email_change_warning') }}
         </div>
     @endif
 
     @if($errors->any())
-        <div class="card" style="border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d; padding:16px 20px; margin-bottom:20px">
+        <div class="card cu-form-shell cu-feedback" style="border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d; padding:16px 20px; margin-bottom:20px">
             <div style="font-weight:700; margin-bottom:6px">Please fix the following:</div>
             <ul style="margin:0; padding-left:18px">
                 @foreach($errors->all() as $error)
