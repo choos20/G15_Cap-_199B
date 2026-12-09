@@ -13,11 +13,11 @@
             --bg-start: #8de9bd;
             --bg-mid: #f5f5f5;
             --bg-end: #27a96b;
-            --panel: rgba(8, 74, 46, 0.42);
-            --panel-strong: rgba(255, 255, 255, 0.28);
-            --border-panel: rgba(235, 255, 241, 0.34);
-            --text-light: #edf7ef;
-            --text-muted: rgba(238, 247, 239, 0.82);
+            --panel: #ffffff;
+            --panel-strong: #f4faf6;
+            --border-panel: #d8e9df;
+            --text-light: #102b23;
+            --text-muted: #52665d;
             --text-dark: #10331e;
             --button-start: #2ca56f;
             --button-end: #17824f;
@@ -43,7 +43,7 @@
             min-height: 100dvh;
             font-family: var(--font-sans);
             background: #073b25 url('{{ asset('images/projectlink-campus-bg.png') }}') center / cover no-repeat fixed;
-            color: var(--text-light);
+            color: var(--text-dark);
             font-size: 17px;
             line-height: 1.55;
             display: flex;
@@ -86,14 +86,10 @@
         .page-card {
             position: relative;
             overflow: hidden;
-            background:
-                linear-gradient(145deg, rgba(22, 71, 51, 0.24), rgba(3, 35, 24, 0.18)) padding-box,
-                linear-gradient(135deg, rgba(235, 255, 240, 0.5), rgba(167, 255, 197, 0.22) 48%, rgba(255, 255, 255, 0.12)) border-box;
-            border: 1px solid transparent;
-            -webkit-backdrop-filter: blur(24px) saturate(125%);
-            backdrop-filter: blur(24px) saturate(125%);
+            background: #ffffff;
+            border: 1px solid rgba(15, 81, 50, 0.14);
             border-radius: 24px;
-            box-shadow: 0 24px 66px rgba(2, 27, 16, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            box-shadow: 0 24px 66px rgba(2, 27, 16, 0.24), 0 2px 0 rgba(255, 255, 255, 0.8) inset;
             width: 100%;
             padding: 34px 40px 28px;
             transition: transform 0.22s ease, box-shadow 0.22s ease;
@@ -105,16 +101,16 @@
             right: -80px;
             width: 220px;
             height: 220px;
-            border: 1px solid rgba(196, 255, 211, 0.2);
+            border: 1px solid rgba(15, 81, 50, 0.08);
             border-radius: 50%;
-            box-shadow: 0 0 0 32px rgba(190, 255, 207, 0.035), 0 0 0 64px rgba(190, 255, 207, 0.025);
+            box-shadow: 0 0 0 32px rgba(15, 81, 50, 0.025), 0 0 0 64px rgba(15, 81, 50, 0.018);
             content: '';
             pointer-events: none;
         }
 
         .page-card:hover {
             transform: translateY(-3px);
-            box-shadow: 0 34px 88px rgba(2, 27, 16, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            box-shadow: 0 30px 78px rgba(2, 27, 16, 0.3), 0 2px 0 rgba(255, 255, 255, 0.8) inset;
         }
 
         .brand {
@@ -130,7 +126,7 @@
             height: 88px;
             object-fit: contain;
             margin-bottom: 8px;
-            filter: drop-shadow(0 8px 14px rgba(7, 31, 17, 0.35));
+            filter: drop-shadow(0 8px 14px rgba(7, 31, 17, 0.2));
         }
 
         .brand-name {
@@ -140,13 +136,13 @@
             font-size: 1.9rem;
             font-weight: 700;
             letter-spacing: -0.04em;
-            color: var(--text-light);
-            text-shadow: 0 3px 14px rgba(2, 36, 19, 0.28);
+            color: #0f5132;
+            text-shadow: none;
         }
 
         .brand-sub {
             font-size: 0.9rem;
-            color: rgba(241, 249, 241, 0.86);
+            color: #52665d;
             margin-top: 5px;
             line-height: 1.5;
         }
@@ -154,14 +150,14 @@
         .section-title {
             font-size: 1.35rem;
             font-weight: 700;
-            color: var(--text-light);
+            color: #102b23;
             margin: 0 0 5px;
             letter-spacing: -0.025em;
         }
 
         .section-subtitle {
             font-size: 0.95rem;
-            color: rgba(238, 247, 239, 0.82);
+            color: #52665d;
             margin: 0 0 20px;
         }
 
@@ -171,7 +167,7 @@
             font-size: 0.82rem;
             font-weight: 650;
             margin: 15px 0 6px;
-            color: #f1fbf3;
+            color: #183b31;
         }
 
         input,
@@ -183,19 +179,19 @@
             width: 100%;
             min-height: 52px;
             padding: 12px 15px;
-            background: rgba(255, 255, 255, 0.96);
-            border: 1px solid rgba(255, 255, 255, 0.72);
+            background: #ffffff;
+            border: 1px solid #cbd5d1;
             border-radius: 14px;
             color: var(--text-dark);
             font-size: 0.95rem;
-            box-shadow: 0 7px 18px rgba(3, 42, 24, 0.1);
+            box-shadow: 0 5px 16px rgba(3, 42, 24, 0.06);
             transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, transform 0.16s ease;
         }
 
         input:focus {
             outline: none;
-            border-color: #b8ffd0;
-            box-shadow: 0 0 0 4px rgba(111, 255, 157, 0.2), 0 10px 22px rgba(3, 42, 24, 0.16);
+            border-color: #0b7656;
+            box-shadow: 0 0 0 4px rgba(47, 191, 113, 0.16), 0 10px 22px rgba(3, 42, 24, 0.1);
             background: #ffffff;
             transform: translateY(-1px);
         }
@@ -259,17 +255,17 @@
             gap: 12px;
             margin-top: 12px;
             padding: 10px 14px;
-            background: rgba(255, 255, 255, 0.1);
+            background: #f4faf6;
             border: 1px solid var(--border-panel);
             border-radius: 10px;
             font-size: 0.8rem;
-            color: var(--text-muted);
+            color: #52665d;
         }
 
         .otp-timer strong {
             font-size: 1rem;
             font-variant-numeric: tabular-nums;
-            color: var(--text-light);
+            color: #0f5132;
         }
 
         .otp-timer.is-expired {
@@ -296,11 +292,11 @@
             margin-top: 22px;
             text-align: center;
             font-size: 0.8rem;
-            color: rgba(238, 247, 239, 0.84);
+            color: #52665d;
         }
 
         .links a {
-            color: #d9fae4;
+            color: #0f7650;
             text-decoration: none;
             font-weight: 500;
         }

@@ -69,13 +69,13 @@
         .otp-resend {
             margin: 20px 0 0;
             padding-top: 18px;
-            border-top: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 1px solid #dbe8e0;
             text-align: center;
         }
 
         .otp-resend__prompt {
             margin-bottom: 10px;
-            color: rgba(238, 247, 239, 0.86);
+            color: #52665d;
             font-size: 0.82rem;
         }
 
@@ -89,10 +89,10 @@
             min-height: 44px;
             margin: 0;
             padding: 10px 18px;
-            border: 1px solid rgba(145, 238, 195, 0.72);
+            border: 1px solid #b9d8c5;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.1);
-            color: #effff4;
+            background: #f4faf6;
+            color: #0f5132;
             font-size: 0.88rem;
             font-weight: 700;
             letter-spacing: 0.01em;
@@ -102,14 +102,14 @@
 
         .otp-resend__button:hover {
             filter: none;
-            background: rgba(145, 238, 195, 0.2);
-            border-color: #a8f3c8;
+            background: #e4f5eb;
+            border-color: #86c9a2;
             box-shadow: 0 10px 24px rgba(5, 35, 20, 0.2);
             transform: translateY(-1px);
         }
 
         .otp-resend__button:focus-visible {
-            outline: 3px solid rgba(168, 243, 200, 0.7);
+            outline: 3px solid rgba(47, 191, 113, 0.35);
             outline-offset: 3px;
         }
 
@@ -135,7 +135,7 @@
 
         .otp-resend__hint {
             margin-top: 9px;
-            color: rgba(238, 247, 239, 0.62);
+            color: #718078;
             font-size: 0.72rem;
             line-height: 1.45;
         }

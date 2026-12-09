@@ -9,10 +9,10 @@
         min-height: 26px;
         margin-bottom: 12px;
         padding: 4px 10px;
-        border: 1px solid rgba(145, 238, 195, 0.35);
+        border: 1px solid #cfe2d7;
         border-radius: 999px;
-        background: rgba(145, 238, 195, 0.12);
-        color: #bfffd8;
+        background: #eff8f2;
+        color: #0f5132;
         font-size: 0.7rem;
         font-weight: 700;
         letter-spacing: 0.05em;
@@ -26,21 +26,21 @@
     .mfa-step {
         margin-top: 20px;
         padding: 18px;
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        border: 1px solid #dbe8e0;
         border-radius: 14px;
-        background: rgba(255, 255, 255, 0.08);
+        background: #f7fbf8;
     }
 
     .mfa-step h3 {
         margin: 0 0 8px;
-        color: #f4fff7;
+        color: #123d32;
         font-size: 0.96rem;
     }
 
     .mfa-step p,
     .mfa-help,
     .mfa-recovery-note {
-        color: rgba(238, 247, 239, 0.76);
+        color: #52665d;
         font-size: 0.78rem;
         line-height: 1.55;
     }
@@ -94,7 +94,7 @@
         justify-content: center;
         gap: 8px;
         margin: 14px auto 0;
-        color: #caffdc;
+        color: #0f7650;
         font-size: .76rem;
         font-weight: 700;
     }
@@ -120,7 +120,7 @@
     }
 
     .mfa-manual-key summary {
-        color: #caffdc;
+        color: #0f7650;
         cursor: pointer;
         font-size: 0.8rem;
         font-weight: 700;
@@ -131,10 +131,10 @@
         margin-top: 10px;
         padding: 12px;
         overflow-wrap: anywhere;
-        border: 1px dashed rgba(145, 238, 195, 0.45);
+        border: 1px dashed #b9d8c5;
         border-radius: 9px;
-        background: rgba(0, 0, 0, 0.16);
-        color: #effff4;
+        background: #f4faf6;
+        color: #0f5132;
         font-size: 0.9rem;
         letter-spacing: 0.08em;
         text-align: center;
@@ -167,9 +167,9 @@
     }
 
     .mfa-secondary-button {
-        border: 1px solid rgba(145, 238, 195, 0.52);
-        background: rgba(255, 255, 255, 0.08);
-        color: #effff4;
+        border: 1px solid #b9d8c5;
+        background: #f7fbf8;
+        color: #0f5132;
         cursor: pointer;
     }
 
@@ -183,7 +183,7 @@
     .mfa-secondary-button:focus-visible,
     .mfa-manual-key summary:focus-visible,
     .mfa-logout:focus-visible {
-        outline: 3px solid rgba(168, 243, 200, 0.72);
+        outline: 3px solid rgba(47, 191, 113, 0.38);
         outline-offset: 3px;
     }
 
@@ -192,7 +192,7 @@
         align-items: center;
         gap: 10px;
         margin: 22px 0 4px;
-        color: rgba(238, 247, 239, 0.55);
+        color: #718078;
         font-size: 0.72rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
@@ -203,7 +203,7 @@
         content: '';
         height: 1px;
         flex: 1;
-        background: rgba(255, 255, 255, 0.16);
+        background: #dbe8e0;
     }
 
     .mfa-recovery-list {
@@ -216,10 +216,10 @@
     .mfa-recovery-code {
         display: block;
         padding: 10px 8px;
-        border: 1px solid rgba(145, 238, 195, 0.3);
+        border: 1px solid #cfe2d7;
         border-radius: 8px;
-        background: rgba(0, 0, 0, 0.16);
-        color: #effff4;
+        background: #f4faf6;
+        color: #0f5132;
         font-size: 0.82rem;
         letter-spacing: 0.08em;
         text-align: center;
@@ -227,10 +227,10 @@
 
     .mfa-recovery-warning {
         padding: 11px 12px;
-        border: 1px solid rgba(252, 211, 77, 0.45);
+        border: 1px solid #e7c969;
         border-radius: 9px;
-        background: rgba(120, 85, 0, 0.18);
-        color: #fff4bf;
+        background: #fff8e1;
+        color: #8a5a00;
         font-size: 0.78rem;
         line-height: 1.5;
     }
@@ -243,7 +243,7 @@
     .mfa-logout {
         display: inline-block;
         margin-top: 12px;
-        color: #d9fae4;
+        color: #0f7650;
         font-size: 0.78rem;
         font-weight: 600;
         text-decoration: none;

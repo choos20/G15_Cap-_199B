@@ -151,12 +151,12 @@
             font-size: .84rem;
         }
         .forgot-password a {
-            color: #dfffe8;
+            color: #0f7650;
             font-weight: 700;
             text-decoration: none;
             text-underline-offset: 3px;
         }
-        .forgot-password a:hover { color: #ffffff; text-decoration: underline; }
+        .forgot-password a:hover { color: #0b5137; text-decoration: underline; }
         .login-submit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 22px; }
         .login-submit svg { flex: 0 0 auto; }
     </style>
