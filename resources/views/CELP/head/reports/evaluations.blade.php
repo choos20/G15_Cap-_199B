@@ -53,7 +53,11 @@
 
     <style>
         .ef-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:13px; margin-bottom:18px; }
-        .ef-metric { padding:18px 20px; border:1px solid #e5ebe8; border-radius:14px; background:#fff; }
+        .ef-metric { padding:18px 20px; border:1px solid #e5ebe8; border-radius:14px; background:#fff; animation:ef-metric-reveal 520ms cubic-bezier(.2,.75,.25,1) both; }
+        .ef-metric:nth-child(2) { animation-delay:80ms; }
+        .ef-metric:nth-child(3) { animation-delay:160ms; }
+        .ef-metric:nth-child(4) { animation-delay:240ms; }
+        @keyframes ef-metric-reveal { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
         .ef-metric-label { color:#52665d; font-size:.78rem; font-weight:700; }
         .ef-metric-value { margin-top:7px; color:#173e34; font-size:1.75rem; font-weight:800; line-height:1.1; }
         .ef-metric-note { margin-top:4px; color:#5b7067; font-size:.78rem; }
@@ -73,7 +77,8 @@
         .ef-quote-meta { margin-top:5px; color:#899790; font-size:.75rem; }
         .ef-empty { padding:25px 10px; color:#899790; font-size:.87rem; text-align:center; }
         @media(max-width:700px) { .ef-feedback-grid { grid-template-columns:1fr; } .ef-criterion { grid-template-columns:1fr 52px; gap:6px 12px; } .ef-track { grid-column:1/-1; grid-row:2; } }
-        @media print { .ef-summary { grid-template-columns:repeat(4,1fr); } .ef-feedback-grid { grid-template-columns:1fr 1fr; } }
+        @media(prefers-reduced-motion:reduce) { .ef-metric { animation:none; } }
+        @media print { .ef-summary { grid-template-columns:repeat(4,1fr); } .ef-feedback-grid { grid-template-columns:1fr 1fr; } .ef-metric { animation:none; } }
     </style>
 
     <div class="ef-summary">
