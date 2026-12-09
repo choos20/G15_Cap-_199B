@@ -20,17 +20,30 @@
             'org_contact_email' => $org->org_contact_email,
             'org_facebook' => $org->org_facebook,
         ];
+        $sectionChecks = [
+            'profile' => filled($logoUrl) && filled($org->org_description) && filled($org->org_vision)
+                && filled($org->org_mission) && count($org->goalList()) > 0 && count($advocacies) > 0,
+            'officers' => $org->role === 'student_org' || $org->officers->isNotEmpty(),
+            'contact' => filled($org->org_contact_email),
+        ];
+        $sectionLabels = [
+            'profile' => 'Profile details',
+            'officers' => 'Officers',
+            'contact' => 'Contact information',
+        ];
     @endphp
 
     <style>
-        .ab-tabs { display:flex; gap:26px; border-bottom:1px solid #e2e8f0; margin-bottom:22px; }
+        .ab-tabs { display:flex; gap:26px; border-bottom:1px solid #e2e8f0; margin-bottom:18px; }
         .ab-tab { padding:0 0 12px; color:#52665d; text-decoration:none; font-weight:600; font-size:0.95rem;
                   border-bottom:2px solid transparent; margin-bottom:-1px; }
         .ab-tab:hover { color:#0f172a; }
         .ab-tab.is-on { color:#0b6a4a; border-bottom-color:#0b6a4a; font-weight:700; }
 
         .ab-layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start; }
+        .ab-preview-column { position:sticky; top:18px; align-self:start; }
         @media (max-width:1080px) { .ab-layout { grid-template-columns:1fr; } }
+        @media (max-width:1080px) { .ab-preview-column { position:static; } }
 
         .ab-card { background:#fff; border-radius:16px; box-shadow:0 6px 18px rgba(11,42,42,0.06); padding:24px; margin-bottom:18px; }
         .ab-card-head { display:flex; align-items:center; gap:11px; padding-bottom:14px; border-bottom:1px solid #f1f5f9; margin-bottom:18px; }
@@ -74,7 +87,11 @@
         .ab-chip input:focus-visible + span { box-shadow:0 0 0 4px rgba(11,106,74,0.18); }
 
         .ab-preview-label { font-size:0.74rem; font-weight:700; color:#5b7067; letter-spacing:0.08em;
-                            text-transform:uppercase; margin-bottom:10px; }
+                            text-transform:uppercase; }
+        .ab-preview-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:10px; }
+        .ab-preview-note { display:block; margin-top:3px; color:#82918b; font-size:.76rem; }
+        .ab-preview-link { display:inline-flex; align-items:center; gap:5px; color:#0b6a4a; font-size:.78rem; font-weight:750; text-decoration:none; white-space:nowrap; }
+        .ab-preview-link:hover { text-decoration:underline; }
         .ab-preview { background:#fff; border-radius:16px; box-shadow:0 6px 18px rgba(11,42,42,0.06); padding:22px; }
         .ab-pv-logo { width:56px; height:56px; border-radius:14px; border:1px solid #e2e8f0; background:#f8fafc;
                       display:flex; align-items:center; justify-content:center; overflow:hidden; margin-bottom:14px; }
@@ -82,6 +99,11 @@
         .ab-pv-name { font-weight:700; font-size:1.08rem; color:#0f172a; }
         .ab-pv-sub { color:#52665d; font-size:0.86rem; margin-top:3px; }
         .ab-pv-desc { color:#475569; font-size:0.9rem; line-height:1.6; margin-top:12px; }
+        .ab-pv-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; color:#52665d; font-size:.76rem; }
+        .ab-pv-meta span { padding:5px 8px; border:1px solid #e2e8f0; border-radius:7px; background:#f8fafc; }
+        .ab-pv-section { margin-top:16px; padding-top:14px; border-top:1px solid #f1f5f9; }
+        .ab-pv-section h4 { margin:0 0 5px; color:#334155; font-size:.76rem; letter-spacing:.05em; text-transform:uppercase; }
+        .ab-pv-section p { margin:0; color:#52665d; font-size:.82rem; line-height:1.55; white-space:pre-line; }
         .ab-pv-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid #f1f5f9; }
         .ab-pv-tag { background:#ecfdf5; color:#047857; font-size:0.76rem; font-weight:700; padding:5px 11px; border-radius:999px; }
 
@@ -89,13 +111,25 @@
         .ab-todo h4 { margin:0 0 10px; font-size:0.92rem; color:#92400e; display:flex; align-items:center; gap:8px; }
         .ab-todo ul { margin:0; padding-left:18px; color:#92400e; font-size:0.86rem; line-height:1.9; }
 
+        .ab-progress-card { display:grid; gap:10px; padding:16px 18px; margin-bottom:16px; border:1px solid #dce9e3; border-radius:14px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,.04); }
+        .ab-progress-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .ab-progress-title { color:#173e34; font-size:.86rem; font-weight:800; }
+        .ab-progress-value { color:#0b6a4a; font-size:.86rem; font-weight:800; }
+        .ab-progress-track { height:8px; overflow:hidden; border-radius:999px; background:#e7efea; }
+        .ab-progress-track span { display:block; height:100%; border-radius:inherit; background:#0b7656; transition:width .2s ease; }
+        .ab-progress-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#61736d; font-size:.76rem; }
+        .ab-section-statuses { display:flex; flex-wrap:wrap; gap:7px; }
+        .ab-section-status { display:inline-flex; align-items:center; gap:6px; padding:5px 8px; border:1px solid #e2e8f0; border-radius:999px; background:#f8fafc; color:#64746c; font-size:.72rem; font-weight:700; }
+        .ab-section-status.is-done { border-color:#c9e8d6; background:#f1faf4; color:#146c49; }
+        .ab-section-status-dot { width:6px; height:6px; border-radius:50%; background:#94a3b8; }
+        .ab-section-status.is-done .ab-section-status-dot { background:#16a34a; }
         .ab-pill { display:inline-flex; align-items:center; gap:8px; padding:8px 16px; border-radius:999px;
                    background:#ecfdf5; color:#047857; font-weight:700; font-size:0.88rem; }
         .ab-pill-dot { width:8px; height:8px; border-radius:50%; background:#0ca30c; }
 
         .ab-bar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
-                  background:#fff; border-radius:14px; box-shadow:0 6px 18px rgba(11,42,42,0.06);
-                  padding:14px 20px; margin-top:18px; position:sticky; bottom:14px; }
+                  background:#fff; border:1px solid #dce9e3; border-radius:14px; box-shadow:0 10px 24px rgba(11,42,42,0.10);
+                  padding:14px 20px; margin-top:18px; position:sticky; bottom:14px; z-index:5; }
         .ab-saved { color:#52665d; font-size:0.85rem; }
         .ab-btn { padding:12px 22px; border-radius:11px; border:1px solid #d1d5db; background:#fff; color:#0f172a;
                   font:inherit; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
@@ -138,15 +172,28 @@
         </div>
     @endif
 
-    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px">
-        <div></div>
-        <span class="ab-pill"><span class="ab-pill-dot"></span>{{ $completeness['percent'] }}% complete</span>
+    <div class="ab-progress-card" aria-label="Organization profile completion">
+        <div class="ab-progress-head">
+            <span class="ab-progress-title">Profile completion</span>
+            <span class="ab-progress-value">{{ $completeness['percent'] }}%</span>
+        </div>
+        <div class="ab-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $completeness['percent'] }}" aria-label="{{ $completeness['percent'] }} percent complete">
+            <span style="width:{{ $completeness['percent'] }}%"></span>
+        </div>
+        <div class="ab-progress-foot">
+            <span>{{ count($completeness['missing']) }} {{ count($completeness['missing']) === 1 ? 'item' : 'items' }} remaining</span>
+            <div class="ab-section-statuses">
+                @foreach($sectionLabels as $sectionKey => $sectionLabel)
+                    <span class="ab-section-status{{ $sectionChecks[$sectionKey] ? ' is-done' : '' }}"><span class="ab-section-status-dot" aria-hidden="true"></span>{{ $sectionLabel }}</span>
+                @endforeach
+            </div>
+        </div>
     </div>
 
     <div class="ab-tabs">
-        <a href="{{ route('org.about.edit', ['tab' => 'profile']) }}"  class="ab-tab {{ $tab === 'profile' ? 'is-on' : '' }}">Profile</a>
-        <a href="{{ route('org.about.edit', ['tab' => 'officers']) }}" class="ab-tab {{ $tab === 'officers' ? 'is-on' : '' }}">Officers</a>
-        <a href="{{ route('org.about.edit', ['tab' => 'contact']) }}"  class="ab-tab {{ $tab === 'contact' ? 'is-on' : '' }}">Contact</a>
+        <a href="{{ route('org.about.edit', ['tab' => 'profile']) }}"  class="ab-tab {{ $tab === 'profile' ? 'is-on' : '' }}">Profile @unless($sectionChecks['profile'])<span style="color:#b45309">·</span>@endunless</a>
+        <a href="{{ route('org.about.edit', ['tab' => 'officers']) }}" class="ab-tab {{ $tab === 'officers' ? 'is-on' : '' }}">Officers @unless($sectionChecks['officers'])<span style="color:#b45309">·</span>@endunless</a>
+        <a href="{{ route('org.about.edit', ['tab' => 'contact']) }}"  class="ab-tab {{ $tab === 'contact' ? 'is-on' : '' }}">Contact @unless($sectionChecks['contact'])<span style="color:#b45309">·</span>@endunless</a>
     </div>
 
     <div class="ab-layout">
@@ -506,8 +553,14 @@
             @endif
         </div>
 
-        <div>
-            <div class="ab-preview-label">Live preview</div>
+        <div class="ab-preview-column">
+            <div class="ab-preview-head">
+                <div>
+                    <div class="ab-preview-label">Live preview</div>
+                    <span class="ab-preview-note">What participants will see</span>
+                </div>
+                <a class="ab-preview-link" href="{{ route('organizations.show', $org) }}" target="_blank" rel="noopener">View public profile <span aria-hidden="true">↗</span></a>
+            </div>
             <div class="ab-preview">
                 <div class="ab-pv-logo" id="pv-logo">
                     @if($logoUrl)<img src="{{ $logoUrl }}" alt="">@else<span style="font-size:1.4rem">🏢</span>@endif
@@ -515,6 +568,21 @@
                 <div class="ab-pv-name" id="pv-name">{{ $org->org_acronym ?: $org->organization_name ?: 'Your organization' }}</div>
                 <div class="ab-pv-sub">{{ $org->initiatorTypeLabel() ?: 'Student Organization' }}</div>
                 <div class="ab-pv-desc" id="pv-desc">{{ $org->org_description ?: 'Your short description appears here.' }}</div>
+                <div class="ab-pv-meta">
+                    <span id="pv-founded">{{ $org->org_year_founded ? 'Founded '.$org->org_year_founded : 'Year founded not added' }}</span>
+                </div>
+                <div class="ab-pv-section">
+                    <h4>Vision</h4>
+                    <p id="pv-vision">{{ $org->org_vision ?: 'Your vision will appear here.' }}</p>
+                </div>
+                <div class="ab-pv-section">
+                    <h4>Mission</h4>
+                    <p id="pv-mission">{{ $org->org_mission ?: 'Your mission will appear here.' }}</p>
+                </div>
+                <div class="ab-pv-section">
+                    <h4>Goals</h4>
+                    <p id="pv-goals">{{ $org->org_goals ?: 'Your goals will appear here.' }}</p>
+                </div>
                 <div class="ab-pv-tags" id="pv-tags" @if(empty($advocacies)) style="display:none" @endif>
                     @foreach($org->advocacyLabels() as $label)
                         <span class="ab-pv-tag">{{ $label }}</span>
@@ -553,6 +621,17 @@
             };
             bind('org_acronym', 'pv-name', {!! json_encode($org->organization_name ?: 'Your organization') !!});
             bind('org_description', 'pv-desc', 'Your short description appears here.');
+            bind('org_vision', 'pv-vision', 'Your vision will appear here.');
+            bind('org_mission', 'pv-mission', 'Your mission will appear here.');
+            bind('org_goals', 'pv-goals', 'Your goals will appear here.');
+
+            const founded = document.getElementById('org_year_founded');
+            const foundedPreview = document.getElementById('pv-founded');
+            if (founded && foundedPreview) {
+                const syncFounded = () => { foundedPreview.textContent = founded.value.trim() ? `Founded ${founded.value.trim()}` : 'Year founded not added'; };
+                founded.addEventListener('input', syncFounded);
+                syncFounded();
+            }
 
             const desc = document.getElementById('org_description');
             const descCount = document.getElementById('ab-desc-count');
