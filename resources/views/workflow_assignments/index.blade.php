@@ -23,6 +23,7 @@
         .wa-stage-title { display:block; color:var(--wa-ink); font-size:.96rem; font-weight:760; line-height:1.35; }
         .wa-stage-description { display:block; margin-top:4px; color:var(--wa-muted); font-size:.78rem; line-height:1.45; }
         .wa-assignee { min-width:0; }
+        .wa-assignee-person { display:flex; align-items:center; gap:10px; min-width:0; }
         .wa-assignee strong { display:block; color:var(--wa-ink); font-size:.91rem; line-height:1.4; overflow-wrap:anywhere; }
         .wa-assignee span { display:block; margin-top:3px; color:var(--wa-muted); font-size:.79rem; overflow-wrap:anywhere; }
         .wa-state { display:inline-flex; align-items:center; gap:7px; width:max-content; max-width:100%; padding:7px 10px; border-radius:999px; background:#edf8f1; color:#266341; font-size:.75rem; font-weight:750; }
@@ -82,8 +83,13 @@
 
                     <div class="wa-assignee" aria-label="Current reviewer">
                         @if($item['assignee'])
-                            <strong>{{ $item['assignee']->name }}</strong>
-                            <span>{{ $item['assignee']->email }}</span>
+                            <div class="wa-assignee-person">
+                                <x-profile-avatar :name="$item['assignee']->name" :photo-url="$item['assignee']->profilePhotoUrl()" :size="42" />
+                                <div>
+                                    <strong>{{ $item['assignee']->name }}</strong>
+                                    <span>{{ $item['assignee']->email }}</span>
+                                </div>
+                            </div>
                         @else
                             <strong>No reviewer assigned</strong>
                             <span>Choose an active {{ $item['role_label'] }} account.</span>
