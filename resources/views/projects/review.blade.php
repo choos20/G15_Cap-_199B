@@ -87,5 +87,8 @@
                 </table>
             </div>
         </section>
+        @if($projects->hasPages())
+            <div style="margin-top:18px">{{ $projects->links('partials.pagination') }}</div>
+        @endif
     </div>
 @endsection

@@ -90,9 +90,9 @@ class AttendanceRecordsController extends Controller
             ]);
         }
         $rows = match ($view) {
-            'activities' => $this->attendance->activities($filters)->orderByDesc('last_session')->orderBy('projects.id')->paginate(15),
-            'participants' => $this->attendance->participants($filters)->orderBy('name')->orderBy('participant_kind')->orderBy('participant_id')->paginate(15),
-            default => $this->attendance->entries($filters)->orderByDesc('session_date')->orderBy('name')->orderBy('participant_kind')->orderBy('participant_id')->paginate(20),
+            'activities' => $this->attendance->activities($filters)->orderByDesc('last_session')->orderBy('projects.id')->paginate(10),
+            'participants' => $this->attendance->participants($filters)->orderBy('name')->orderBy('participant_kind')->orderBy('participant_id')->paginate(10),
+            default => $this->attendance->entries($filters)->orderByDesc('session_date')->orderBy('name')->orderBy('participant_kind')->orderBy('participant_id')->paginate(10),
         };
         $rows->withQueryString();
         if ($view !== 'activities') {

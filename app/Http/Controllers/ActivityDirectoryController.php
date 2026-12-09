@@ -116,7 +116,7 @@ class ActivityDirectoryController extends Controller
                 ->where(fn ($query) => $query->whereNull('event_date')->orWhere('event_date', '>=', now()))
                 ->whereRaw('slots_needed > '.$approvedCountSql, ['approved']))
             ->orderByRaw('COALESCE(event_date, published_at) DESC')
-            ->paginate(12)
+            ->paginate(10)
             ->withQueryString();
 
         // Only organizations that actually have something in the directory, so

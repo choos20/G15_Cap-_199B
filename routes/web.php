@@ -1098,7 +1098,7 @@ Route::middleware('auth')->group(function () {
                 });
             })
             ->orderByDesc('created_at')
-            ->paginate(25)
+            ->paginate(10)
             ->withQueryString();
 
         $totalEntries = AuditLog::count();

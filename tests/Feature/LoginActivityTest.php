@@ -412,10 +412,10 @@ class LoginActivityTest extends TestCase
 
         $response->assertOk()
             ->assertSee('1&ndash;10 of 12', false)
-            ->assertSee('Rows per page:')
+            ->assertDontSee('Rows per page:')
             ->assertSee('aria-label="Previous page"', false)
             ->assertSee('aria-label="Next page"', false)
-            ->assertDontSee('Go to page', false);
+            ->assertSee('Go to page 2', false);
 
         $this->assertSame(10, $paginator->perPage());
         $this->assertCount(10, $paginator->items());
@@ -423,12 +423,12 @@ class LoginActivityTest extends TestCase
         $this->assertSame('Login 9', $paginator->last()->user_name);
     }
 
-    public function test_personal_login_activity_accepts_only_the_supported_page_sizes(): void
+    public function test_personal_login_activity_uses_the_standard_ten_row_page_size(): void
     {
         $user = User::factory()->create(['role' => 'participant']);
 
         $selected = $this->actingAs($user)->get(route('account.login_activity', ['per_page' => 25]));
-        $this->assertSame(25, $selected->viewData('activities')->perPage());
+        $this->assertSame(10, $selected->viewData('activities')->perPage());
 
         $invalid = $this->actingAs($user)->get(route('account.login_activity', ['per_page' => 15]));
         $this->assertSame(10, $invalid->viewData('activities')->perPage());
@@ -463,7 +463,7 @@ class LoginActivityTest extends TestCase
 
         $response->assertOk()
             ->assertSee('1&ndash;10 of 12', false)
-            ->assertSee('Rows per page:');
+            ->assertDontSee('Rows per page:');
 
         $this->assertSame(10, $paginator->perPage());
         $this->assertStringContainsString('q=CELP%20Secretary', $paginator->url(2));
@@ -480,7 +480,7 @@ class LoginActivityTest extends TestCase
 
         $response->assertOk()
             ->assertSee('No login activity recorded yet')
-            ->assertSee('0 of 0')
-            ->assertSee('Rows per page:');
+            ->assertDontSee('0 of 0')
+            ->assertDontSee('Rows per page:');
     }
 }

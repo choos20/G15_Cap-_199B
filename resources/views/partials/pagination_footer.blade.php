@@ -2,6 +2,6 @@
     :paginator="$paginator ?? null"
     :show-per-page="true"
     :per-page="$perPage ?? null"
-    :per-page-options="$perPageOptions ?? [10, 25, 50, 100]"
+    :per-page-options="$perPageOptions ?? [10]"
     :action="$action ?? url()->current()"
 />

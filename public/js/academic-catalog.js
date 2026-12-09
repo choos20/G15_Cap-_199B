@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const departmentFilter = find('[data-catalog-department]');
     const departmentFilterWrap = find('[data-catalog-department-filter]');
     const state = { kind: 'departments', view: data.initialView === 'archived' ? 'archived' : 'active', page: 1, editing: null };
-    const pageSize = 8;
+    const pageSize = 10;
     const normalize = value => String(value ?? '').trim().toLocaleLowerCase();
     const isOn = value => value === true || value === 1 || value === '1';
     const isAvailable = entry => isOn(entry.is_active) && (state.kind === 'departments' || isOn(entry.department_active));

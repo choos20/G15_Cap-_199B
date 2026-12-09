@@ -229,7 +229,7 @@ class AttendanceRecordsTest extends TestCase
         $before = DB::table('attendance_records')->get()->toJson();
         $response = $this->get(route('attendance.index', ['view' => 'participants']))->assertOk();
         $this->assertSame(22, $response->viewData('rows')->total());
-        $this->assertCount(15, $response->viewData('rows'));
+        $this->assertCount(10, $response->viewData('rows'));
         $this->get(route('attendance.index', ['view' => 'participants', 'q' => 'Attendee 21']))->assertOk()->assertSee('Attendee 21')->assertDontSee('Attendee 01');
         $csv = $this->get(route('attendance.activities.show', ['project' => $project, 'format' => 'csv']))->assertOk()->streamedContent();
         $lines = array_map('str_getcsv', explode("\n", trim($csv)));

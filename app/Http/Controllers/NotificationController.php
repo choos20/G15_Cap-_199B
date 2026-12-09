@@ -117,7 +117,7 @@ class NotificationController extends Controller
             });
         }
 
-        $notifications = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        $notifications = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(10)->withQueryString();
 
         return view('notifications.index', [
             'unreadCount' => NotificationVisibility::unreadCount($request->user()),

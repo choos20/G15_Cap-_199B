@@ -272,7 +272,7 @@ class ParticipantController extends Controller
             ])
             ->with('project', 'creator')
             ->orderByDesc('published_at')
-            ->paginate(9)
+            ->paginate(10)
             ->withQueryString();
         $applicationStatuses = VolunteerApplication::where('user_id', $request->user()->id)
             ->whereIn('status', ['pending', 'approved', 'waitlisted'])
@@ -506,7 +506,7 @@ class ParticipantController extends Controller
             ->with('session.project')
             ->orderByDesc('check_in_at')
             ->orderByDesc('scanned_at')
-            ->paginate(15);
+            ->paginate(10)->withQueryString();
 
         return view('PARTICIPANT.attendance_history', ['records' => $records]);
     }

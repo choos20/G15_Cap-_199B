@@ -37,7 +37,7 @@ class AnnouncementCenterController extends Controller
             ->with('creator', 'project', 'attachments', 'audiences')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
-            ->paginate(12, ['*'], 'received_page')
+            ->paginate(10, ['*'], 'received_page')
             ->withQueryString();
 
         $mine = $this->center->mineQuery($user)
@@ -47,7 +47,7 @@ class AnnouncementCenterController extends Controller
                 'recipients as readership_count' => fn ($query) => $query->whereNotNull('read_at'),
             ])
             ->orderByDesc('created_at')
-            ->paginate(12, ['*'], 'mine_page')
+            ->paginate(10, ['*'], 'mine_page')
             ->withQueryString();
 
         return view('announcement_center.index', [
@@ -229,7 +229,7 @@ class AnnouncementCenterController extends Controller
             ->when($request->boolean('archived'), fn ($query) => $query->whereNotNull('archived_at'))
             ->when(! $request->boolean('archived'), fn ($query) => $query->whereNull('archived_at'))
             ->latest('created_at')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         return view('announcement_center.manage', [

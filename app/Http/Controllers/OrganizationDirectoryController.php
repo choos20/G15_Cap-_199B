@@ -90,7 +90,7 @@ class OrganizationDirectoryController extends Controller
                 ->orderBy('id'),
         };
 
-        $organizations = $organizationsQuery->paginate(12)->withQueryString();
+        $organizations = $organizationsQuery->paginate(10)->withQueryString();
 
         // Activity counts in one query rather than per card. The aggregate needs
         // an alias — pluck() reads it as a property name, and "count(*)" isn't one.

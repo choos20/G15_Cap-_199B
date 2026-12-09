@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 class LoginActivityController extends Controller
 {
-    public const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+    public const PAGE_SIZE_OPTIONS = [10];
 
     public function personal(Request $request): View
     {

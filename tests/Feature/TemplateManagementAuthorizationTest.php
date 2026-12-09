@@ -86,7 +86,7 @@ class TemplateManagementAuthorizationTest extends TestCase
             ->get(route('templates.index', ['q' => 'Test uploader', 'source' => 'celp', 'sort' => 'name_desc']))
             ->assertOk()->assertSeeInOrder(['Form 21.pdf', 'Form 20.pdf'])->assertDontSee('Other.pdf');
         $this->assertSame(21, $response->viewData('templates')->total());
-        $this->assertSame('Form 02.pdf', $response->viewData('templates')->last()->original_name);
+        $this->assertSame('Form 12.pdf', $response->viewData('templates')->last()->original_name);
         $this->assertStringContainsString('sort=name_desc', $response->viewData('templates')->url(2));
     }
 

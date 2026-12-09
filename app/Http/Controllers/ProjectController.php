@@ -277,7 +277,8 @@ class ProjectController extends Controller
             ->withCount('attachments')
             ->orderByDesc('created_at')
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('projects.review', ['projects' => $projects, 'for' => 'secretary', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
@@ -294,7 +295,8 @@ class ProjectController extends Controller
             ->withCount('attachments')
             ->orderByDesc('created_at')
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('projects.review', ['projects' => $projects, 'for' => 'coordinator', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
@@ -482,7 +484,8 @@ class ProjectController extends Controller
             ->withCount('attachments')
             ->orderByDesc('created_at')
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('projects.review', ['projects' => $projects, 'for' => 'celp_head', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
@@ -559,7 +562,7 @@ class ProjectController extends Controller
             ->where($chartScope)
             ->where($search)
             ->orderByDesc('created_at')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         // Counts ignore the status filter so every tab keeps showing its true
@@ -639,7 +642,8 @@ class ProjectController extends Controller
             ->withCount('attachments')
             ->orderByDesc('created_at')
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('projects.review', ['projects' => $projects, 'for' => 'csa_director', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }

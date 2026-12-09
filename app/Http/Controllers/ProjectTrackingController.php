@@ -41,7 +41,7 @@ class ProjectTrackingController extends Controller
             ->when($filters['to'] ?? null, fn (Builder $query, $to) => $query->whereDate('created_at', '<=', $to));
 
         return view('projects.tracking.index', [
-            'projects' => $query->with('creator')->orderByDesc('updated_at')->orderByDesc('id')->paginate(15)->withQueryString(),
+            'projects' => $query->with('creator')->orderByDesc('updated_at')->orderByDesc('id')->paginate(10)->withQueryString(),
             'filters' => $filters,
             'counts' => $counts,
             'queueRoute' => ProjectTrackingService::QUEUE_ROUTES[$request->user()->role] ?? null,

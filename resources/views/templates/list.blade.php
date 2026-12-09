@@ -135,6 +135,8 @@
                 </div>
             @endforeach
         </div>
-        <div style="margin-top:16px">{{ $templates->links() }}</div>
+        @if($templates->hasPages())
+            <div style="margin-top:16px">{{ $templates->links('partials.pagination') }}</div>
+        @endif
     @endif
 @endsection

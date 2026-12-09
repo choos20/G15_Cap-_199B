@@ -177,7 +177,8 @@ class StudentOrgController extends Controller
             ->whereIn('status', ['approved', 'csa_cleared'])
             ->orderByRaw("CASE WHEN status = 'approved' THEN 0 ELSE 1 END")
             ->orderByDesc('updated_at')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         if ($projects->count() === 1) {
             return redirect()->route('projects.csa_compliance.show', $projects->first());
@@ -210,7 +211,8 @@ class StudentOrgController extends Controller
                 'applications as waitlisted_count' => fn ($q) => $q->where('status', 'waitlisted'),
             ])
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('STUDENT_ORGANIZATION_PRESIDENT.volunteers', ['announcements' => $announcements]);
     }

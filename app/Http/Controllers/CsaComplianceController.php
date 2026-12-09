@@ -243,12 +243,15 @@ class CsaComplianceController extends Controller
     {
         abort_unless($request->user()->role === 'csa_director', 403);
 
-        $requirements = CsaRequirement::whereNull('project_id')->with('template')->orderBy('id')->get();
+        $allRequirements = CsaRequirement::whereNull('project_id')->with('template')->orderBy('id')->get();
+        $requirements = CsaRequirement::whereNull('project_id')->with('template')->orderBy('id')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('projects.compliance.checklist', [
             'requirements' => $requirements,
             'impactCounts' => $this->requirements->impactCounts(),
-            'duplicateNames' => $requirements->groupBy(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)))
+            'duplicateNames' => $allRequirements->groupBy(fn (CsaRequirement $item) => Str::lower(Str::squish($item->title)))
                 ->filter(fn ($items) => $items->count() > 1)->map(fn ($items) => $items->first()->title)->values(),
             'templates' => Template::where('source', 'csa')->orderBy('original_name')->get(),
         ]);

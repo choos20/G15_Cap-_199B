@@ -46,15 +46,21 @@ class TemplateController extends Controller
         'template.required' => 'Please choose a file to upload.',
     ];
 
-    private function filteredTemplates(Request $request)
+    private function templateFilters(Request $request): array
     {
-        $filters = $request->validate([
-            'source' => ['nullable', 'in:celp,csa,unknown'],
+        return $request->validate([
+            'source' => ['nullable', 'in:all,celp,csa,unknown'],
             'q' => ['nullable', 'string', 'max:255'],
             'sort' => ['nullable', 'in:newest,oldest,name_asc,name_desc'],
         ]);
+    }
 
-        return Template::with('uploader')
+    private function filteredTemplates(Request $request, $baseQuery = null)
+    {
+        $filters = $this->templateFilters($request);
+        $query = $baseQuery ?? Template::query();
+
+        return $query->with('uploader')
             ->when(trim($filters['q'] ?? '') !== '', function ($query) use ($filters) {
                 $term = trim($filters['q']);
                 $query->where(function ($query) use ($term) {
@@ -62,7 +68,7 @@ class TemplateController extends Controller
                         ->orWhereHas('uploader', fn ($query) => $query->where('name', 'like', '%'.$term.'%'));
                 });
             })
-            ->when(isset($filters['source']), function ($query) use ($filters) {
+            ->when(isset($filters['source']) && $filters['source'] !== 'all', function ($query) use ($filters) {
                 if ($filters['source'] === 'unknown') {
                     $query->whereNull('source');
                 } else {
@@ -74,7 +80,7 @@ class TemplateController extends Controller
                 default => 'created_at',
             }, in_array($filters['sort'] ?? 'newest', ['oldest', 'name_asc'], true) ? 'asc' : 'desc')
             ->orderBy('id')
-            ->paginate(20)->withQueryString();
+            ->paginate(10)->withQueryString();
     }
 
     /** Manage active templates and the current manager's accessible archive. */
@@ -84,12 +90,21 @@ class TemplateController extends Controller
         $query = $archived
             ? Template::onlyTrashed()->manageableBy($request->user())
             : Template::query();
+        $summaryNames = (clone $query)->pluck('original_name');
+        $templates = $this->filteredTemplates($request, $query);
 
         return view('templates.manage', [
-            'templates' => $query->with('uploader')->orderByDesc($archived ? 'archived_at' : 'created_at')->get(),
+            'templates' => $templates,
             'archived' => $archived,
             'activeCount' => Template::count(),
             'archivedCount' => Template::onlyTrashed()->manageableBy($request->user())->count(),
+            'templateCount' => $summaryNames->count(),
+            'pdfCount' => $summaryNames->filter(fn (string $name) => strtolower(pathinfo($name, PATHINFO_EXTENSION)) === 'pdf')->count(),
+            'wordCount' => $summaryNames->filter(fn (string $name) => in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['doc', 'docx'], true))->count(),
+            'excelCount' => $summaryNames->filter(fn (string $name) => in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['xls', 'xlsx'], true))->count(),
+            'source' => $request->query('source', 'all'),
+            'term' => trim($request->query('q', '')),
+            'sort' => $request->query('sort', 'newest'),
         ]);
     }
 

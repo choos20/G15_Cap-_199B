@@ -55,5 +55,8 @@
                 </div>
             @endforeach
         </div>
+        @if($announcements->hasPages())
+            <div style="margin-top:18px">{{ $announcements->links('partials.pagination') }}</div>
+        @endif
     @endif
 @endsection

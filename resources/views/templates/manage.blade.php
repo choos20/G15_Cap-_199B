@@ -8,13 +8,6 @@
     <link rel="stylesheet" href="@versionedAsset('css/template-upload-preview.css')">
     <script src="@versionedAsset('js/template-actions-menu.js')" defer></script>
     @vite('resources/js/template-upload-preview.js')
-    @php
-        $templateCount = $templates->count();
-        $pdfCount = $templates->filter(fn ($template) => strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)) === 'pdf')->count();
-        $wordCount = $templates->filter(fn ($template) => in_array(strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)), ['doc', 'docx'], true))->count();
-        $excelCount = $templates->filter(fn ($template) => in_array(strtolower(pathinfo($template->original_name, PATHINFO_EXTENSION)), ['xls', 'xlsx'], true))->count();
-    @endphp
-
     <style>
         .tpl-manage { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
         .tpl-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
@@ -170,18 +163,20 @@
                 <h3 id="tpl-existing-title">{{ $archived ? 'Archived templates' : 'Existing templates' }}</h3>
                 <span class="tpl-existing-count">{{ $templateCount }} {{ \Illuminate\Support\Str::plural('template', $templateCount) }}</span>
             </div>
-            <div class="tpl-toolbar">
+            <form class="tpl-toolbar" method="GET" action="{{ route('templates.manage') }}">
+                @if($archived)<input type="hidden" name="archived" value="1">@endif
                 <label class="tpl-search-wrap" for="tpl-search">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                    <input class="tpl-search" id="tpl-search" type="search" placeholder="Search templates..." autocomplete="off">
+                    <input class="tpl-search" id="tpl-search" name="q" type="search" value="{{ $term }}" placeholder="Search templates..." autocomplete="off">
                 </label>
-                <select class="tpl-filter-select" id="tpl-source-filter" aria-label="Filter templates by source">
-                    <option value="all">All offices</option>
-                    <option value="celp">CELP</option>
-                    <option value="csa">CSA</option>
+                <select class="tpl-filter-select" id="tpl-source-filter" name="source" aria-label="Filter templates by source">
+                    <option value="all" @selected($source === 'all')>All offices</option>
+                    <option value="celp" @selected($source === 'celp')>CELP</option>
+                    <option value="csa" @selected($source === 'csa')>CSA</option>
                 </select>
-                <label class="tpl-sort-wrap" style="display:flex;align-items:center;gap:6px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4m-3 3 3-3 3 3M17 4v16m-3-3 3 3 3-3"/></svg><select class="tpl-filter-select" id="tpl-sort" aria-label="Sort templates"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name_asc">File name (A–Z)</option><option value="name_desc">File name (Z–A)</option></select></label>
-            </div>
+                <input type="hidden" id="tpl-sort-value" name="sort" value="{{ $sort }}">
+                <label class="tpl-sort-wrap" style="display:flex;align-items:center;gap:6px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4m-3 3 3-3 3 3M17 4v16m-3-3 3 3 3-3"/></svg><select class="tpl-filter-select" id="tpl-sort" aria-label="Sort templates"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name_asc">File name (A-Z)</option><option value="name_desc">File name (Z-A)</option></select></label>
+            </form>
 
             @if($templates->isEmpty())
                 <div class="tpl-empty"><div style="font-size:1.8rem; margin-bottom:9px">📁</div>{{ $archived ? 'No archived templates are available to your office.' : 'No active templates. Upload a form or restore one from Archived.' }}</div>
@@ -268,6 +263,9 @@
                 </div>
                 <div class="tpl-empty" id="tpl-no-results" hidden>No templates match your search or filter. Try changing your search.</div>
             @endif
+            @if($templates->hasPages())
+                <div style="margin-top:16px">{{ $templates->links('partials.pagination') }}</div>
+            @endif
         </section>
     </div>
 
@@ -316,18 +314,20 @@
                 if (noResults) noResults.hidden = visibleCount > 0;
             };
 
-            searchInput.addEventListener('input', filterRows);
-            sourceFilter.addEventListener('change', filterRows);
-            const sortRows = () => {
-                const mode = sortSelect.value;
-                templateRows.sort((a, b) => {
-                    const result = mode.startsWith('name_') ? a.dataset.name.localeCompare(b.dataset.name, undefined, { sensitivity: 'base' }) : a.dataset.date.localeCompare(b.dataset.date);
-                    return (mode === 'newest' || mode === 'name_desc' ? -result : result) || Number(a.dataset.id) - Number(b.dataset.id);
-                });
-                templateRows.forEach(row => row.parentElement.appendChild(row));
-            };
-            sortSelect.addEventListener('change', sortRows);
-            sortRows();
+            const toolbarForm = sortSelect?.closest('form');
+            const sortValue = document.getElementById('tpl-sort-value');
+            if (sortValue) sortSelect.value = sortValue.value;
+            searchInput?.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    toolbarForm?.requestSubmit();
+                }
+            });
+            sourceFilter?.addEventListener('change', () => toolbarForm?.requestSubmit());
+            sortSelect?.addEventListener('change', () => {
+                if (sortValue) sortValue.value = sortSelect.value;
+                toolbarForm?.requestSubmit();
+            });
 
             const archiveDialog = document.getElementById('tpl-archive-dialog');
             const archiveForm = document.getElementById('tpl-archive-form');

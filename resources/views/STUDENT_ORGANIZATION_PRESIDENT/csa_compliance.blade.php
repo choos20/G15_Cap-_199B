@@ -49,6 +49,9 @@
                         </article>
                     @endforeach
                 </div>
+                @if($projects->hasPages())
+                    <div style="margin-top:18px">{{ $projects->links('partials.pagination') }}</div>
+                @endif
             @endif
         </section>
     </div>
