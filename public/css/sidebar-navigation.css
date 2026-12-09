@@ -39,17 +39,23 @@
     position: absolute;
     z-index: 0;
     inset: 1px;
+    width: auto;
+    height: auto;
     border-radius: inherit;
-    background: #087c5b;
+    background: linear-gradient(135deg, #0f5132 0%, #087c5b 52%, #1b7a4c 100%);
+    background-size: 200% 200%;
     border: 1px solid rgba(110, 231, 183, .26);
     box-shadow: 0 5px 14px rgba(2, 8, 8, .14);
     transform-origin: left center;
-    animation: nav-active-pill-slide 240ms cubic-bezier(.2, .75, .25, 1) both;
+    animation:
+        nav-active-pill-slide 240ms cubic-bezier(.2, .75, .25, 1) both,
+        nav-active-pill-gradient 4s ease-in-out 240ms infinite alternate;
 }
 
 .nav .nav-group-links a.active::before {
     inset: 0;
-    background: rgba(8, 124, 91, .4);
+    background: linear-gradient(135deg, rgba(15, 81, 50, .78), rgba(8, 124, 91, .62), rgba(27, 122, 76, .72));
+    background-size: 200% 200%;
     border-color: rgba(110, 231, 183, .2);
     box-shadow: none;
 }
@@ -72,6 +78,15 @@
     to {
         opacity: 1;
         transform: translateX(0) scaleX(1);
+    }
+}
+
+@keyframes nav-active-pill-gradient {
+    from {
+        background-position: 0% 50%;
+    }
+    to {
+        background-position: 100% 50%;
     }
 }
 
