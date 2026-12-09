@@ -23,9 +23,9 @@
 
     <style>
         .attendance-records-page { display:grid; gap:20px; }
-        .records-hero { display:flex; align-items:center; justify-content:space-between; gap:22px; padding:24px 28px; border:1px solid #d5eee2; border-radius:24px; background:linear-gradient(118deg,#effaf4 0%,#fff 65%,#e4f7ed 100%); box-shadow:0 18px 42px rgba(15,118,86,.08); }
+        .records-hero { display:flex; align-items:center; justify-content:space-between; gap:22px; padding:24px 28px; border:1px solid #d5eee2; border-radius:24px; background:#fff; box-shadow:0 18px 42px rgba(15,118,86,.08); }
         .records-hero-copy { display:flex; align-items:center; gap:14px; min-width:0; }
-        .records-hero-icon { display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px; border-radius:15px; background:linear-gradient(145deg,#087c5b,#0fbf91); color:#fff; }
+        .records-hero-icon { display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px; border-radius:15px; background:#087c5b; color:#fff; }
         .records-hero-icon svg { width:24px; height:24px; }
         .records-kicker { display:block; margin-bottom:4px; color:#08734e; font-size:.68rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
         .records-hero h1 { margin:0; color:#0b2a2a; font-size:clamp(1.25rem,2vw,1.7rem); line-height:1.2; }

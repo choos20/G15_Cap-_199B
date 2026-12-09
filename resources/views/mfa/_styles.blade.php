@@ -162,7 +162,7 @@
     }
 
     .mfa-primary-button {
-        background: linear-gradient(135deg, #2ca56f, #17824f);
+        background: #17824f;
         color: #ffffff;
     }
 

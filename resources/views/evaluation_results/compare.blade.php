@@ -22,7 +22,7 @@
     .cmp-crumbs { display:flex; align-items:center; gap:7px; color:#64786e; font-size:.84rem; }
     .cmp-crumbs a { color:#0b6a4a; font-weight:800; text-decoration:none; }
     .cmp-crumbs a:hover { text-decoration:underline; }
-    .cmp-hero { padding:23px; border:1px solid #ccecdf; border-radius:18px; background:linear-gradient(120deg,#f0fdf7 0%,#fff 70%); box-shadow:0 8px 24px rgba(11,42,42,.06); }
+    .cmp-hero { padding:23px; border:1px solid #ccecdf; border-radius:18px; background:#fff; box-shadow:0 8px 24px rgba(11,42,42,.06); }
     .cmp-hero h1 { margin:0; color:#123f33; font-size:clamp(1.35rem,2.6vw,1.85rem); }
     .cmp-hero p { margin:7px 0 0; color:#52665d; font-size:.9rem; }
     .cmp-notice { padding:13px 16px; border:1px solid #f3d6a1; border-radius:12px; background:#fffbeb; color:#7c4a09; font-size:.86rem; }

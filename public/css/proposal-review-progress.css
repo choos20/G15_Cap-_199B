@@ -18,8 +18,8 @@
 .pt-stage-copy { min-width:0; margin-top:16px; }
 .pt-stage strong { display:block; font-size:.91rem; line-height:1.45; color:var(--pt-ink); }
 .pt-stage .pt-stage-status { display:inline-flex; max-width:100%; color:#627267; font-size:.8rem; line-height:1.5; margin-top:7px; padding:4px 0; }
-.pt-stage.pt-stage--done::after { background:linear-gradient(90deg,#16a34a 0%,#047857 100%); animation:pt-line-fill .7s ease-out both; }
-.pt-stage--done .pt-stage-number { color:#fff; background:linear-gradient(145deg,#22c55e 0%,#15803d 58%,#166534 100%); border-color:#15803d; box-shadow:0 3px 9px rgb(21 128 61 / 24%); }
+.pt-stage.pt-stage--done::after { background:#047857; animation:pt-line-fill .7s ease-out both; }
+.pt-stage--done .pt-stage-number { color:#fff; background:#15803d; border-color:#15803d; box-shadow:0 3px 9px rgb(21 128 61 / 24%); }
 .pt-stage--done .pt-stage-number svg { overflow:visible; }
 .pt-stage--done .pt-stage-number svg path { stroke-dasharray:26; stroke-dashoffset:26; animation:pt-check-draw .55s cubic-bezier(.22,.72,.25,1) forwards; }
 .pt-stage:nth-child(1).pt-stage--done .pt-stage-number svg path { animation-delay:.12s; }

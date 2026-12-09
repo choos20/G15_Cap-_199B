@@ -8,7 +8,7 @@
     <style>
         .upload-page {
             min-height:calc(100vh - 100px);
-            background:linear-gradient(180deg, #f8fafc 0%, #eef2ff 40%, #ffffff 100%);
+            background:#fff;
             padding:4px 0 28px;
         }
         .upload-card {

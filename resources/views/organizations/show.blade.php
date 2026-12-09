@@ -13,10 +13,10 @@
     @endphp
 
     <style>
-        .op-hero { background:linear-gradient(180deg,#0e2a2b 0%,#12463a 100%); border-radius:18px 18px 0 0; height:96px; }
+        .op-hero { background:#fff; border:1px solid #dfe9e3; border-bottom:0; border-radius:18px 18px 0 0; height:96px; }
         .op-head { background:#fff; border-radius:0 0 18px 18px; padding:0 28px 24px; margin-bottom:18px;
                    box-shadow:0 6px 18px rgba(11,42,42,0.06); }
-        .op-logo { width:84px; height:84px; border-radius:20px; border:3px solid #fff; background:#f8fafc; margin-top:-42px;
+        .op-logo { width:84px; height:84px; border-radius:20px; border:3px solid #d8e5df; background:#f8fafc; margin-top:-42px;
                    display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:2rem;
                    box-shadow:0 6px 18px rgba(11,42,42,0.12); }
         .op-logo img { width:100%; height:100%; object-fit:cover; }

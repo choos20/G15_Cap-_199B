@@ -10,7 +10,7 @@
     @endif
     <style>
         #activity-map-shell { position:relative; width:100%; max-width:920px; margin:18px auto 0; padding:10px;
-            border:1px solid #d7e8df; border-radius:20px; background:linear-gradient(145deg,#f8fcfa,#eef6f2);
+            border:1px solid #d7e8df; border-radius:20px; background:#fff;
             box-shadow:0 12px 28px rgba(15,55,43,.08); }
         #activity-map { position:relative; width:100%; min-width:0; aspect-ratio:16 / 10; max-height:520px;
             min-height:320px; border-radius:14px; border:1px solid #cbded5; overflow:hidden; background:#dfeae5; }
@@ -26,7 +26,7 @@
         .activity-map-action.is-active { border-color:#087c5b; background:#087c5b; color:#fff; }
         .activity-map-action:focus-visible { outline:3px solid rgba(8,124,91,.25); outline-offset:2px; }
         .activity-map-loading { position:absolute; inset:0; z-index:500; display:flex; align-items:center; justify-content:center;
-            background:linear-gradient(135deg,rgba(238,246,242,.94),rgba(255,255,255,.86)); color:#28604c; font-size:.82rem; font-weight:800; }
+            background:#fff; color:#28604c; font-size:.82rem; font-weight:800; }
         .activity-map-loading.is-ready { opacity:0; pointer-events:none; transition:opacity .25s ease; }
         .activity-map-status { min-height:18px; margin:7px 3px 0; color:#71827b; font-size:.74rem; }
         #activity-map-shell:fullscreen { width:100vw; max-width:none; height:100vh; margin:0; padding:18px; border:0; border-radius:0; background:#e8f0ec; }

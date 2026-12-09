@@ -160,7 +160,7 @@
             gap:16px;
             padding:22px;
             border-radius:24px;
-            background:linear-gradient(180deg, #eff6ff 0%, #f8fbff 100%);
+            background:#fff;
             border:1px solid #bfdbfe;
             margin-bottom:24px;
         }
@@ -269,7 +269,7 @@
             justify-content:space-between;
             gap:16px;
             padding:22px 24px 18px;
-            background:linear-gradient(135deg,#063f35 0%,#087c5b 100%);
+            background:#087c5b;
             color:#ffffff;
         }
         .qr-modal-eyebrow {
@@ -409,7 +409,7 @@
         .attendance-hero {
             position:relative; display:flex; align-items:center; justify-content:space-between; gap:24px;
             overflow:hidden; padding:24px 28px; border:1px solid #d5eee2; border-radius:26px;
-            background:linear-gradient(118deg,#effaf4 0%,#ffffff 60%,#e4f7ed 100%);
+            background:#fff;
             box-shadow:0 18px 42px rgba(15,118,86,.08);
         }
         .attendance-hero::after {
@@ -419,7 +419,7 @@
         .attendance-hero-copy { position:relative; z-index:1; display:flex; align-items:center; gap:16px; min-width:0; }
         .attendance-hero-icon, .attendance-heading-icon {
             display:grid; place-items:center; flex:0 0 52px; width:52px; height:52px;
-            border-radius:16px; background:linear-gradient(145deg,#087c5b,#0fbf91); color:#fff;
+            border-radius:16px; background:#087c5b; color:#fff;
             box-shadow:0 10px 20px rgba(8,124,91,.2);
         }
         .attendance-hero-icon svg, .attendance-heading-icon svg { width:26px; height:26px; }
@@ -470,7 +470,7 @@
             padding:14px;
             border:1px solid #cfe9db;
             border-radius:14px;
-            background:linear-gradient(145deg,#effbf4,#f8fcfa);
+            background:#fff;
         }
         .attendance-readiness-header { display:flex; align-items:center; gap:9px; }
         .attendance-readiness-icon { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; border-radius:10px; background:#d9f5e5; color:#087c5b; }
@@ -501,7 +501,7 @@
         @media (max-width:600px) { #location-map-shell { width:min(100%, 280px); max-width:280px; } }
         .attendance-create-actions { margin:0; }
         .attendance-create-actions .btn-primary { min-height:44px; padding:12px 18px; box-shadow:0 10px 18px rgba(8,124,91,.18); }
-        .attendance-card.banner { display:block; padding:22px; border-color:#dce9e3; background:linear-gradient(145deg,#f7fcf9,#ffffff); }
+        .attendance-card.banner { display:block; padding:22px; border-color:#dce9e3; background:#fff; }
         .attendance-how-header { display:flex; align-items:flex-start; gap:12px; margin-bottom:18px; }
         .attendance-how-header h3 { font-size:1.1rem; }
         .attendance-step-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }

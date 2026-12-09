@@ -15,7 +15,7 @@
     <style>
         [data-category-fields][hidden] { display:none !important; }
         .ann-create-card { overflow:hidden; padding:0 !important; border:1px solid #e3ece8; border-radius:20px; box-shadow:0 12px 35px rgba(15,55,43,.07); }
-        .ann-create-head { display:flex; align-items:flex-start; gap:15px; padding:20px 24px; background:linear-gradient(120deg,#f0faf6,#f8fbfa 68%,#eef7f3); border-bottom:1px solid #e3ece8; }
+        .ann-create-head { display:flex; align-items:flex-start; gap:15px; padding:20px 24px; background:#fff; border-bottom:1px solid #e3ece8; }
         .ann-create-icon { display:grid; place-items:center; flex:0 0 44px; height:44px; border-radius:14px; background:#d9f3e8; color:#08734e; }
         .ann-create-eyebrow { margin:1px 0 4px; color:#08734e; font-size:.7rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
         .ann-create-title { margin:0; color:#173b30; font-size:1.24rem; font-weight:800; letter-spacing:-.02em; }
@@ -101,7 +101,7 @@
         .ann-preview-title { margin:11px 0 0; color:#173b30; font-size:1.03rem; line-height:1.25; }
         .ann-preview-meta { display:flex; flex-wrap:wrap; gap:7px 12px; margin-top:8px; color:#71827b; font-size:.72rem; }
         .ann-preview-description { margin:12px 0 0; color:#334155; font-size:.8rem; line-height:1.5; white-space:pre-line; }
-        .ann-preview-media { display:none; width:100%; height:115px; object-fit:cover; background:linear-gradient(135deg,#d9f3e8,#eef8f3); }
+        .ann-preview-media { display:none; width:100%; height:115px; object-fit:cover; background:#fff; }
         .ann-preview-media.is-visible { display:block; }
         .ann-preview-facts { display:grid; gap:7px; margin-top:13px; padding-top:12px; border-top:1px solid #edf2ef; }
         .ann-preview-fact { display:flex; align-items:flex-start; gap:7px; color:#52665d; font-size:.74rem; line-height:1.35; }

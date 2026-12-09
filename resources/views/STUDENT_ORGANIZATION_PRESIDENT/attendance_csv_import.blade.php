@@ -9,17 +9,17 @@
         .attendance-import-back { display:inline-flex; align-items:center; gap:8px; margin-bottom:18px; color:#087c5b; font-weight:750; text-decoration:none; }
         .attendance-import-back:hover { color:#065f46; }
         .attendance-import-card { overflow:hidden; background:#fff; border:1px solid #e4ebe7; border-radius:24px; box-shadow:0 22px 55px rgba(15,53,39,.09); }
-        .attendance-import-hero { position:relative; overflow:hidden; padding:32px 36px 30px; background:radial-gradient(circle at 90% 15%,rgba(255,255,255,.2),transparent 25%),linear-gradient(125deg,#075e49 0%,#087c5b 52%,#0a9b70 100%); color:#fff; }
-        .attendance-import-hero::after { position:absolute; right:-64px; bottom:-150px; width:340px; height:340px; border:1px solid rgba(255,255,255,.12); border-radius:50%; content:""; box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025); }
-        .attendance-import-eyebrow { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid rgba(255,255,255,.25); border-radius:999px; background:rgba(255,255,255,.12); color:#e4fff5; font-size:.76rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
-        .attendance-import-hero h1 { position:relative; z-index:1; margin:15px 0 8px; font-size:clamp(1.55rem,3vw,2.1rem); line-height:1.15; letter-spacing:-.03em; }
-        .attendance-import-hero p { position:relative; z-index:1; max-width:690px; margin:0; color:rgba(255,255,255,.82); font-size:.98rem; line-height:1.6; }
+        .attendance-import-hero { position:relative; overflow:hidden; padding:32px 36px 30px; background:#fff; border-bottom:1px solid #dce9e3; color:#123f33; }
+        .attendance-import-hero::after { display:none; }
+        .attendance-import-eyebrow { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid #c8e8d8; border-radius:999px; background:#effaf4; color:#08734e; font-size:.76rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+        .attendance-import-hero h1 { position:relative; z-index:1; margin:15px 0 8px; color:#123f33; font-size:clamp(1.55rem,3vw,2.1rem); line-height:1.15; letter-spacing:-.03em; }
+        .attendance-import-hero p { position:relative; z-index:1; max-width:690px; margin:0; color:#52665d; font-size:.98rem; line-height:1.6; }
         .attendance-import-session { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
-        .attendance-import-session span { padding:7px 10px; border:1px solid rgba(255,255,255,.2); border-radius:9px; background:rgba(0,0,0,.12); color:#fff; font-size:.8rem; font-weight:650; }
+        .attendance-import-session span { padding:7px 10px; border:1px solid #dce9e3; border-radius:9px; background:#f8fbf9; color:#315f49; font-size:.8rem; font-weight:650; }
         .attendance-import-body { padding:30px 36px 34px; }
         .attendance-import-section-title { margin:0; color:#12251e; font-size:1.08rem; letter-spacing:-.01em; }
         .attendance-import-muted { color:#687b73; line-height:1.55; }
-        .attendance-import-notice { display:flex; gap:12px; align-items:flex-start; margin:20px 0 24px; padding:14px 16px; border:1px solid #c8e8d8; border-radius:14px; background:linear-gradient(110deg,#f0fbf5,#f7fcf8); color:#315f49; font-size:.9rem; line-height:1.5; }
+        .attendance-import-notice { display:flex; gap:12px; align-items:flex-start; margin:20px 0 24px; padding:14px 16px; border:1px solid #c8e8d8; border-radius:14px; background:#fff; color:#315f49; font-size:.9rem; line-height:1.5; }
         .attendance-import-notice-icon { display:grid; place-items:center; width:30px; height:30px; flex:0 0 30px; border-radius:10px; background:#d9f2e3; color:#087c5b; }
         .attendance-import-notice strong { color:#075e49; }
         .attendance-import-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0 0 27px; padding:0; list-style:none; counter-reset:attendance-step; }
@@ -36,7 +36,7 @@
         .attendance-import-download-copy strong { display:block; margin-bottom:3px; font-size:.9rem; }
         .attendance-import-download-copy span { display:block; color:#718079; font-size:.78rem; line-height:1.4; }
         .attendance-import-chevron { margin-left:auto; color:#8ca096; font-size:1.15rem; }
-        .attendance-import-upload { padding:21px; border:1px solid #e5ece8; border-radius:17px; background:linear-gradient(145deg,#fbfdfc,#f7faf8); }
+        .attendance-import-upload { padding:21px; border:1px solid #e5ece8; border-radius:17px; background:#fff; }
         .attendance-import-upload-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:15px; }
         .attendance-import-upload-head p { margin:5px 0 0; color:#718079; font-size:.85rem; line-height:1.5; }
         .attendance-import-limit { flex:0 0 auto; padding:6px 9px; border-radius:8px; background:#edf3ef; color:#607168; font-size:.73rem; font-weight:750; }
@@ -58,8 +58,8 @@
         .attendance-import-actions { display:flex; flex-wrap:wrap; gap:9px; }
         .attendance-import-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:43px; padding:10px 15px; border:1px solid #d5e0da; border-radius:11px; background:#fff; color:#365448; font-size:.88rem; font-weight:750; text-decoration:none; transition:transform .16s ease,box-shadow .16s ease,background .16s ease; }
         .attendance-import-button:hover { transform:translateY(-1px); background:#f7fbf8; box-shadow:0 5px 12px rgba(15,53,39,.08); }
-        .attendance-import-submit { border-color:#087c5b; background:linear-gradient(110deg,#087c5b,#0b9870); color:#fff; cursor:pointer; box-shadow:0 7px 15px rgba(8,124,91,.18); }
-        .attendance-import-submit:hover { background:linear-gradient(110deg,#066b4e,#087c5b); }
+        .attendance-import-submit { border-color:#087c5b; background:#087c5b; color:#fff; cursor:pointer; box-shadow:0 7px 15px rgba(8,124,91,.18); }
+        .attendance-import-submit:hover { background:#066b4e; }
         @media(max-width:760px) { .attendance-import-hero { padding:27px 24px; } .attendance-import-body { padding:24px; } .attendance-import-steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(max-width:560px) { .attendance-import-hero { padding:24px 19px; } .attendance-import-body { padding:19px; } .attendance-import-downloads { grid-template-columns:1fr; } .attendance-import-upload { padding:15px; } .attendance-import-upload-head,.attendance-import-footer { flex-direction:column; align-items:stretch; } .attendance-import-limit { align-self:flex-start; } .attendance-import-actions { display:grid; grid-template-columns:1fr; } .attendance-import-button { width:100%; } }
     </style>

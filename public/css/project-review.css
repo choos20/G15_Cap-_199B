@@ -15,7 +15,7 @@
 .review-header > .proposal-status { flex: 0 0 auto; max-width: 300px; }
 .review-description { margin: 0 0 22px; padding: 16px 18px; border: 1px solid #dcebe4; border-radius: 13px; background: #f7fcf9; color: #334155; line-height: 1.7; white-space: pre-line; }
 .review-section { margin-top: 22px; }
-.review-section-heading { display: flex; align-items: center; gap: 9px; margin: 0 0 11px; padding: 9px 12px; border-radius: 10px; background: linear-gradient(90deg,#e6f7ed,#f3fbf6); color: #17362e; font-size: .96rem; }
+.review-section-heading { display: flex; align-items: center; gap: 9px; margin: 0 0 11px; padding: 9px 12px; border-radius: 10px; background: #fff; color: #17362e; font-size: .96rem; }
 .review-section-heading svg { width: 18px; height: 18px; color: #087c5b; }
 .review-attachments { display: grid; gap: 10px; }
 .review-attachment { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 13px 14px; border: 1px solid #dfe9e4; border-radius: 14px; background: #fff; transition: border-color 160ms ease, box-shadow 160ms ease; }

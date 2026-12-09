@@ -13,9 +13,9 @@
 .ac-stat { position:relative; display:flex; align-items:flex-start; gap:12px; min-width:0; padding:20px 16px; border:1px solid #fff; border-radius:15px; overflow:hidden; box-shadow:0 4px 16px #163d3510; }
 .ac-stat::after { content:''; position:absolute; right:-20px; bottom:-48px; width:130px; height:80px; border-radius:50%; background:currentColor; opacity:.05; transform:rotate(-14deg); pointer-events:none; }
 .ac-stat > div { position:relative; min-width:0; z-index:1; }
-.ac-stat-colleges { color:#087451; background:linear-gradient(135deg,#fff,#edf9f3); }
-.ac-stat-programs { color:#2563bd; background:linear-gradient(135deg,#fff,#edf5ff); }
-.ac-stat-active { color:#7953bd; background:linear-gradient(135deg,#fff,#f5f0ff); }
+.ac-stat-colleges { color:#087451; background:#fff; }
+.ac-stat-programs { color:#2563bd; background:#fff; }
+.ac-stat-active { color:#7953bd; background:#fff; }
 .ac-stat-icon { display:flex; align-items:center; justify-content:center; flex:0 0 40px; height:40px; border-radius:12px; background:#ffffffa6; }
 .ac-stat-label { display:block; color:#3c5751; font-size:.72rem; font-weight:650; line-height:1.4; }
 .ac-stat strong { display:block; margin:5px 0 3px; color:#103d34; font-size:1.9rem; line-height:1.1; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
