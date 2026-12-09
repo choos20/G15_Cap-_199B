@@ -196,9 +196,7 @@
         </div>
     @endif
 
-    @if($organizations->hasPages())
-        <div style="margin-top:20px">{{ $organizations->links('partials.pagination') }}</div>
-    @endif
+    <div style="margin-top:20px">{{ $organizations->links('partials.pagination') }}</div>
 
     <script>
         (() => {

@@ -263,9 +263,7 @@
                 </div>
                 <div class="tpl-empty" id="tpl-no-results" hidden>No templates match your search or filter. Try changing your search.</div>
             @endif
-            @if($templates->hasPages())
-                <div style="margin-top:16px">{{ $templates->links('partials.pagination') }}</div>
-            @endif
+            <div style="margin-top:16px">{{ $templates->links('partials.pagination') }}</div>
         </section>
     </div>
 

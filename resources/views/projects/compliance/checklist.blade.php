@@ -75,9 +75,7 @@
                 </div>
             @empty<div class="cc-card cc-empty"><x-ui-icon name="clipboard" :size="28" /><h3>No standard requirements yet</h3><p>Add the documents your office actually requires. You can link an existing CSA form to each item.</p><a href="{{ route('templates.manage') }}">Manage CSA forms</a></div>@endforelse
             <p class="cc-standard-filter-empty" data-cc-requirement-empty hidden>No requirements match these filters. Try another location or include inactive requirements.</p>
-            @if($requirements->hasPages())
-                <div style="margin-top:18px">{{ $requirements->links('partials.pagination') }}</div>
-            @endif
+            <div style="margin-top:18px">{{ $requirements->links('partials.pagination') }}</div>
         </section>
         <section class="cc-card" aria-labelledby="new-requirement-title"><h2 id="new-requirement-title">Add a requirement</h2><p class="cc-intro">Use a clear document name and tell initiators what to provide.</p>
             <form method="POST" action="{{ route('csa.requirements.store') }}">@csrf

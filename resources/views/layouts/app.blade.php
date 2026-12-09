@@ -142,7 +142,8 @@
 
         .brand-sub {
             font-size: 0.9rem;
-            color: #52665d;
+            color: #263c33;
+            font-weight: 500;
             margin-top: 5px;
             line-height: 1.5;
         }
