@@ -36,10 +36,11 @@
                 <h1>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS[auth()->user()->role] }}</h1>
                 <p>{{ $queueBlurbs[$queueKey] }}</p>
             </div>
-            <div class="proposal-queue-links">
-                @unless($isCsa)<a href="{{ route('projects.tracking.index') }}" aria-label="Track forwarded, returned, and completed proposals"><x-ui-icon name="clock" :size="17" /> Proposal tracking</a>@endunless
-                @if($isCsa)<a href="{{ route('csa.requirements.index') }}"><x-ui-icon name="clipboard" :size="17" /> Manage standard checklist</a>@endif
-            </div>
+            @if($isCsa)
+                <div class="proposal-queue-links">
+                    <a href="{{ route('csa.requirements.index') }}"><x-ui-icon name="clipboard" :size="17" /> Manage standard checklist</a>
+                </div>
+            @endif
         </header>
 
         @if(session('status'))<div class="proposal-queue-notice" role="status"><x-ui-icon name="check-circle" :size="19" /><span>{{ session('status') }}</span></div>@endif
