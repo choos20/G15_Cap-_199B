@@ -11,11 +11,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $position
  * @property string|null $email
  * @property string|null $avatar_path
+ * @property mixed|null $avatar_data
+ * @property string|null $avatar_mime
  * @property int $sort_order
  */
 class OrgOfficer extends Model
 {
-    protected $fillable = ['user_id', 'name', 'position', 'email', 'sort_order', 'avatar_path'];
+    protected $fillable = ['user_id', 'name', 'position', 'email', 'sort_order', 'avatar_path', 'avatar_data', 'avatar_mime'];
 
     /** The organization this officer belongs to. */
     public function organization()
@@ -35,6 +37,10 @@ class OrgOfficer extends Model
 
     public function avatarUrl(): ?string
     {
+        if ($this->avatar_data) {
+            return route('org.about.officers.avatar.show', ['officer' => $this->getKey()]);
+        }
+
         return $this->avatar_path
             // Use the active request host instead of a potentially stale
             // APP_URL when the app is running behind DigitalOcean's proxy.

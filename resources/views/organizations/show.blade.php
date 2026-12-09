@@ -144,7 +144,7 @@
             <div class="op-officers">
                 @if($org->role === 'student_org')
                     <div class="op-officer">
-                        <x-organization-avatar :organization="$org" :size="54" />
+                        <x-profile-avatar :name="$org->name" :photo-url="$org->accountAvatarUrl()" :size="54" :viewable="true" />
                         <div class="op-of-name">{{ $org->name }}</div>
                         <div class="op-of-pos">President</div>
                     </div>

@@ -131,12 +131,17 @@
                   background:#fff; border:1px solid #dce9e3; border-radius:14px; box-shadow:0 10px 24px rgba(11,42,42,0.10);
                   padding:14px 20px; margin-top:18px; position:sticky; bottom:14px; z-index:5; }
         .ab-saved { color:#52665d; font-size:0.85rem; }
-        .ab-btn { padding:12px 22px; border-radius:11px; border:1px solid #d1d5db; background:#fff; color:#0f172a;
-                  font:inherit; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+        .ab-bar-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-left:auto; }
+        .ab-btn { padding:11px 17px; gap:8px; border-radius:11px; border:1px solid #d1d5db; background:#fff; color:#0f172a;
+                  font:inherit; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+        .ab-btn svg { flex:0 0 auto; }
+        .ab-btn:hover { border-color:#a8c8ba; background:#f8fcfa; }
         .ab-btn-primary { background:#0b6a4a; border-color:#0b6a4a; color:#fff; }
         .ab-btn-primary:hover { background:#0f8a61; }
         .ab-btn-primary:disabled { opacity:.55; cursor:not-allowed; }
-        .ab-unsaved-indicator { color:#8a5a00; font-size:.8rem; font-weight:650; }
+        .ab-unsaved-indicator { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid #f6d38b;
+                                border-radius:999px; background:#fff8e8; color:#8a5a00; font-size:.78rem; font-weight:750; white-space:nowrap; }
+        .ab-unsaved-indicator svg { flex:0 0 auto; }
 
         .ab-officer { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid #f1f5f9; }
         .ab-officer:last-of-type { border-bottom:none; }
@@ -144,12 +149,49 @@
                      font-size:0.88rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
         .ab-of-name { font-weight:700; color:#0f172a; }
         .ab-of-pos { color:#52665d; font-size:0.86rem; margin-top:2px; }
-        .ab-of-actions { margin-left:auto; display:flex; gap:6px; align-items:center; }
-        .ab-mini { width:30px; height:30px; border-radius:8px; border:1px solid #e2e8f0; background:#fff;
-                   cursor:pointer; color:#475569; font-size:0.9rem; line-height:1; }
-        .ab-mini:hover:not(:disabled) { background:#f8fafc; border-color:#cbd5e1; }
+        .ab-of-actions { margin-left:auto; display:flex; gap:6px; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+        .ab-action-form { display:inline-flex; margin:0; }
+        .ab-mini { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:9px;
+                   border:1px solid #dbe7e1; background:#fff; cursor:pointer; color:#315448; line-height:1; transition:background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease; }
+        .ab-mini:hover:not(:disabled) { background:#effaf4; border-color:#9ed1b6; color:#0b6a4a; transform:translateY(-1px); }
         .ab-mini:disabled { opacity:0.35; cursor:default; }
+        .ab-mini-danger { color:#b91c1c; }
+        .ab-mini-danger:hover:not(:disabled) { background:#fff1f2; border-color:#fecaca; color:#991b1b; }
+        .ab-photo-menu { position:relative; }
+        .ab-photo-menu > summary { list-style:none; }
+        .ab-photo-menu > summary::-webkit-details-marker { display:none; }
+        .ab-photo-panel { position:absolute; z-index:8; top:calc(100% + 8px); right:0; width:min(310px, calc(100vw - 48px)); padding:16px;
+                          border:1px solid #dce9e3; border-radius:14px; background:#fff; box-shadow:0 16px 36px rgba(15,23,42,.16); }
+        .ab-photo-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+        .ab-photo-panel-title { color:#173e34; font-size:.86rem; font-weight:800; }
+        .ab-photo-panel-note { margin-top:2px; color:#61736d; font-size:.72rem; line-height:1.35; }
+        .ab-photo-picker { display:flex; align-items:center; gap:10px; min-height:58px; padding:10px; border:1px dashed #a8c8ba;
+                          border-radius:11px; background:#f8fcfa; color:#0b6a4a; cursor:pointer; }
+        .ab-photo-picker:hover { border-color:#0b7656; background:#effaf4; }
+        .ab-photo-picker input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+        .ab-photo-picker-copy { min-width:0; display:grid; gap:2px; }
+        .ab-photo-picker-copy strong { font-size:.8rem; }
+        .ab-photo-picker-copy small { overflow:hidden; color:#61736d; font-size:.7rem; text-overflow:ellipsis; white-space:nowrap; }
+        .ab-photo-preview { display:flex; align-items:center; gap:9px; margin-top:10px; padding:8px; border-radius:10px; background:#f5f8f6; }
+        .ab-photo-preview img { width:42px; height:42px; border-radius:50%; object-fit:cover; }
+        .ab-photo-preview span { min-width:0; color:#52665d; font-size:.72rem; overflow-wrap:anywhere; }
+        .ab-photo-panel-actions { display:flex; align-items:center; gap:8px; margin-top:12px; }
+        .ab-photo-panel-actions .ab-btn { flex:1 1 auto; padding:9px 11px; font-size:.78rem; }
+        .ab-photo-remove { margin-top:8px; }
+        .ab-photo-remove .ab-btn { width:100%; padding:8px 11px; color:#b91c1c; font-size:.78rem; }
+        .ab-edit-form { padding:14px 0; border-bottom:1px solid #f1f5f9; }
+        .ab-add-photo { margin-top:14px; }
+        .ab-add-photo .ab-photo-picker { max-width:520px; }
+        .ab-screen-reader-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
         .ab-empty { padding:34px; text-align:center; color:#52665d; }
+        @media (max-width:620px) {
+            .ab-bar { align-items:stretch; }
+            .ab-bar-actions { width:100%; justify-content:stretch; margin-left:0; }
+            .ab-bar-actions > * { flex:1 1 auto; }
+            .ab-unsaved-indicator { justify-content:center; }
+            .ab-of-actions { margin-left:0; width:100%; justify-content:flex-start; }
+            .ab-photo-panel { right:auto; left:0; }
+        }
     </style>
 
     @if(session('status'))
@@ -344,10 +386,16 @@
                                 Not saved yet
                             @endif
                         </span>
-                        <div style="display:flex; gap:10px">
-                            <a href="{{ route('org.about.edit') }}" class="ab-btn">Discard</a>
-                        <span class="ab-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
-                        <button type="submit" class="ab-btn ab-btn-primary" data-change-submit disabled>Save changes</button>
+                        <div class="ab-bar-actions">
+                            <a href="{{ route('org.about.edit') }}" class="ab-btn"><x-ui-icon name="restore" :size="16" />Discard</a>
+                            <span class="ab-unsaved-indicator" data-change-indicator hidden aria-live="polite">
+                                <x-ui-icon name="clock" :size="15" />
+                                <span data-change-indicator-label>Unsaved changes</span>
+                            </span>
+                            <button type="submit" class="ab-btn ab-btn-primary" data-change-submit disabled>
+                                <x-ui-icon name="check-circle" :size="16" />
+                                <span data-change-submit-label>Save changes</span>
+                            </button>
                         </div>
                     </div>
                 </form>
@@ -371,7 +419,7 @@
 
                     @if($org->role === 'student_org')
                         <div class="ab-officer">
-                            <x-organization-avatar :organization="$org" :size="42" />
+                            <x-profile-avatar :name="$org->name" :photo-url="$org->accountAvatarUrl()" :size="42" :viewable="true" />
                             <div style="flex:1; min-width:0">
                                 <div class="ab-of-name">{{ $org->name }}</div>
                                 <div class="ab-of-pos">President · listed automatically from your account</div>
@@ -399,18 +447,24 @@
                                         {{ $officer->position }}@if($officer->email) · {{ $officer->email }}@endif
                                     </div>
                                 </div>
-                                <div class="ab-of-actions">
-                                    <form method="POST" action="{{ route('org.about.officers.move', $officer) }}" style="display:inline">
+                                <div class="ab-of-actions" aria-label="Actions for {{ $officer->name }}">
+                                    <form method="POST" action="{{ route('org.about.officers.move', $officer) }}" class="ab-action-form">
                                         @csrf<input type="hidden" name="direction" value="up">
-                                        <button type="submit" class="ab-mini" title="Move up" @disabled($loop->first)>&uarr;</button>
+                                        <button type="submit" class="ab-mini" title="Move {{ $officer->name }} up" aria-label="Move {{ $officer->name }} up" @disabled($loop->first)>
+                                            <x-ui-icon name="chevron-up" :size="17" />
+                                        </button>
                                     </form>
-                                    <form method="POST" action="{{ route('org.about.officers.move', $officer) }}" style="display:inline">
+                                    <form method="POST" action="{{ route('org.about.officers.move', $officer) }}" class="ab-action-form">
                                         @csrf<input type="hidden" name="direction" value="down">
-                                        <button type="submit" class="ab-mini" title="Move down" @disabled($loop->last)>&darr;</button>
+                                        <button type="submit" class="ab-mini" title="Move {{ $officer->name }} down" aria-label="Move {{ $officer->name }} down" @disabled($loop->last)>
+                                            <x-ui-icon name="chevron-down" :size="17" />
+                                        </button>
                                     </form>
-                                    <button type="button" class="ab-mini" title="Edit"
-                                            onclick="abEditOfficer({{ $officer->id }})">&#9998;</button>
-                                    <form method="POST" action="{{ route('org.about.officers.destroy', $officer) }}" style="display:inline"
+                                    <button type="button" class="ab-mini" title="Edit {{ $officer->name }}" aria-label="Edit {{ $officer->name }}" aria-expanded="false" data-officer-edit-toggle="{{ $officer->id }}"
+                                            onclick="abEditOfficer({{ $officer->id }})">
+                                        <x-ui-icon name="pencil" :size="16" />
+                                    </button>
+                                    <form method="POST" action="{{ route('org.about.officers.destroy', $officer) }}" class="ab-action-form"
                                           data-confirm
                                           data-confirm-title="Remove officer?"
                                           data-confirm-body="{name} will be removed from your officers list and will no longer appear on your public profile."
@@ -418,24 +472,45 @@
                                           data-confirm-ok="Remove officer"
                                           data-confirm-cancel="Keep them">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="ab-mini" title="Remove" style="color:#b91c1c">&times;</button>
+                                        <button type="submit" class="ab-mini ab-mini-danger" title="Remove {{ $officer->name }}" aria-label="Remove {{ $officer->name }}">
+                                            <x-ui-icon name="trash" :size="16" />
+                                        </button>
                                     </form>
                                     @if($org->role === 'student_org')
-                                        <details style="position:relative">
-                                            <summary class="ab-mini" title="Change officer photo" aria-label="Change photo for {{ $officer->name }}" style="display:flex; align-items:center; justify-content:center; list-style:none; cursor:pointer">Photo</summary>
-                                            <div style="position:absolute; z-index:5; top:calc(100% + 6px); right:0; width:240px; padding:12px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:0 12px 30px rgba(15,23,42,.14)">
-                                                <form method="POST" action="{{ route('org.about.officers.avatar.update', $officer) }}" enctype="multipart/form-data">
+                                        <details class="ab-photo-menu">
+                                            <summary class="ab-mini" title="Change photo for {{ $officer->name }}" aria-label="Change photo for {{ $officer->name }}">
+                                                <x-ui-icon name="cloud-upload" :size="17" />
+                                            </summary>
+                                            <div class="ab-photo-panel">
+                                                <div class="ab-photo-panel-head">
+                                                    <div>
+                                                        <div class="ab-photo-panel-title">Officer photo</div>
+                                                        <div class="ab-photo-panel-note">Add a clear square photo for the public roster.</div>
+                                                    </div>
+                                                </div>
+                                                <form method="POST" action="{{ route('org.about.officers.avatar.update', $officer) }}" enctype="multipart/form-data" class="ab-photo-form">
                                                     @csrf
-                                                    <label for="officer-avatar-{{ $officer->id }}" style="display:block; margin-bottom:7px; color:#334155; font-size:.78rem; font-weight:700">Upload or replace photo</label>
-                                                    <input id="officer-avatar-{{ $officer->id }}" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required style="width:100%; font-size:.75rem">
-                                                    <small style="display:block; margin-top:5px; color:#52665d">Use JPG, PNG, or WebP, at least 256 × 256 pixels, and no larger than 2 MB.</small>
+                                                    <label class="ab-photo-picker" for="officer-avatar-{{ $officer->id }}">
+                                                        <x-ui-icon name="cloud-upload" :size="20" />
+                                                        <span class="ab-photo-picker-copy">
+                                                            <strong>Choose photo</strong>
+                                                            <small data-officer-photo-name>JPG, PNG, or WebP · max 2 MB</small>
+                                                        </span>
+                                                        <input id="officer-avatar-{{ $officer->id }}" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required data-officer-photo-input>
+                                                    </label>
+                                                    <div class="ab-photo-preview" data-officer-photo-preview hidden>
+                                                        <img src="" alt="Selected officer photo preview">
+                                                        <span data-officer-photo-preview-name></span>
+                                                    </div>
                                                     @error('avatar')
-                                                        <div style="margin-top:6px; color:#b91c1c; font-size:.75rem">{{ $message }}</div>
+                                                        <div style="margin-top:8px; color:#b91c1c; font-size:.75rem">{{ $message }}</div>
                                                     @enderror
-                                                    <button type="submit" class="ab-btn ab-btn-primary" style="margin-top:9px; padding:8px 10px; font-size:.78rem">Save photo</button>
+                                                    <div class="ab-photo-panel-actions">
+                                                        <button type="submit" class="ab-btn ab-btn-primary"><x-ui-icon name="check-circle" :size="16" />Save photo</button>
+                                                    </div>
                                                 </form>
-                                                @if($officer->avatar_path)
-                                                    <form method="POST" action="{{ route('org.about.officers.avatar.remove', $officer) }}" data-confirm
+                                                @if(filled($officer->avatar_path) || filled($officer->avatar_data))
+                                                    <form method="POST" action="{{ route('org.about.officers.avatar.remove', $officer) }}" class="ab-photo-remove" data-confirm
                                                           data-confirm-title="Remove officer photo?"
                                                           data-confirm-body="{name} will return to an initials avatar."
                                                           data-confirm-name="{{ $officer->name }}"
@@ -443,10 +518,9 @@
                                                           data-confirm-cancel="Keep photo">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="ab-btn" style="margin-top:8px; padding:8px 10px; color:#b91c1c; font-size:.78rem">Remove photo</button>
+                                                        <button type="submit" class="ab-btn"><x-ui-icon name="trash" :size="15" />Remove photo</button>
                                                     </form>
                                                 @endif
-                                                <div style="margin-top:8px; color:#52665d; font-size:.7rem">JPG, PNG, or WebP; maximum 2 MB.</div>
                                             </div>
                                         </details>
                                     @endif
@@ -454,7 +528,7 @@
                             </div>
 
                             <form method="POST" action="{{ route('org.about.officers.update', $officer) }}"
-                                  id="ab-edit-{{ $officer->id }}" style="display:none; padding:14px 0; border-bottom:1px solid #f1f5f9">
+                                  id="ab-edit-{{ $officer->id }}" class="ab-edit-form" hidden>
                                 @csrf
                                 <div class="ab-grid2">
                                     <div class="ab-field" style="margin-bottom:0">
@@ -491,7 +565,7 @@
                             </div>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('org.about.officers.store') }}">
+                    <form method="POST" action="{{ route('org.about.officers.store') }}" enctype="multipart/form-data">
                         @csrf
                         <div class="ab-grid2">
                             <div class="ab-field" style="margin-bottom:0">
@@ -507,7 +581,22 @@
                             <div class="ab-label"><label for="of-email">Email <span style="font-weight:400; color:#5b7067">(optional)</span></label></div>
                             <input class="ab-input" id="of-email" name="email" type="email" maxlength="150">
                         </div>
-                        <button type="submit" class="ab-btn ab-btn-primary" style="margin-top:16px">Add officer</button>
+                        <div class="ab-add-photo">
+                            <div class="ab-label"><label for="of-avatar">Profile photo <span style="font-weight:400; color:#5b7067">(optional)</span></label></div>
+                            <label class="ab-photo-picker" for="of-avatar">
+                                <x-ui-icon name="cloud-upload" :size="20" />
+                                <span class="ab-photo-picker-copy">
+                                    <strong>Choose officer photo</strong>
+                                    <small id="of-avatar-name">JPG, PNG, or WebP · max 2 MB</small>
+                                </span>
+                                <input id="of-avatar" type="file" name="avatar" accept="image/jpeg,image/png,image/webp">
+                            </label>
+                            <div class="ab-photo-preview" id="of-avatar-preview" hidden>
+                                <img src="" alt="Selected officer photo preview">
+                                <span id="of-avatar-preview-name"></span>
+                            </div>
+                        </div>
+                        <button type="submit" class="ab-btn ab-btn-primary" style="margin-top:16px"><x-ui-icon name="plus" :size="17" />Add officer</button>
                     </form>
                 </div>
 
@@ -546,8 +635,16 @@
 
                     <div class="ab-bar">
                         <span class="ab-saved">Login email ({{ $org->email }}) stays private.</span>
-                        <span class="ab-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
-                        <button type="submit" class="ab-btn ab-btn-primary" data-change-submit disabled>Save contact</button>
+                        <div class="ab-bar-actions">
+                            <span class="ab-unsaved-indicator" data-change-indicator hidden aria-live="polite">
+                                <x-ui-icon name="clock" :size="15" />
+                                <span data-change-indicator-label>Unsaved changes</span>
+                            </span>
+                            <button type="submit" class="ab-btn ab-btn-primary" data-change-submit disabled>
+                                <x-ui-icon name="check-circle" :size="16" />
+                                <span data-change-submit-label>Save contact</span>
+                            </button>
+                        </div>
                     </div>
                 </form>
             @endif
@@ -559,7 +656,7 @@
                     <div class="ab-preview-label">Live preview</div>
                     <span class="ab-preview-note">What participants will see</span>
                 </div>
-                <a class="ab-preview-link" href="{{ route('organizations.show', $org) }}" target="_blank" rel="noopener">View public profile <span aria-hidden="true">↗</span></a>
+                <a class="ab-preview-link" href="{{ route('organizations.show', $org) }}"><x-ui-icon name="eye" :size="15" />View public profile</a>
             </div>
             <div class="ab-preview">
                 <div class="ab-pv-logo" id="pv-logo">
@@ -605,7 +702,38 @@
     <script>
         function abEditOfficer(id) {
             const form = document.getElementById('ab-edit-' + id);
-            if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+            const toggle = document.querySelector('[data-officer-edit-toggle="' + id + '"]');
+            if (!form) return;
+
+            const opening = form.hidden;
+            form.hidden = !opening;
+            toggle?.setAttribute('aria-expanded', opening ? 'true' : 'false');
+            if (opening) form.querySelector('input')?.focus();
+        }
+
+        function abBindPhotoPreview(input, preview, previewName, label) {
+            if (!input || !preview) return;
+
+            input.addEventListener('change', () => {
+                const file = input.files && input.files[0];
+                if (!file) {
+                    preview.hidden = true;
+                    if (label) label.textContent = 'JPG, PNG, or WebP · max 2 MB';
+                    return;
+                }
+
+                if (label) label.textContent = file.name;
+                if (previewName) previewName.textContent = file.name;
+                const image = preview.querySelector('img');
+                if (!image) return;
+
+                const reader = new FileReader();
+                reader.addEventListener('load', (event) => {
+                    image.src = event.target.result;
+                    preview.hidden = false;
+                });
+                reader.readAsDataURL(file);
+            });
         }
 
         document.addEventListener('DOMContentLoaded', function () {
@@ -694,6 +822,22 @@
                     reader.readAsDataURL(file);
                 });
             }
+
+            document.querySelectorAll('[data-officer-photo-input]').forEach((input) => {
+                const panel = input.closest('.ab-photo-panel');
+                const preview = panel?.querySelector('[data-officer-photo-preview]');
+                const previewName = panel?.querySelector('[data-officer-photo-preview-name]');
+                const label = panel?.querySelector('[data-officer-photo-name]');
+                abBindPhotoPreview(input, preview, previewName, label);
+            });
+
+            const addPhotoInput = document.getElementById('of-avatar');
+            abBindPhotoPreview(
+                addPhotoInput,
+                document.getElementById('of-avatar-preview'),
+                document.getElementById('of-avatar-preview-name'),
+                document.getElementById('of-avatar-name')
+            );
         });
     </script>
 @endsection

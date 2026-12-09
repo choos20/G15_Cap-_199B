@@ -744,6 +744,7 @@ Route::middleware('auth')->controller(OrgProfileController::class)->group(functi
     Route::post('/student-org/about/contact', 'updateContact')->name('org.about.contact');
     Route::delete('/student-org/about/logo', 'removeLogo')->name('org.about.logo.remove');
 
+    Route::get('/student-org/about/officers/{officer}/avatar', 'showOfficerAvatar')->name('org.about.officers.avatar.show');
     Route::post('/student-org/about/officers', 'storeOfficer')->name('org.about.officers.store');
     Route::post('/student-org/about/officers/{officer}', 'updateOfficer')->name('org.about.officers.update');
     Route::post('/student-org/about/officers/{officer}/avatar', 'updateOfficerAvatar')->name('org.about.officers.avatar.update');

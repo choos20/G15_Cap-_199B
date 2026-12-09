@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\OrgOfficer;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -40,6 +42,17 @@ class OrgProfileController extends Controller
                 },
             ],
             'email' => ['nullable', 'email', 'max:150'],
+        ];
+    }
+
+    private function officerAvatarRules(bool $required = true): array
+    {
+        return [
+            $required ? 'required' : 'nullable',
+            'image',
+            'mimes:jpg,jpeg,png,webp',
+            'dimensions:min_width=256,min_height=256',
+            'max:2048',
         ];
     }
 
@@ -182,16 +195,53 @@ class OrgProfileController extends Controller
 
     // ------------------------------------------------------------- officers
 
+    public function showOfficerAvatar(Request $request, OrgOfficer $officer)
+    {
+        $mime = $officer->avatar_mime ?: 'image/jpeg';
+        $data = $officer->avatar_data;
+
+        if (is_resource($data)) {
+            $data = stream_get_contents($data);
+        }
+
+        if (is_string($data) && str_starts_with($data, '\\x')) {
+            $decoded = hex2bin(substr($data, 2));
+            $data = $decoded === false ? null : $decoded;
+        }
+
+        if ($data) {
+            return response($data)
+                ->header('Content-Type', $mime)
+                ->header('Cache-Control', 'private, no-cache');
+        }
+
+        if ($officer->avatar_path && Storage::disk('public')->exists($officer->avatar_path)) {
+            return response(Storage::disk('public')->get($officer->avatar_path))
+                ->header('Content-Type', Storage::disk('public')->mimeType($officer->avatar_path))
+                ->header('Cache-Control', 'private, no-cache');
+        }
+
+        abort(404);
+    }
+
     public function storeOfficer(Request $request)
     {
         $org = $this->org($request);
 
-        $validated = $request->validate($this->officerRules($org));
+        $validated = $request->validate($this->officerRules($org) + [
+            'avatar' => $this->officerAvatarRules(false),
+        ]);
+        $avatar = $validated['avatar'] ?? null;
+        unset($validated['avatar']);
 
-        $org->officers()->create($validated + [
+        $officer = $org->officers()->create($validated + [
             // New officers land at the bottom of the roster.
             'sort_order' => (int) $org->officers()->max('sort_order') + 1,
         ]);
+
+        if ($avatar instanceof UploadedFile) {
+            $this->saveOfficerAvatar($officer, $avatar);
+        }
 
         $org->update(['org_profile_updated_at' => now()]);
 
@@ -222,18 +272,10 @@ class OrgProfileController extends Controller
         abort_unless($officer->user_id === $org->id, 403);
 
         $validated = $request->validate([
-            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'dimensions:min_width=256,min_height=256', 'max:2048'],
+            'avatar' => $this->officerAvatarRules(),
         ]);
 
-        $newPath = $validated['avatar']->store('org_officer_avatars', 'public');
-        if (! is_string($newPath) || $newPath === '') {
-            throw new \RuntimeException('The officer photo could not be stored.');
-        }
-
-        $oldPath = $officer->avatar_path;
-        $officer->avatar_path = $newPath;
-        $officer->save();
-        $this->deleteOfficerAvatar($oldPath);
+        $this->saveOfficerAvatar($officer, $validated['avatar']);
 
         $org->update(['org_profile_updated_at' => now()]);
 
@@ -250,6 +292,10 @@ class OrgProfileController extends Controller
 
         $oldPath = $officer->avatar_path;
         $officer->avatar_path = null;
+        if (Schema::hasColumn('org_officers', 'avatar_data')) {
+            $officer->avatar_data = null;
+            $officer->avatar_mime = null;
+        }
         $officer->save();
         $this->deleteOfficerAvatar($oldPath);
         $org->update(['org_profile_updated_at' => now()]);
@@ -279,6 +325,27 @@ class OrgProfileController extends Controller
         if ($path && str_starts_with($path, 'org_officer_avatars/')) {
             Storage::disk('public')->delete($path);
         }
+    }
+
+    private function saveOfficerAvatar(OrgOfficer $officer, UploadedFile $avatar): void
+    {
+        $oldPath = $officer->avatar_path;
+
+        if (Schema::hasColumn('org_officers', 'avatar_data')) {
+            $officer->avatar_path = null;
+            $officer->avatar_data = User::imageDatabaseValue($avatar->get());
+            $officer->avatar_mime = $avatar->getMimeType();
+        } else {
+            $newPath = $avatar->store('org_officer_avatars', 'public');
+            if (! is_string($newPath) || $newPath === '') {
+                throw new \RuntimeException('The officer photo could not be stored.');
+            }
+
+            $officer->avatar_path = $newPath;
+        }
+
+        $officer->save();
+        $this->deleteOfficerAvatar($oldPath);
     }
 
     /**

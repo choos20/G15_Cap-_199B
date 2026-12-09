@@ -118,6 +118,7 @@
     const initialize = (form) => {
         const submit = form.querySelector('[data-change-submit]');
         const indicator = form.querySelector('[data-change-indicator]');
+        const indicatorLabel = indicator?.querySelector('[data-change-indicator-label]');
         const submitSpinner = submit?.querySelector('[data-change-submit-spinner]');
         const submitLabel = submit?.querySelector('[data-change-submit-label]');
         if (!submit) return;
@@ -143,7 +144,8 @@
             submit.disabled = submitting || !dirty;
             if (indicator) {
                 indicator.hidden = !dirty || submitting;
-                indicator.textContent = 'You have unsaved changes';
+                if (indicatorLabel) indicatorLabel.textContent = 'Unsaved changes';
+                else indicator.textContent = 'Unsaved changes';
             }
             form.dataset.changeDirty = dirty ? '1' : '0';
         };

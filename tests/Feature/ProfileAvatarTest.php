@@ -180,6 +180,70 @@ class ProfileAvatarTest extends TestCase
         Storage::disk('public')->assertExists($officer->avatar_path);
     }
 
+    public function test_officer_photos_use_database_storage_when_available(): void
+    {
+        Schema::table('org_officers', function (Blueprint $table) {
+            $table->binary('avatar_data')->nullable();
+            $table->string('avatar_mime', 100)->nullable();
+        });
+
+        $organization = $this->createUser('student_org');
+        $officerId = DB::table('org_officers')->insertGetId([
+            'user_id' => $organization->id,
+            'name' => 'Database Officer',
+            'position' => 'Secretary',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $officer = OrgOfficer::findOrFail($officerId);
+        $this->mockRouteRedirect('org.about.edit', ['tab' => 'officers']);
+
+        $request = Request::create('/student-org/about/officers/'.$officer->id.'/avatar', 'POST');
+        $request->files->set('avatar', $this->fakeImage());
+        $request->setUserResolver(fn () => $organization);
+
+        app(OrgProfileController::class)->updateOfficerAvatar($request, $officer);
+
+        $officer->refresh();
+        $this->assertNull($officer->avatar_path);
+        $this->assertNotNull($officer->avatar_data);
+        $this->assertSame('image/png', $officer->avatar_mime);
+
+        $showRequest = Request::create('/student-org/about/officers/'.$officer->id.'/avatar', 'GET');
+        $showRequest->setUserResolver(fn () => $organization);
+        $response = app(OrgProfileController::class)->showOfficerAvatar($showRequest, $officer);
+
+        $this->assertSame('image/png', $response->headers->get('Content-Type'));
+        $this->assertNotEmpty($response->getContent());
+    }
+
+    public function test_new_officer_can_be_created_with_an_optional_photo(): void
+    {
+        Schema::table('org_officers', function (Blueprint $table) {
+            $table->binary('avatar_data')->nullable();
+            $table->string('avatar_mime', 100)->nullable();
+        });
+
+        $organization = $this->createUser('student_org');
+        $this->mockRouteRedirect('org.about.edit', ['tab' => 'officers']);
+
+        $request = Request::create('/student-org/about/officers', 'POST', [
+            'name' => 'New Officer',
+            'position' => 'Treasurer',
+            'email' => 'officer@example.test',
+        ]);
+        $request->files->set('avatar', $this->fakeImage());
+        $request->setUserResolver(fn () => $organization);
+
+        app(OrgProfileController::class)->storeOfficer($request);
+
+        $officer = OrgOfficer::query()->where('user_id', $organization->id)->firstOrFail();
+        $this->assertSame('New Officer', $officer->name);
+        $this->assertSame('Treasurer', $officer->position);
+        $this->assertNotNull($officer->avatar_data);
+        $this->assertSame('image/png', $officer->avatar_mime);
+    }
+
     public function test_organization_image_urls_use_the_active_application_host(): void
     {
         $organization = $this->createUser('student_org');

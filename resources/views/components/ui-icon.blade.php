@@ -25,6 +25,7 @@
         @case('inbox') <path d="M4 4h16l2 9v7H2v-7Zm-2 9h6l2 3h4l2-3h6"/> @break
         @case('chevron-left') <path d="m15 5-7 7 7 7"/> @break
         @case('chevron-right') <path d="m9 5 7 7-7 7"/> @break
+        @case('chevron-up') <path d="m5 15 7-7 7 7"/> @break
         @case('chevron-down') <path d="m5 9 7 7 7-7"/> @break
         @case('table') <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10m6-10v10"/> @break
         @case('scan-line') <path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2M3 17v2a2 2 0 0 0 2 2h2m10 0h2a2 2 0 0 0 2-2v-2M7 12h10"/> @break
