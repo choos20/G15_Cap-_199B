@@ -41,6 +41,25 @@ class ReportController extends Controller
         }
     }
 
+    private function volunteerGuard(Request $request): void
+    {
+        abort_unless(in_array($request->user()->role, ['celp_head', 'coordinator', 'celp_secretary', 'csa_director'], true), 403, 'Not allowed');
+    }
+
+    private function volunteerInitiatorRoles(Request $request): array
+    {
+        return $request->user()->role === 'csa_director'
+            ? ['student_org']
+            : ['student_org', 'college_department'];
+    }
+
+    private function volunteerInitiators(Request $request)
+    {
+        return User::whereIn('role', $this->volunteerInitiatorRoles($request))
+            ->orderByRaw('COALESCE(organization_name, name)')
+            ->get(['id', 'name', 'organization_name', 'role']);
+    }
+
     private function sortOptions(string $report): array
     {
         return match ($report) {
@@ -535,16 +554,18 @@ class ReportController extends Controller
      */
     public function volunteers(Request $request)
     {
-        $this->guard($request);
+        $this->volunteerGuard($request);
         $sortOptions = $this->sortOptions('volunteers');
         $f = $this->filters($request, $sortOptions);
         $volunteerId = $request->query('volunteer') ?: null;
+        $initiatorRoles = $this->volunteerInitiatorRoles($request);
 
         $joins = DB::table('volunteer_applications as va')
             ->join('announcements as a', 'va.announcement_id', '=', 'a.id')
             ->join('users as u', 'va.user_id', '=', 'u.id')
             ->join('users as org', 'a.created_by', '=', 'org.id')
             ->where('va.status', 'approved')
+            ->whereIn('org.role', $initiatorRoles)
             ->select(
                 'u.id as volunteer_id', 'u.name', 'u.id_number', 'u.affiliation',
                 'a.title as activity', 'a.event_date', 'a.published_at',
@@ -579,6 +600,7 @@ class ReportController extends Controller
             ->join('projects as p', 'ap.project_id', '=', 'p.id')
             ->join('users as u', 'ap.user_id', '=', 'u.id')
             ->join('users as org', 'p.created_by', '=', 'org.id')
+            ->whereIn('org.role', $initiatorRoles)
             ->whereNotExists(function ($query) {
                 $query->selectRaw('1')
                     ->from('volunteer_applications as approved')
@@ -624,6 +646,7 @@ class ReportController extends Controller
             ->join('projects as p', 'ap.project_id', '=', 'p.id')
             ->join('users as org', 'p.created_by', '=', 'org.id')
             ->whereNull('ap.user_id')
+            ->whereIn('org.role', $initiatorRoles)
             ->select(
                 'ap.participant_name as name',
                 'ap.participant_id_number',
@@ -664,9 +687,19 @@ class ReportController extends Controller
         $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('volunteers'));
 
         // Anyone with an approved application or an assigned activity entry, for the picker.
-        $volunteers = User::where(function ($query) {
-                $query->whereIn('id', DB::table('volunteer_applications')->where('status', 'approved')->select('user_id'))
-                    ->orWhereIn('id', DB::table('project_participant_enrollments')->whereNotNull('user_id')->select('user_id'));
+        $volunteers = User::where(function ($query) use ($initiatorRoles) {
+                $query->whereIn('id', DB::table('volunteer_applications as applications')
+                    ->join('announcements as activities', 'activities.id', '=', 'applications.announcement_id')
+                    ->join('users as organizations', 'organizations.id', '=', 'activities.created_by')
+                    ->where('applications.status', 'approved')
+                    ->whereIn('organizations.role', $initiatorRoles)
+                    ->select('applications.user_id'))
+                    ->orWhereIn('id', DB::table('project_participant_enrollments as enrollments')
+                        ->join('projects as assigned_projects', 'assigned_projects.id', '=', 'enrollments.project_id')
+                        ->join('users as organizations', 'organizations.id', '=', 'assigned_projects.created_by')
+                        ->whereNotNull('enrollments.user_id')
+                        ->whereIn('organizations.role', $initiatorRoles)
+                        ->select('enrollments.user_id'));
             })
             ->orderBy('name')->get(['id', 'name', 'id_number']);
 
@@ -683,15 +716,20 @@ class ReportController extends Controller
             return $download;
         }
 
+        $sharedRoute = $request->routeIs('volunteer_records.index');
+
         return view('CELP.head.reports.volunteers', [
             'groups' => $rows->groupBy('name'),
             'rows' => $rows,
             'volunteers' => $volunteers,
             'volunteerId' => $volunteerId,
             'years' => $this->availableYears(),
-            'initiators' => $this->initiators(),
+            'initiators' => $this->volunteerInitiators($request),
             'f' => $f,
             'certifier' => $request->user(), 'sortOptions' => $sortOptions,
+            'pageTitle' => $sharedRoute ? 'Volunteer Records' : 'Activity participation record',
+            'pageSubtitle' => 'Approved volunteers and assigned activity participants',
+            'reportRoute' => $sharedRoute ? 'volunteer_records.index' : 'reports.volunteers',
         ]);
     }
 

@@ -397,4 +397,19 @@ class CsaReportsTest extends TestCase
             ->assertSee('4.00 / 5')
             ->assertSee('Overall benefit gained');
     }
+
+    public function test_staff_roles_can_view_shared_volunteer_records(): void
+    {
+        foreach (['celp_head', 'coordinator', 'celp_secretary', 'csa_director'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]))
+                ->get(route('volunteer_records.index'))
+                ->assertOk()
+                ->assertSee('Volunteer Records')
+                ->assertSee('Approved volunteers and assigned activity participants');
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'participant']))
+            ->get(route('volunteer_records.index'))
+            ->assertForbidden();
+    }
 }

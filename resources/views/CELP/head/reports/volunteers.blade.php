@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Activity participation record')
-@section('subtitle', 'Approved volunteers and assigned activity participants')
+@section('title', $pageTitle ?? 'Activity participation record')
+@section('subtitle', $pageSubtitle ?? 'Approved volunteers and assigned activity participants')
 
 @section('content')
     @php $individual = (bool) $volunteerId && $groups->count() === 1; @endphp
@@ -9,7 +9,7 @@
     @include('CELP.head.reports.partials.shell', [
         'reportTitle' => $individual
             ? 'Activity Participation Record — ' . $groups->keys()->first()
-            : 'Activity Participation Record (Consolidated)',
+            : (($pageTitle ?? null) === 'Volunteer Records' ? 'Volunteer Records' : 'Activity Participation Record (Consolidated)'),
     ])
 
     <form method="GET" class="rp-bar" data-print-options-filter-form>
@@ -53,7 +53,7 @@
         @include('CELP.head.reports.partials.sort-field')
         <div class="rp-actions">
             <button type="submit" class="rp-btn rp-btn-primary">Apply</button>
-            <x-report-export-menu :csv-url="route('reports.volunteers', array_merge(request()->query(), ['format' => 'csv']))" />
+            <x-report-export-menu :csv-url="route($reportRoute ?? 'reports.volunteers', array_merge(request()->query(), ['format' => 'csv']))" />
         </div>
     </form>
     <x-print-options-dialog report-key="celp-head.volunteers" :role="auth()->user()->role" />

@@ -6,7 +6,7 @@
     <x-ui-icon name="clock" :size="19" />
     <span>Proposal Tracking</span>
 </a>
-<details class="nav-group" @if(request()->routeIs('activities.index', 'activities.show', 'organizations.*', 'templates.*')) open @endif>
+<details class="nav-group" @if(request()->routeIs('activities.index', 'activities.show', 'organizations.*', 'templates.*', 'volunteer_records.*')) open @endif>
     <summary>
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 0 0 5z" fill="currentColor"/></svg>
         <span>Activities &amp; resources</span>
@@ -18,6 +18,10 @@
         </a>
         @include('partials.nav_organizations')
         @include('partials.nav_templates')
+        <a href="{{ route('volunteer_records.index') }}" class="{{ request()->routeIs('volunteer_records.*') ? 'active' : '' }}">
+            <x-ui-icon name="users" :size="16" />
+            <span>Volunteer Records</span>
+        </a>
     </div>
 </details>
 <a href="{{ route('csa.reports.index') }}" class="{{ request()->routeIs('csa.reports.*') ? 'active' : '' }}">

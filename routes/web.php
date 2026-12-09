@@ -1454,6 +1454,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/attendance', 'attendance')->name('reports.attendance');
         Route::get('/reports/volunteers', 'volunteers')->name('reports.volunteers');
         Route::get('/reports/evaluations', 'evaluations')->name('reports.evaluations');
+        Route::get('/volunteer-records', 'volunteers')->name('volunteer_records.index');
     });
 
     Route::post('/users/create', function (Request $request) {
