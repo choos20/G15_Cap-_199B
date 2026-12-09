@@ -60,7 +60,11 @@ class SystemAuditTrailTest extends TestCase
         $this->record($head, 'account.created', 'Created an account.');
         $this->record($head, 'project.advanced', 'Advanced a project.');
         $this->record($head, 'workflow.assignment_changed', 'Changed a workflow assignment.');
-        $this->record($head, 'evaluation_results.exported', 'Exported evaluation results.');
+        $this->record($head, 'evaluation_results.exported', 'Exported evaluation results.', [
+            'format' => 'docx',
+            'scope' => 'filtered_results',
+            'filters' => ['ay' => 'all', 'term' => null, 'sort' => 'date', 'direction' => 'desc'],
+        ]);
 
         $this->actingAs($head)
             ->get(route('audit.index'))
@@ -68,7 +72,12 @@ class SystemAuditTrailTest extends TestCase
             ->assertSee('4 entries')
             ->assertSee('Other')
             ->assertSee('evaluation_results.exported')
+            ->assertSee('Active filters')
+            ->assertSee('Academic year')
+            ->assertSee('Target / subject')
             ->assertSee('<table class="al-table">', false)
+            ->assertDontSee('>Audit Center</a>', false)
+            ->assertDontSee('"ay":"all"', false)
             ->assertDontSee('class="al-chips"', false);
 
         $this->actingAs($head)
@@ -88,7 +97,7 @@ class SystemAuditTrailTest extends TestCase
             ->assertForbidden();
     }
 
-    private function record(User $actor, string $action, string $summary): void
+    private function record(User $actor, string $action, string $summary, array $context = ['source' => 'test']): void
     {
         AuditLog::create([
             'actor_id' => $actor->id,
@@ -96,7 +105,7 @@ class SystemAuditTrailTest extends TestCase
             'actor_role' => $actor->role,
             'action' => $action,
             'summary' => $summary,
-            'context' => ['source' => 'test'],
+            'context' => $context,
         ]);
     }
 }

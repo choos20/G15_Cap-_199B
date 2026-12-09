@@ -13,6 +13,48 @@
             'project.advanced' => ['#ecfdf5', '#047857', 'Project advanced'],
             'project.returned' => ['#fef2f2', '#b91c1c', 'Project returned'],
         ];
+        $humanizeKey = static function (string $key): string {
+            return [
+                'ay' => 'Academic year',
+                'from' => 'From date',
+                'to' => 'To date',
+                'term' => 'Search term',
+                'respondent_type' => 'Respondent type',
+                'average_rating_min' => 'Minimum average rating',
+                'average_rating_max' => 'Maximum average rating',
+                'response_rate_min' => 'Minimum response rate',
+                'response_rate_max' => 'Maximum response rate',
+            ][$key] ?? \Illuminate\Support\Str::headline(str_replace('.', ' ', $key));
+        };
+        $humanizeValue = static function ($value): string {
+            if (is_bool($value)) {
+                return $value ? 'Yes' : 'No';
+            }
+
+            if (is_array($value)) {
+                return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+
+            $value = (string) $value;
+
+            return match (strtolower($value)) {
+                'all' => 'All',
+                'desc' => 'Newest first',
+                'asc' => 'Oldest first',
+                'filtered_results' => 'Filtered results',
+                'docx' => 'DOCX',
+                'xlsx' => 'XLSX',
+                'csv' => 'CSV',
+                default => $value,
+            };
+        };
+        $humanizeAction = static function (string $action): string {
+            return str_replace(
+                ['Csa', 'Mfa', 'Celp'],
+                ['CSA', 'MFA', 'CELP'],
+                \Illuminate\Support\Str::headline(str_replace(['.', '_'], ' ', $action))
+            );
+        };
     @endphp
 
     <style>
@@ -48,7 +90,7 @@
 
         .al-table-panel { overflow:hidden; padding:0; }
         .al-table-wrap { overflow-x:auto; }
-        .al-table { width:100%; min-width:760px; border-collapse:collapse; text-align:left; }
+        .al-table { width:100%; min-width:1100px; border-collapse:collapse; text-align:left; }
         .al-table th { padding:12px 16px; border-bottom:1px solid #e5ebe8; background:#f8faf9; color:#52665d; font-size:.7rem; letter-spacing:.05em; text-transform:uppercase; }
         .al-table td { padding:14px 16px; border-bottom:1px solid #eef2f0; color:#334155; vertical-align:top; font-size:.84rem; }
         .al-table tbody tr:last-child td { border-bottom:0; }
@@ -59,10 +101,19 @@
         .al-action { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:.74rem; font-weight:800; white-space:nowrap; }
         .al-action-key { display:block; margin-top:6px; color:#718079; font-size:.72rem; overflow-wrap:anywhere; }
         .al-summary { margin-top:6px; color:#0f172a; line-height:1.45; }
+        .al-category { display:inline-flex; padding:4px 8px; border:1px solid #dce8e1; border-radius:999px; background:#f4faf7; color:#0b6a4a; font-size:.7rem; font-weight:800; white-space:nowrap; }
+        .al-target { width:180px; color:#334155; line-height:1.45; }
+        .al-target strong { display:block; color:#0f172a; font-weight:700; }
+        .al-target small { display:block; margin-top:4px; color:#718079; font-size:.74rem; }
         .al-actor strong { display:block; color:#0f172a; font-weight:700; }
         .al-actor small { display:block; margin-top:3px; color:#52665d; font-size:.76rem; }
         .al-details { display:flex; flex-wrap:wrap; gap:6px; margin:0; }
         .al-detail { display:inline-flex; align-items:baseline; gap:4px; padding:5px 8px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; color:#475569; font-size:.74rem; line-height:1.35; }
+        .al-detail--group { display:block; flex-basis:100%; }
+        .al-detail--group > dt { margin-bottom:5px; }
+        .al-detail-items { display:flex; flex-wrap:wrap; gap:5px; }
+        .al-detail-item { display:inline-flex; gap:4px; padding:3px 6px; border:1px solid #e2e8f0; border-radius:6px; background:#fff; font-size:.71rem; }
+        .al-detail-item strong { color:#334155; }
         .al-detail dt { color:#334155; font-weight:800; }
         .al-detail dd { margin:0; overflow-wrap:anywhere; }
         .al-no-details { color:#94a3b8; }
@@ -80,7 +131,6 @@
 
     <div class="al-nav-shell">
         <nav class="al-nav" aria-label="Audit views">
-            <a href="{{ route('security.audit_center') }}">Audit Center</a>
             <a href="{{ route('login-audit.index') }}">Login &amp; Security Activity</a>
             <a class="is-current" href="{{ route('audit.index') }}" aria-current="page">System Audit Trail</a>
             <a href="{{ route('account.security') }}">My security</a>
@@ -138,12 +188,47 @@
             <div class="al-table-wrap">
                 <table class="al-table">
                     <thead>
-                        <tr><th scope="col">Date &amp; time</th><th scope="col">Action</th><th scope="col">Performed by</th><th scope="col">Details</th></tr>
+                        <tr><th scope="col">Date &amp; time</th><th scope="col">Category</th><th scope="col">Action</th><th scope="col">Target / subject</th><th scope="col">Performed by</th><th scope="col">Details</th></tr>
                     </thead>
                     <tbody>
                         @foreach($entries as $entry)
                             @php
-                                [$aBg, $aFg, $aLabel] = $actionTones[$entry->action] ?? ['#f1f5f9', '#334155', \Illuminate\Support\Str::headline($entry->action)];
+                                [$aBg, $aFg, $aLabel] = $actionTones[$entry->action] ?? ['#f1f5f9', '#334155', $humanizeAction($entry->action)];
+                                $category = str_starts_with($entry->action, 'account.')
+                                    ? 'Accounts'
+                                    : (str_starts_with($entry->action, 'project.')
+                                        ? 'Projects'
+                                        : (str_starts_with($entry->action, 'workflow.') ? 'Workflow' : 'Other'));
+                                $target = $entry->subject_label ?: match (true) {
+                                    str_starts_with($entry->action, 'account.') => 'Account',
+                                    str_starts_with($entry->action, 'project.') => 'Project',
+                                    str_starts_with($entry->action, 'workflow.') => 'Workflow assignment',
+                                    str_starts_with($entry->action, 'evaluation_results.') => 'Evaluation results',
+                                    default => '—',
+                                };
+                                $details = [];
+                                foreach ((array) $entry->context as $key => $value) {
+                                    if ($value === null || $value === '') {
+                                        continue;
+                                    }
+
+                                    if (is_array($value)) {
+                                        $nested = [];
+                                        foreach ($value as $nestedKey => $nestedValue) {
+                                            if ($nestedValue !== null && $nestedValue !== '') {
+                                                $nested[] = ['label' => $humanizeKey((string) $nestedKey), 'value' => $humanizeValue($nestedValue)];
+                                            }
+                                        }
+
+                                        if ($nested !== []) {
+                                            $details[] = ['label' => $key === 'filters' ? 'Active filters' : $humanizeKey((string) $key), 'items' => $nested];
+                                        }
+
+                                        continue;
+                                    }
+
+                                    $details[] = ['label' => $humanizeKey((string) $key), 'value' => $humanizeValue($value)];
+                                }
                             @endphp
                             <tr>
                                 <td class="al-when">
@@ -151,20 +236,34 @@
                                     <span>{{ $entry->created_at->format('g:i A') }}</span>
                                     <small>{{ $entry->created_at->diffForHumans() }}</small>
                                 </td>
+                                <td><span class="al-category">{{ $category }}</span></td>
                                 <td>
                                     <span class="al-action" style="background:{{ $aBg }}; color:{{ $aFg }}">{{ $aLabel }}</span>
                                     <span class="al-action-key">{{ $entry->action }}</span>
                                     <div class="al-summary">{{ $entry->summary }}</div>
+                                </td>
+                                <td class="al-target">
+                                    <strong>{{ $target }}</strong>
+                                    @if($entry->subject_id)<small>ID {{ $entry->subject_id }}</small>@endif
                                 </td>
                                 <td class="al-actor">
                                     <strong>{{ $entry->actor_name }}</strong>
                                     @if($entry->actor_role)<small>{{ role_label($entry->actor_role) }}</small>@endif
                                 </td>
                                 <td>
-                                    @if(!empty($entry->context))
+                                    @if($details !== [])
                                         <dl class="al-details">
-                                            @foreach($entry->context as $key => $value)
-                                                <div class="al-detail"><dt>{{ ucfirst(str_replace('_', ' ', $key)) }}</dt><dd>{{ is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $value }}</dd></div>
+                                            @foreach($details as $detail)
+                                                @if(isset($detail['items']))
+                                                    <div class="al-detail al-detail--group">
+                                                        <dt>{{ $detail['label'] }}</dt>
+                                                        <dd class="al-detail-items">
+                                                            @foreach($detail['items'] as $item)<span class="al-detail-item"><strong>{{ $item['label'] }}:</strong> {{ $item['value'] }}</span>@endforeach
+                                                        </dd>
+                                                    </div>
+                                                @else
+                                                    <div class="al-detail"><dt>{{ $detail['label'] }}</dt><dd>{{ $detail['value'] }}</dd></div>
+                                                @endif
                                             @endforeach
                                         </dl>
                                     @else
