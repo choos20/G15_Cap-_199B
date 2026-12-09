@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Login audit logs')
+@section('title', 'Login & Security Activity')
 @section('subtitle', $scopeLabel)
 
 @section('content')
@@ -13,6 +13,9 @@
         .la-security-link { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:9px 14px; border:1px solid #087f5b; border-radius:10px; color:#fff; background:#087f5b; text-decoration:none; font-size:16px; font-weight:700; white-space:nowrap; }
         .la-security-link:hover { border-color:#066b4c; background:#066b4c; color:#fff; }
         .la-security-link:focus-visible { outline:3px solid #1D4ED8; outline-offset:2px; }
+        .la-hero-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+        .la-security-link.la-security-link--secondary { border-color:#cfe5dc; color:#065f46; background:#fff; font-size:.84rem; }
+        .la-security-link.la-security-link--secondary:hover { border-color:#86efac; background:#f0fdf4; color:#065f46; }
         .la-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
         .la-stat { padding:16px 18px; border:1px solid #e5e7eb; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
         .la-stat-label { color:#52665d; font-size:.76rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
@@ -67,7 +70,13 @@
                 <p>Review sign-in patterns for the accounts covered by your role. Passwords and submitted login identifiers are never stored in these records.</p>
             </div>
         </div>
-        <a class="la-security-link" href="{{ route('account.security') }}">My security</a>
+        <div class="la-hero-actions">
+            <a class="la-security-link la-security-link--secondary" href="{{ route('security.audit_center') }}">Audit Center</a>
+            @if(auth()->user()?->role === 'celp_head')
+                <a class="la-security-link la-security-link--secondary" href="{{ route('audit.index') }}">System Audit Trail</a>
+            @endif
+            <a class="la-security-link" href="{{ route('account.security') }}">My security</a>
+        </div>
     </section>
 
     <div class="la-stats">

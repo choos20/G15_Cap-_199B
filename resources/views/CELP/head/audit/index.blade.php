@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Audit Log')
+@section('title', 'System Audit Trail')
 @section('subtitle', 'Who changed what, and when')
 
 @section('content')
@@ -16,6 +16,10 @@
     @endphp
 
     <style>
+        .al-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+        .al-nav a { display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:8px 13px; border:1px solid #dce5e0; border-radius:9px; background:#fff; color:#315247; font-size:.82rem; font-weight:750; text-decoration:none; }
+        .al-nav a:hover { border-color:#9ed7bf; background:#f0fdf7; color:#0b6a4a; }
+        .al-nav a.is-current { border-color:#0b6a4a; background:#0b6a4a; color:#fff; }
         .al-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
         .al-search { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #e2e8f0; border-radius:999px; padding:8px 14px; min-width:0; width:min(100%,360px); }
         .al-search input { border:none; outline:none; font:inherit; font-size:0.92rem; width:100%; background:transparent; color:#0f172a; }
@@ -42,6 +46,13 @@
         .al-empty { padding:48px; text-align:center; color:#52665d; }
         @media (max-width:640px) { .al-entry { flex-direction:column; gap:8px; } .al-when { width:auto; } }
     </style>
+
+    <nav class="al-nav" aria-label="Audit views">
+        <a href="{{ route('security.audit_center') }}">Audit Center</a>
+        <a href="{{ route('login-audit.index') }}">Login &amp; Security Activity</a>
+        <a class="is-current" href="{{ route('audit.index') }}" aria-current="page">System Audit Trail</a>
+        <a href="{{ route('account.security') }}">My security</a>
+    </nav>
 
     <div class="al-toolbar">
         <form method="GET" action="{{ route('audit.index') }}" class="al-search">

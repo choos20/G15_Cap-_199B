@@ -43,6 +43,7 @@ use App\Models\User;
 use App\Services\AccountProfileUpdater;
 use App\Services\AuthenticationProtection;
 use App\Services\LoginActivityRecorder;
+use App\Services\LoginActivityAccess;
 use App\Services\LoginCaptcha;
 use App\Services\MfaService;
 use App\Services\WorkflowAssignmentService;
@@ -1314,6 +1315,14 @@ Route::middleware('auth')->group(function () {
         ->name('account.mfa.disable');
     Route::get('/audit/login-activity', [LoginActivityController::class, 'audit'])
         ->name('login-audit.index');
+
+    Route::get('/security/audit-center', function (Request $request) {
+        abort_unless(LoginActivityAccess::canViewAudit($request->user()), 403, 'Not allowed');
+
+        return view('security.audit_center', [
+            'canViewSystemAudit' => $request->user()->role === 'celp_head',
+        ]);
+    })->name('security.audit_center');
 
     Route::get('/account/privacy', function (Request $request) {
         return view('privacy.notice', ['privacyAccepted' => $request->user()->privacy_notice_accepted_at !== null]);

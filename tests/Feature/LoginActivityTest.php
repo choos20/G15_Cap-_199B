@@ -160,6 +160,29 @@ class LoginActivityTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_audit_center_separates_login_activity_from_system_audit_trail(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $director = User::factory()->create(['role' => 'csa_director']);
+        $participant = User::factory()->create(['role' => 'participant']);
+
+        $this->actingAs($head)
+            ->get(route('security.audit_center'))
+            ->assertOk()
+            ->assertSee('Login &amp; Security Activity', false)
+            ->assertSee('System Audit Trail');
+
+        $this->actingAs($director)
+            ->get(route('security.audit_center'))
+            ->assertOk()
+            ->assertSee('Login &amp; Security Activity', false)
+            ->assertDontSee('System Audit Trail');
+
+        $this->actingAs($participant)
+            ->get(route('security.audit_center'))
+            ->assertForbidden();
+    }
+
     public function test_protected_user_can_view_personal_security_pages_before_mfa_enrollment(): void
     {
         $head = User::factory()->create(['role' => 'celp_head']);

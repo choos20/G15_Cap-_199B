@@ -250,7 +250,7 @@
 
                 <x-sidebar-link route="account.security" icon="user-lock"
                     label="Security"
-                    :patterns="['account.*', 'login-audit.*']" />
+                    :patterns="['account.*', 'login-audit.*', 'security.audit_center', 'audit.index']" />
         </nav>
 
         <div class="sidebar-footer">
