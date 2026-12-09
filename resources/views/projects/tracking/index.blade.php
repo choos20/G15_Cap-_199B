@@ -65,12 +65,10 @@
                         @endforeach
                     </tbody>
                 </table>
-                @if($projects->hasPages())
                     <nav class="pt-pagination" aria-label="Proposal tracking pages">
                         <span>Showing {{ $projects->firstItem() }}–{{ $projects->lastItem() }} of {{ $projects->total() }}</span>
                         <div>@if($projects->onFirstPage())<span class="pt-button" aria-disabled="true">Previous</span>@else<a class="pt-button" rel="prev" href="{{ $projects->previousPageUrl() }}">Previous</a>@endif<span>Page {{ $projects->currentPage() }} of {{ $projects->lastPage() }}</span>@if($projects->hasMorePages())<a class="pt-button" rel="next" href="{{ $projects->nextPageUrl() }}">Next</a>@else<span class="pt-button" aria-disabled="true">Next</span>@endif</div>
                     </nav>
-                @endif
             @endif
         </section>
     </div>
