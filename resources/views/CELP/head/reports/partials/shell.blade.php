@@ -15,6 +15,7 @@
     .rp-bar--volunteers .rp-field:nth-child(8),
     .rp-bar--volunteers .rp-field:nth-child(9) { flex-basis:185px; }
     .rp-bar--volunteers .rp-field label { min-height:1.15em; white-space:nowrap; line-height:1.2; }
+    .rp-bar--volunteers .rp-field select { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .rp-bar--volunteers .rp-actions { margin-left:0; flex:0 0 auto; flex-wrap:nowrap; }
     .rp-field { display:flex; flex:1 1 150px; min-width:0; max-width:100%; flex-direction:column; gap:5px; }
     .rp-field label { font-size:0.74rem; font-weight:700; color:#5b7067; text-transform:uppercase; letter-spacing:0.04em; }
