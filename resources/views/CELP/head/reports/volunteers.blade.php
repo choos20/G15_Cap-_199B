@@ -26,7 +26,7 @@
             : (($pageTitle ?? null) === 'Volunteer Records' ? 'Volunteer Records' : 'Activity Participation Record (Consolidated)'),
     ])
 
-    <form method="GET" class="rp-bar" data-print-options-filter-form>
+    <form method="GET" class="rp-bar rp-bar--volunteers" data-print-options-filter-form>
         <div class="rp-field">
             <label for="volunteer">Participant</label>
             <select name="volunteer" id="volunteer">
