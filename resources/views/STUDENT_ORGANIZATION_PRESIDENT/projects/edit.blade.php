@@ -13,7 +13,9 @@
         }
         .upload-card {
             width:100%;
-            margin:0;
+            max-width:680px;
+            margin:0 auto;
+            box-sizing:border-box;
             background:#ffffff;
             border:1px solid #e2e8f0;
             border-radius:var(--page-card-radius, 15px);
@@ -26,7 +28,7 @@
             letter-spacing:-0.02em;
             color:#0f172a;
         }
-        .proposal-content { width:100%; max-width:840px; margin-inline:auto; }
+        .proposal-content { width:100%; max-width:none; margin-inline:auto; }
         .upload-card > form { width:100%; max-width:none; margin:0; }
         .upload-card .intro {
             margin:0 0 24px;

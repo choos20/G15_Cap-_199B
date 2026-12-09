@@ -20,7 +20,7 @@
 
 @once
     <style>
-        .dw-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:0;min-height:124px;box-sizing:border-box;padding:22px 26px;overflow:hidden;border:1px solid #d5e9dd;border-radius:16px;background:#f5fbf7;box-shadow:0 3px 12px rgba(20,83,70,.035)}
+        .dw-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:0;min-height:124px;box-sizing:border-box;padding:22px 26px;overflow:hidden;border:1px solid #d5e9dd;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(20,83,70,.035)}
         .dw-copy{min-width:0;max-width:710px}.dw-workspace{margin:0 0 7px;color:#08734e;font-size:.66rem;font-weight:700;letter-spacing:.1em;line-height:1.4;text-transform:uppercase}
         .dw-title{margin:0;color:#143d33;font-size:clamp(1.15rem,2vw,1.45rem);font-weight:700;letter-spacing:-.025em;line-height:1.35;overflow-wrap:anywhere}
         .dw-message{max-width:650px;margin:7px 0 0;color:#506c61;font-size:.83rem;line-height:1.6}
