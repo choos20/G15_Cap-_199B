@@ -13,7 +13,7 @@
     $preservedQuery = request()->except([$pageName, 'per_page']);
 @endphp
 
-@if($paginator && $paginator->hasPages())
+@if($paginator && ($paginator->hasPages() || $paginator->total() > 0))
     @once
         <style>
             .pl-pagination { display:flex; align-items:center; justify-content:flex-end; gap:14px; flex-wrap:wrap; margin-top:18px; }
