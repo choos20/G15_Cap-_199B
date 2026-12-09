@@ -50,6 +50,7 @@
         .nav .nav-group-links a svg{width:16px; height:16px; flex:0 0 16px; color:#9ab9ae; opacity:0.9}
         .nav .nav-group-links a:hover svg,.nav .nav-group-links a.active svg{color:#d1fae5; opacity:1}
         .nav .nav-group-links a:hover{transform:none}
+        .nav .nav-group-links a.proposal-tracking-link:hover{transform:translateX(2px)}
         .nav .nav-group-links a.active{background:rgba(8,124,91,0.4); border-color:rgba(110,231,183,0.2); color:#fff; box-shadow:none}
         .nav .nav-group-links a.active::before{top:7px; bottom:7px}
         .sidebar-footer{margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1); font-size:0.9rem; color:#e6f7f2}
