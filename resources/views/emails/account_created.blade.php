@@ -14,7 +14,7 @@
                                 <td style="padding:30px 32px 28px; border-top:3px solid #0b6a4a; border-radius:12px 12px 0 0;">
                                     <p style="margin:0 0 8px; color:#52665d; font-size:12px; line-height:1.5; font-weight:700; letter-spacing:1px; text-transform:uppercase;">Account details</p>
                                     <h1 style="margin:0 0 14px; color:#111827; font-size:24px; line-height:1.3; font-weight:700;">Welcome to {{ config('app.name') }}</h1>
-                                    <p style="margin:0 0 22px; color:#475569; font-size:15px; line-height:1.65;">Hi {{ $userData['name'] }}, your account is ready. Use the details below to sign in.</p>
+                                    <p style="margin:0 0 22px; color:#475569; font-size:15px; line-height:1.65;">Hi {{ $userData['name'] }}, your account is ready. Use the details below to sign in, then complete email verification before accessing ProjectLink.</p>
 
                                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; margin:0 0 22px; border:1px solid #e5e7eb; border-radius:8px;">
                                         <tr>
@@ -36,7 +36,7 @@
                                         <div style="margin:0 0 12px; padding:16px; background-color:#f8fafc; border:1px solid #dbe3ea; border-radius:8px; text-align:center;">
                                             <span style="color:#0b6a4a; font-family:Consolas,'Courier New',monospace; font-size:22px; line-height:1.5; font-weight:700; letter-spacing:2px; word-break:break-all; overflow-wrap:anywhere;">{{ $plainPassword }}</span>
                                         </div>
-                                        <p style="margin:0 0 22px; color:#52665d; font-size:13px; line-height:1.6;">For your security, sign in and change this password as soon as possible. Do not share it with anyone.</p>
+                                        <p style="margin:0 0 22px; color:#52665d; font-size:13px; line-height:1.6;">For your security, sign in, enter the verification code sent to this mailbox, and change this temporary password as soon as possible. Do not share it with anyone.</p>
                                     @endif
 
                                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0;">

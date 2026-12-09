@@ -390,7 +390,7 @@
     @if($canManageProfilePhoto)
         <section class="card cu-photo-card" aria-labelledby="managed-photo-title">
             <div class="cu-photo-current" id="cu-profile-photo-preview">
-                <x-profile-avatar :name="$user->name" :photo-url="$userProfilePhotoUrl" :size="76" />
+                <x-profile-avatar :name="$user->name" :photo-url="$userProfilePhotoUrl" :size="76" :viewable="true" />
             </div>
             <div class="cu-photo-copy">
                 <h3 class="cu-photo-title" id="managed-photo-title">Profile photo</h3>

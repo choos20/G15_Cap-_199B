@@ -731,7 +731,7 @@ class ParticipantIdAccountEditTest extends TestCase
         $editor = User::factory()->create(['role' => 'coordinator']);
         $payload = [
             'username' => 'catalog.student', 'firstname' => 'Catalog', 'lastname' => 'Student',
-            'email' => 'catalog.student@example.com', 'email_confirmation' => 'catalog.student@example.com',
+            'email' => 'catalog.student@gmail.com', 'email_confirmation' => 'catalog.student@gmail.com',
             'role' => 'participant', 'participant_type' => 'student', 'id_number' => '000765',
             'affiliation' => 'COECS', 'program' => 'BSBA',
             'privacy_notice_shown' => '1',
@@ -749,6 +749,7 @@ class ParticipantIdAccountEditTest extends TestCase
         $this->assertDatabaseHas('users', ['username' => 'catalog.student', 'participant_type' => 'student', 'affiliation' => 'COECS', 'program' => 'BSIT', 'id_number' => '000765']);
         $created = User::where('username', 'catalog.student')->firstOrFail();
         $this->assertTrue((bool) $created->must_change_password);
+        $this->assertNull($created->email_verified_at);
         Mail::assertSent(AccountCreated::class, fn (AccountCreated $mail) =>
             strlen($mail->plainPassword) === 8 && \Illuminate\Support\Facades\Hash::check($mail->plainPassword, $created->password)
         );
@@ -762,6 +763,30 @@ class ParticipantIdAccountEditTest extends TestCase
         );
     }
 
+    public function test_account_creation_rejects_an_email_domain_that_cannot_receive_mail(): void
+    {
+        $editor = User::factory()->create(['role' => 'coordinator']);
+        $payload = [
+            'username' => 'invalid.domain.student',
+            'firstname' => 'Invalid',
+            'lastname' => 'Domain',
+            'email' => 'invalid.domain.student@not-a-real-projectlink-domain.invalid',
+            'email_confirmation' => 'invalid.domain.student@not-a-real-projectlink-domain.invalid',
+            'role' => 'participant',
+            'participant_type' => 'student',
+            'id_number' => '000999',
+            'affiliation' => 'COECS',
+            'program' => 'BSBA',
+            'privacy_notice_shown' => '1',
+        ];
+
+        $this->actingAs($editor)
+            ->post(route('users.store'), $payload)
+            ->assertSessionHasErrors('email');
+
+        $this->assertDatabaseMissing('users', ['username' => 'invalid.domain.student']);
+    }
+
     public function test_office_acronym_is_optional_and_saved_in_uppercase_for_staff_accounts(): void
     {
         Mail::fake();
@@ -772,12 +797,12 @@ class ParticipantIdAccountEditTest extends TestCase
         ]);
         $common = [
             'firstname' => 'CELP', 'lastname' => 'Reviewer',
-            'email_confirmation' => 'reviewer@example.com',
+            'email_confirmation' => 'reviewer@gmail.com',
             'organization_name' => 'Center for Community Extension, Linkages, and Partnerships',
         ];
 
         $this->actingAs($head)->post(route('users.store'), array_merge($common, [
-            'username' => 'celp.secretary', 'email' => 'reviewer@example.com',
+            'username' => 'celp.secretary', 'email' => 'reviewer@gmail.com',
             'role' => 'celp_secretary', 'office_acronym' => '  cElP  ',
         ]))->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
 
@@ -787,8 +812,8 @@ class ParticipantIdAccountEditTest extends TestCase
         ]);
 
         $this->post(route('users.store'), array_merge($common, [
-            'username' => 'celp.coordinator', 'email' => 'coordinator@example.com',
-            'email_confirmation' => 'coordinator@example.com', 'role' => 'coordinator',
+            'username' => 'celp.coordinator', 'email' => 'coordinator@gmail.com',
+            'email_confirmation' => 'coordinator@gmail.com', 'role' => 'coordinator',
             'office_acronym' => 'CELP',
         ]))->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
 
@@ -798,8 +823,8 @@ class ParticipantIdAccountEditTest extends TestCase
         ]);
 
         $this->post(route('users.store'), array_merge($common, [
-            'username' => 'csa.director', 'email' => 'csa@example.com',
-            'email_confirmation' => 'csa@example.com', 'role' => 'csa_director',
+            'username' => 'csa.director', 'email' => 'csa@gmail.com',
+            'email_confirmation' => 'csa@gmail.com', 'role' => 'csa_director',
         ]))->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
 
         $this->assertDatabaseHas('users', [

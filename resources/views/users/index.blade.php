@@ -469,7 +469,7 @@
                         <tr class="ua-row" data-role="{{ $u->role }}" data-name="{{ mb_strtolower((string) $u->name) }}" data-created-at="{{ optional($u->created_at)->timestamp ?? 0 }}" data-org-classification="{{ $u->role === 'student_org' ? ($u->org_classification ?? '') : '' }}" data-affiliation="{{ $u->role === 'participant' ? (filled($u->affiliation) ? mb_strtolower(trim((string) $u->affiliation)) : '_unspecified') : '' }}" data-program="{{ $u->role === 'participant' ? \App\Support\AcademicCatalog::key($u->program) : '' }}" data-assignment="{{ $assignmentByUserId->has((int) $u->id) ? $u->id : 'none' }}">
                             <td data-label="Name">
                                 <div class="ua-name-cell">
-                                    <x-profile-avatar :name="$u->name" :photo-url="$u->accountAvatarUrl()" :size="38" />
+                                    <x-profile-avatar :name="$u->name" :photo-url="$u->accountAvatarUrl()" :size="38" :viewable="true" />
                                     <span style="font-weight:600; color:#0f172a">{{ $u->name }}</span>
                                 </div>
                             </td>

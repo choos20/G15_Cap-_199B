@@ -345,7 +345,7 @@
                         @endif
                         @foreach($org->officers as $officer)
                             <div class="ab-officer">
-                                <x-profile-avatar :name="$officer->name" :photo-url="$officer->avatarUrl()" :size="42" />
+                            <x-profile-avatar :name="$officer->name" :photo-url="$officer->avatarUrl()" :size="42" :viewable="true" />
                                 <div style="flex:1; min-width:0">
                                     <div class="ab-of-name">{{ $officer->name }}</div>
                                     <div class="ab-of-pos">

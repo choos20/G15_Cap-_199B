@@ -200,8 +200,8 @@ if (! function_exists('dashboard_route_for')) {
  *
  * Open by default: not everyone being registered has an institutional mailbox,
  * and rejecting a personal address would leave those people unable to be
- * enrolled at all. Typos are caught instead by the retyped confirmation field
- * and by `email:rfc`, which checks the address format.
+ * enrolled at all. Typos are caught by the retyped confirmation field,
+ * `email:rfc,dns`, and the first-sign-in OTP check.
  *
  * Restrict again in .env if a policy ever requires it:
  *     ACCOUNT_EMAIL_DOMAINS=hnu.edu.ph            (one domain)
@@ -852,9 +852,10 @@ Route::get('/password/forgot', function () {
 
 Route::post('/password/forgot', function (Request $request) {
     $request->validate([
-        'email' => ['required', 'email', 'exists:users,email'],
+        'email' => ['required', 'email:rfc,dns', 'exists:users,email'],
     ], [
         'email.email' => 'Please enter a valid email address.',
+        'email.dns' => 'That email domain cannot receive mail. Check the spelling and try again.',
     ]);
 
     $user = User::where('email', $request->email)->first();
@@ -1490,12 +1491,11 @@ Route::middleware('auth')->group(function () {
             abort(403, 'You are not authorized to create accounts.');
         }
 
-        // Institutional and personal addresses are both accepted. `email:rfc`
-        // checks the address format, and the retyped confirmation
-        // catches a mistyped mailbox — the two together are what stand in for the
-        // OTP step these staff-created accounts deliberately skip.
+        // Institutional and personal addresses are both accepted. RFC + DNS
+        // validation catches malformed or non-mail domains, confirmation catches
+        // mismatched input, and the existing login OTP verifies mailbox control.
         $domains = allowed_account_email_domains();
-        $emailRules = ['required', 'email:rfc', 'max:255', 'unique:users,email', 'confirmed'];
+        $emailRules = ['required', 'email:rfc,dns', 'max:255', 'unique:users,email', 'confirmed'];
         if ($domains) {
             $emailRules[] = 'ends_with:'.implode(',', array_map(fn ($d) => '@'.$d, $domains));
         }
@@ -1575,6 +1575,7 @@ Route::middleware('auth')->group(function () {
         }
         $request->validate($creationRules, [
             'email.email' => 'That email address does not exist or its domain cannot receive mail. Please check the spelling.',
+            'email.dns' => 'That email domain cannot receive mail. Please check the spelling.',
             'email.confirmed' => 'The two email addresses do not match. Please retype it to confirm.',
             'email.ends_with' => "Accounts must use an institutional address ending in {$domainList}.",
             'email.unique' => 'That email address is already registered to another account.',
@@ -1652,9 +1653,9 @@ Route::middleware('auth')->group(function () {
             'year_graduated' => $request->input('role') === 'participant' && $request->input('participant_type') === 'alumni'
                 ? $request->input('year_graduated') : null,
             'is_active' => true,
-            // Admin-vouched accounts skip the OTP challenge: the creating
-            // admin already confirms the recipient's identity and role.
-            'email_verified_at' => now(),
+            // Staff-created accounts must complete the existing email OTP gate
+            // on first sign-in; the creator cannot prove mailbox ownership.
+            'email_verified_at' => null,
         ];
         if (in_array($request->input('role'), User::OFFICE_ACCOUNT_ROLES, true)) {
             $accountAttributes['office_acronym'] = $request->office_acronym;

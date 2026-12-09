@@ -84,7 +84,7 @@
                     <div class="wa-assignee" aria-label="Current reviewer">
                         @if($item['assignee'])
                             <div class="wa-assignee-person">
-                                <x-profile-avatar :name="$item['assignee']->name" :photo-url="$item['assignee']->profilePhotoUrl()" :size="42" />
+                                <x-profile-avatar :name="$item['assignee']->name" :photo-url="$item['assignee']->profilePhotoUrl()" :size="42" :viewable="true" />
                                 <div>
                                     <strong>{{ $item['assignee']->name }}</strong>
                                     <span>{{ $item['assignee']->email }}</span>

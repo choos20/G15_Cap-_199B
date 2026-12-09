@@ -132,14 +132,14 @@
                 <span class="ac-sr-only" role="status" aria-live="polite">Account created</span>
                 <h1 class="ac-title ac-animate" id="account-created-heading" tabindex="-1" style="--ac-step:0">Account created</h1>
                 <p class="ac-lede ac-animate" style="--ac-step:1">
-                    {{ $created->first_name ?: $created->name }} can sign in right away with the password sent to their email.
-                    No verification code is needed — you vouched for this account by creating it.
+                    {{ $created->first_name ?: $created->name }} received temporary sign-in details by email.
+                    They must verify control of this mailbox with a one-time code before accessing ProjectLink.
                 </p>
 
                 <section class="ac-summary ac-animate" style="--ac-step:2" aria-label="Created account summary">
                     <div class="ac-summary-head">
                         <div class="ac-avatar-wrap">
-                            <x-profile-avatar :name="$created->name" :photo-url="$created->accountAvatarUrl()" :size="52" />
+                            <x-profile-avatar :name="$created->name" :photo-url="$created->accountAvatarUrl()" :size="52" :viewable="true" />
                             <span class="ac-status-dot" aria-label="Active"></span>
                         </div>
                         <div class="ac-summary-identity">
@@ -154,7 +154,7 @@
                         @if(filled($created->username))
                             <div class="ac-row"><dt>Nickname</dt><dd>{{ $created->username }}</dd></div>
                         @endif
-                        <div class="ac-row"><dt>Status</dt><dd><span class="ac-row-status">{{ ($created->is_active ?? true) ? 'Active' : 'Inactive' }}</span></dd></div>
+                        <div class="ac-row"><dt>Status</dt><dd><span class="ac-row-status">{{ ($created->is_active ?? true) ? 'Active · Email verification required' : 'Inactive' }}</span></dd></div>
                     </dl>
                 </section>
 
@@ -171,14 +171,14 @@
                     <span class="ac-step-line" aria-hidden="true"></span>
                     <div class="ac-step">
                         <span class="ac-step-marker" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m6 12 4 4 8-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                        <span class="ac-step-label">Ready to sign in</span>
+                        <span class="ac-step-label">Verify email before sign-in</span>
                     </div>
                 </div>
 
                 @if($mailed)
                     <div class="ac-note ac-note-ok ac-animate" style="--ac-step:4">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18v12H3V6zm0 0l9 7 9-7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-                        <span class="ac-note-copy">Their sign-in details were emailed to <strong>{{ $created->email }}</strong>.</span>
+                        <span class="ac-note-copy">Their sign-in details were emailed to <strong>{{ $created->email }}</strong>. On first sign-in, ProjectLink will send a verification code to that address.</span>
                     </div>
                 @else
                     <div class="ac-note ac-note-warn ac-animate" style="--ac-step:4">

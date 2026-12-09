@@ -99,14 +99,15 @@ class AccountProfileUpdater
         }
 
         if ($canChangeEmail) {
+            $emailChanged = is_string($request->input('email'))
+                && strcasecmp($user->email, trim($request->input('email'))) !== 0;
             $rules['email'] = [
                 'required',
-                'email:rfc',
+                $emailChanged ? 'email:rfc,dns' : 'email:rfc',
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ];
-            if (is_string($request->input('email'))
-                && strcasecmp($user->email, trim($request->input('email'))) !== 0) {
+            if ($emailChanged) {
                 $rules['email'][] = 'confirmed';
             }
             if ($domains = allowed_account_email_domains()) {
