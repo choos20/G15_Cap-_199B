@@ -1067,13 +1067,26 @@ Route::middleware('auth')->group(function () {
             abort(403, 'Not allowed');
         }
 
+        $allowedScopes = ['account', 'project', 'workflow', 'other'];
         $scope = $request->query('scope');
+        $scope = in_array($scope, $allowedScopes, true) ? $scope : null;
         $term = trim((string) $request->query('q', ''));
 
         $entries = AuditLog::query()
             ->with('actor')
-            ->when(in_array($scope, ['account', 'project', 'workflow'], true),
-                fn ($q) => $q->where('action', 'like', $scope.'.%'))
+            ->when($scope, function ($q) use ($scope) {
+                if ($scope === 'other') {
+                    $q->where(function ($inner) {
+                        $inner->where('action', 'not like', 'account.%')
+                            ->where('action', 'not like', 'project.%')
+                            ->where('action', 'not like', 'workflow.%');
+                    });
+
+                    return;
+                }
+
+                $q->where('action', 'like', $scope.'.%');
+            })
             ->when($term !== '', function ($q) use ($term) {
                 $needle = '%'.mb_strtolower($term).'%';
                 $q->where(function ($inner) use ($needle) {
@@ -1086,18 +1099,20 @@ Route::middleware('auth')->group(function () {
             ->paginate(25)
             ->withQueryString();
 
+        $totalEntries = AuditLog::count();
         $scopeCounts = [
             'account' => AuditLog::where('action', 'like', 'account.%')->count(),
             'project' => AuditLog::where('action', 'like', 'project.%')->count(),
             'workflow' => AuditLog::where('action', 'like', 'workflow.%')->count(),
         ];
+        $scopeCounts['other'] = max(0, $totalEntries - array_sum($scopeCounts));
 
         return view('CELP.head.audit.index', [
             'entries' => $entries,
             'scope' => $scope,
             'term' => $term,
             'scopeCounts' => $scopeCounts,
-            'totalEntries' => array_sum($scopeCounts),
+            'totalEntries' => $totalEntries,
         ]);
     })->name('audit.index');
 
