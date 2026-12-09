@@ -23,12 +23,15 @@
         .od-chip.is-on { background:#0b6a4a; border-color:#0b6a4a; color:#fff; }
 
         .od-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); grid-auto-rows:1fr; gap:16px; }
-        .od-card { display:flex; min-width:0; height:100%; flex-direction:column; background:#fff; border-radius:16px; padding:24px;
+        .od-card { position:relative; display:flex; min-width:0; height:100%; flex-direction:column; background:#fff; border-radius:16px; padding:24px;
                    box-shadow:0 6px 18px rgba(11,42,42,0.06); text-decoration:none; color:inherit;
-                   transition:box-shadow 180ms ease, transform 180ms ease; }
-        .od-card:hover { box-shadow:0 14px 30px rgba(11,42,42,0.12); transform:translateY(-2px); }
+                   animation:od-card-enter 420ms cubic-bezier(.2,.75,.25,1) both; animation-delay:var(--od-card-delay,0ms);
+                   transition:box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease; }
+        .od-card:hover, .od-card:focus-visible { box-shadow:0 14px 30px rgba(11,42,42,0.12); transform:translateY(-3px); }
+        .od-card:focus-visible { outline:3px solid rgba(11,106,74,.28); outline-offset:3px; }
+        .od-card:hover .od-head > [aria-hidden="true"], .od-card:focus-visible .od-head > [aria-hidden="true"] { transform:rotate(2deg) scale(1.04); }
         .od-head { display:flex; min-height:76px; align-items:center; gap:14px; }
-        .od-head > [aria-hidden="true"] { width:60px !important; height:60px !important; flex:0 0 60px !important; }
+        .od-head > [aria-hidden="true"] { width:60px !important; height:60px !important; flex:0 0 60px !important; transition:transform 220ms ease; }
         .od-head > [aria-hidden="true"] img { object-fit:contain !important; }
         .od-head > div { min-width:0; }
         .od-name { font-weight:700; font-size:1.02rem; color:#0f172a; line-height:1.35; text-align:left; overflow-wrap:anywhere; }
@@ -39,11 +42,39 @@
         .od-tag { background:#ecfdf5; color:#047857; font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:999px; }
         .od-foot { display:flex; align-items:center; gap:14px; margin-top:auto; padding-top:14px;
                    border-top:1px solid #f1f5f9; color:#5b7067; font-size:0.8rem; font-weight:600; }
+        .od-card-cta { display:flex; align-items:center; justify-content:flex-end; gap:4px; min-height:18px; margin-top:10px;
+                       color:#0b6a4a; font-size:.78rem; font-weight:750; opacity:0; transform:translateX(-5px);
+                       transition:opacity 160ms ease, transform 160ms ease; }
+        .od-card-cta span { font-size:1rem; line-height:1; }
+        .od-card:hover .od-card-cta, .od-card:focus-visible .od-card-cta { opacity:1; transform:translateX(0); }
+        .od-grid.is-loading { visibility:hidden; }
+        .od-skeleton-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:16px; }
+        .od-skeleton-card { min-width:0; min-height:300px; padding:24px; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(11,42,42,0.05); }
+        .od-skeleton-head { display:flex; align-items:center; gap:14px; }
+        .od-skeleton-copy { display:grid; flex:1; gap:9px; }
+        .od-skeleton-block { display:block; border-radius:7px; background:#e5eee9; animation:od-skeleton-pulse 1.15s ease-in-out infinite; }
+        .od-skeleton-logo { width:60px; height:60px; flex:0 0 60px; border-radius:14px; }
+        .od-skeleton-title { width:82%; height:15px; }
+        .od-skeleton-subtitle { width:54%; height:11px; }
+        .od-skeleton-line { width:100%; height:11px; margin-top:18px; }
+        .od-skeleton-line + .od-skeleton-line { width:92%; margin-top:9px; }
+        .od-skeleton-line:last-of-type { width:67%; }
+        .od-skeleton-foot { display:flex; gap:18px; margin-top:116px; padding-top:14px; border-top:1px solid #f1f5f9; }
+        .od-skeleton-foot .od-skeleton-block { width:70px; height:10px; margin-top:0; }
+        .od-skeleton-foot .od-skeleton-block:last-child { width:56px; }
+        @keyframes od-card-enter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes od-skeleton-pulse { 0%,100% { opacity:.52; } 50% { opacity:1; } }
         .od-empty { padding:52px; text-align:center; color:#52665d; }
         .od-thin { color:#52665d; font-style:italic; }
         @media (max-width: 640px) {
             .od-grid { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; }
+            .od-skeleton-grid { grid-template-columns:minmax(0,1fr); }
             .od-card { min-height:0; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            .od-card, .od-card:hover, .od-card:focus-visible, .od-head > [aria-hidden="true"], .od-card-cta, .od-skeleton-block { animation:none; transition:none; }
+            .od-card:hover, .od-card:focus-visible { transform:none; }
+            .od-card-cta { opacity:1; transform:none; }
         }
     </style>
 
@@ -101,10 +132,31 @@
             @endif
         </div>
     @else
+        <div class="od-skeleton-grid" data-od-skeleton aria-hidden="true" hidden>
+            @for($skeletonIndex = 0; $skeletonIndex < 6; $skeletonIndex++)
+                <div class="od-skeleton-card">
+                    <div class="od-skeleton-head">
+                        <span class="od-skeleton-block od-skeleton-logo"></span>
+                        <span class="od-skeleton-copy">
+                            <span class="od-skeleton-block od-skeleton-title"></span>
+                            <span class="od-skeleton-block od-skeleton-subtitle"></span>
+                        </span>
+                    </div>
+                    <span class="od-skeleton-block od-skeleton-line"></span>
+                    <span class="od-skeleton-block od-skeleton-line"></span>
+                    <span class="od-skeleton-block od-skeleton-line"></span>
+                    <div class="od-skeleton-foot">
+                        <span class="od-skeleton-block"></span>
+                        <span class="od-skeleton-block"></span>
+                    </div>
+                </div>
+            @endfor
+        </div>
         <div class="od-grid">
             @foreach($organizations as $o)
                 @php $activityCount = $activityCounts[$o->id] ?? 0; @endphp
-                <a href="{{ route('organizations.show', $o) }}" class="od-card">
+                <a href="{{ route('organizations.show', $o) }}" class="od-card" style="--od-card-delay:{{ min($loop->index, 8) * 55 }}ms"
+                   aria-label="View {{ $o->organization_name ?? $o->name }} organization profile">
                     <div class="od-head">
                         <x-organization-avatar :organization="$o" :size="60" />
                         <div style="min-width:0">
@@ -137,6 +189,7 @@
                         <span>{{ $officerCount }} {{ \Illuminate\Support\Str::plural('officer', $officerCount) }}</span>
                         @if($o->org_year_founded)<span>Est. {{ $o->org_year_founded }}</span>@endif
                     </div>
+                    <span class="od-card-cta" aria-hidden="true">View <span>›</span></span>
                 </a>
             @endforeach
         </div>
@@ -145,4 +198,27 @@
     @if($organizations->hasPages())
         <div style="margin-top:20px">{{ $organizations->links('partials.pagination') }}</div>
     @endif
+
+    <script>
+        (() => {
+            const skeleton = document.querySelector('[data-od-skeleton]');
+            const grid = document.querySelector('.od-grid');
+            if (!skeleton || !grid) return;
+
+            const showLoadingState = () => {
+                skeleton.hidden = false;
+                grid.classList.add('is-loading');
+                grid.setAttribute('aria-busy', 'true');
+            };
+
+            document.querySelector('.od-toolbar-form')?.addEventListener('submit', showLoadingState);
+            document.querySelectorAll('.pl-pagination form').forEach((form) => form.addEventListener('submit', showLoadingState));
+            document.querySelectorAll('.pl-pagination a[href]').forEach((link) => {
+                link.addEventListener('click', (event) => {
+                    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    showLoadingState();
+                });
+            });
+        })();
+    </script>
 @endsection

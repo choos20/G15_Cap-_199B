@@ -70,12 +70,10 @@
         .profile-avatar-error{margin-top:8px; color:#b91c1c; font-size:.75rem; line-height:1.4}
         .profile-photo-trigger{position:relative; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; margin:0; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; cursor:zoom-in; line-height:0}
         .profile-photo-trigger:focus-visible{outline:3px solid #6ee7b7; outline-offset:3px}
-        .profile-photo-expand,.profile-avatar-expand{display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; border:2px solid #fff; border-radius:50%; background:#eaf4ef; color:#164e3d; box-shadow:0 2px 7px rgba(0,0,0,.22)}
+        .profile-photo-expand{display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; border:2px solid #fff; border-radius:50%; background:#eaf4ef; color:#164e3d; box-shadow:0 2px 7px rgba(0,0,0,.22)}
         .profile-photo-expand{position:absolute; right:-3px; bottom:-3px; pointer-events:none}
-        .profile-photo-expand svg,.profile-avatar-expand svg{width:11px; height:11px}
+        .profile-photo-expand svg{width:11px; height:11px}
         .profile-photo-trigger:hover .profile-photo-expand{background:#c9f0dc; transform:scale(1.08)}
-        .profile-avatar-expand{position:absolute; right:-4px; bottom:-4px; padding:0; cursor:zoom-in}
-        .profile-avatar-expand:hover{background:#c9f0dc; transform:scale(1.08)}
         .profile-avatar-view-button{display:inline-flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-top:9px; padding:8px 10px; border:1px solid #0b7656; border-radius:8px; background:#fff; color:#0b7656; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer}
         .profile-avatar-view-button:hover{background:#effaf4}
         .profile-photo-viewer{width:min(720px,calc(100vw - 32px)); max-width:none; padding:0; border:0; border-radius:20px; background:#0b1714; color:#fff; box-shadow:0 24px 80px rgba(0,0,0,.45); overflow:visible}
@@ -281,11 +279,6 @@
                     <summary class="profile-avatar-summary" aria-label="Change profile image" title="Change profile image">
                         <x-profile-avatar :name="auth()->user()->name" :photo-url="$sidebarAvatarUrl" :size="36" />
                     </summary>
-                    @if($sidebarAvatarUrl)
-                        <button type="button" class="profile-avatar-expand" data-profile-photo-trigger data-profile-photo-url="{{ $sidebarAvatarUrl }}" data-profile-photo-name="{{ auth()->user()->name }}" aria-label="View full profile photo of {{ auth()->user()->name }}" title="View full profile photo">
-                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </button>
-                    @endif
                     <div class="profile-avatar-dropdown">
                         @if(session('status'))
                             <div style="margin-top:8px; color:#08734e; font-size:.78rem">{{ session('status') }}</div>
