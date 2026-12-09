@@ -147,8 +147,60 @@
         .forgot-password {
             display: flex;
             justify-content: flex-end;
-            margin-top: 9px;
+            margin-top: 0;
             font-size: .84rem;
+        }
+        .login-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 10px;
+        }
+        .remember-device {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            color: #52665d;
+            font-size: .84rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .remember-device input[type="checkbox"] {
+            width: 18px;
+            min-width: 18px;
+            height: 18px;
+            min-height: 18px;
+            margin: 0;
+            padding: 0;
+            appearance: none;
+            border: 1px solid #9ab9aa;
+            border-radius: 5px;
+            background: #ffffff;
+            box-shadow: none;
+            cursor: pointer;
+            transform: none;
+        }
+        .remember-device input[type="checkbox"]:checked {
+            position: relative;
+            border-color: #0f7650;
+            background: #0f7650;
+        }
+        .remember-device input[type="checkbox"]:checked::after {
+            position: absolute;
+            top: 1px;
+            left: 5px;
+            width: 5px;
+            height: 9px;
+            border: solid #ffffff;
+            border-width: 0 2px 2px 0;
+            content: '';
+            transform: rotate(45deg);
+        }
+        .remember-device input[type="checkbox"]:focus-visible {
+            outline: 3px solid rgba(47, 191, 113, .28);
+            outline-offset: 2px;
         }
         .forgot-password a {
             color: #0f7650;
@@ -159,6 +211,10 @@
         .forgot-password a:hover { color: #0b5137; text-decoration: underline; }
         .login-submit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 22px; }
         .login-submit svg { flex: 0 0 auto; }
+        @media (max-width: 480px) {
+            .login-options { align-items: flex-start; flex-wrap: wrap; }
+            .forgot-password { margin-left: auto; }
+        }
     </style>
 
     <div class="page-card">
@@ -234,8 +290,14 @@
                 <div class="field-error" id="password-error">{{ $message }}</div>
             @enderror
 
-            <div class="forgot-password">
-                <a href="{{ route('password.request') }}">Forgot Password?</a>
+            <div class="login-options">
+                <label class="remember-device" for="remember">
+                    <input type="checkbox" id="remember" name="remember" value="1" @checked(old('remember'))>
+                    <span>Remember this device</span>
+                </label>
+                <div class="forgot-password">
+                    <a href="{{ route('password.request') }}">Forgot Password?</a>
+                </div>
             </div>
 
             @if(session('captcha_required'))

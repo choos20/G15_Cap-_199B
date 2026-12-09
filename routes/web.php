@@ -303,6 +303,7 @@ Route::post('/login', function (Request $request) {
     $request->validate([
         'user' => 'required|string',
         'password' => ['required', 'string', 'max:'.PasswordPolicy::MAX_LENGTH],
+        'remember' => ['nullable', 'boolean'],
     ], [
         'user.required' => 'Enter your username or email.',
         'password.required' => 'Enter your password.',
@@ -331,7 +332,7 @@ Route::post('/login', function (Request $request) {
         ? ['email' => $request->user, 'password' => $request->password]
         : ['username' => $request->user, 'password' => $request->password];
 
-    if (! Auth::attempt($credentials)) {
+    if (! Auth::attempt($credentials, $request->boolean('remember'))) {
         $remaining = $protection->failed($loginKey);
         RateLimiter::hit($ipKey, 600);
         app(LoginActivityRecorder::class)->recordPasswordFailure($request, (string) $request->input('user'));

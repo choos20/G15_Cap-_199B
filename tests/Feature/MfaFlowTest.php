@@ -117,6 +117,24 @@ class MfaFlowTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_login_can_remember_a_device_without_bypassing_authentication_gates(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'remember-device@example.test',
+            'password' => Hash::make('correct-password'),
+            'remember_token' => null,
+        ]);
+
+        $this->post(route('login.submit'), [
+            'user' => $user->email,
+            'password' => 'correct-password',
+            'remember' => '1',
+        ])->assertRedirect(route('participant.dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->remember_token);
+    }
+
     public function test_suspicious_login_fails_closed_if_captcha_cannot_be_verified(): void
     {
         config(['services.turnstile.site_key' => 'test-site', 'services.turnstile.secret_key' => 'test-secret']);
