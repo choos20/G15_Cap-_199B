@@ -111,6 +111,20 @@ class DashboardAnalyticsTest extends TestCase
         $this->assertSame(Project::count(), $this->get(route('projects.all'))->assertOk()->viewData('projects')->total());
     }
 
+    public function test_head_projects_support_multiple_status_filters(): void
+    {
+        $users = $this->seedDashboardFixtures();
+        $response = $this->actingAs($users['celp_head'])->get(route('projects.all', [
+            'statuses' => ['approved', 'csa_cleared'],
+        ]))->assertOk();
+
+        $this->assertNotEmpty($response->viewData('projects'));
+        $this->assertTrue($response->viewData('projects')->every(
+            fn ($project) => in_array($project->status, ['approved', 'csa_cleared'], true)
+        ));
+        $this->assertSame(['approved', 'csa_cleared'], $response->viewData('activeStatuses'));
+    }
+
     public function test_head_month_drill_downs_keep_the_existing_initiator_scope_and_date_boundaries(): void
     {
         $users = $this->seedDashboardFixtures();

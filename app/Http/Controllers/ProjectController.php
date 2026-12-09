@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ProjectController extends Controller
@@ -513,6 +514,14 @@ class ProjectController extends Controller
         if (! empty($chartFilters['from']) && ! empty($chartFilters['to']) && $chartFilters['from'] > $chartFilters['to']) {
             throw ValidationException::withMessages(['to' => 'The final month must be on or after the first month.']);
         }
+        $validatedStatuses = $request->validate([
+            'statuses' => ['nullable', 'array'],
+            'statuses.*' => [Rule::in(array_keys(Project::STATUS_LABELS))],
+        ])['statuses'] ?? [];
+        if ($validatedStatuses === [] && is_string($status) && array_key_exists($status, Project::STATUS_LABELS)) {
+            $validatedStatuses = [$status];
+        }
+        $activeStatuses = array_values(array_unique($validatedStatuses));
         $chartScope = function ($query) use ($chartFilters): void {
             if (! empty($chartFilters['initiators'])) {
                 $query->whereHas('creator', fn ($creator) => $creator->whereIn('role', ['student_org', 'college_department']));
@@ -543,8 +552,7 @@ class ProjectController extends Controller
         $projects = Project::query()
             ->with('creator')
             ->withCount('attachments')
-            ->when($status && array_key_exists($status, Project::STATUS_LABELS),
-                fn ($q) => $q->where('status', $status))
+            ->when($activeStatuses, fn ($q) => $q->whereIn('status', $activeStatuses))
             ->when(($chartFilters['status_group'] ?? '') === 'approved', fn ($query) => $query->whereIn('status', ['approved', 'csa_cleared']))
             ->when(($chartFilters['status_group'] ?? '') === 'pending', fn ($query) => $query->whereIn('status', ['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator']))
             ->when(($chartFilters['status_group'] ?? '') === 'returned', fn ($query) => $query->where('status', 'like', 'returned_by_%'))
@@ -567,6 +575,7 @@ class ProjectController extends Controller
             'projects' => $projects,
             'statusCounts' => $statusCounts,
             'activeStatus' => $status,
+            'activeStatuses' => $activeStatuses,
             'term' => $term,
         ]);
     }
