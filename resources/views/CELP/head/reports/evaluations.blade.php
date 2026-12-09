@@ -102,7 +102,7 @@
     <section class="ef-panel">
         <h2>Average rating by evaluation area</h2>
         <p class="ef-panel-intro">Ratings use a 1 to 5 scale and are shown separately for beneficiaries and volunteers / implementers.</p>
-        <x-evaluation-ratings :items="$criteria" :overall="['Beneficiary average' => $overallAverageByType['beneficiary'], 'Volunteer / implementer average' => $overallAverageByType['implementer']]" />
+        <x-evaluation-ratings :items="$criteria" :overall="['Beneficiary average' => $overallAverageByType['beneficiary'], 'Volunteer / implementer average' => $overallAverageByType['implementer']]" :filterable="true" />
     </section>
 
     <section class="card" style="padding:0; overflow:auto; margin-bottom:18px">
