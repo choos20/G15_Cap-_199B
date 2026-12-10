@@ -14,6 +14,7 @@
         organization_name: 'Organization / department name',
         org_description: 'Description',
     };
+    const initialSnapshots = new WeakMap();
 
     const normalize = (value) => String(value ?? '').trim();
 
@@ -96,7 +97,7 @@
     };
 
     const getChanges = (form) => {
-        const originals = normalizedOriginals(readOriginals(form));
+        const originals = initialSnapshots.get(form) || normalizedOriginals(readOriginals(form));
         const current = snapshot(form);
 
         return Object.keys(current)
@@ -112,7 +113,10 @@
 
     window.ProjectLinkProfileChangeDetection = {
         getChanges,
-        isDirty: (form) => isDirty(snapshot(form), normalizedOriginals(readOriginals(form))),
+        isDirty: (form) => isDirty(
+            snapshot(form),
+            initialSnapshots.get(form) || normalizedOriginals(readOriginals(form))
+        ),
     };
 
     const initialize = (form) => {
@@ -123,7 +127,10 @@
         const submitLabel = submit?.querySelector('[data-change-submit-label]');
         if (!submit) return;
 
-        const originals = normalizedOriginals(readOriginals(form));
+        const originals = form.dataset.changeBaseline === 'rendered'
+            ? snapshot(form)
+            : normalizedOriginals(readOriginals(form));
+        initialSnapshots.set(form, originals);
         let submitting = false;
         let dirty = false;
         const originalLabel = (submitLabel || submit).textContent.trim();

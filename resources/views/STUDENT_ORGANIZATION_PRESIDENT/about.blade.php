@@ -243,6 +243,7 @@
             @if($tab === 'profile')
                 <form method="POST" action="{{ route('org.about.update') }}" enctype="multipart/form-data" id="ab-form"
                       data-change-detection
+                      data-change-baseline="{{ session()->has('_old_input') ? 'server' : 'rendered' }}"
                       data-change-originals="{{ base64_encode(json_encode($profileChangeOriginals)) }}"
                       data-confirm-navigation
                       data-confirm-title="Leave profile editing?"
