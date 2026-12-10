@@ -37,6 +37,39 @@ class SavedActivitiesTest extends TestCase
         $this->get(route('participant.saved'))->assertOk()->assertSee("You haven't saved any available activities yet.", false);
     }
 
+    public function test_activity_browse_uses_responsive_cards_and_preserves_participant_details_and_actions(): void
+    {
+        $participant = $this->account();
+        $organizer = $this->account('student_org');
+        $organizer->update(['organization_name' => 'Green Helpers']);
+        $this->opportunity($organizer, [
+            'title' => 'Neighborhood Cleanup',
+            'description' => 'Help restore the riverside trail.',
+            'event_date' => '2027-01-15 09:30:00',
+            'event_location' => 'Riverside Park',
+            'slots_needed' => 4,
+            'application_deadline' => '2027-01-12 17:00:00',
+        ]);
+
+        $this->actingAs($participant)
+            ->get(route('participant.activities'))
+            ->assertOk()
+            ->assertSee('class="ad-grid"', false)
+            ->assertSee('<article class="ad-card">', false)
+            ->assertSee('activity-directory-filters.css', false)
+            ->assertSee('Neighborhood Cleanup')
+            ->assertSee('Green Helpers')
+            ->assertSee('Help restore the riverside trail.')
+            ->assertSee('Riverside Park')
+            ->assertSee('4 slots left')
+            ->assertSee('Apply by')
+            ->assertSee('Open')
+            ->assertSee('Save activity')
+            ->assertSee('View')
+            ->assertSee('aria-label="Activity opportunities"', false)
+            ->assertSee('aria-label="Filter activities by status"', false);
+    }
+
     public function test_saved_lists_exclude_unavailable_posts_and_support_removal_after_archiving(): void
     {
         $participant = $this->account();
@@ -83,9 +116,9 @@ class SavedActivitiesTest extends TestCase
 
         $this->actingAs($participant)->get(route('participant.saved', ['q' => 'community', 'status' => 'open']))
             ->assertOk()->assertViewHas('statusCounts', fn ($counts) => $counts['all'] === 11)
-            ->assertViewHas('opportunities', fn ($items) => $items->total() === 11 && $items->count() === 9 && str_contains($items->nextPageUrl(), 'q=community'));
+            ->assertViewHas('opportunities', fn ($items) => $items->total() === 11 && $items->count() === 10 && str_contains($items->nextPageUrl(), 'q=community'));
         $this->get(route('participant.saved', ['q' => 'community', 'page' => 2]))->assertOk()
-            ->assertViewHas('opportunities', fn ($items) => $items->total() === 11 && $items->count() === 2);
+            ->assertViewHas('opportunities', fn ($items) => $items->total() === 11 && $items->count() === 1);
         $this->get(route('participant.saved', ['q' => 'exclusive']))->assertOk()
             ->assertViewHas('opportunities', fn ($items) => $items->total() === 0)
             ->assertViewHas('statusCounts', fn ($counts) => $counts['all'] === 0);

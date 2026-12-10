@@ -4,10 +4,8 @@
 @section('subtitle', $savedOnly ? 'Opportunities you bookmarked to return to later' : 'Browse volunteer opportunities')
 
 @section('content')
+    <link rel="stylesheet" href="@versionedAsset('css/activity-directory-filters.css')">
     <style>
-        .pf-org { display:inline-flex; align-items:center; gap:8px; color:#0b6a4a; font-weight:600;
-                  font-size:0.9rem; text-decoration:none; }
-        .pf-org:hover { text-decoration:underline; }
         .pf-filters { display:grid; grid-template-columns:minmax(220px, 1fr) minmax(180px, 260px) auto auto; gap:12px; align-items:end; }
         .pf-filter-field { min-width:0; }
         .pf-filter-field label { display:block; margin-bottom:6px; color:#334155; font-size:0.85rem; font-weight:700; }
@@ -19,8 +17,17 @@
         .pf-status-count { font-size:0.76rem; opacity:0.78; }
         .pf-status-badge { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:0.76rem; font-weight:800; }
         .pf-results { margin:16px 0; color:#52665d; font-size:0.9rem; }
+        .pf-card-title { margin:0; }
+        .pf-card-description { margin-bottom:0; }
+        .pf-card-actions { display:flex; align-items:center; gap:10px; }
+        .pf-card-actions form { flex:1 1 0; min-width:0; }
+        .pf-card-actions .activity-save-button { width:100%; }
         @media(min-width:901px) and (max-width:1200px), (max-width:700px) { .pf-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(max-width:460px) { .pf-filters { grid-template-columns:1fr; } }
+        @media(max-width:600px) {
+            .pf-card-actions { align-items:stretch; flex-direction:column; width:100%; }
+            .pf-card-actions form, .pf-card-actions .ad-view { width:100%; }
+        }
     </style>
 
     <nav class="pf-status-tabs" aria-label="Activity lists">
@@ -127,7 +134,7 @@
             @endif
         </div>
     @else
-        <div style="display:grid; gap:14px">
+        <section class="ad-grid" aria-label="Activity opportunities">
             @foreach($opportunities as $opportunity)
                 @php
                     $remaining = $opportunity->remainingSlots();
@@ -141,61 +148,63 @@
                         default => ['#ecfdf5', '#065f46'],
                     };
                 @endphp
-                <div class="card" style="padding:22px">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap">
-                        <div style="flex:1; min-width:min(260px,100%)">
-                            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
-                                <div style="font-weight:700; font-size:1.1rem; color:#0f172a">{{ $opportunity->title }}</div>
-                                <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#eef2ff; color:#4338ca">{{ $opportunity->category }}</span>
-                                <span class="pf-status-badge" style="background:{{ $statusBackground }}; color:{{ $statusColor }}">
-                                    {{ $waitlistOpen ? 'Waitlist open' : ($activityStatus === 'closed' ? 'Closed for applications' : ucfirst($activityStatus)) }}
-                                </span>
-                                @if($full)
-                                    <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#fef2f2; color:#b91c1c">Full</span>
-                                @endif
-                                @if($myStatus)
-                                    <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:{{ $myStatus === 'waitlisted' ? '#eef2ff' : '#dcfce7' }}; color:{{ $myStatus === 'waitlisted' ? '#3730a3' : '#166534' }}">{{ $myStatus === 'pending' ? 'Applied' : ucfirst($myStatus) }}</span>
-                                @endif
-                            </div>
-                            {{-- Organizer logo + link to their About Us profile, so a
-                                 volunteer can see who is running the activity. --}}
-                            <div style="margin-top:8px">
-                                @if($opportunity->creator)
-                                    <a href="{{ route('organizations.show', $opportunity->creator) }}" class="pf-org">
-                                        <x-organization-avatar :organization="$opportunity->creator" :size="28" />
-                                        {{ $opportunity->creator->organization_name ?? $opportunity->creator->name }}
-                                    </a>
-                                @else
-                                    <span style="color:#52665d">Unknown organization</span>
-                                @endif
-                            </div>
-                            @if($opportunity->description)
-                                <div style="color:#475569; margin-top:10px; max-width:640px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">{{ $opportunity->description }}</div>
-                            @endif
-                            <div style="font-size:0.88rem; color:#52665d; margin-top:12px; display:flex; gap:16px; flex-wrap:wrap">
-                                @if($opportunity->event_date)
-                                    <span>🗓️ {{ $opportunity->event_date->format('M j, Y g:i A') }}</span>
-                                @endif
-                                @if($opportunity->event_location)
-                                    <span>📍 {{ $opportunity->event_location }}</span>
-                                @endif
-                                <span>👥 {{ $remaining }} {{ \Illuminate\Support\Str::plural('slot', $remaining) }} left</span>
-                                @if($opportunity->application_deadline)
-                                    <span>⏰ Apply by {{ $opportunity->application_deadline->timezone('Asia/Manila')->format('M j, Y g:i A') }}</span>
-                                @endif
-                            </div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+                <article class="ad-card">
+                    <div class="ad-tags" role="group" aria-label="Activity status">
+                        <span class="ad-tag" style="background:#eef2ff; color:#4338ca">{{ $opportunity->category }}</span>
+                        <span class="pf-status-badge" style="background:{{ $statusBackground }}; color:{{ $statusColor }}">
+                            {{ $waitlistOpen ? 'Waitlist open' : ($activityStatus === 'closed' ? 'Closed for applications' : ucfirst($activityStatus)) }}
+                        </span>
+                        @if($full)
+                            <span class="ad-tag" style="background:#fef2f2; color:#b91c1c">Full</span>
+                        @endif
+                        @if($myStatus)
+                            <span class="ad-tag" style="background:{{ $myStatus === 'waitlisted' ? '#eef2ff' : '#dcfce7' }}; color:{{ $myStatus === 'waitlisted' ? '#3730a3' : '#166534' }}">
+                                {{ $myStatus === 'pending' ? 'Applied' : ucfirst($myStatus) }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <h2 class="ad-title pf-card-title">{{ $opportunity->title }}</h2>
+                    <div class="ad-org">
+                        @if($opportunity->creator)
+                            <a href="{{ route('organizations.show', $opportunity->creator) }}" class="ad-org-link">
+                                <x-organization-avatar :organization="$opportunity->creator" :size="26" />
+                                {{ $opportunity->creator->organization_name ?? $opportunity->creator->name }}
+                            </a>
+                        @else
+                            Unknown organization
+                        @endif
+                    </div>
+
+                    @if($opportunity->description)
+                        <p class="ad-desc pf-card-description">{{ $opportunity->description }}</p>
+                    @endif
+
+                    <div class="ad-facts" role="group" aria-label="Activity details">
+                        @if($opportunity->event_date)
+                            <span class="ad-fact"><x-ui-icon name="calendar" :size="15" /><time datetime="{{ $opportunity->event_date->toIso8601String() }}">{{ $opportunity->event_date->format('M j, Y g:i A') }}</time></span>
+                        @endif
+                        @if($opportunity->event_location)
+                            <span class="ad-fact" style="overflow-wrap:anywhere"><x-ui-icon name="location" :size="15" />{{ $opportunity->event_location }}</span>
+                        @endif
+                        <span class="ad-fact"><x-ui-icon name="user" :size="15" />{{ $remaining }} {{ \Illuminate\Support\Str::plural('slot', $remaining) }} left</span>
+                        @if($opportunity->application_deadline)
+                            <span class="ad-fact"><x-ui-icon name="calendar" :size="15" />Apply by {{ $opportunity->application_deadline->timezone('Asia/Manila')->format('M j, Y g:i A') }}</span>
+                        @endif
+                    </div>
+
+                    <div class="ad-foot">
+                        <div class="pf-card-actions">
                             <x-save-activity-button :announcement="$opportunity" :saved="$savedIds->contains($opportunity->id)" />
-                            <a href="{{ route('participant.activities.show', $opportunity) }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; text-decoration:none; font-weight:700">
+                            <a href="{{ route('participant.activities.show', $opportunity) }}" class="ad-view" aria-label="{{ $waitlistOpen && !$myStatus ? 'Join waitlist for ' : 'View details for ' }}{{ $opportunity->title }}">
                                 {{ $waitlistOpen && !$myStatus ? 'Join waitlist' : 'View' }}
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             </a>
                         </div>
                     </div>
-                </div>
+                </article>
             @endforeach
-        </div>
+        </section>
         <div style="margin-top:20px">{{ $opportunities->links('partials.pagination') }}</div>
     @endif
 @endsection
