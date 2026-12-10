@@ -106,10 +106,10 @@
                         <label>Location
                             <input type="text" name="event_location" maxlength="255" value="{{ old('event_location', $announcement?->event_location) }}" placeholder="Where the activity will take place">
                         </label>
-                        <label>Application deadline
+                        <label>Application date and time
                             <input type="datetime-local" name="application_deadline" value="{{ old('application_deadline', $announcement?->application_deadline?->timezone('Asia/Manila')->format('Y-m-d\\TH:i')) }}">
                         </label>
-                        <label>Activity date and time
+                        <label>Activity deadline
                             <input type="datetime-local" name="event_date" value="{{ old('event_date', $announcement?->event_date?->timezone('Asia/Manila')->format('Y-m-d\\TH:i')) }}">
                         </label>
                         
