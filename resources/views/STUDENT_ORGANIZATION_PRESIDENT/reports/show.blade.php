@@ -67,8 +67,10 @@
         .or-note { display:flex; align-items:flex-start; gap:8px; margin:0 0 16px; color:#52665d; font-size:.78rem; line-height:1.5; }
         .or-note svg { width:16px; height:16px; flex:0 0 16px; margin-top:1px; color:#0b8c65; }
         .or-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
-        .or-metric { position:relative; overflow:hidden; padding:17px 18px; border:1px solid #e5ebe8; border-radius:15px; background:#fff; box-shadow:0 8px 20px rgba(11,42,42,.04); }
-        .or-metric::after { position:absolute; right:-18px; bottom:-24px; width:70px; height:70px; border-radius:50%; background:#effbf5; content:''; }
+        .or-metric { position:relative; overflow:hidden; padding:17px 18px; border:1px solid #e5ebe8; border-radius:15px; background:#fff; box-shadow:0 8px 20px rgba(11,42,42,.04); transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }
+        .or-metric::after { position:absolute; right:-18px; bottom:-24px; width:70px; height:70px; border-radius:50%; background:#effbf5; content:''; transition:transform .18s ease; }
+        .or-metric:hover { transform:translateY(-3px); border-color:#b9d8c8; box-shadow:0 14px 28px rgba(11,42,42,.1); }
+        .or-metric:hover::after { transform:scale(1.15); }
         .or-metric-label { position:relative; z-index:1; color:#52665d; font-size:.77rem; font-weight:750; }
         .or-metric-value { position:relative; z-index:1; margin-top:7px; color:#173e34; font-size:1.55rem; font-weight:800; font-variant-numeric:tabular-nums; }
         .or-table-wrap { overflow:auto; border:1px solid #e5ebe8; border-radius:15px; background:#fff; box-shadow:0 8px 20px rgba(11,42,42,.04); }
@@ -129,6 +131,11 @@
             .or-filter-row,.or-report--completion .or-filter-row { grid-template-columns:1fr; }
             .or-calendar { position:fixed; top:auto; right:12px; bottom:12px; left:12px; width:auto; }
             .or-date-picker--to .or-calendar { right:12px; left:12px; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .or-metric,.or-metric::after { transition:none; }
+            .or-metric:hover { transform:none; }
+            .or-metric:hover::after { transform:none; }
         }
         @media print {
             @page { size:landscape; margin:12mm; }
@@ -391,7 +398,7 @@
     @if($report === 'evaluation-results')
         <section class="or-section">
             <h2>Average rating by evaluation area</h2>
-            <x-evaluation-ratings :items="$criteria" :overall="['Beneficiary average' => is_numeric(explode(' ', $summary['Beneficiary average'])[0]) ? (float) $summary['Beneficiary average'] : null, 'Volunteer / implementer average' => is_numeric(explode(' ', $summary['Volunteer / implementer average'])[0]) ? (float) $summary['Volunteer / implementer average'] : null]" />
+            <x-evaluation-ratings :items="$criteria" :overall="['Beneficiary average' => is_numeric(explode(' ', $summary['Beneficiary average'])[0]) ? (float) $summary['Beneficiary average'] : null, 'Volunteer / implementer average' => is_numeric(explode(' ', $summary['Volunteer / implementer average'])[0]) ? (float) $summary['Volunteer / implementer average'] : null]" :filterable="true" />
         </section>
         <div class="or-feedback">
             @foreach(['suggestions' => 'Participant suggestions', 'observations' => 'Participant observations'] as $field => $label)
