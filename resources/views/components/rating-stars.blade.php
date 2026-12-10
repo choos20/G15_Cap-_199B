@@ -2,6 +2,7 @@
     'value' => null,
     'label' => 'Rating',
     'compact' => false,
+    'countUp' => false,
 ])
 
 @php
@@ -18,5 +19,12 @@
             <span class="rating-stars__fill" style="width:{{ $fillWidth }}%">★★★★★</span>
         @endif
     </span>
-    <span class="rating-stars__value">{{ $formattedRating }}<small>/ 5</small></span>
+    <span class="rating-stars__value">
+        @if($countUp && $rating !== null)
+            <span data-count-up="{{ $rating }}" data-count-up-decimals="2">{{ $formattedRating }}</span>
+        @else
+            {{ $formattedRating }}
+        @endif
+        <small>/ 5</small>
+    </span>
 </span>

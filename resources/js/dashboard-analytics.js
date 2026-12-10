@@ -1,5 +1,6 @@
 import '../css/dashboard-analytics.css';
 import {chartRows, chartTotals, countAxis, internalRecordUrl, periodRange} from './analytics-data';
+import {initCountUp} from './count-up';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const number = new Intl.NumberFormat(document.documentElement.lang || 'en');
@@ -251,30 +252,7 @@ function initRadial(root) {
 }
 
 function initCounters() {
-    const active = new Map();
-    const observer=new IntersectionObserver(entries=>{
-        entries.forEach(entry=>{
-            if(!entry.isIntersecting)return;
-            observer.unobserve(entry.target);
-            const element=entry.target;
-            const value=Number(element.dataset.countUp);
-            if(!Number.isFinite(value)||motion.matches||value===0)return;
-            const start=performance.now();
-            const tick=now=>{
-                const progress=Math.min(1,(now-start)/650);
-                element.textContent=number.format(Math.round(value*(1-(1-progress)**3)));
-                if(progress<1)active.set(element,requestAnimationFrame(tick));else active.delete(element);
-            };
-            active.set(element,requestAnimationFrame(tick));
-        });
-    },{threshold:.15});
-    document.querySelectorAll('[data-count-up]').forEach(element=>observer.observe(element));
-    motion.addEventListener('change',()=>{
-        if(!motion.matches)return;
-        active.forEach((frame,element)=>{cancelAnimationFrame(frame);element.textContent=number.format(Number(element.dataset.countUp));});
-        active.clear();
-        document.querySelectorAll('.pl-analytics,.pl-pipeline').forEach(root=>root.getAnimations({subtree:true}).forEach(animation=>animation.finish()));
-    });
+    initCountUp();
     const appear=new IntersectionObserver(entries=>entries.forEach(entry=>{
         if(!entry.isIntersecting)return;
         entry.target.classList.add('is-animated');appear.unobserve(entry.target);

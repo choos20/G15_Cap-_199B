@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/dashboard-analytics.js',
+                'resources/js/count-up.js',
                 'resources/js/csa-compliance.js',
                 'resources/js/document-viewer.js',
                 'resources/js/proposal-upload-preview.js',

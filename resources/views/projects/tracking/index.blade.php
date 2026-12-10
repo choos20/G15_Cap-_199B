@@ -3,6 +3,7 @@
 @section('subtitle', 'Follow each proposal through review and clearance')
 
 @section('content')
+    @vite('resources/js/count-up.js')
     <link rel="stylesheet" href="@versionedAsset('css/proposal-tracking.css')">
     <div class="pt-page">
         @if(in_array(auth()->user()?->role, ['student_org', 'college_department'], true))
@@ -27,10 +28,10 @@
         </header>
 
         <div class="pt-stats" aria-label="Proposal totals within your tracking access">
-            <div class="pt-stat"><span>Visible proposals</span><strong>{{ number_format($counts->sum()) }}</strong><x-ui-icon name="file" :size="23" /></div>
-            <div class="pt-stat"><span>In review / awaiting clearance</span><strong>{{ number_format($counts->only(['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator', 'approved'])->sum()) }}</strong><x-ui-icon name="clock" :size="23" /></div>
-            <div class="pt-stat pt-stat--returned"><span>Returned for revision</span><strong>{{ number_format($counts->filter(fn ($count, $status) => str_starts_with($status, 'returned_by_'))->sum()) }}</strong><x-ui-icon name="arrow-left" :size="23" /></div>
-            <div class="pt-stat pt-stat--cleared"><span>CSA cleared / fully approved</span><strong>{{ number_format($counts->get('csa_cleared', 0)) }}</strong><x-ui-icon name="check-circle" :size="23" /></div>
+            <div class="pt-stat"><span>Visible proposals</span><strong data-count-up="{{ $counts->sum() }}">{{ number_format($counts->sum()) }}</strong><x-ui-icon name="file" :size="23" /></div>
+            <div class="pt-stat"><span>In review / awaiting clearance</span><strong data-count-up="{{ $counts->only(['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator', 'approved'])->sum() }}">{{ number_format($counts->only(['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator', 'approved'])->sum()) }}</strong><x-ui-icon name="clock" :size="23" /></div>
+            <div class="pt-stat pt-stat--returned"><span>Returned for revision</span><strong data-count-up="{{ $counts->filter(fn ($count, $status) => str_starts_with($status, 'returned_by_'))->sum() }}">{{ number_format($counts->filter(fn ($count, $status) => str_starts_with($status, 'returned_by_'))->sum()) }}</strong><x-ui-icon name="arrow-left" :size="23" /></div>
+            <div class="pt-stat pt-stat--cleared"><span>CSA cleared / fully approved</span><strong data-count-up="{{ $counts->get('csa_cleared', 0) }}">{{ number_format($counts->get('csa_cleared', 0)) }}</strong><x-ui-icon name="check-circle" :size="23" /></div>
         </div>
 
         <section class="pt-card" aria-labelledby="tracking-list-title">

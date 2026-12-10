@@ -13,6 +13,21 @@
     $formatAverage = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 2).' / 5';
     $formatRate = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 1).'%';
     $formatCount = fn ($value) => $value === null ? 'N/A' : number_format((int) $value);
+    $countUpMeta = function ($value) {
+        $text = trim((string) $value);
+        if ($text === '' || strtoupper($text) === 'N/A' || !preg_match('/^([0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/', $text, $matches)) {
+            return null;
+        }
+
+        $numeric = str_replace(',', '', $matches[1]);
+        $decimalPart = str_contains($matches[1], '.') ? explode('.', $matches[1], 2)[1] : '';
+
+        return [
+            'value' => (float) $numeric,
+            'decimals' => strlen($decimalPart),
+            'suffix' => $matches[2],
+        ];
+    };
     $maxDistribution = max(1, max($dashboard['ratingDistribution']));
     $beneficiaryCriteria = $dashboard['criterionAverages']->where('respondent_type', 'beneficiary')->values();
     $implementerCriteria = $dashboard['criterionAverages']->where('respondent_type', 'implementer')->values();
@@ -71,6 +86,7 @@
 @endphp
 
 @section('content')
+    @vite('resources/js/count-up.js')
 
 <style>
     .er-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
@@ -411,11 +427,14 @@
             ['Completed evaluations', $dashboard['completedEvaluations'], 'Submitted evaluation batches'],
             ['Pending / incomplete', $dashboard['pendingEvaluations'], 'Not started, encoding, or reopened'],
         ] as [$label, $value, $note])
+            @php($countUp = array_key_exists($label, $ratingMetrics) ? null : $countUpMeta($value))
             <article class="er-card">
                 <div class="er-card-label">{{ $label }}</div>
                 <div class="er-card-value">
                     @if(array_key_exists($label, $ratingMetrics))
-                        <x-rating-stars :value="$ratingMetrics[$label]" :label="$label" />
+                        <x-rating-stars :value="$ratingMetrics[$label]" :label="$label" :count-up="true" />
+                    @elseif($countUp)
+                        <span data-count-up="{{ $countUp['value'] }}" data-count-up-decimals="{{ $countUp['decimals'] }}" @if($countUp['suffix'] !== '') data-count-up-suffix="{{ $countUp['suffix'] }}" @endif>{{ $value }}</span>
                     @else
                         {{ $value }}
                     @endif
