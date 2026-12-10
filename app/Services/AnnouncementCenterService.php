@@ -58,6 +58,21 @@ class AnnouncementCenterService
         return in_array($user->role, self::PUBLISHER_ROLES, true);
     }
 
+    public function canPublishToProject(User $user, ?Project $project): bool
+    {
+        if (! $this->canPublish($user)) {
+            return false;
+        }
+
+        if (! in_array($user->role, self::PROJECT_INITIATOR_ROLES, true)) {
+            return true;
+        }
+
+        return $project !== null
+            && (int) $project->created_by === (int) $user->id
+            && $project->canConductActivity();
+    }
+
     public function canManageAll(User $user): bool
     {
         return in_array($user->role, self::OVERSIGHT_ROLES, true);

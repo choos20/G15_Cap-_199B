@@ -96,6 +96,31 @@ class Announcement extends Model
             && ! $this->eventHasPassed();
     }
 
+    public function recruitmentLifecycleLabel(): ?string
+    {
+        if ($this->category !== 'Volunteer recruitment') {
+            return null;
+        }
+
+        if ($this->archived_at !== null) {
+            return 'Archived';
+        }
+
+        if ($this->status !== 'published') {
+            return 'Draft';
+        }
+
+        if (! $this->project?->canConductActivity()) {
+            return 'Awaiting CSA clearance';
+        }
+
+        if ($this->participantApplicationStatus() === 'ongoing') {
+            return 'Ongoing';
+        }
+
+        return $this->recruitmentIsOpen() ? 'Open for applications' : 'Closed';
+    }
+
     /**
      * The beneficiary evaluation batch for this activity, if one has been
      * opened. Created lazily the first time the initiator encodes a form.

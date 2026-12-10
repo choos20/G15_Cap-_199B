@@ -59,20 +59,42 @@
                                 </div>
                             </div>
                             @include('announcement_center.partials.status', ['announcement' => $announcement])
+                            @if($announcement->category === 'Volunteer recruitment' && ! $announcement->archived_at)
+                                <span class="announcement-center-pill is-status">{{ $announcement->recruitmentLifecycleLabel() }}</span>
+                            @endif
                         </div>
                         @if($announcement->description)
                             <p class="announcement-center-card__body">{{ \Illuminate\Support\Str::limit($announcement->description, 200) }}</p>
                         @endif
                         <div class="announcement-center-card__facts">
+                            <span class="announcement-center-pill">{{ $announcement->category === 'Volunteer recruitment' ? 'Volunteer recruitment' : 'Plain announcement' }}</span>
                             @foreach($labels as $label)<span class="announcement-center-pill"><x-ui-icon name="users" :size="14" /> {{ $label }}</span>@endforeach
                             @if($announcement->priority && $announcement->priority !== 'normal')<span class="announcement-center-pill is-{{ $announcement->priority }}">{{ ucfirst($announcement->priority) }} priority</span>@endif
+                            @if($announcement->category === 'Volunteer recruitment')
+                                <span class="announcement-center-pill">{{ (int) ($announcement->approved_applicant_count ?? 0) }} / {{ $announcement->slots_needed }} accepted</span>
+                                @if($announcement->application_deadline)
+                                    <span class="announcement-center-pill">Apply by {{ $announcement->application_deadline->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</span>
+                                @endif
+                            @endif
                         </div>
                         <footer class="announcement-center-card__footer">
                             <div class="announcement-center-card__stats">
-                                <span><x-ui-icon name="users" :size="16" /> <strong>{{ number_format((int) ($announcement->recipient_count ?? 0)) }}</strong> recipients</span>
-                                <span><x-ui-icon name="eye" :size="16" /> <strong>{{ number_format((int) ($announcement->readership_count ?? 0)) }}</strong> read</span>
+                                @if($announcement->category === 'Volunteer recruitment')
+                                    <span><x-ui-icon name="users" :size="16" /> <strong>{{ number_format((int) ($announcement->applicant_count ?? 0)) }}</strong> applicants</span>
+                                    <span><x-ui-icon name="check-circle" :size="16" /> <strong>{{ number_format((int) ($announcement->approved_applicant_count ?? 0)) }}</strong> accepted</span>
+                                @else
+                                    <span><x-ui-icon name="users" :size="16" /> <strong>{{ number_format((int) ($announcement->recipient_count ?? 0)) }}</strong> recipients</span>
+                                    <span><x-ui-icon name="eye" :size="16" /> <strong>{{ number_format((int) ($announcement->readership_count ?? 0)) }}</strong> read</span>
+                                @endif
                             </div>
-                            @include('announcement_center.partials.actions', ['announcement' => $announcement])
+                            <div class="announcement-center-card__actions">
+                                @if($announcement->category === 'Volunteer recruitment'
+                                    && in_array(auth()->user()->role, \App\Services\AnnouncementCenterService::PROJECT_INITIATOR_ROLES, true)
+                                    && (int) $announcement->created_by === (int) auth()->id())
+                                    <a class="announcement-center-button is-quiet" href="{{ route('student_org.volunteers.show', $announcement) }}">Review applicants</a>
+                                @endif
+                                @include('announcement_center.partials.actions', ['announcement' => $announcement])
+                            </div>
                         </footer>
                     </article>
                 @endforeach

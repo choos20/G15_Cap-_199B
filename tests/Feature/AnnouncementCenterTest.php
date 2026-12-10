@@ -46,6 +46,12 @@ class AnnouncementCenterTest extends TestCase
             $table->string('category')->default('General');
             $table->string('status')->default('draft');
             $table->string('priority')->default('normal');
+            $table->unsignedInteger('slots_needed')->nullable();
+            $table->dateTime('application_deadline')->nullable();
+            $table->dateTime('event_date')->nullable();
+            $table->string('event_location')->nullable();
+            $table->decimal('latitude', 10, 7)->nullable();
+            $table->decimal('longitude', 10, 7)->nullable();
             $table->timestamp('published_at')->nullable();
             $table->timestamp('archived_at')->nullable();
             $table->unsignedBigInteger('archived_by')->nullable();
@@ -124,7 +130,7 @@ class AnnouncementCenterTest extends TestCase
         $projectId = DB::table('projects')->insertGetId([
             'title' => 'Community garden',
             'created_by' => $initiator->id,
-            'status' => 'approved',
+            'status' => 'csa_cleared',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -288,6 +294,87 @@ class AnnouncementCenterTest extends TestCase
                 'status' => 'draft',
                 'project_id' => $projectId,
                 'audiences' => ['activity_everyone'],
+            ])
+            ->assertRedirect(route('announcement_center.create'))
+            ->assertSessionHasErrors('project_id');
+
+        $this->assertDatabaseCount('announcements', 0);
+    }
+
+    public function test_csa_cleared_project_initiator_can_publish_recruitment_with_capacity_and_deadline(): void
+    {
+        $initiator = User::factory()->create(['role' => 'college_department']);
+        $projectId = DB::table('projects')->insertGetId([
+            'title' => 'Community garden',
+            'created_by' => $initiator->id,
+            'status' => 'csa_cleared',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $deadline = now('Asia/Manila')->addDays(4)->startOfMinute();
+        $eventDate = now('Asia/Manila')->addDays(8)->startOfMinute();
+
+        $this->actingAs($initiator)->get(route('announcement_center.create'))
+            ->assertOk()
+            ->assertSee('Plain announcement')
+            ->assertSee('Volunteer recruitment')
+            ->assertSee('Volunteer slots');
+
+        $this->actingAs($initiator)->post(route('announcement_center.store'), [
+            'title' => 'Garden volunteer recruitment',
+            'description' => 'Join the community garden team.',
+            'category' => 'Volunteer recruitment',
+            'priority' => 'normal',
+            'status' => 'published',
+            'project_id' => $projectId,
+            'slots_needed' => 6,
+            'application_deadline' => $deadline->format('Y-m-d\TH:i'),
+            'event_date' => $eventDate->format('Y-m-d\TH:i'),
+            'event_location' => 'Community garden',
+            'audiences' => ['activity_everyone'],
+            'confirm_publish' => 1,
+            'recipient_count' => 1,
+        ])->assertRedirect(route('announcement_center.index', ['tab' => 'mine']));
+
+        $announcement = Announcement::query()->firstOrFail();
+        $this->assertSame('Volunteer recruitment', $announcement->category);
+        $this->assertSame(6, $announcement->slots_needed);
+        $this->assertTrue($announcement->application_deadline->equalTo($deadline->utc()));
+        $this->assertSame('Community garden', $announcement->event_location);
+        $this->assertDatabaseHas('announcement_recipients', [
+            'announcement_id' => $announcement->id,
+            'user_id' => $initiator->id,
+        ]);
+        $this->actingAs($initiator)->get(route('announcement_center.manage'))
+            ->assertOk()
+            ->assertSee('Review applicants')
+            ->assertSee(route('student_org.volunteers.show', $announcement), false)
+            ->assertSee('Open for applications')
+            ->assertSee('0 / 6 accepted');
+    }
+
+    public function test_project_initiator_cannot_publish_from_an_uncleared_activity(): void
+    {
+        $initiator = User::factory()->create(['role' => 'student_org']);
+        $projectId = DB::table('projects')->insertGetId([
+            'title' => 'Awaiting CSA activity',
+            'created_by' => $initiator->id,
+            'status' => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($initiator)->from(route('announcement_center.create'))
+            ->post(route('announcement_center.store'), [
+                'title' => 'Not ready to publish',
+                'description' => 'This project is still awaiting final clearance.',
+                'category' => 'General',
+                'priority' => 'normal',
+                'status' => 'published',
+                'project_id' => $projectId,
+                'audiences' => ['activity_everyone'],
+                'confirm_publish' => 1,
+                'recipient_count' => 1,
             ])
             ->assertRedirect(route('announcement_center.create'))
             ->assertSessionHasErrors('project_id');

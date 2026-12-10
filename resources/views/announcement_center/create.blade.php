@@ -2,19 +2,20 @@
 
 @php
     $editing = isset($announcement) && $announcement;
+    $isInitiator = $isProjectInitiator ?? in_array(auth()->user()->role, \App\Services\AnnouncementCenterService::PROJECT_INITIATOR_ROLES, true);
     $selectedProjectId = old('project_id', $announcement?->project_id);
+    $selectedCategory = old('category', $announcement?->category ?: 'General');
     $selectedStatus = old('status', $announcement?->status ?: 'draft');
     $selectedPriority = old('priority', $announcement?->priority ?: 'normal');
     $selectedAudiences = old('audiences', $announcement?->audiences?->map(function ($audience) {
         return $audience->audience_key === 'specific_organization'
             ? 'specific_organization:'.$audience->target_id
             : $audience->audience_key;
-    })->all() ?: []);
-    $isInitiator = in_array(auth()->user()->role, \App\Services\AnnouncementCenterService::PROJECT_INITIATOR_ROLES, true);
+    })->all() ?: ($isInitiator && $selectedCategory === 'Volunteer recruitment' ? ['activity_everyone'] : []));
 @endphp
 
 @section('title', $editing ? 'Edit Announcement' : 'Create Announcement')
-@section('subtitle', 'Write a message, choose your audience, and publish')
+@section('subtitle', 'Write an update or recruit volunteers for a cleared activity')
 
 @section('content')
     <div class="announcement-center-shell">
@@ -30,8 +31,8 @@
                 <span class="announcement-center-heading__icon"><x-ui-icon name="pencil" :size="25" /></span>
                 <div>
                     <span class="announcement-center-eyebrow">{{ $editing ? 'Refine your message' : 'Share an update' }}</span>
-                    <h3>{{ $editing ? 'Edit your announcement' : 'Create an announcement' }}</h3>
-                    <p>A clear message. The right audience. Keep your community informed.</p>
+                    <h3>{{ $editing ? 'Edit your post' : 'Create an announcement or recruitment' }}</h3>
+                    <p>Share a plain update or invite participants to apply for a volunteer opportunity.</p>
                 </div>
             </div>
             <a class="announcement-center-button" href="{{ route('announcement_center.manage') }}"><x-ui-icon name="arrow-left" :size="17" /> Back to announcements</a>
@@ -47,11 +48,23 @@
             <section class="form-panel">
                 <div class="announcement-form-heading">
                     <x-ui-icon name="file" :size="22" />
-                    <div><h3>Announcement content</h3><p>Give your update a clear title and include everything your audience needs to know.</p></div>
+                    <div><h3>Post details</h3><p>Give your update or volunteer opportunity a clear title and description.</p></div>
                 </div>
                 <div class="announcement-center-form-grid">
+                    @if($isInitiator && ! ($editing && $announcement->category === 'Volunteer recruitment'))
+                        <label class="field-span-2">Post type
+                            <select name="category" id="announcement-center-category">
+                                <option value="General" @selected($selectedCategory === 'General')>Plain announcement</option>
+                                <option value="Volunteer recruitment" @selected($selectedCategory === 'Volunteer recruitment')>Volunteer recruitment</option>
+                            </select>
+                            <small class="announcement-field-help">Recruitments appear in Browse Activities and accept participant applications.</small>
+                        </label>
+                    @elseif($editing && $announcement->category === 'Volunteer recruitment')
+                        <input type="hidden" name="category" value="Volunteer recruitment">
+                        <div class="field-span-2 announcement-center-note"><x-ui-icon name="users" :size="19" /><p>This post is a volunteer recruitment. Its type and linked activity stay fixed so existing applications remain attached.</p></div>
+                    @endif
                     <label class="field-span-2">Title
-                        <input type="text" name="title" maxlength="255" required placeholder="Give your announcement a clear title" value="{{ old('title', $announcement?->title) }}" autocomplete="off">
+                        <input type="text" name="title" maxlength="255" required placeholder="Give your post a clear title" value="{{ old('title', $announcement?->title) }}" autocomplete="off">
                     </label>
                     <label class="field-span-2">Message
                         <textarea name="description" maxlength="10000" required placeholder="Write your message, including any key dates or next steps...">{{ old('description', $announcement?->description) }}</textarea>
@@ -80,6 +93,30 @@
                 @endif
             </section>
 
+            @if($isInitiator)
+                <section class="form-panel" id="announcement-recruitment-fields" @if($selectedCategory !== 'Volunteer recruitment') hidden @endif>
+                    <div class="announcement-form-heading">
+                        <x-ui-icon name="calendar" :size="22" />
+                        <div><h3>Recruitment details</h3><p>Set the volunteer capacity and application deadline. Participants can find open recruitments in Browse Activities.</p></div>
+                    </div>
+                    <div class="announcement-center-form-grid">
+                        <label>Volunteer slots
+                            <input type="number" name="slots_needed" min="1" step="1" value="{{ old('slots_needed', $announcement?->slots_needed) }}" @required($selectedCategory === 'Volunteer recruitment')>
+                            <small class="announcement-field-help">The number of participants you plan to accept.</small>
+                        </label>
+                        <label>Application deadline
+                            <input type="datetime-local" name="application_deadline" value="{{ old('application_deadline', $announcement?->application_deadline?->timezone('Asia/Manila')->format('Y-m-d\\TH:i')) }}">
+                        </label>
+                        <label>Activity date and time
+                            <input type="datetime-local" name="event_date" value="{{ old('event_date', $announcement?->event_date?->timezone('Asia/Manila')->format('Y-m-d\\TH:i')) }}">
+                        </label>
+                        <label>Location
+                            <input type="text" name="event_location" maxlength="255" value="{{ old('event_location', $announcement?->event_location) }}" placeholder="Where the activity will take place">
+                        </label>
+                    </div>
+                </section>
+            @endif
+
             <section class="form-panel">
                 <div class="announcement-form-heading">
                     <x-ui-icon name="users" :size="22" />
@@ -88,12 +125,15 @@
 
                 <div class="announcement-center-form-grid">
                     <label class="{{ $isInitiator ? 'field-span-2' : '' }}">Related activity{{ $isInitiator ? ' (required)' : ' (optional)' }}
-                        <select name="project_id" id="announcement-center-project" {{ $isInitiator ? 'required' : '' }}>
+                        <select name="project_id" id="announcement-center-project" {{ $isInitiator ? 'required' : '' }} @disabled($editing && $announcement->category === 'Volunteer recruitment')>
                             <option value="">{{ $isInitiator ? 'Select an activity you manage' : 'No related activity' }}</option>
                             @foreach($projects as $project)
                                 <option value="{{ $project->id }}" @selected((string) $selectedProjectId === (string) $project->id)>{{ $project->title }} · {{ ucfirst(str_replace('_', ' ', $project->status)) }}</option>
                             @endforeach
                         </select>
+                        @if($editing && $announcement->category === 'Volunteer recruitment')
+                            <input type="hidden" name="project_id" value="{{ $announcement->project_id }}">
+                        @endif
                     </label>
                 </div>
 
@@ -372,6 +412,19 @@
 
             form.querySelectorAll('input[name="audiences[]"]').forEach((input) => input.addEventListener('change', () => { syncAudienceOverlap(); updateOrganizations(); previewRecipients(); }));
             project?.addEventListener('change', previewRecipients);
+            const category = document.getElementById('announcement-center-category');
+            const recruitmentFields = document.getElementById('announcement-recruitment-fields');
+            const syncRecruitmentFields = () => {
+                if (!category || !recruitmentFields) return;
+                const active = category.value === 'Volunteer recruitment';
+                recruitmentFields.hidden = !active;
+                recruitmentFields.querySelectorAll('input').forEach((input) => {
+                    input.disabled = !active;
+                    if (input.name === 'slots_needed') input.required = active;
+                });
+            };
+            category?.addEventListener('change', syncRecruitmentFields);
+            syncRecruitmentFields();
             syncAudienceOverlap();
             updateOrganizations();
             previewRecipients();
