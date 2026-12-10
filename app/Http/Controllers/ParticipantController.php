@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class ParticipantController extends Controller
 {
@@ -470,11 +471,54 @@ class ParticipantController extends Controller
     {
         $this->ensureParticipant($request);
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'organization' => ['nullable', Rule::in(['co_curricular', 'extra_curricular'])],
+            'status' => ['nullable', Rule::in(['pending', 'waitlisted', 'approved', 'declined', 'withdrawn'])],
+            'date' => ['nullable', Rule::in(['upcoming', 'past', 'unscheduled'])],
+        ]);
+
         $userId = $request->user()->id;
-        $applications = VolunteerApplication::where('user_id', $userId)
+        $search = trim($filters['search'] ?? '');
+        $organization = $filters['organization'] ?? '';
+        $status = $filters['status'] ?? '';
+        $date = $filters['date'] ?? '';
+        $today = now('Asia/Manila')->toDateString();
+
+        $applications = VolunteerApplication::query()
+            ->where('user_id', $userId)
+            ->when($search !== '', function ($query) use ($search) {
+                $needle = '%'.mb_strtolower($search).'%';
+
+                $query->whereHas('announcement', function ($announcement) use ($needle) {
+                    $announcement->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereHas('creator', fn ($creator) => $creator->whereRaw(
+                            'LOWER(COALESCE(organization_name, name)) LIKE ?', [$needle]
+                        ));
+                });
+            })
+            ->when($organization !== '', fn ($query) => $query->whereHas(
+                'announcement.creator',
+                fn ($creator) => $creator->where('org_classification', $organization)
+            ))
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->when($date === 'upcoming', fn ($query) => $query->whereHas(
+                'announcement',
+                fn ($announcement) => $announcement->whereDate('event_date', '>=', $today)
+            ))
+            ->when($date === 'past', fn ($query) => $query->whereHas(
+                'announcement',
+                fn ($announcement) => $announcement->whereNotNull('event_date')->whereDate('event_date', '<', $today)
+            ))
+            ->when($date === 'unscheduled', fn ($query) => $query->whereHas(
+                'announcement',
+                fn ($announcement) => $announcement->whereNull('event_date')
+            ))
             ->with('announcement.project', 'announcement.creator', 'attachments')
             ->orderByDesc('created_at')
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
 
         $attendedProjectIds = DB::table('attendance_records as records')
             ->join('attendance_sessions as sessions', 'sessions.id', '=', 'records.session_id')
@@ -485,6 +529,13 @@ class ParticipantController extends Controller
         return view('PARTICIPANT.applications', [
             'applications' => $applications,
             'attendedProjectIds' => $attendedProjectIds->distinct()->pluck('sessions.project_id'),
+            'filters' => [
+                'search' => $search,
+                'organization' => $organization,
+                'status' => $status,
+                'date' => $date,
+            ],
+            'hasApplicationFilters' => $search !== '' || $organization !== '' || $status !== '' || $date !== '',
         ]);
     }
 
