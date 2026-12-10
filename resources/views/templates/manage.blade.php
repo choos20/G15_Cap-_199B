@@ -53,7 +53,8 @@
         .tpl-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 16px; border:1px solid #e1e7eb; border-radius:11px; background:#fff; flex-wrap:wrap; }
         .tpl-row[hidden], .tpl-empty[hidden] { display:none; }
         .tpl-row-main { display:flex; align-items:center; gap:12px; flex:1; min-width:240px; }
-        .tpl-row-icon { display:flex; align-items:center; justify-content:center; width:40px; height:40px; flex:0 0 40px; border-radius:10px; background:#eff5ff; color:#2563eb; }
+        .tpl-row-icon { display:flex; align-items:center; justify-content:center; width:40px; height:40px; flex:0 0 40px; border-radius:10px; background:#eff5ff; color:#2563eb; transform-origin:center; transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease; }
+        .tpl-row:hover .tpl-row-icon { transform:translateY(-2px) rotate(-6deg) scale(1.04); box-shadow:0 8px 16px rgba(30,58,138,.16); }
         .tpl-row-icon.is-word { background:#edf7f2; color:#08734e; }
         .tpl-row-icon.is-excel { background:#eaf7ef; color:#157c45; }
         .tpl-row-title { color:#172f2a; font-size:0.9rem; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
@@ -91,6 +92,10 @@
             .tpl-row-main { min-width:0; }
             .tpl-actions { width:100%; }
             .tpl-preview-btn, .tpl-download-btn, .tpl-replace-btn, .tpl-remove-btn { flex:1; min-width:0; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .tpl-row-icon { transition:none; }
+            .tpl-row:hover .tpl-row-icon { transform:none; box-shadow:none; }
         }
     </style>
 
