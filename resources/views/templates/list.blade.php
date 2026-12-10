@@ -16,7 +16,9 @@
         .tpl-row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:18px 20px;
                    border-radius:16px; border:1px solid #e5e7eb; background:#fff; flex-wrap:wrap; }
         .tpl-row-icon { width:42px; height:42px; border-radius:12px; display:flex; align-items:center;
-                        justify-content:center; font-size:1.15rem; color:#1e3a8a; flex-shrink:0; background:#eff6ff; }
+                        justify-content:center; font-size:1.15rem; color:#1e3a8a; flex-shrink:0; background:#eff6ff;
+                        transform-origin:center; transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease; }
+        .tpl-row:hover .tpl-row-icon { transform:translateY(-2px) rotate(-6deg) scale(1.04); background:#e7f1ff; box-shadow:0 8px 16px rgba(30,58,138,.16); }
         .tpl-source-filters { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
         .tpl-source-filter { display:inline-flex; align-items:center; gap:7px; padding:8px 13px; border:1px solid #dfe7e5;
                              border-radius:999px; background:#fff; color:#475569; font-size:0.85rem; font-weight:700; text-decoration:none; }
@@ -48,6 +50,10 @@
             .tpl-actions { flex-wrap:nowrap; }
             .tpl-actions .tpl-preview-btn, .tpl-actions .tpl-download-btn { width:36px; min-width:36px; min-height:36px; padding:0; gap:0; }
             .tpl-actions .tpl-preview-btn span, .tpl-actions .tpl-download-btn span { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            .tpl-row-icon { transition:none; }
+            .tpl-row:hover .tpl-row-icon { transform:none; box-shadow:none; }
         }
     </style>
 
