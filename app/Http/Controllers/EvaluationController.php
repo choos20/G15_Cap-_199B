@@ -864,6 +864,7 @@ class EvaluationController extends Controller
             'averages' => $averages,
             'overallByType' => $overallByType,
             'responsesByType' => $responsesByType,
+            'responses' => $responses,
             'customQuestions' => $customQuestions,
             'responseCount' => $responses->count(),
             'evidenceCount' => $responses->filter(fn ($response) => $response->evidence !== null)->count(),

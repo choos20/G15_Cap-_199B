@@ -427,7 +427,9 @@
             ['Completed evaluations', $dashboard['completedEvaluations'], 'Submitted evaluation batches'],
             ['Pending / incomplete', $dashboard['pendingEvaluations'], 'Not started, encoding, or reopened'],
         ] as [$label, $value, $note])
-            @php($countUp = array_key_exists($label, $ratingMetrics) ? null : $countUpMeta($value))
+            @php
+                $countUp = array_key_exists($label, $ratingMetrics) ? null : $countUpMeta($value);
+            @endphp
             <article class="er-card">
                 <div class="er-card-label">{{ $label }}</div>
                 <div class="er-card-value">
