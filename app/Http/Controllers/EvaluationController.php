@@ -12,6 +12,7 @@ use App\Models\EvaluationResponseEvidence;
 use App\Models\EvaluationResponseRating;
 use App\Support\AcademicPeriod;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
@@ -109,8 +110,21 @@ class EvaluationController extends Controller
             );
         }
 
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $activities = new LengthAwarePaginator(
+            $activities->forPage($page, 10)->values(),
+            $activities->count(),
+            10,
+            $page,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'pageName' => 'page',
+            ]
+        );
+        $activities->withQueryString();
+
         return view('evaluations.index', [
-            'activities' => $activities->values(),
+            'activities' => $activities,
             'ayOptions' => $ayOptions,
             'ay' => $ay,
             'status' => $status,

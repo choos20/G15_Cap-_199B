@@ -37,6 +37,7 @@
 .mp-restore { border-color:#bcd9c9; color:#17633f; }
 .mp-restore:hover { background:#edf8f1; border-color:#83b69b; }
 .mp-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:17px 24px; border-top:1px solid #e5ede8; color:#62776c; font-size:.75rem; }
+.mp-pagination { padding:0 24px 20px; }
 .mp-feedback { display:flex; align-items:center; gap:10px; padding:14px 17px; margin-bottom:18px; border:1px solid #bddfcd; border-radius:12px; background:#eef9f2; color:#166543; font-size:.88rem; }
 .mp-feedback--error { border-color:#edc9c3; background:#fff3f0; color:#9d3028; }
 .mp-page .pt-empty h2 { display:block; margin-bottom:8px; }
@@ -55,6 +56,7 @@
 @media (max-width:640px) {
     .mp-toolbar { grid-template-columns:minmax(0,1fr); padding:20px 17px; gap:14px; }
     .mp-list-meta,.mp-chart-context,.mp-footer { padding-inline:17px; }
+    .mp-pagination { padding-inline:17px; }
     .mp-tabs { padding-inline:12px; }
     .proposal-table tr { grid-template-columns:repeat(2,minmax(0,1fr)); padding:21px 17px; gap:17px 14px; }
     .proposal-table td:nth-child(3) { grid-column:1/-1; grid-row:2; }

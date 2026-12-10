@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Models\VolunteerApplication;
 use App\Services\VolunteerWaitlistService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -158,15 +160,75 @@ class StudentOrgController extends Controller
         $this->ensureOrg($request);
 
         $archived = $request->boolean('archived');
+        $search = trim((string) $request->query('search', ''));
+        $requestedStatus = strtolower(trim((string) $request->query('status', '')));
+        $statusGroup = strtolower(trim((string) $request->query('status_group', '')));
+        $from = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('from'))
+            ? (string) $request->query('from') : '';
+        $to = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('to'))
+            ? (string) $request->query('to') : '';
+
+        if (str_starts_with($requestedStatus, 'group:')) {
+            $statusGroup = substr($requestedStatus, 6);
+            $requestedStatus = '';
+        }
+
+        $statusGroup = in_array($statusGroup, ['returned', 'pending', 'approved'], true) ? $statusGroup : '';
+        $statusKey = str_replace(' ', '_', $requestedStatus);
+        $statusKey = array_key_exists($statusKey, Project::STATUS_LABELS) ? $statusKey : '';
+        $statusAliases = [
+            'celp_review' => ['endorsed_by_coordinator'],
+            'coordinator_review' => ['endorsed_by_secretary'],
+            'approved' => ['approved'],
+            'rejected' => [],
+        ];
+        $statusValues = $statusKey !== '' ? [$statusKey] : ($statusAliases[str_replace(' ', '_', $requestedStatus)] ?? []);
+        if ($requestedStatus === 'rejected') {
+            $statusGroup = 'returned';
+        }
+
         $owned = Project::withTrashed()->where('created_by', $request->user()->id);
         $activeCount = (clone $owned)->whereNull('archived_at')->count();
         $archivedCount = (clone $owned)->whereNotNull('archived_at')->count();
-        $projects = Project::where('created_by', $request->user()->id)
+        $projects = Project::query()
+            ->where('created_by', $request->user()->id)
             ->when($archived, fn ($query) => $query->onlyTrashed())
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->when($search !== '', function ($query) use ($search) {
+                $needle = '%'.mb_strtolower($search).'%';
 
-        return view('STUDENT_ORGANIZATION_PRESIDENT.proposals', compact('projects', 'archived', 'activeCount', 'archivedCount'));
+                $query->where(function ($inner) use ($needle) {
+                    $inner->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereRaw("LOWER(REPLACE(status, '_', ' ')) LIKE ?", [$needle]);
+                });
+            })
+            ->when($statusValues !== [], fn ($query) => $query->whereIn('status', $statusValues))
+            ->when($statusGroup === 'returned', fn ($query) => $query->where('status', 'like', 'returned_by_%'))
+            ->when($statusGroup === 'pending', fn ($query) => $query->whereIn('status', [
+                'submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator',
+            ]))
+            ->when($statusGroup === 'approved', fn ($query) => $query->whereIn('status', ['approved', 'csa_cleared']))
+            ->when($from !== '', fn ($query) => $query->where('created_at', '>=', Carbon::createFromFormat('Y-m', $from)->startOfMonth()))
+            ->when($to !== '', fn ($query) => $query->where('created_at', '<=', Carbon::createFromFormat('Y-m', $to)->endOfMonth()))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('STUDENT_ORGANIZATION_PRESIDENT.proposals', [
+            'projects' => $projects,
+            'archived' => $archived,
+            'activeCount' => $activeCount,
+            'archivedCount' => $archivedCount,
+            'proposalFilters' => [
+                'search' => $search,
+                'status' => $requestedStatus,
+                'statusKey' => $statusKey,
+                'statusGroup' => $statusGroup,
+                'from' => $from,
+                'to' => $to,
+            ],
+            'hasProposalFilters' => $search !== '' || $requestedStatus !== '' || $statusGroup !== '' || $from !== '' || $to !== '',
+        ]);
     }
 
     public function csaCompliance(Request $request)
@@ -229,6 +291,18 @@ class StudentOrgController extends Controller
         $waitlistPositions = $announcement->applications()->where('status', 'waitlisted')
             ->inQueueOrder()->pluck('id')->flip()->map(fn ($index) => $index + 1);
         $applications = $applications->sortBy(fn ($application) => $waitlistPositions->get($application->id, PHP_INT_MAX))->values();
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $applications = new LengthAwarePaginator(
+            $applications->forPage($page, 10)->values(),
+            $applications->count(),
+            10,
+            $page,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'pageName' => 'page',
+            ]
+        );
+        $applications->withQueryString();
 
         return view('STUDENT_ORGANIZATION_PRESIDENT.volunteer_applicants', [
             'announcement' => $announcement,

@@ -27,39 +27,47 @@
                 <a href="{{ route('student_org.proposals') }}" @if(! $archived) aria-current="page" @endif><x-ui-icon name="clipboard" :size="17" /> Active <span>{{ $activeCount }}</span></a>
                 <a href="{{ route('student_org.proposals', ['archived' => 1]) }}" @if($archived) aria-current="page" @endif><x-ui-icon name="archive" :size="17" /> Archived <span>{{ $archivedCount }}</span></a>
             </nav>
-            <div class="mp-toolbar">
+            @php
+                $selectedProposalStatus = $proposalFilters['statusKey']
+                    ?: ($proposalFilters['statusGroup'] !== '' ? 'group:'.$proposalFilters['statusGroup'] : str_replace(' ', '_', $proposalFilters['status']));
+            @endphp
+            <form class="mp-toolbar" method="GET" action="{{ route('student_org.proposals') }}">
+                @if($archived)<input type="hidden" name="archived" value="1">@endif
+                @if($proposalFilters['from'] !== '')<input type="hidden" name="from" value="{{ $proposalFilters['from'] }}">@endif
+                @if($proposalFilters['to'] !== '')<input type="hidden" name="to" value="{{ $proposalFilters['to'] }}">@endif
                 <div class="pt-field mp-search">
                     <label for="proposal-search">Search proposals</label>
-                    <div class="mp-search-field"><x-ui-icon name="search" :size="18" /><input id="proposal-search" type="search" placeholder="Search by title or status..."></div>
+                    <div class="mp-search-field"><x-ui-icon name="search" :size="18" /><input id="proposal-search" name="search" type="search" value="{{ $proposalFilters['search'] }}" placeholder="Search by title or status..."></div>
                 </div>
                 <div class="pt-field">
                     <label for="status-filter">Status</label>
-                    <select id="status-filter">
+                    <select id="status-filter" name="status" onchange="this.form.submit()">
                         <option value="">All statuses</option>
-                        <option value="submitted">Submitted</option>
-                        <option value="celp review">CELP review</option>
-                        <option value="coordinator review">Coordinator review</option>
-                        <option value="approved">CELP Head approved / awaiting CSA</option>
-                        <option value="rejected">Rejected</option>
+                        <option value="submitted" @selected($selectedProposalStatus === 'submitted')>Submitted</option>
+                        <option value="endorsed_by_coordinator" @selected($selectedProposalStatus === 'endorsed_by_coordinator')>CELP review</option>
+                        <option value="endorsed_by_secretary" @selected($selectedProposalStatus === 'endorsed_by_secretary')>Coordinator review</option>
+                        <option value="approved" @selected($selectedProposalStatus === 'approved')>CELP Head approved / awaiting CSA</option>
+                        <option value="group:returned" @selected($selectedProposalStatus === 'group:returned')>Rejected / returned</option>
                         @foreach(\App\Models\Project::STATUS_LABELS as $key => $label)
-                            @if(! in_array($key, ['submitted', 'approved'], true))
-                                <option value="{{ str_replace('_', ' ', $key) }}">{{ $label }}</option>
+                            @if(! in_array($key, ['submitted', 'approved', 'endorsed_by_secretary', 'endorsed_by_coordinator'], true))
+                                <option value="{{ $key }}" @selected($selectedProposalStatus === $key)>{{ $label }}</option>
                             @endif
                         @endforeach
-                        <option value="group:returned">All returned proposals</option>
-                        <option value="group:pending">All in-review proposals</option>
-                        <option value="group:approved">Approved / CSA cleared</option>
+                        <option value="group:pending" @selected($selectedProposalStatus === 'group:pending')>All in-review proposals</option>
+                        <option value="group:approved" @selected($selectedProposalStatus === 'group:approved')>Approved / CSA cleared</option>
                     </select>
                 </div>
-            </div>
+            </form>
             <div class="mp-list-meta">
-                <span id="proposal-summary-count" role="status" aria-live="polite">Showing {{ $projects->count() }} proposal{{ $projects->count() === 1 ? '' : 's' }}.</span>
+                <span role="status" aria-live="polite">Showing {{ $projects->firstItem() }}&ndash;{{ $projects->lastItem() }} of {{ number_format($projects->total()) }} {{ \Illuminate\Support\Str::plural('proposal', $projects->total()) }}.</span>
                 <span><x-ui-icon name="clock" :size="14" /> Philippine time (PHT)</span>
             </div>
-            <div class="mp-chart-context" data-proposal-chart-context hidden><span></span> <a href="{{ route('student_org.proposals', $archived ? ['archived' => 1] : []) }}">Clear chart filters</a></div>
+            @if($proposalFilters['from'] !== '' || $proposalFilters['to'] !== '' || $selectedProposalStatus !== '')
+                <div class="mp-chart-context"><span>Chart filter{{ $proposalFilters['from'] !== '' ? ' · From '.$proposalFilters['from'] : '' }}{{ $proposalFilters['to'] !== '' ? ' · Through '.$proposalFilters['to'] : '' }}{{ $selectedProposalStatus !== '' ? ' · Selected proposal status' : '' }}</span> <a href="{{ route('student_org.proposals', $archived ? ['archived' => 1] : []) }}">Clear chart filters</a></div>
+            @endif
 
             @if($projects->isEmpty())
-                <div class="pt-empty"><x-ui-icon :name="$archived ? 'archive' : 'file'" :size="34" /><h2>{{ $archived ? 'No archived proposals' : 'No active proposals' }}</h2><p>{{ $archived ? 'Proposals you archive will appear here with their attachments and history.' : 'Submit a proposal to start following its progress, or check Archived for saved proposals.' }}</p></div>
+                <div class="pt-empty"><x-ui-icon :name="$archived ? 'archive' : 'file'" :size="34" /><h2>{{ $hasProposalFilters ? 'No matching proposals' : ($archived ? 'No archived proposals' : 'No active proposals') }}</h2><p>{{ $hasProposalFilters ? 'Try another search or status filter.' : ($archived ? 'Proposals you archive will appear here with their attachments and history.' : 'Submit a proposal to start following its progress, or check Archived for saved proposals.') }}</p></div>
             @else
                 <table class="proposal-table" id="proposal-table">
                     <caption class="pt-sr-only">Your activity proposals, current status, and tracking actions. Dates and times are in PHT.</caption>
@@ -67,7 +75,6 @@
                     <tbody>
                         @foreach($projects as $project)
                             @php
-                                $statusLabel = str_replace('_', ' ', $project->status);
                                 $submittedAt = $project->created_at?->copy()->timezone('Asia/Manila');
                                 $updatedAt = ($archived ? $project->archived_at : $project->updated_at)?->copy()->timezone('Asia/Manila');
                                 $csaActionLabel = $project->status === 'csa_cleared'
@@ -81,7 +88,7 @@
                                         default => 'Complete CSA requirements',
                                     };
                             @endphp
-                            <tr data-title="{{ strtolower($project->title) }}" data-status="{{ strtolower($statusLabel) }}" data-month="{{ $project->created_at?->format('Y-m') }}">
+                            <tr>
                                 <td data-label="Proposal"><span class="proposal-reference">{{ $project->reference() }}</span><span class="proposal-title">{{ $project->title }}</span></td>
                                 <td data-label="Submitted">@if($submittedAt)<time datetime="{{ $submittedAt->toIso8601String() }}">{{ $submittedAt->format('M d, Y') }}<span class="mp-time">{{ $submittedAt->format('g:i A') }} PHT</span></time>@else<span class="pt-muted">Not recorded</span>@endif</td>
                                 <td data-label="Current status">@include('projects.tracking.partials.status', ['project' => $project])</td>
@@ -117,60 +124,9 @@
                         @endforeach
                     </tbody>
                 </table>
-                <div class="pt-empty mp-filter-empty" id="proposal-filter-empty" hidden><x-ui-icon name="search" :size="30" /><h2>No matching proposals</h2><p>Try another search or status filter.</p></div>
-                <footer class="mp-footer"><span id="proposal-count-text">Showing {{ $projects->count() }} of {{ $projects->count() }} proposals</span><span>Your latest submissions and review status.</span></footer>
+                <footer class="mp-footer"><span>Showing {{ $projects->firstItem() }}&ndash;{{ $projects->lastItem() }} of {{ number_format($projects->total()) }} {{ \Illuminate\Support\Str::plural('proposal', $projects->total()) }}</span><span>Your latest submissions and review status.</span></footer>
+                <div class="mp-pagination">{{ $projects->links('partials.pagination') }}</div>
             @endif
         </section>
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const searchInput = document.getElementById('proposal-search');
-            const statusFilter = document.getElementById('status-filter');
-            const rows = Array.from(document.querySelectorAll('#proposal-table tbody tr'));
-            const countText = document.getElementById('proposal-count-text');
-            if (!searchInput || !statusFilter || !countText) return;
-            const chartParams = new URLSearchParams(window.location.search);
-            const requestedStatus = chartParams.get('status')?.replaceAll('_', ' ');
-            const requestedGroup = chartParams.get('status_group');
-            const chartStatus = requestedStatus || (['returned', 'pending', 'approved'].includes(requestedGroup) ? `group:${requestedGroup}` : '');
-            if ([...statusFilter.options].some(option => option.value === chartStatus)) statusFilter.value = chartStatus;
-            const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value || '');
-            const from = validMonth(chartParams.get('from')) ? chartParams.get('from') : '';
-            const to = validMonth(chartParams.get('to')) ? chartParams.get('to') : '';
-            const chartContext = document.querySelector('[data-proposal-chart-context]');
-            if (chartContext && (from || to || chartStatus)) {
-                chartContext.hidden = false;
-                chartContext.querySelector('span').textContent = `Chart filter${from ? ` · From ${from}` : ''}${to ? ` · Through ${to}` : ''}${chartStatus ? ' · Selected proposal status' : ''}`;
-            }
-
-            const updateFilter = () => {
-                const query = searchInput.value.trim().toLowerCase();
-                const status = statusFilter.value.toLowerCase();
-                let visible = 0;
-
-                rows.forEach((row) => {
-                    const title = row.dataset.title;
-                    const rowStatus = row.dataset.status;
-                    const matchSearch = !query || title.includes(query) || rowStatus.includes(query);
-                    const groupMatches = status === 'group:returned' ? rowStatus.startsWith('returned by ')
-                        : status === 'group:pending' ? ['submitted', 'endorsed by secretary', 'endorsed by coordinator'].includes(rowStatus)
-                        : status === 'group:approved' ? ['approved', 'csa cleared'].includes(rowStatus) : rowStatus === status;
-                    const matchStatus = !status || groupMatches;
-                    const matchMonth = (!from || row.dataset.month >= from) && (!to || row.dataset.month <= to);
-                    const show = matchSearch && matchStatus && matchMonth;
-                    row.style.display = show ? '' : 'none';
-                    if (show) visible += 1;
-                });
-
-                countText.textContent = `Showing ${visible} of ${rows.length} proposals`;
-                document.getElementById('proposal-summary-count').textContent = `Showing ${visible} proposal${visible === 1 ? '' : 's'}.`;
-                document.getElementById('proposal-filter-empty').hidden = visible > 0;
-            };
-
-            searchInput.addEventListener('input', updateFilter);
-            statusFilter.addEventListener('change', updateFilter);
-            updateFilter();
-        });
-    </script>
 @endsection

@@ -130,6 +130,7 @@
                     @endforeach
                 </tbody>
             </table>
+            <div style="padding:0 18px 18px">{{ $activities->links('partials.pagination') }}</div>
         @endif
     </div>
 

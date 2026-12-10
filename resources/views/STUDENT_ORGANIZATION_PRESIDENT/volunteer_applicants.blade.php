@@ -161,5 +161,6 @@
                 </div>
             @endforeach
         </div>
+        <div style="margin-top:18px">{{ $applications->links('partials.pagination') }}</div>
     @endif
 @endsection
