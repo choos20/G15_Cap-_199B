@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ParticipantController;
 use App\Models\Announcement;
+use App\Models\AnnouncementAttachment;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -14,6 +15,7 @@ use Illuminate\Routing\Redirector;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -603,6 +605,97 @@ class AnnouncementStatusTest extends TestCase
         $response = app(ParticipantController::class)->show($request, $announcement);
 
         $this->assertSame('PARTICIPANT.activity_show', $response->name());
+    }
+
+    public function test_participant_can_preview_and_download_attachments_from_a_viewable_activity(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $participant = User::factory()->create(['role' => 'participant']);
+        $announcement = Announcement::create([
+            'project_id' => $this->createProject($owner),
+            'created_by' => $owner->id,
+            'title' => 'Activity with a guide',
+            'category' => 'General',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $attachment = AnnouncementAttachment::create([
+            'announcement_id' => $announcement->id,
+            'original_name' => 'activity-guide.pdf',
+            'file_path' => 'announcement_attachments/activity-guide.pdf',
+        ]);
+        $bytes = '%PDF-1.4 example activity guide';
+        Storage::disk('public')->put($attachment->file_path, $bytes);
+        $previewUrl = route('participant.activities.attachments.preview.content', [$announcement, $attachment]);
+        $downloadUrl = route('participant.activities.attachments.download', [$announcement, $attachment]);
+
+        $this->actingAs($participant)
+            ->get(route('participant.activities.show', $announcement))
+            ->assertOk()
+            ->assertSee('Preview')
+            ->assertSee('Download')
+            ->assertSee($previewUrl, false)
+            ->assertSee($downloadUrl, false);
+
+        $this->get($previewUrl)
+            ->assertOk()
+            ->assertContent($bytes)
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'inline')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get($downloadUrl)
+            ->assertDownload('activity-guide.pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_activity_attachments_are_only_served_to_participants_who_can_view_the_activity(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $participant = User::factory()->create(['role' => 'participant']);
+        $otherParticipant = User::factory()->create(['role' => 'participant']);
+        $projectId = $this->createProject($owner);
+        $published = Announcement::create([
+            'project_id' => $projectId,
+            'created_by' => $owner->id,
+            'title' => 'Published activity',
+            'category' => 'General',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $draft = Announcement::create([
+            'project_id' => $projectId,
+            'created_by' => $owner->id,
+            'title' => 'Draft activity',
+            'category' => 'General',
+            'status' => 'draft',
+        ]);
+        $otherPublished = Announcement::create([
+            'project_id' => $projectId,
+            'created_by' => $owner->id,
+            'title' => 'Another published activity',
+            'category' => 'General',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $attachment = AnnouncementAttachment::create([
+            'announcement_id' => $published->id,
+            'original_name' => 'activity-guide.pdf',
+            'file_path' => 'announcement_attachments/activity-guide.pdf',
+        ]);
+        Storage::disk('public')->put($attachment->file_path, 'pdf bytes');
+
+        $previewUrl = route('participant.activities.attachments.preview.content', [$published, $attachment]);
+        $downloadUrl = route('participant.activities.attachments.download', [$published, $attachment]);
+        $mismatchedPreviewUrl = route('participant.activities.attachments.preview.content', [$otherPublished, $attachment]);
+
+        $this->actingAs($owner)->get($previewUrl)->assertForbidden();
+        $this->actingAs($participant)->get($mismatchedPreviewUrl)->assertNotFound();
+        $this->get(route('participant.activities.attachments.download', [$draft, $attachment]))->assertNotFound();
+        $this->actingAs($otherParticipant)->get($downloadUrl)->assertOk();
+        $published->forceFill(['archived_at' => now()])->save();
+        $this->get($downloadUrl)->assertNotFound();
     }
 
     public function test_owner_can_unpublish_and_participants_cannot_open_the_draft(): void

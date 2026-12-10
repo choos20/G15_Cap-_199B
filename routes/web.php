@@ -584,6 +584,14 @@ Route::delete('/participant/activities/{announcement}/save', [ParticipantControl
     ->middleware('auth')
     ->name('participant.activities.unsave');
 
+Route::get('/participant/activities/{announcement}/attachments/{attachment}/preview/content', [ParticipantController::class, 'previewActivityAttachmentContent'])
+    ->middleware('auth')
+    ->name('participant.activities.attachments.preview.content');
+
+Route::get('/participant/activities/{announcement}/attachments/{attachment}/download', [ParticipantController::class, 'downloadActivityAttachment'])
+    ->middleware('auth')
+    ->name('participant.activities.attachments.download');
+
 Route::get('/participant/activities/{announcement}', [ParticipantController::class, 'show'])
     ->middleware('auth')
     ->name('participant.activities.show');
