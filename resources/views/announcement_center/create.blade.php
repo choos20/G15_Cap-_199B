@@ -102,7 +102,6 @@
                     <div class="announcement-center-form-grid">
                         <label>Volunteer slots
                             <input type="number" name="slots_needed" min="1" step="1" value="{{ old('slots_needed', $announcement?->slots_needed) }}" @required($selectedCategory === 'Volunteer recruitment')>
-                            <small class="announcement-field-help">The number of participants you plan to accept.</small>
                         </label>
                         <label>Application deadline
                             <input type="datetime-local" name="application_deadline" value="{{ old('application_deadline', $announcement?->application_deadline?->timezone('Asia/Manila')->format('Y-m-d\\TH:i')) }}">
