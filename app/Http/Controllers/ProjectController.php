@@ -272,15 +272,25 @@ class ProjectController extends Controller
             abort(403);
         }
 
+        $search = trim((string) $request->query('q', ''));
         $projects = Project::where('status', 'submitted')
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when($search !== '', function ($query) use ($search) {
+                $needle = '%'.mb_strtolower($search).'%';
+                $query->where(function ($inner) use ($needle) {
+                    $inner->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereHas('creator', fn ($creator) => $creator->whereRaw(
+                            'LOWER(COALESCE(organization_name, name)) LIKE ?', [$needle]
+                        ));
+                });
+            })
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->paginate(10)
             ->withQueryString();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'secretary', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
+        return view('projects.review', ['projects' => $projects, 'for' => 'secretary', 'search' => $search, 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     // Coordinator: list projects endorsed by secretary
@@ -290,15 +300,25 @@ class ProjectController extends Controller
             abort(403);
         }
 
+        $search = trim((string) $request->query('q', ''));
         $projects = Project::where('status', 'endorsed_by_secretary')
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when($search !== '', function ($query) use ($search) {
+                $needle = '%'.mb_strtolower($search).'%';
+                $query->where(function ($inner) use ($needle) {
+                    $inner->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereHas('creator', fn ($creator) => $creator->whereRaw(
+                            'LOWER(COALESCE(organization_name, name)) LIKE ?', [$needle]
+                        ));
+                });
+            })
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->paginate(10)
             ->withQueryString();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'coordinator', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
+        return view('projects.review', ['projects' => $projects, 'for' => 'coordinator', 'search' => $search, 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     public function showForReview(Request $request, Project $project)
@@ -479,15 +499,25 @@ class ProjectController extends Controller
             abort(403);
         }
 
+        $search = trim((string) $request->query('q', ''));
         $projects = Project::where('status', 'endorsed_by_coordinator')
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when($search !== '', function ($query) use ($search) {
+                $needle = '%'.mb_strtolower($search).'%';
+                $query->where(function ($inner) use ($needle) {
+                    $inner->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereHas('creator', fn ($creator) => $creator->whereRaw(
+                            'LOWER(COALESCE(organization_name, name)) LIKE ?', [$needle]
+                        ));
+                });
+            })
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->paginate(10)
             ->withQueryString();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'celp_head', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
+        return view('projects.review', ['projects' => $projects, 'for' => 'celp_head', 'search' => $search, 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     /**
@@ -636,16 +666,26 @@ class ProjectController extends Controller
             abort(403);
         }
 
+        $search = trim((string) $request->query('q', ''));
         $projects = Project::where('status', 'approved')
             ->whereIn('csa_state', ['submitted', 'signed_loi_submitted'])
             ->with('creator')
             ->withCount('attachments')
             ->orderByDesc('created_at')
+            ->when($search !== '', function ($query) use ($search) {
+                $needle = '%'.mb_strtolower($search).'%';
+                $query->where(function ($inner) use ($needle) {
+                    $inner->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereHas('creator', fn ($creator) => $creator->whereRaw(
+                            'LOWER(COALESCE(organization_name, name)) LIKE ?', [$needle]
+                        ));
+                });
+            })
             ->when(! $this->assignments->isAssigned($request->user()), fn ($query) => $query->whereRaw('1 = 0'))
             ->paginate(10)
             ->withQueryString();
 
-        return view('projects.review', ['projects' => $projects, 'for' => 'csa_director', 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
+        return view('projects.review', ['projects' => $projects, 'for' => 'csa_director', 'search' => $search, 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
     public function csaDirectorReview(Request $request, Project $project)

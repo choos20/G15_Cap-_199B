@@ -5,7 +5,6 @@
 
 @section('content')
     <link rel="stylesheet" href="@versionedAsset('css/project-review.css')">
-    <script src="@versionedAsset('js/proposal-review-queue.js')" defer></script>
     @php
         $queueKey = match (auth()->user()->role) {
             'coordinator' => 'coordinator',
@@ -53,13 +52,19 @@
             <div class="proposal-queue-panel-heading">
                 <div>
                     <h2 id="proposal-queue-title">{{ $queueTitles[$queueKey] }}</h2>
-                    <p class="proposal-queue-count" data-queue-count role="status" aria-live="polite">{{ $projects->count() }} {{ \Illuminate\Support\Str::plural('proposal', $projects->count()) }}</p>
+                    <p class="proposal-queue-count" role="status" aria-live="polite">
+                        @if($projects->total() > 0)
+                            Showing {{ $projects->firstItem() }}–{{ $projects->lastItem() }} of {{ number_format($projects->total()) }} {{ \Illuminate\Support\Str::plural('proposal', $projects->total()) }}
+                        @else
+                            No proposals
+                        @endif
+                    </p>
                 </div>
-                <label class="proposal-queue-search" for="proposal-queue-search">
+                <form class="proposal-queue-search" method="GET" action="{{ url()->current() }}">
                     <x-ui-icon name="search" :size="18" />
                     <span class="review-sr-only">Search proposals</span>
-                    <input id="proposal-queue-search" type="search" placeholder="Search proposals" aria-controls="proposal-review-table" data-queue-search @disabled($projects->isEmpty())>
-                </label>
+                    <input id="proposal-queue-search" type="search" name="q" value="{{ $search }}" placeholder="Search proposals" aria-controls="proposal-review-table" @disabled($projects->total() === 0)>
+                </form>
             </div>
             <p class="proposal-queue-scroll-hint" id="proposal-queue-scroll-hint">Scroll horizontally to see all six columns on smaller screens.</p>
             <div class="proposal-queue-table-scroll" role="region" aria-label="Proposal review table" aria-describedby="proposal-queue-scroll-hint" tabindex="0">
@@ -83,12 +88,11 @@
                         @empty
                             <tr><td colspan="6" class="proposal-queue-empty"><x-ui-icon name="inbox" :size="28" /><strong>Your review queue is clear</strong><span>Nothing is waiting in this queue right now.</span></td></tr>
                         @endforelse
-                        <tr data-queue-no-results hidden><td colspan="6" class="proposal-queue-empty"><x-ui-icon name="search" :size="25" /><strong>No matching proposals</strong><span>Try another proposal title, reference, organization, or status.</span></td></tr>
                     </tbody>
                 </table>
             </div>
         </section>
-        @if($projects->hasPages())
+        @if($projects->total() > 0)
             <div style="margin-top:18px">{{ $projects->links('partials.pagination') }}</div>
         @endif
     </div>

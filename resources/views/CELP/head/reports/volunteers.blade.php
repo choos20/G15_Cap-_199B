@@ -5,7 +5,7 @@
 
 @section('content')
     @php
-        $individual = (bool) $volunteerId && $groups->count() === 1;
+        $individual = (bool) $volunteerId && $allGroups->count() === 1;
         $participantTypes = [
             'student' => 'Student',
             'employee' => 'Employee',
@@ -22,7 +22,7 @@
 
     @include('CELP.head.reports.partials.shell', [
         'reportTitle' => $individual
-            ? 'Activity Participation Record — ' . $groups->keys()->first()
+            ? 'Activity Participation Record — ' . $allGroups->keys()->first()
             : (($pageTitle ?? null) === 'Volunteer Records' ? 'Volunteer Records' : 'Activity Participation Record (Consolidated)'),
     ])
 
@@ -129,7 +129,7 @@
             </div>
         @else
             <div style="padding:16px 18px; border-bottom:1px solid #f1f5f9" class="rp-noprint">
-                <strong style="color:#0f172a">{{ $groups->count() }} {{ \Illuminate\Support\Str::plural('participant', $groups->count()) }}</strong>
+                <strong style="color:#0f172a">{{ $totalGroupCount }} {{ \Illuminate\Support\Str::plural('participant', $totalGroupCount) }}</strong>
                 <span class="rp-muted" style="font-size:0.85rem">
                     &middot; {{ $rows->count() }} {{ \Illuminate\Support\Str::plural('participation', $rows->count()) }} recorded
                 </span>
@@ -171,6 +171,9 @@
                     </table>
                 </div>
             @endforeach
+            @if($totalGroupCount > 0)
+                <div style="padding:0 18px 18px">{{ $groups->links('partials.pagination') }}</div>
+            @endif
         @endif
     </div>
 
@@ -178,7 +181,7 @@
         {{-- Certification wording belongs on an individual record, not the consolidated list. --}}
         <div class="rp-sign">
             <p style="font-size:0.84rem; color:#000; line-height:1.7; margin:26px 0 0">
-                This certifies that <strong>{{ $groups->keys()->first() }}</strong> was recorded as participating in the
+                This certifies that <strong>{{ $allGroups->keys()->first() }}</strong> was recorded as participating in the
                 {{ $rows->count() }} {{ \Illuminate\Support\Str::plural('activity', $rows->count()) }} listed above
                 during A.Y. {{ $f['ay'] }}{{ $f['term'] ? ' · ' . \App\Support\AcademicPeriod::termLabel($f['term']) : '' }},
                 as recorded in ProjectLink.

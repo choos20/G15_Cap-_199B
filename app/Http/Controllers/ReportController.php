@@ -15,6 +15,7 @@ use App\Support\ReportColumnRegistry;
 use App\Support\ReportSorting;
 use App\Http\Controllers\Concerns\ExportsReportFiles;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -737,6 +738,19 @@ class ReportController extends Controller
             return true;
         })->values();
         $rows = ReportSorting::rows($rows, $f['sort'], $this->sortDefinitions('volunteers'));
+        $groups = $rows->groupBy('name');
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $paginatedGroups = new LengthAwarePaginator(
+            $groups->forPage($page, 10),
+            $groups->count(),
+            10,
+            $page,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'pageName' => 'page',
+            ]
+        );
+        $paginatedGroups->withQueryString();
 
         // Anyone with an approved application or an assigned activity entry, for the picker.
         $volunteers = User::where(function ($query) use ($initiatorRoles) {
@@ -778,7 +792,9 @@ class ReportController extends Controller
         $sharedRoute = $request->routeIs('volunteer_records.index');
 
         return view('CELP.head.reports.volunteers', [
-            'groups' => $rows->groupBy('name'),
+            'groups' => $paginatedGroups,
+            'allGroups' => $groups,
+            'totalGroupCount' => $groups->count(),
             'rows' => $rows,
             'volunteers' => $volunteers,
             'volunteerId' => $volunteerId,
