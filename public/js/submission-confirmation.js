@@ -86,6 +86,7 @@
         icon.classList.toggle('is-archive', config.confirmIcon === 'archive');
         dialog.classList.toggle('is-danger', tone === 'danger');
         dialog.classList.toggle('is-withdrawal', config.confirmVariant === 'withdrawal');
+        dialog.classList.toggle('is-evaluation-completion', config.confirmVariant === 'evaluation-completion');
         dialog.setAttribute('role', tone === 'danger' ? 'alertdialog' : 'dialog');
         title.textContent = config.confirmTitle || 'Confirm submission';
         renderBody(config.confirmBody || 'Are you sure you want to submit? Please review your information before confirming.', config.confirmName);

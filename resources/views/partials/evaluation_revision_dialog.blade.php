@@ -1,13 +1,15 @@
 @once
 <style>
-    .er-review-button { min-height:38px; padding:7px 11px; border:1px solid #b9d8c8; border-radius:9px; background:#fff; color:#0b6a4a; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+    .evaluation-review-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .er-review-pending { display:inline-block; max-width:100%; color:#64756d; font-size:14px; white-space:normal; line-height:1.5; }
+    .er-review-button { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-height:40px; padding:8px 12px; border:1px solid #b9d8c8; border-radius:9px; background:#fff; color:#0b6a4a; font:inherit; font-size:14px; font-weight:600; line-height:1.4; white-space:normal; text-align:center; cursor:pointer; transition:background-color 180ms ease,border-color 180ms ease; }
     .er-review-button:hover { background:#eff8f2; }
     .er-review-button--complete { background:#0b6a4a; border-color:#0b6a4a; color:#fff; }
     .er-review-button--complete:hover { background:#075239; }
     .er-revision-dialog { width:min(520px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); overflow-y:auto; box-sizing:border-box; padding:24px; border:1px solid #dce8e1; border-radius:16px; color:#183b31; }
     .er-revision-dialog::backdrop { background:rgba(11,42,42,.5); }
     .er-revision-dialog h2 { margin:0 0 10px; font-size:20px; }
-    .er-revision-dialog p { overflow-wrap:anywhere; }
+    .er-revision-dialog p { overflow-wrap:anywhere; line-height:1.65; text-align:justify; text-align-last:left; }
     .er-revision-dialog label { display:block; margin-bottom:7px; font-weight:600; }
     .er-revision-dialog textarea { box-sizing:border-box; width:100%; min-height:120px; padding:10px; border:1px solid #bbcfc4; border-radius:9px; font:inherit; resize:vertical; }
     .er-revision-dialog footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:16px; }

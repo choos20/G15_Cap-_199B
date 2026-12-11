@@ -10,7 +10,13 @@
 .ac-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(315px,350px); gap:22px; align-items:start; }
 .ac-directory { min-width:0; }
 .ac-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
-.ac-stat { position:relative; display:flex; align-items:flex-start; gap:12px; min-width:0; padding:20px 16px; border:1px solid #fff; border-radius:15px; overflow:hidden; box-shadow:0 4px 16px #163d3510; }
+.ac-stat { position:relative; display:flex; align-items:flex-start; gap:12px; min-width:0; padding:20px 16px; border:1px solid #fff; border-radius:15px; overflow:hidden; box-shadow:0 4px 16px #163d3510; transition:transform 180ms ease,box-shadow 180ms ease,border-color 180ms ease; }
+@media(hover:hover) and (pointer:fine) {
+    .ac-stat:hover { transform:translateY(-3px); border-color:#b9d8c8; box-shadow:0 14px 30px rgba(11,42,42,.1); }
+}
+@media(prefers-reduced-motion:reduce) {
+    .ac-stat:hover { transform:none; }
+}
 .ac-stat::after { content:''; position:absolute; right:-20px; bottom:-48px; width:130px; height:80px; border-radius:50%; background:currentColor; opacity:.05; transform:rotate(-14deg); pointer-events:none; }
 .ac-stat > div { position:relative; min-width:0; z-index:1; }
 .ac-stat-colleges { color:#087451; background:#fff; }
