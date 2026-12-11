@@ -89,7 +89,7 @@
                     </div>
                 </div>
                 @if($editing && $announcement->attachments->isNotEmpty())
-                    <div class="announcement-field-help"><strong>Existing attachments:</strong> {{ $announcement->attachments->pluck('original_name')->join(', ') }}</div>
+                    @include('partials.announcement_existing_attachments')
                 @endif
             </section>
 
@@ -355,7 +355,7 @@
                             if (currentIndex !== index) transfer.items.add(currentFile);
                         });
                         fileInput.files = transfer.files;
-                        renderFiles();
+                        fileInput.dispatchEvent(new Event('change', {bubbles: true}));
                     });
                     item.append(name, remove);
                     fileList.appendChild(item);

@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Storage;
  * @property bool $must_change_password
  * @property int|null $created_by
  * @property string|null $organization_name
+ * @property string|null $org_college
+ * @property string|null $affiliation
  * @property string|null $office_acronym
  * @property string|null $org_logo
  * @property string|null $org_logo_data

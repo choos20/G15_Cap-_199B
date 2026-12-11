@@ -151,7 +151,7 @@ class ActivityDirectoryController extends Controller
         // Unpublished activities stay private; archived activities are owner-only.
         $this->authorizeActivityView($request, $announcement);
 
-        $announcement->load('creator', 'project', 'attachments');
+        $announcement->load(['creator', 'project', 'attachments' => fn ($query) => $query->visible()]);
 
         return view('activities.show', [
             'announcement' => $announcement,

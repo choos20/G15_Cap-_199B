@@ -336,6 +336,7 @@ class ParticipantController extends Controller
     ): AnnouncementAttachment {
         $this->participantAnnouncementIsViewable($request, $announcement);
         abort_unless($attachment->announcement_id === $announcement->id, 404);
+        abort_if($attachment->archived_at !== null, 404);
 
         return $attachment;
     }
@@ -365,7 +366,7 @@ class ParticipantController extends Controller
     public function show(Request $request, Announcement $announcement)
     {
         $isRecruitmentAnnouncement = $this->participantAnnouncementIsViewable($request, $announcement);
-        $announcement->load('project', 'creator', 'attachments');
+        $announcement->load(['project', 'creator', 'attachments' => fn ($query) => $query->visible()]);
 
         $myApplication = VolunteerApplication::where('announcement_id', $announcement->id)
             ->where('user_id', $request->user()->id)

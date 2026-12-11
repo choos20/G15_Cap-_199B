@@ -11,6 +11,12 @@ class AnnouncementAttachment extends Model
 {
     use HasFactory;
 
+    public function scopeVisible($query)
+    {
+        return $query->when(\Illuminate\Support\Facades\Schema::hasColumn('announcement_attachments', 'archived_at'),
+            fn ($query) => $query->whereNull('announcement_attachments.archived_at'));
+    }
+
     protected $fillable = [
         'announcement_id',
         'original_name',

@@ -719,7 +719,7 @@ class EvaluationResultsService
 
         $averageQuery = DB::table('evaluation_response_ratings as filter_ratings')
             ->join('evaluation_responses as filter_responses', 'filter_responses.id', '=', 'filter_ratings.response_id')
-            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('filter_responses'))
+            ->whereRaw(EvaluationResponse::activePredicate('filter_responses'))
             ->join('evaluations as filter_evaluations', 'filter_evaluations.id', '=', 'filter_responses.evaluation_id')
             ->whereColumn('filter_evaluations.announcement_id', 'announcements.id')
             ->when(
@@ -977,7 +977,7 @@ class EvaluationResultsService
         }
 
         return DB::table('evaluation_responses')
-            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('evaluation_responses'))
+            ->whereRaw(EvaluationResponse::activePredicate('evaluation_responses'))
             ->whereIn('evaluation_id', $evaluationIds)
             ->when($respondentType, fn ($query) => $query->where('respondent_type', $respondentType))
             ->select('respondent_type')
@@ -992,7 +992,7 @@ class EvaluationResultsService
     {
         return DB::table('evaluation_response_ratings as ratings')
             ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
-            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
+            ->whereRaw(EvaluationResponse::activePredicate('responses'))
             ->whereIn('responses.evaluation_id', $evaluationIds)
             ->when($respondentType, fn ($query) => $query->where('responses.respondent_type', $respondentType));
     }
@@ -1005,7 +1005,7 @@ class EvaluationResultsService
 
         return DB::table('evaluation_response_ratings as ratings')
             ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
-            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
+            ->whereRaw(EvaluationResponse::activePredicate('responses'))
             ->join('evaluation_criteria as criteria', 'criteria.id', '=', 'ratings.criterion_id')
             ->whereIn('responses.evaluation_id', $evaluationIds)
             ->when($respondentType, fn ($query) => $query->where('responses.respondent_type', $respondentType))
@@ -1042,7 +1042,7 @@ class EvaluationResultsService
     {
         return DB::table('evaluation_response_ratings as ratings')
             ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
-            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
+            ->whereRaw(EvaluationResponse::activePredicate('responses'))
             ->join('evaluations', 'evaluations.id', '=', 'responses.evaluation_id')
             ->join('announcements', 'announcements.id', '=', 'evaluations.announcement_id')
             ->join('users', 'users.id', '=', 'announcements.created_by')
@@ -1069,7 +1069,7 @@ class EvaluationResultsService
         if ($evaluationIds->isNotEmpty()) {
             $averages = DB::table('evaluation_response_ratings as ratings')
                 ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
-                ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
+                ->whereRaw(EvaluationResponse::activePredicate('responses'))
                 ->whereIn('responses.evaluation_id', $evaluationIds)
                 ->select('responses.evaluation_id', 'responses.respondent_type')
                 ->selectRaw('AVG(ratings.score) as average, COUNT(ratings.id) as score_count')

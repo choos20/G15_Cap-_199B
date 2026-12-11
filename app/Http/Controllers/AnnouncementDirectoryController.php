@@ -51,7 +51,7 @@ class AnnouncementDirectoryController extends Controller
                 });
             })
             ->when($category !== '', fn ($query) => $query->where('category', $category))
-            ->with('creator', 'project', 'attachments')
+            ->with(['creator', 'project', 'attachments' => fn ($query) => $query->visible()])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->paginate(10)
@@ -72,7 +72,7 @@ class AnnouncementDirectoryController extends Controller
             404
         );
 
-        $announcement->load('creator', 'project', 'attachments');
+        $announcement->load(['creator', 'project', 'attachments' => fn ($query) => $query->visible()]);
 
         return view('announcements.show', [
             'announcement' => $announcement,

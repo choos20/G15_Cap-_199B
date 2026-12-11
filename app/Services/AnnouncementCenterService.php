@@ -112,6 +112,7 @@ class AnnouncementCenterService
      * Announcements addressed to a user. The legacy fallback keeps existing
      * published rows readable until the new audience rows have been created.
      */
+    /** @return Builder<Announcement> */
     public function receivedQuery(User $user): Builder
     {
         $query = Announcement::query()
@@ -157,7 +158,8 @@ class AnnouncementCenterService
         return (int) $this->unreadQuery($user)->count('announcements.id');
     }
 
-    public function recentReceived(User $user, int $limit = 6)
+    /** @return \Illuminate\Database\Eloquent\Collection<int, Announcement> */
+    public function recentReceived(User $user, int $limit = 6): \Illuminate\Database\Eloquent\Collection
     {
         $query = $this->receivedQuery($user)->with('creator', 'project');
         if (Schema::hasTable('announcement_audiences')) {

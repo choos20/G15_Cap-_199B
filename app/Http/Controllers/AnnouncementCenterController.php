@@ -37,14 +37,14 @@ class AnnouncementCenterController extends Controller
         ])['tab'] ?? 'received';
 
         $received = $this->center->receivedQuery($user)
-            ->with('creator', 'project', 'attachments', 'audiences')
+            ->with(['creator', 'project', 'attachments' => fn ($query) => $query->visible(), 'audiences'])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->paginate(10, ['*'], 'received_page')
             ->withQueryString();
 
         $mine = $this->center->mineQuery($user)
-            ->with('creator', 'project', 'attachments', 'audiences')
+            ->with(['creator', 'project', 'attachments' => fn ($query) => $query->visible(), 'audiences'])
             ->withCount([
                 'recipients as recipient_count',
                 'recipients as readership_count' => fn ($query) => $query->whereNotNull('read_at'),
@@ -221,7 +221,7 @@ class AnnouncementCenterController extends Controller
             $this->center->markRead($user, $announcement);
         }
 
-        $announcement->load('creator', 'project', 'attachments', 'audiences');
+        $announcement->load(['creator', 'project', 'attachments' => fn ($query) => $query->visible(), 'audiences']);
 
         return view('announcement_center.show', [
             'announcement' => $announcement,
@@ -282,7 +282,7 @@ class AnnouncementCenterController extends Controller
     public function edit(Request $request, Announcement $announcement): View
     {
         abort_unless($this->center->canManage($request->user(), $announcement), 403);
-        $announcement->load('audiences', 'attachments', 'project');
+        $announcement->load(['audiences', 'attachments' => fn ($query) => $query->visible(), 'project']);
 
         return view('announcement_center.create', $this->formViewData($request, $announcement));
     }
@@ -319,14 +319,17 @@ class AnnouncementCenterController extends Controller
 
         $this->requirePublicationConfirmation($request, $isPublished, $recipientIds->count());
 
-        $newFileCount = count($request->file('attachments', []));
-        if ($announcement->attachments()->count() + $newFileCount > 5) {
-            return back()
-                ->withErrors(['attachments' => 'You may have up to 5 files attached. Remove an existing file before adding another.'])
-                ->withInput();
-        }
-
         DB::transaction(function () use ($request, $validated, $specs, $recipientIds, $announcement, $isPublished, $isRecruitment, $user): void {
+            $announcement = Announcement::whereKey($announcement->id)->lockForUpdate()->firstOrFail();
+            abort_if($announcement->archived_at !== null, 409, 'Restore the announcement before editing it.');
+            $removalIds = array_map('intval', $validated['remove_attachments'] ?? []);
+            $existing = $announcement->attachments()->visible()->lockForUpdate()->get();
+            if ($existing->whereIn('id', $removalIds)->count() !== count($removalIds)) {
+                throw ValidationException::withMessages(['remove_attachments' => 'An attachment changed while you were editing. Reload the announcement and review your changes.']);
+            }
+            if ($existing->count() - count($removalIds) + count($request->file('attachments', [])) > 5) {
+                throw ValidationException::withMessages(['attachments' => 'Keep up to 5 attachments in total. Mark an existing file for removal before adding its replacement.']);
+            }
             $wasPublished = $announcement->status === 'published' && $announcement->published_at !== null;
 
             $isInitiator = in_array($user->role, AnnouncementCenterService::PROJECT_INITIATOR_ROLES, true);
@@ -375,6 +378,9 @@ class AnnouncementCenterController extends Controller
                 'published_at' => $isPublished ? ($announcement->published_at ?? now()) : null,
             ]);
             $this->replaceAudiences($announcement, $specs);
+            foreach ($existing->whereIn('id', $removalIds) as $attachment) {
+                $this->archiveService->change($announcement, $user, true, $attachment);
+            }
             $this->storeAttachments($request, $announcement);
 
             if ($isPublished) {
@@ -432,7 +438,7 @@ class AnnouncementCenterController extends Controller
         abort_unless((int) $attachment->announcement_id === (int) $announcement->id, 404);
         abort_if($attachment->archived_at !== null, 404);
 
-        return $this->documents->response($attachment, true);
+        return $this->documents->response($attachment, ! $request->routeIs('announcement_center.attachments.preview'));
     }
 
     private function formViewData(Request $request, ?Announcement $announcement = null): array
@@ -485,6 +491,8 @@ class AnnouncementCenterController extends Controller
             'audiences.*' => ['required', 'string', 'max:120'],
             'attachments' => ['nullable', 'array', 'max:5'],
             'attachments.*' => ['file', 'mimes:jpg,png,pdf', 'max:5120'],
+            'remove_attachments' => [Rule::prohibitedIf($announcement === null), 'nullable', 'array', 'max:5'],
+            'remove_attachments.*' => ['required', 'integer', 'distinct', Rule::exists('announcement_attachments', 'id')->where(fn ($query) => $query->where('announcement_id', $announcement?->id)->whereNull('archived_at'))],
         ]);
     }
 

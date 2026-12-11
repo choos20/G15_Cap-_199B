@@ -1334,6 +1334,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/announcements/{announcement}/restore', 'restore')->name('announcement_center.restore');
         Route::get('/announcements/{announcement}/attachments/{attachment}', 'downloadAttachment')
             ->name('announcement_center.attachments.download');
+        Route::get('/announcements/{announcement}/attachments/{attachment}/preview/content', 'downloadAttachment')
+            ->name('announcement_center.attachments.preview');
         Route::post('/read-all', 'markAllRead')->name('announcement_center.read_all');
     });
 
