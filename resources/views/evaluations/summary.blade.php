@@ -181,7 +181,9 @@
     @elseif($evaluation->isSubmitted())
         <div class="su-note" role="status">Submitted — awaiting CELP review.</div>
     @endif
-    @php($beneficiaryForms = $responsesByType->get('beneficiary', collect())->count())
+    @php
+        $beneficiaryForms = $responsesByType->get('beneficiary', collect())->count();
+    @endphp
     @if($evaluation->expected_beneficiaries !== null && $evaluation->expected_beneficiaries > 0 && $beneficiaryForms > $evaluation->expected_beneficiaries)
         <div class="su-note su-correction-request" role="status">
             <div><strong>Beneficiary counts need review.</strong>

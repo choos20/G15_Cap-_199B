@@ -203,7 +203,7 @@
     .er-table-head h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-table-head p { margin:4px 0 0; color:#64786e; font-size:.82rem; }
     .er-table-scroll { width:100%; min-width:0; max-height:min(70vh,680px); overflow-x:auto; overflow-y:auto; overscroll-behavior:contain; }
-    .er-table { display:table !important; width:100%; min-width:1800px; max-width:none !important; table-layout:fixed; border-collapse:collapse; }
+    .er-table { display:table !important; width:100%; min-width:1560px; max-width:none !important; table-layout:auto; border-collapse:collapse; }
     .er-table .er-col-review { width:210px; }
     .er-table .er-col-title { width:240px; }
     .er-table .er-col-organization { width:260px; }
@@ -212,7 +212,7 @@
     .er-table .er-col-responses { width:130px; }
     .er-table .er-col-response-rate { width:170px; }
     .er-table .er-col-average { width:130px; }
-    .er-table .er-col-status { width:250px; }
+    .er-table .er-col-status { width:1%; }
     .er-table .er-col-action { width:150px; }
     .er-table th { position:sticky; top:0; z-index:2; padding:11px 16px; color:#52665d; border-bottom:1px solid #dfeae5; background:#fff; font-size:.72rem; font-weight:850; letter-spacing:.04em; line-height:1.35; text-align:left; text-transform:uppercase; white-space:nowrap; vertical-align:middle; }
     .er-sort-link { display:inline-flex; align-items:center; flex-wrap:nowrap; gap:5px; max-width:100%; color:inherit; text-decoration:none; white-space:nowrap; }
@@ -224,8 +224,9 @@
     .er-table td:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .er-activity-title,.er-activity-subtitle { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .er-organization-name { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .er-table td:nth-child(8) { white-space:normal; }
-    .er-table .er-status-pill { max-width:100%; box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; line-height:1.45; text-align:left; padding:7px 11px; }
+    .er-table th:nth-child(8), .er-table td:nth-child(8) { width:1%; white-space:nowrap; }
+    .er-table th:nth-child(8) .er-column-help { white-space:nowrap; }
+    .er-table .er-status-pill { box-sizing:border-box; white-space:nowrap; line-height:1.45; text-align:left; padding:7px 11px; }
     .er-table .evaluation-review-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; width:100%; }
     .er-table .evaluation-review-actions form, .er-table .evaluation-review-actions button { width:100%; }
     .er-table .er-link { display:inline-flex; justify-content:center; align-items:center; min-height:38px; padding:7px 10px; border:1px solid #d9e7df; border-radius:9px; font-size:14px; font-weight:600; text-decoration:none; }

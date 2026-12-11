@@ -361,6 +361,12 @@ class EvaluationCorrectionTest extends TestCase
         $this->assertDatabaseCount('evaluation_history', 0);
     }
 
+    public function test_summary_blade_compiles_to_valid_php(): void
+    {
+        $compiled = app('blade.compiler')->compileString(file_get_contents(resource_path('views/evaluations/summary.blade.php')));
+        $this->assertNotEmpty(token_get_all($compiled, TOKEN_PARSE));
+    }
+
     public function test_activity_owner_can_view_summary_when_database_returns_owner_id_as_string(): void
     {
         $owner = User::factory()->create(['role' => 'student_org']);

@@ -869,9 +869,9 @@ Route::post('/verify-email/resend', function (Request $request) {
     return redirect()->route('verify_email')->with('status', $status);
 })->name('verify_email.resend');
 
-Route::get('/password/forgot', function (PasswordResetProtection $protection) {
+Route::get('/password/forgot', function (Request $request, PasswordResetProtection $protection) {
     $email = session('reset_lockout_email') ?: old('email');
-    $key = filled($email) ? $protection->key((string) $email, request()) : null;
+    $key = filled($email) ? $protection->key((string) $email, $request) : null;
 
     return view('forgot_pass', [
         'resetLockoutSeconds' => $key ? $protection->lockoutRemaining($key) : 0,
