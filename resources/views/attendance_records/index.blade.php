@@ -3,6 +3,7 @@
 @section('subtitle', 'View attendance across activities, participants, programs, and departments')
 
 @section('content')
+    @vite('resources/js/count-up.js')
     <link rel="stylesheet" href="@versionedAsset('css/attendance-records.css')">
     @php
         $linkFilters = \Illuminate\Support\Arr::except($filters, ['format', 'participant_kind', 'participant_id', 'view']);
@@ -35,10 +36,10 @@
         <x-print-options-dialog report-key="attendance-records.entries" :role="auth()->user()->role" />
 
         <div class="ar-stats" aria-label="Attendance totals for the selected filters">
-            <div class="ar-stat"><span>Activities</span><strong>{{ number_format($summary['activities']) }}</strong><small>Within the selected filters</small><x-ui-icon name="calendar" :size="23" /></div>
-            <div class="ar-stat ar-stat--green"><span>Unique attendees</span><strong>{{ number_format($summary['attendees']) }}</strong><small>People with confirmed attendance</small><x-ui-icon name="users" :size="23" /></div>
-            <div class="ar-stat"><span>Attendance entries</span><strong>{{ number_format($summary['entries']) }}</strong><small>{{ number_format($summary['completed']) }} completed entries</small><x-ui-icon name="clipboard" :size="23" /></div>
-            <div class="ar-stat ar-stat--amber"><span>Partial entries</span><strong>{{ number_format($summary['partial']) }}</strong><small>Check-in or check-out is incomplete</small><x-ui-icon name="clock" :size="23" /></div>
+            <div class="ar-stat"><span>Activities</span><strong data-count-up="{{ $summary['activities'] }}" aria-label="{{ number_format($summary['activities']) }}">{{ number_format($summary['activities']) }}</strong><small>Within the selected filters</small><x-ui-icon name="calendar" :size="23" /></div>
+            <div class="ar-stat ar-stat--green"><span>Unique attendees</span><strong data-count-up="{{ $summary['attendees'] }}" aria-label="{{ number_format($summary['attendees']) }}">{{ number_format($summary['attendees']) }}</strong><small>People with confirmed attendance</small><x-ui-icon name="users" :size="23" /></div>
+            <div class="ar-stat"><span>Attendance entries</span><strong data-count-up="{{ $summary['entries'] }}" aria-label="{{ number_format($summary['entries']) }}">{{ number_format($summary['entries']) }}</strong><small>{{ number_format($summary['completed']) }} completed entries</small><x-ui-icon name="clipboard" :size="23" /></div>
+            <div class="ar-stat ar-stat--amber"><span>Partial entries</span><strong data-count-up="{{ $summary['partial'] }}" aria-label="{{ number_format($summary['partial']) }}">{{ number_format($summary['partial']) }}</strong><small>Check-in or check-out is incomplete</small><x-ui-icon name="clock" :size="23" /></div>
         </div>
 
         <section class="ar-card" aria-labelledby="attendance-list-title">
