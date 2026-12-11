@@ -4,9 +4,12 @@
     .idle-dialog::backdrop { background:rgba(4,31,27,.6); }
     .idle-dialog h2 { margin:0 0 10px; font-size:1.2rem; }
     .idle-dialog p { color:#526577; line-height:1.5; }
-    .idle-countdown { display:block; margin:18px 0; text-align:center; color:#087c5b; font-size:2rem; font-weight:800; font-variant-numeric:tabular-nums; }
+    .idle-countdown { display:block; margin:18px 0; text-align:center; color:#DC2626; font-size:2rem; font-weight:800; font-variant-numeric:tabular-nums; }
     .idle-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
     .idle-actions button, .idle-actions a { padding:10px 14px; border:1px solid #b8d9cd; border-radius:9px; background:#fff; color:#065f46; font:inherit; font-weight:700; text-decoration:none; cursor:pointer; }
+    .idle-actions a { border-color:#DC2626; color:#DC2626; }
+    .idle-actions a:hover { border-color:#B91C1C; background:#FEF2F2; color:#B91C1C; }
+    .idle-actions a:focus-visible { outline:3px solid rgba(220,38,38,.25); outline-offset:2px; }
     .idle-actions button { background:#087c5b; border-color:#087c5b; color:#fff; }
 </style>
 <dialog class="idle-dialog" id="idle-dialog" aria-labelledby="idle-title" aria-describedby="idle-description">

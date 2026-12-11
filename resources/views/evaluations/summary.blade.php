@@ -33,6 +33,16 @@
 
         .su-two { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:18px; }
         @media (max-width: 860px) { .su-two { grid-template-columns:1fr; } }
+        .su-rating-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+        .su-rating-grid > .su-card { margin-top:0; min-width:0; }
+        .su-collapsible { padding:0; overflow:hidden; }
+        .su-collapsible > summary { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:24px; cursor:pointer; list-style:none; }
+        .su-collapsible > summary::-webkit-details-marker { display:none; }
+        .su-collapsible > summary::after { content:'Show'; flex:0 0 auto; padding:7px 11px; border:1px solid #cbd5e1; border-radius:8px; color:#334155; font-size:.78rem; font-weight:700; }
+        .su-collapsible[open] > summary::after { content:'Hide'; border-color:#b7d8c7; background:#f0fdf4; color:#0b6a4a; }
+        .su-collapsible > summary .hint { margin:4px 0 0; }
+        .su-collapsible__body { padding:0 24px 24px; }
+        @media (max-width: 860px) { .su-rating-grid { grid-template-columns:1fr; } }
         .su-quote { border-left:3px solid #e2e8f0; padding:4px 0 4px 14px; margin-bottom:14px; color:#475569; font-size:0.9rem; }
         .su-more { color:#0b6a4a; font-weight:700; font-size:0.86rem; background:none; border:none; cursor:pointer; padding:0; }
         .su-more:hover { text-decoration:underline; }
@@ -119,6 +129,7 @@
         </div>
     </div>
 
+    <div class="su-rating-grid">
     @foreach($respondentLabels as $type => $label)
         @php
             $typeResponses = $responsesByType->get($type, collect());
@@ -136,6 +147,7 @@
             @endif
         </div>
     @endforeach
+    </div>
 
     @if($customQuestions->isNotEmpty())
         <div class="su-card">
@@ -193,9 +205,14 @@
         @endforelse
     </div>
 
-    <div class="su-card">
-        <h3>Private paper-form proof</h3>
-        <div class="hint">{{ $evidenceCount }} of {{ $responseCount }} encoded forms have a proof attachment. Only authorized activity owners and oversight staff can open these files.</div>
+    <details class="su-card su-collapsible">
+        <summary>
+            <span>
+                <h3>Private paper-form proof</h3>
+                <span class="hint">{{ $evidenceCount }} of {{ $responseCount }} encoded forms have a proof attachment. Only authorized activity owners and oversight staff can open these files.</span>
+            </span>
+        </summary>
+        <div class="su-collapsible__body">
         @forelse($responses->sortBy(fn ($response) => [$response->respondent_type, $response->form_number ?? $response->id]) as $response)
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:11px 0; border-top:1px solid #f1f5f9">
                 <div>
@@ -218,7 +235,8 @@
         @empty
             <div style="color:#5b7067; font-size:.9rem">No encoded forms are available yet.</div>
         @endforelse
-    </div>
+        </div>
+    </details>
 
     <div class="su-two">
         <div class="su-card" style="margin-top:0">
@@ -284,7 +302,14 @@
     @endif
 
     @if($history->isNotEmpty())
-        <section class="su-card"><h3>Submission and correction history</h3>
+        <details class="su-card su-collapsible">
+            <summary>
+                <span>
+                    <h3>Submission and correction history</h3>
+                    <span class="hint">{{ $history->count() }} recorded {{ Str::plural('event', $history->count()) }}</span>
+                </span>
+            </summary>
+            <div class="su-collapsible__body">
             @foreach($history as $event)
                 <div style="padding:10px 0;border-bottom:1px solid #e2e8f0;color:#475569">
                     <strong>{{ ucfirst($event->action) }}</strong> by {{ $event->user->name ?? 'Unavailable user' }} · {{ $event->created_at->timezone(config('app.display_timezone', 'Asia/Manila'))->format('j M Y, g:i A') }}
@@ -292,7 +317,8 @@
                     @if($event->reason)<div>Reason: {{ $event->reason }}</div>@endif
                 </div>
             @endforeach
-        </section>
+            </div>
+        </details>
     @endif
 
     @if($evaluation->isSubmitted())
