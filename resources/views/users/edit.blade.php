@@ -43,7 +43,7 @@
     @endphp
     <style>
         .cu-form-shell { width:100%; max-width:1120px; margin-inline:auto; }
-        .cu-access-card { width:100%; max-width:100%; }
+        .cu-access-card { width:100%; max-width:1120px; margin:18px auto 0; padding:24px; }
         .cu-form-card { padding:0; overflow:hidden; border:1px solid #e2e8e5; border-radius:18px; box-shadow:0 12px 32px rgba(16,58,48,.08); }
         .cu-section { padding:28px 32px; }
         .cu-section + .cu-section { border-top:1px solid #e5e7eb; }
@@ -97,7 +97,7 @@
         .cu-back-link { display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid #d7e2dc; border-radius:8px; background:#fff; color:#426353; font-size:.82rem; font-weight:650; text-decoration:none; transition:background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
         .cu-back-link:hover { background:#f2fbf6; border-color:#b9d8c5; color:#0b6a4a; }
         .cu-back-link:focus-visible { outline:3px solid rgba(11,149,108,.2); outline-offset:2px; }
-        .cu-photo-card { display:flex; align-items:center; gap:18px; margin-top:18px; padding:22px 24px; border:1px solid #e0e9e4; }
+        .cu-photo-card { display:flex; align-items:center; gap:18px; margin-top:18px; padding:22px 24px; border:1px solid #e2e8e5; border-radius:18px; box-shadow:0 12px 32px rgba(16,58,48,.08); }
         .cu-photo-current { display:grid; place-items:center; width:78px; height:78px; flex:0 0 78px; overflow:hidden; border:1px solid #d8e9df; border-radius:50%; background:#f0f8f3; }
         .cu-photo-current img { width:100%; height:100%; object-fit:cover; }
         .cu-photo-copy { min-width:0; flex:1; }
@@ -111,6 +111,10 @@
         .cu-photo-button-danger { border-color:#fecaca; background:#fff7f7; color:#b91c1c; }
         .cu-photo-status { margin:7px 0 0; color:#64756d; font-size:.78rem; }
         .cu-photo-status[hidden] { display:none; }
+        .cu-access-layout { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:24px; }
+        .cu-access-copy { min-width:0; }
+        .cu-access-form { flex-shrink:0; max-width:100%; }
+        .cu-access-form .cu-btn-secondary { white-space:nowrap; }
         .cu-crop-dialog { width:min(440px,calc(100vw - 28px)); max-width:none; max-height:calc(100dvh - 28px); padding:22px; border:1px solid #dce8e1; border-radius:18px; color:#123d32; box-shadow:0 24px 64px rgba(15,23,42,.25); }
         .cu-crop-dialog::backdrop { background:rgba(10,29,23,.56); }
         .cu-crop-title { margin:0; font-size:1.08rem; font-weight:800; }
@@ -120,7 +124,7 @@
         .cu-crop-zoom { display:grid; grid-template-columns:auto minmax(0,1fr) 48px; align-items:center; gap:10px; color:#42574e; font-size:.82rem; font-weight:700; }
         .cu-crop-zoom input { width:100%; accent-color:#0b7656; }
         .cu-crop-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
-        @media(max-width:640px) { .cu-photo-card { align-items:flex-start; flex-wrap:wrap; padding:18px; } .cu-photo-copy { flex-basis:calc(100% - 98px); } .cu-photo-controls { margin-left:96px; } }
+        @media(max-width:640px) { .cu-photo-card { align-items:flex-start; flex-wrap:wrap; padding:18px; } .cu-photo-copy { flex-basis:calc(100% - 98px); } .cu-photo-controls { margin-left:96px; } .cu-access-layout { grid-template-columns:1fr; gap:16px; } .cu-access-form, .cu-access-form .cu-btn-secondary { width:100%; } .cu-access-form .cu-btn-secondary { white-space:normal; } }
     </style>
 
     <div class="cu-form-shell cu-top-navigation">
@@ -388,7 +392,7 @@
     </form>
 
     @if($canManageProfilePhoto)
-        <section class="card cu-photo-card" aria-labelledby="managed-photo-title">
+        <section class="card cu-form-shell cu-photo-card" aria-labelledby="managed-photo-title">
             <div class="cu-photo-current" id="cu-profile-photo-preview">
                 <x-profile-avatar :name="$user->name" :photo-url="$userProfilePhotoUrl" :size="76" :viewable="true" />
             </div>
@@ -445,9 +449,9 @@
     {{-- Recovery path when the credential email never arrived. Nobody but the
          account holder knows the password, so this is the only way back in. --}}
     @if($user->id !== auth()->id())
-        <div class="card cu-access-card" style="margin-top:18px; padding:24px">
-            <div style="display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap">
-                <div style="flex:1; min-width:min(260px,100%)">
+        <div class="card cu-form-shell cu-access-card">
+            <div class="cu-access-layout">
+                <div class="cu-access-copy">
                     <h3 style="margin:0 0 6px; font-size:1rem; color:#0f172a">Sign-in access</h3>
                     <div style="color:#52665d; font-size:0.9rem; line-height:1.6">
                         @if($user->must_change_password)
@@ -464,7 +468,7 @@
                     @enderror
                 </div>
 
-                <form method="POST" action="{{ route('users.password.reset', $user) }}" style="max-width:100%"
+                <form class="cu-access-form" method="POST" action="{{ route('users.password.reset', $user) }}"
                       data-confirm
                       data-confirm-title="Issue a new temporary password?"
                       data-confirm-body="{name}'s current password stops working immediately, and a new one is emailed to them."
