@@ -38,6 +38,6 @@ class EvaluationCustomQuestion extends Model
 
     public function answers()
     {
-        return $this->hasMany(EvaluationCustomAnswer::class, 'question_id');
+        return $this->hasMany(EvaluationCustomAnswer::class, 'question_id')->whereHas('response');
     }
 }

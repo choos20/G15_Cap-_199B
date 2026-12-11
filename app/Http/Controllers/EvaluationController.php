@@ -288,8 +288,11 @@ class EvaluationController extends Controller
             'editResponse' => $editResponse,
             'savedResponses' => $evaluation->responses()
                 ->where('respondent_type', $respondentType)
-                ->orderBy('id')
+                ->orderBy('form_number')->orderBy('id')
                 ->get(['id', 'evaluation_id', 'respondent_type', 'form_number', 'created_at']),
+            'removedResponses' => $evaluation->responses()->withoutGlobalScope('active_forms')
+                ->whereNotNull('removed_at')->where('respondent_type', $respondentType)->orderByDesc('removed_at')
+                ->get(['id', 'evaluation_id', 'respondent_type', 'removed_form_number', 'removal_reason']),
             'respondentTypes' => [
                 'beneficiary' => 'Beneficiary',
                 'implementer' => 'Student Volunteer / Implementer',
@@ -302,7 +305,7 @@ class EvaluationController extends Controller
                 ->where('respondent_type', $respondentType)
                 ->orderBy('sort_order')
                 ->get(),
-            'questionsLocked' => $evaluation->responses()->exists(),
+            'questionsLocked' => $evaluation->responses()->withoutGlobalScope('active_forms')->exists(),
             'responseCounts' => $evaluation->responses()
                 ->selectRaw('respondent_type, COUNT(*) as total')
                 ->groupBy('respondent_type')
@@ -433,6 +436,11 @@ class EvaluationController extends Controller
             $evidenceMime,
             &$response
         ) {
+            $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
+            abort_if($evaluation->isSubmitted() || $evaluation->isCompleted(), 403, 'This evaluation is locked.');
+            if ($response) {
+                abort_unless($evaluation->responses()->whereKey($response->id)->exists(), 409, 'This form was removed. Refresh before editing.');
+            }
             $attributes = [
                 'heard_about' => $data['heard_about'] ?? null,
                 'heard_about_sources' => $data['heard_about_sources'] ?? null,
@@ -527,7 +535,7 @@ class EvaluationController extends Controller
         $this->authorizeEncoding($request, $announcement);
         $evaluation = $this->batchFor($announcement);
         abort_if($evaluation->isSubmitted(), 403, 'This evaluation batch has been submitted and can no longer be edited.');
-        abort_if($evaluation->responses()->exists(), 403, 'Questions are locked after the first response is saved.');
+        abort_if($evaluation->responses()->withoutGlobalScope('active_forms')->exists(), 403, 'Questions are locked after the first response is saved.');
 
         $data = $request->validate([
             'respondent_type' => ['required', 'in:beneficiary,implementer'],
@@ -575,7 +583,7 @@ class EvaluationController extends Controller
         $evaluation = $this->batchFor($announcement);
         abort_unless($question->evaluation_id === $evaluation->id, 404);
         abort_if($evaluation->isSubmitted(), 403, 'This evaluation batch has been submitted and can no longer be edited.');
-        abort_if($evaluation->responses()->exists(), 403, 'Questions are locked after the first response is saved.');
+        abort_if($evaluation->responses()->withoutGlobalScope('active_forms')->exists(), 403, 'Questions are locked after the first response is saved.');
 
         $data = $request->validate([
             'question' => ['required', 'string', 'max:255'],
@@ -616,7 +624,7 @@ class EvaluationController extends Controller
         $this->authorizeEncoding($request, $announcement);
         $evaluation = $this->batchFor($announcement);
         abort_unless($question->evaluation_id === $evaluation->id, 404);
-        abort_if($evaluation->isSubmitted() || $evaluation->responses()->exists(), 403,
+        abort_if($evaluation->isSubmitted() || $evaluation->responses()->withoutGlobalScope('active_forms')->exists(), 403,
             'Questions are locked after the first response is saved.');
 
         $respondentType = $question->respondent_type;
@@ -634,7 +642,7 @@ class EvaluationController extends Controller
         $this->authorizeEncoding($request, $announcement);
         $evaluation = $this->batchFor($announcement);
         abort_if($evaluation->isSubmitted(), 403, 'This evaluation batch has been submitted and can no longer be edited.');
-        abort_if($evaluation->responses()->exists(), 403, 'Rating questions are locked after the first response is saved.');
+        abort_if($evaluation->responses()->withoutGlobalScope('active_forms')->exists(), 403, 'Rating questions are locked after the first response is saved.');
 
         $data = $request->validate([
             'respondent_type' => ['required', 'in:beneficiary,implementer'],
@@ -766,15 +774,73 @@ class EvaluationController extends Controller
             : 'Incomplete batch: ' . implode(' and ', $parts) . '.';
     }
 
-    private function recordHistory(Evaluation $evaluation, int $userId, string $action, ?string $reason = null): void
+    private function recordHistory(Evaluation $evaluation, int $userId, string $action, ?string $reason = null, array $context = []): void
     {
         $counts = $evaluation->responses()->selectRaw('respondent_type, COUNT(*) as total')
             ->groupBy('respondent_type')->pluck('total', 'respondent_type');
-        $evaluation->history()->create([
+        $evaluation->history()->create(($context ? ['context' => $context] : []) + [
             'user_id' => $userId, 'action' => $action, 'reason' => $reason,
             'beneficiary_count' => $counts['beneficiary'] ?? 0,
             'implementer_count' => $counts['implementer'] ?? 0,
         ]);
+    }
+
+    public function manageForms(Request $request, Announcement $announcement)
+    {
+        $this->authorizeEncoding($request, $announcement);
+        $data = $request->validate([
+            'operation' => ['required', Rule::in(['remove', 'restore', 'reorder'])],
+            'respondent_type' => ['required', Rule::in(['beneficiary', 'implementer'])],
+            'response_id' => ['required_unless:operation,reorder', 'nullable', 'integer'],
+            'reason' => ['required_if:operation,remove', 'nullable', 'string', 'max:500', 'not_regex:/^\s*$/'],
+            'confirm_remove' => ['exclude_unless:operation,remove', 'required', 'accepted'],
+            'order' => ['required_if:operation,reorder', 'array'],
+            'order.*' => ['integer', 'distinct'],
+        ]);
+        $evaluation = $announcement->evaluation()->firstOrFail();
+        $removedId = null;
+        DB::transaction(function () use ($request, $data, $evaluation, &$removedId): void {
+            $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
+            abort_if($evaluation->isSubmitted() || $evaluation->isCompleted(), 403, 'This evaluation is locked.');
+            $query = $evaluation->responses()->where('respondent_type', $data['respondent_type']);
+            $ids = (clone $query)->orderBy('form_number')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+            if ($data['operation'] === 'reorder') {
+                $ordered = array_map('intval', $data['order']);
+                $expected = $ids; $actual = $ordered; sort($expected); sort($actual);
+                abort_unless($expected === $actual, 409, 'The saved forms changed. Refresh before reordering.');
+                $ids = $ordered;
+            } else {
+                $response = $evaluation->responses()->withoutGlobalScope('active_forms')
+                    ->where('respondent_type', $data['respondent_type'])->findOrFail($data['response_id']);
+                if ($data['operation'] === 'remove') {
+                    abort_if($response->removed_at !== null, 409, 'This form has already been removed.');
+                    $removedId = $response->id;
+                    $response->forceFill(['removed_at' => now(), 'removed_by' => $request->user()->id,
+                        'removal_reason' => trim($data['reason']), 'removed_form_number' => $response->form_number,
+                        'form_number' => null])->save();
+                    $ids = array_values(array_diff($ids, [$response->id]));
+                } else {
+                    abort_if($response->removed_at === null, 409, 'This form is already active.');
+                    $response->forceFill(['removed_at' => null, 'removed_by' => null, 'removal_reason' => null, 'form_number' => null])->save();
+                    $ids[] = (int) $response->id;
+                }
+            }
+            // Null the positions first to avoid the per-group unique constraint.
+            (clone $query)->update(['form_number' => null]);
+            foreach ($ids as $position => $id) {
+                (clone $query)->whereKey($id)->update(['form_number' => $position + 1]);
+            }
+            $this->recordHistory($evaluation, $request->user()->id, match ($data['operation']) {
+                'remove' => 'form_removed', 'restore' => 'form_restored', default => 'forms_reordered',
+            }, $data['reason'] ?? null, ['respondent_type' => $data['respondent_type'],
+                'response_id' => $data['response_id'] ?? null, 'active_response_order' => $ids]);
+        });
+        $redirect = redirect()->route('evaluations.encode', ['announcement' => $announcement, 'respondent_type' => $data['respondent_type']])
+            ->with('status', match ($data['operation']) {
+                'remove' => 'Form removed. You can undo this or restore it from Removed forms.',
+                'restore' => 'Form restored at the end of the saved forms.', default => 'Form order saved.',
+            });
+        return $removedId ? $redirect->with('removed_form_id', $removedId) : $redirect;
     }
 
     private function submitBatch(Evaluation $evaluation, int $userId): void

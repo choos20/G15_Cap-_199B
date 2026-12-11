@@ -328,25 +328,9 @@
         </div>
     </section>
 
-    @if($savedResponses->isNotEmpty())
-        <div class="en-card" style="margin-bottom:18px">
-            <div class="en-card-head">
-                <h3>Saved {{ $respondentTypes[$respondentType] }} forms</h3>
-                <span class="en-scale">Edit a form to correct an answer before submitting the batch.</span>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
-                @foreach($savedResponses as $savedResponse)
-                    <a href="{{ route('evaluations.encode', [$announcement, 'respondent_type' => $respondentType, 'edit_response' => $savedResponse->id]) }}"
-                       class="en-btn en-btn-ghost en-btn-inline"
-                       @if($editResponse?->id === $savedResponse->id) aria-current="page" style="border-color:#0b6a4a; color:#0b6a4a" @endif>
-                        Form {{ $savedResponse->form_number ?? $loop->iteration }}{{ $editResponse?->id === $savedResponse->id ? ' · Editing' : ' · Edit' }}
-                    </a>
-                @endforeach
-            </div>
-        </div>
-    @endif
+    @include('partials.evaluation_saved_forms')
 
-    <form method="POST" enctype="multipart/form-data"
+    <form method="POST" enctype="multipart/form-data" data-evaluation-response-form
           action="{{ $editResponse
               ? route('evaluations.responses.update', [$announcement, $editResponse])
               : route('evaluations.responses.store', $announcement) }}">

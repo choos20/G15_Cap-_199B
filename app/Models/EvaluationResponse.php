@@ -23,6 +23,19 @@ class EvaluationResponse extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope('active_forms', function ($query) {
+            $query->whereRaw(self::activePredicate('evaluation_responses'));
+        });
+    }
+
+    public static function activePredicate(string $alias = 'evaluation_responses'): string
+    {
+        return \Illuminate\Support\Facades\Schema::hasColumn('evaluation_responses', 'removed_at')
+            ? $alias.'.removed_at IS NULL' : '1 = 1';
+    }
+
     /** Encoded from a paper form by the project initiator. */
     public const SOURCE_PAPER = 'paper';
 
@@ -65,6 +78,7 @@ class EvaluationResponse extends Model
     protected $fillable = [
         'evaluation_id',
         'respondent_type',
+        'form_number',
         'source',
         'heard_about',
         'heard_about_sources',

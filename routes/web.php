@@ -730,6 +730,8 @@ Route::middleware('auth')->group(function () {
         ->name('evaluations.reopen_decision');
     Route::post('/evaluations/{announcement}/reopen-completed', [EvaluationController::class, 'reopenCompleted'])
         ->name('evaluations.reopen_completed');
+    Route::post('/evaluations/{announcement}/forms', [EvaluationController::class, 'manageForms'])
+        ->name('evaluations.forms.manage');
 
     Route::post('/evaluations/{announcement}/return-for-correction', [EvaluationController::class, 'returnForCorrection'])
         ->name('evaluations.return_for_correction');

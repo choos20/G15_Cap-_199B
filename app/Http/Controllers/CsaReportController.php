@@ -552,12 +552,14 @@ class CsaReportController extends Controller
             ->get();
         $averages = DB::table('evaluation_response_ratings as ratings')
             ->join('evaluation_responses as responses', 'ratings.response_id', '=', 'responses.id')
+            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
             ->whereIn('responses.evaluation_id', $evaluations->modelKeys())
             ->selectRaw('responses.evaluation_id, responses.respondent_type, ROUND(AVG(ratings.score), 2) as average_score')
             ->groupBy('responses.evaluation_id', 'responses.respondent_type')
             ->get()
             ->keyBy(fn ($average) => $average->evaluation_id.':'.$average->respondent_type);
         $responseCounts = DB::table('evaluation_responses')
+            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('evaluation_responses'))
             ->whereIn('evaluation_id', $evaluations->modelKeys())
             ->selectRaw('evaluation_id, respondent_type, COUNT(*) as total')
             ->groupBy('evaluation_id', 'respondent_type')

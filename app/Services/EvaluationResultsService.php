@@ -495,7 +495,7 @@ class EvaluationResultsService
                 ])->with('uploader:id,name'),
             ])
             ->when($respondentType, fn ($query) => $query->where('respondent_type', $respondentType))
-            ->orderBy('id')
+            ->orderBy('respondent_type')->orderBy('form_number')->orderBy('id')
             ->get();
         $ratings = $responses->flatMap(fn ($response) => $response->ratings);
         $criterionIds = $ratings->pluck('criterion_id')->filter()->unique()->values();
@@ -719,6 +719,7 @@ class EvaluationResultsService
 
         $averageQuery = DB::table('evaluation_response_ratings as filter_ratings')
             ->join('evaluation_responses as filter_responses', 'filter_responses.id', '=', 'filter_ratings.response_id')
+            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('filter_responses'))
             ->join('evaluations as filter_evaluations', 'filter_evaluations.id', '=', 'filter_responses.evaluation_id')
             ->whereColumn('filter_evaluations.announcement_id', 'announcements.id')
             ->when(
@@ -749,6 +750,7 @@ class EvaluationResultsService
         $rateQuery = DB::table('evaluations as rate_evaluations')
             ->leftJoin('evaluation_responses as rate_responses', function ($join): void {
                 $join->on('rate_responses.evaluation_id', '=', 'rate_evaluations.id')
+                    ->whereRaw(EvaluationResponse::activePredicate('rate_responses'))
                     ->where('rate_responses.respondent_type', 'beneficiary');
             })
             ->whereColumn('rate_evaluations.announcement_id', 'announcements.id')
@@ -793,12 +795,14 @@ class EvaluationResultsService
                 $query->orderByRaw($responseSql." {$direction}", $responseBindings);
                 break;
             case 'response_rate':
+                $activeRate = EvaluationResponse::activePredicate('order_rate_responses');
                 $query->orderByRaw(
                     "(SELECT CASE WHEN COUNT(order_rate_responses.id) > order_rate_evaluations.expected_beneficiaries THEN 100
                         ELSE COUNT(order_rate_responses.id) * 100.0 / NULLIF(order_rate_evaluations.expected_beneficiaries, 0) END
                         FROM evaluations AS order_rate_evaluations
                         LEFT JOIN evaluation_responses AS order_rate_responses
                             ON order_rate_responses.evaluation_id = order_rate_evaluations.id
+                            AND {$activeRate}
                             AND order_rate_responses.respondent_type = 'beneficiary'
                         WHERE order_rate_evaluations.announcement_id = announcements.id
                         GROUP BY order_rate_evaluations.expected_beneficiaries) {$direction}"
@@ -827,12 +831,14 @@ class EvaluationResultsService
                             AND order_status_evaluations.correction_in_progress IS TRUE
                     ) THEN 2';
                 }
+                $activeStatus = EvaluationResponse::activePredicate('order_status_responses');
                 $statusSql .= '
                     WHEN EXISTS (
                         SELECT 1
                         FROM evaluations AS order_status_evaluations
                         INNER JOIN evaluation_responses AS order_status_responses
                             ON order_status_responses.evaluation_id = order_status_evaluations.id
+                            AND '.$activeStatus.'
                         WHERE order_status_evaluations.announcement_id = announcements.id
                     ) THEN 1
                     ELSE 0
@@ -852,9 +858,9 @@ class EvaluationResultsService
     private function responseCountOrderExpression(?string $respondentType): array
     {
         $bindings = [];
-        $respondentClause = '';
+        $respondentClause = ' AND '.EvaluationResponse::activePredicate('order_responses');
         if ($respondentType !== null) {
-            $respondentClause = ' AND order_responses.respondent_type = ?';
+            $respondentClause .= ' AND order_responses.respondent_type = ?';
             $bindings[] = $respondentType;
         }
 
@@ -872,9 +878,9 @@ class EvaluationResultsService
     private function averageOrderExpression(?string $respondentType): array
     {
         $bindings = [];
-        $respondentClause = '';
+        $respondentClause = ' AND '.EvaluationResponse::activePredicate('order_average_responses');
         if ($respondentType !== null) {
-            $respondentClause = ' AND order_average_responses.respondent_type = ?';
+            $respondentClause .= ' AND order_average_responses.respondent_type = ?';
             $bindings[] = $respondentType;
         }
 
@@ -971,6 +977,7 @@ class EvaluationResultsService
         }
 
         return DB::table('evaluation_responses')
+            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('evaluation_responses'))
             ->whereIn('evaluation_id', $evaluationIds)
             ->when($respondentType, fn ($query) => $query->where('respondent_type', $respondentType))
             ->select('respondent_type')
@@ -985,6 +992,7 @@ class EvaluationResultsService
     {
         return DB::table('evaluation_response_ratings as ratings')
             ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
+            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
             ->whereIn('responses.evaluation_id', $evaluationIds)
             ->when($respondentType, fn ($query) => $query->where('responses.respondent_type', $respondentType));
     }
@@ -997,6 +1005,7 @@ class EvaluationResultsService
 
         return DB::table('evaluation_response_ratings as ratings')
             ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
+            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
             ->join('evaluation_criteria as criteria', 'criteria.id', '=', 'ratings.criterion_id')
             ->whereIn('responses.evaluation_id', $evaluationIds)
             ->when($respondentType, fn ($query) => $query->where('responses.respondent_type', $respondentType))
@@ -1033,6 +1042,7 @@ class EvaluationResultsService
     {
         return DB::table('evaluation_response_ratings as ratings')
             ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
+            ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
             ->join('evaluations', 'evaluations.id', '=', 'responses.evaluation_id')
             ->join('announcements', 'announcements.id', '=', 'evaluations.announcement_id')
             ->join('users', 'users.id', '=', 'announcements.created_by')
@@ -1059,6 +1069,7 @@ class EvaluationResultsService
         if ($evaluationIds->isNotEmpty()) {
             $averages = DB::table('evaluation_response_ratings as ratings')
                 ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
+                ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
                 ->whereIn('responses.evaluation_id', $evaluationIds)
                 ->select('responses.evaluation_id', 'responses.respondent_type')
                 ->selectRaw('AVG(ratings.score) as average, COUNT(ratings.id) as score_count')

@@ -479,12 +479,14 @@ class OrganizationReportController extends Controller
             $evaluationIds = $activities->pluck('evaluation_id')->filter()->all();
             $averages = DB::table('evaluation_response_ratings as ratings')
                 ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
+                ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
                 ->whereIn('responses.evaluation_id', $evaluationIds ?: [0])
                 ->selectRaw('responses.evaluation_id, responses.respondent_type, ROUND(AVG(ratings.score), 2) as average')
                 ->groupBy('responses.evaluation_id', 'responses.respondent_type')
                 ->get()
                 ->keyBy(fn ($average) => $average->evaluation_id.':'.$average->respondent_type);
             $responseCountsByType = DB::table('evaluation_responses')
+                ->whereRaw(\App\Models\EvaluationResponse::activePredicate('evaluation_responses'))
                 ->whereIn('evaluation_id', $evaluationIds ?: [0])
                 ->selectRaw('evaluation_id, respondent_type, COUNT(*) as total')
                 ->groupBy('evaluation_id', 'respondent_type')
@@ -492,12 +494,14 @@ class OrganizationReportController extends Controller
                 ->keyBy(fn ($count) => $count->evaluation_id.':'.$count->respondent_type);
             $averageByType = DB::table('evaluation_response_ratings as ratings')
                 ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
+                ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
                 ->whereIn('responses.evaluation_id', $evaluationIds ?: [0])
                 ->selectRaw('responses.respondent_type, ROUND(AVG(ratings.score), 2) as average')
                 ->groupBy('responses.respondent_type')
                 ->pluck('average', 'respondent_type');
             $criteria = DB::table('evaluation_response_ratings as ratings')
                 ->join('evaluation_responses as responses', 'responses.id', '=', 'ratings.response_id')
+                ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
                 ->join('evaluation_criteria as criteria', 'criteria.id', '=', 'ratings.criterion_id')
                 ->whereIn('responses.evaluation_id', $evaluationIds ?: [0])
                 ->selectRaw('criteria.short_label, responses.respondent_type, ROUND(AVG(ratings.score), 2) as average')
@@ -505,6 +509,7 @@ class OrganizationReportController extends Controller
                 ->orderBy('criteria.sort_order')
                 ->get();
             $feedback = DB::table('evaluation_responses as responses')
+                ->whereRaw(\App\Models\EvaluationResponse::activePredicate('responses'))
                 ->join('evaluations as e', 'e.id', '=', 'responses.evaluation_id')
                 ->join('announcements as a', 'a.id', '=', 'e.announcement_id')
                 ->whereIn('e.id', $evaluationIds ?: [0])
