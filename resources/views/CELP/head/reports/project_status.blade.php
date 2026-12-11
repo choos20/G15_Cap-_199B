@@ -145,6 +145,12 @@
         @endif
     </div>
 
+    @if($rows->hasPages())
+        <div class="rp-pagination rp-noprint" style="margin-top:18px">
+            {{ $rows->links('partials.pagination') }}
+        </div>
+    @endif
+
     @unless($rows->isEmpty())
         <p class="rp-muted rp-noprint" style="font-size:0.82rem; margin-top:12px">
             Reviewer is taken from the audit log, which began recording on Aug 12, 2026 — decisions made before then show “—”.

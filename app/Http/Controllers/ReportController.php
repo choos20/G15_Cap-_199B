@@ -349,6 +349,19 @@ class ReportController extends Controller
             return $download;
         }
 
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $rows = new LengthAwarePaginator(
+            $rows->forPage($page, 10)->values(),
+            $total,
+            10,
+            $page,
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'pageName' => 'page',
+            ]
+        );
+        $rows->withQueryString();
+
         return view('CELP.head.reports.project_status', [
             'rows' => $rows, 'counts' => $counts, 'total' => $total,
             'prevCounts' => $prevCounts, 'prevAy' => $prevAy,
