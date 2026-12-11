@@ -160,7 +160,7 @@ class LoginActivityTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_audit_center_separates_login_activity_from_system_audit_trail(): void
+    public function test_audit_center_redirects_to_login_activity_and_preserves_access(): void
     {
         $head = User::factory()->create(['role' => 'celp_head']);
         $director = User::factory()->create(['role' => 'csa_director']);
@@ -168,12 +168,23 @@ class LoginActivityTest extends TestCase
 
         $this->actingAs($head)
             ->get(route('security.audit_center'))
+            ->assertRedirect(route('login-audit.index'));
+
+        $this->actingAs($head)
+            ->get(route('login-audit.index'))
             ->assertOk()
             ->assertSee('Login &amp; Security Activity', false)
-            ->assertSee('System Audit Trail');
+            ->assertSee('System Audit Trail')
+            ->assertSee('Back to Security')
+            ->assertSee('aria-current="page"', false)
+            ->assertDontSee('>Audit Center</a>', false);
 
         $this->actingAs($director)
             ->get(route('security.audit_center'))
+            ->assertRedirect(route('login-audit.index'));
+
+        $this->actingAs($director)
+            ->get(route('login-audit.index'))
             ->assertOk()
             ->assertSee('Login &amp; Security Activity', false)
             ->assertDontSee('System Audit Trail');
@@ -181,6 +192,12 @@ class LoginActivityTest extends TestCase
         $this->actingAs($participant)
             ->get(route('security.audit_center'))
             ->assertForbidden();
+
+        foreach (['coordinator', 'celp_secretary'] as $role) {
+            $staff = User::factory()->create(['role' => $role]);
+            $this->actingAs($staff)->get(route('security.audit_center'))->assertForbidden();
+            $this->actingAs($staff)->get(route('login-audit.index'))->assertForbidden();
+        }
     }
 
     public function test_protected_user_can_view_personal_security_pages_before_mfa_enrollment(): void

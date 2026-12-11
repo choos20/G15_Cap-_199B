@@ -1391,9 +1391,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/security/audit-center', function (Request $request) {
         abort_unless(LoginActivityAccess::canViewAudit($request->user()), 403, 'Not allowed');
 
-        return view('security.audit_center', [
-            'canViewSystemAudit' => $request->user()->role === 'celp_head',
-        ]);
+        return redirect()->route('login-audit.index');
     })->name('security.audit_center');
 
     Route::get('/account/privacy', function (Request $request) {

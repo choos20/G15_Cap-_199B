@@ -681,6 +681,10 @@
                     button.type = 'button';
                     button.className = 'ua-page-button';
                     button.textContent = label;
+                    if (key === 'prev' || key === 'next') {
+                        const path = key === 'prev' ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6';
+                        button.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="${path}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+                    }
                     button.disabled = disabled;
                     button.dataset.pageKey = key;
                     button.setAttribute('aria-label', key === 'prev' ? 'Previous page' : key === 'next' ? 'Next page' : `Page ${page}`);

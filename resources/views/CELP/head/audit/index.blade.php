@@ -58,11 +58,6 @@
     @endphp
 
     <style>
-        .al-nav-shell { display:flex; justify-content:flex-end; margin-bottom:16px; }
-        .al-nav { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
-        .al-nav a { display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:8px 13px; border:1px solid #dce5e0; border-radius:9px; background:#fff; color:#315247; font-size:.82rem; font-weight:750; text-decoration:none; }
-        .al-nav a:hover { border-color:#9ed7bf; background:#f0fdf7; color:#0b6a4a; }
-        .al-nav a.is-current { border-color:#0b6a4a; background:#0b6a4a; color:#fff; }
         .al-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
         .al-search { display:flex; flex:1 1 360px; align-items:center; gap:8px; min-width:220px; padding:8px 14px; border:1px solid #e2e8f0; border-radius:999px; background:#fff; }
         .al-search input { border:none; outline:none; font:inherit; font-size:.92rem; width:100%; background:transparent; color:#0f172a; }
@@ -120,8 +115,6 @@
         .al-empty { display:grid; justify-items:center; gap:10px; padding:48px; color:#52665d; text-align:center; }
         .al-empty svg { color:#0b6a4a; }
         @media (max-width:720px) {
-            .al-nav-shell { justify-content:flex-start; overflow-x:auto; }
-            .al-nav { flex-wrap:nowrap; justify-content:flex-start; min-width:max-content; }
             .al-toolbar { align-items:stretch; }
             .al-search { flex-basis:100%; width:100%; }
             .al-filter { margin-left:0; }
@@ -129,13 +122,7 @@
         }
     </style>
 
-    <div class="al-nav-shell">
-        <nav class="al-nav" aria-label="Audit views">
-            <a href="{{ route('login-audit.index') }}">Login &amp; Security Activity</a>
-            <a class="is-current" href="{{ route('audit.index') }}" aria-current="page">System Audit Trail</a>
-            <a href="{{ route('account.security') }}">My security</a>
-        </nav>
-    </div>
+    @include('partials.audit_navigation')
 
     <form method="GET" action="{{ route('audit.index') }}" class="al-toolbar">
         <div class="al-search">

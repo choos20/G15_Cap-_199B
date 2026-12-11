@@ -173,7 +173,7 @@
             <a class="sec-btn" href="{{ route('privacy.notice') }}">Privacy notice</a>
             <a class="sec-btn" href="#login-activity">Review activity</a>
             @if($canViewAudit)
-                <a class="sec-btn sec-btn-primary" href="{{ route('security.audit_center') }}">Open audit center</a>
+                <a class="sec-btn sec-btn-primary" href="{{ route('login-audit.index') }}">Open audit center</a>
             @endif
         </div>
     </section>
