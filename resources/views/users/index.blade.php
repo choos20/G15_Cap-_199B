@@ -166,6 +166,7 @@
         .uf-subfilter { margin-top:8px; padding-top:8px; border-top:1px solid #edf2ef; }
         .uf-subfilter[hidden] { display:none !important; }
         .uf-subfilter-title { padding:8px 10px 3px; color:#5b7067; font-size:.74rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+        .uf-subfilter-help { margin:4px 10px 9px; color:#71827a; font-size:.76rem; line-height:1.4; }
         .ua-no-match td { padding:34px; text-align:center; color:#52665d; }
         .ua-no-match[hidden] { display:none; }
         @media(max-width:640px) {
@@ -273,6 +274,8 @@
 
             return [
                 'key' => $key,
+                'departments' => collect([$program->department, $program->department_name])
+                    ->filter()->map(fn ($department) => \App\Support\AcademicCatalog::key($department))->unique()->values()->all(),
                 'label' => $program->code.' — '.$program->name.' ('.$program->department.')',
                 'count' => $users->where('role', 'participant')->filter(
                     fn ($participant) => \App\Support\AcademicCatalog::key($participant->program) === $key
@@ -286,6 +289,9 @@
             ->groupBy(fn ($participant) => \App\Support\AcademicCatalog::key($participant->program))
             ->map(fn ($group, $key) => [
                 'key' => $key,
+                'departments' => $group->map(fn ($participant) => filled($participant->affiliation)
+                    ? \App\Support\AcademicCatalog::key($participant->affiliation)
+                    : '_unspecified')->unique()->values()->all(),
                 'label' => trim((string) $group->first()->program).' (archived / legacy)',
                 'count' => $group->count(),
             ]);
@@ -360,11 +366,12 @@
                                     <span class="uf-opt-count">{{ $department['count'] }}</span>
                                 </label>
                             @endforeach
+                            <p class="uf-subfilter-help">Select a department to see its programs.</p>
                         </div>
                         <div class="uf-subfilter" id="uf-participant-program" hidden>
                             <div class="uf-subfilter-title">Participant program</div>
                             @foreach($participantPrograms as $program)
-                                <label class="uf-opt">
+                                <label class="uf-opt uf-program-option" data-departments="{{ implode('|', $program['departments']) }}">
                                     <input type="checkbox" class="uf-program-check" value="{{ $program['key'] }}">
                                     <span>{{ $program['label'] }}</span>
                                     <span class="uf-opt-count">{{ $program['count'] }}</span>
@@ -591,6 +598,7 @@
             const departmentChecks = Array.from(document.querySelectorAll('.uf-department-check'));
             const participantProgramPanel = document.getElementById('uf-participant-program');
             const programChecks = Array.from(document.querySelectorAll('.uf-program-check'));
+            const programOptions = Array.from(document.querySelectorAll('.uf-program-option'));
             const assignmentChecks = Array.from(document.querySelectorAll('.uf-assignment-check'));
             const rows = Array.from(document.querySelectorAll('.ua-row'));
             const groupRows = Array.from(document.querySelectorAll('.ua-group-row'));
@@ -632,6 +640,21 @@
                 });
             };
 
+            const syncParticipantPrograms = (participantSelected, selectedDepartments) => {
+                const showPrograms = participantSelected && selectedDepartments.length > 0;
+
+                if (participantProgramPanel) participantProgramPanel.hidden = !showPrograms;
+
+                programOptions.forEach((option) => {
+                    const input = option.querySelector('.uf-program-check');
+                    const departments = (option.dataset.departments || '').split('|').filter(Boolean);
+                    const matchesDepartment = showPrograms && departments.some((department) => selectedDepartments.includes(department));
+
+                    option.hidden = !matchesDepartment;
+                    if (!matchesDepartment && input) input.checked = false;
+                });
+            };
+
             const apply = () => {
                 const pickedRoles = checks.filter((c) => c.checked).map((c) => c.value);
                 const studentOrgSelected = pickedRoles.includes('student_org');
@@ -649,6 +672,7 @@
                 const pickedDepartments = participantSelected
                     ? departmentChecks.filter((c) => c.checked).map((c) => c.value)
                     : [];
+                syncParticipantPrograms(participantSelected, pickedDepartments);
                 const pickedPrograms = participantSelected
                     ? programChecks.filter((c) => c.checked).map((c) => c.value)
                     : [];
@@ -658,7 +682,6 @@
 
                 if (classificationPanel) classificationPanel.hidden = !studentOrgSelected;
                 if (participantDepartmentPanel) participantDepartmentPanel.hidden = !participantSelected;
-                if (participantProgramPanel) participantProgramPanel.hidden = !participantSelected;
 
                 rows.forEach((row) => {
                     const roleMatch = pickedRoles.length === 0 || pickedRoles.includes(row.dataset.role);
