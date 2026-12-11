@@ -67,17 +67,17 @@ optgroup {
 }
 
 /* Primary controls use a white foreground on their green surface in every state. */
-.content :is(a[class*="primary"], button[class*="primary"], a.su-primary-button, button.su-primary-button),
-.content :is(a[class*="primary"], button[class*="primary"], a.su-primary-button, button.su-primary-button):is(:hover, :focus, :active, :visited, :disabled, [aria-disabled="true"]) {
+.content :is(a[class*="primary"]:not(.sd-stat--primary), button[class*="primary"], a.su-primary-button, button.su-primary-button),
+.content :is(a[class*="primary"]:not(.sd-stat--primary), button[class*="primary"], a.su-primary-button, button.su-primary-button):is(:hover, :focus, :active, :visited, :disabled, [aria-disabled="true"]) {
     color: #ffffff !important;
 }
 
-.content :is(a[class*="primary"], button[class*="primary"], a.su-primary-button, button.su-primary-button) * {
+.content :is(a[class*="primary"]:not(.sd-stat--primary), button[class*="primary"], a.su-primary-button, button.su-primary-button) * {
     color: #ffffff !important;
 }
 
-.content :is(a[class*="primary"], button[class*="primary"], a.su-primary-button, button.su-primary-button) svg,
-.content :is(a[class*="primary"], button[class*="primary"], a.su-primary-button, button.su-primary-button) svg * {
+.content :is(a[class*="primary"]:not(.sd-stat--primary), button[class*="primary"], a.su-primary-button, button.su-primary-button) svg,
+.content :is(a[class*="primary"]:not(.sd-stat--primary), button[class*="primary"], a.su-primary-button, button.su-primary-button) svg * {
     color: #ffffff !important;
     stroke: #ffffff !important;
 }
