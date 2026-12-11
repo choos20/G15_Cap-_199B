@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
     @include('partials.typography')
     <link rel="stylesheet" href="@versionedAsset('css/password-policy.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/auth-flow-buttons.css')">
 
     <style>
         :root {

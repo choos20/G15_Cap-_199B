@@ -1,0 +1,273 @@
+.auth-flow-submit {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: filter .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+
+button.auth-flow-submit.is-loading,
+button.auth-flow-submit.is-success {
+    opacity: 1;
+}
+
+.auth-flow-submit:hover:not(:disabled) {
+    filter: brightness(1.07);
+    box-shadow: 0 15px 30px rgba(0, 145, 77, .38), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+
+.auth-flow-submit:active:not(:disabled) {
+    transform: translateY(1px) scale(.97);
+}
+
+.auth-flow-submit__states {
+    position: relative;
+    display: grid;
+    width: 100%;
+    min-width: 154px;
+    min-height: 24px;
+    place-items: center;
+}
+
+.auth-flow-submit__state {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 100%;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .22s ease, transform .22s ease;
+    pointer-events: none;
+}
+
+.auth-flow-submit__state--idle {
+    opacity: 1;
+    transform: none;
+}
+
+.auth-flow-submit.is-loading .auth-flow-submit__state--idle,
+.auth-flow-submit.is-success .auth-flow-submit__state--idle,
+.auth-flow-submit.is-loading .auth-flow-submit__state--success,
+.auth-flow-submit.is-flight .auth-flow-submit__state--success {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+.auth-flow-submit.is-loading .auth-flow-submit__state--loading,
+.auth-flow-submit.is-success .auth-flow-submit__state--success {
+    opacity: 1;
+    transform: none;
+}
+
+.auth-flow-submit__label {
+    min-width: 78px;
+    text-align: center;
+}
+
+.auth-flow-submit__icon {
+    display: inline-flex;
+    width: 19px;
+    height: 19px;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-flow-submit__arrow,
+.auth-flow-submit__plane,
+.auth-flow-submit__spinner,
+.auth-flow-submit__check-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-flow-submit__arrow svg,
+.auth-flow-submit__plane svg {
+    display: block;
+}
+
+.auth-flow-submit--login:not(.is-loading):not(.is-success):hover .auth-flow-submit__arrow {
+    animation: auth-arrow-nudge .62s ease-in-out;
+}
+
+.auth-flow-submit--otp:not(.is-flight):not(.is-loading):not(.is-success):hover .auth-flow-submit__plane {
+    animation: auth-plane-hover .8s ease-in-out infinite alternate;
+}
+
+.auth-flow-submit.is-flight .auth-flow-submit__plane {
+    animation: auth-plane-flight .72s cubic-bezier(.65, 0, .35, 1) both;
+}
+
+.auth-flow-submit__spinner {
+    width: 15px;
+    height: 15px;
+    border: 2px solid rgba(255, 255, 255, .42);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: auth-spinner .72s linear infinite;
+}
+
+.auth-flow-submit__dots {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+    min-width: 18px;
+}
+
+.auth-flow-submit__dots span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: auth-loading-dot 1s ease-in-out infinite;
+}
+
+.auth-flow-submit__dots span:nth-child(2) { animation-delay: .14s; }
+.auth-flow-submit__dots span:nth-child(3) { animation-delay: .28s; }
+
+.auth-flow-submit__state--success {
+    position: relative;
+    z-index: 0;
+    min-height: 28px;
+    overflow: visible;
+}
+
+.auth-flow-submit__state--success > * {
+    position: relative;
+    z-index: 1;
+}
+
+.auth-flow-submit__state--success::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 0;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    background: #075b3c;
+    content: '';
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+}
+
+.auth-flow-submit.is-success .auth-flow-submit__state--success::before {
+    animation: auth-success-flood 1.5s cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.auth-flow-submit__success-mark {
+    position: relative;
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+    transform-origin: center;
+}
+
+.auth-flow-submit__success-mark svg {
+    width: 28px;
+    height: 28px;
+    overflow: visible;
+}
+
+.auth-flow-submit__success-ring,
+.auth-flow-submit__success-check {
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.auth-flow-submit__success-ring {
+    stroke-width: 1.9;
+    stroke-dasharray: 57;
+    stroke-dashoffset: 57;
+}
+
+.auth-flow-submit__success-check {
+    stroke-width: 2.2;
+    stroke-dasharray: 20;
+    stroke-dashoffset: 20;
+}
+
+.auth-flow-submit.is-success .auth-flow-submit__success-ring {
+    animation: auth-ring-draw .62s ease-out .08s both;
+}
+
+.auth-flow-submit.is-success .auth-flow-submit__success-check {
+    animation: auth-check-draw .48s ease-out .58s both;
+}
+
+.auth-flow-submit.is-success .auth-flow-submit__success-mark {
+    animation: auth-success-bump .34s cubic-bezier(.22, 1.4, .36, 1) 1.06s both;
+}
+
+.auth-flow-submit__success-label {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.auth-flow-submit.is-success .auth-flow-submit__success-label {
+    animation: auth-success-label .42s ease-out .92s both;
+}
+
+.auth-flow-submit__burst {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #86efac;
+    opacity: 0;
+}
+
+.auth-flow-submit.is-success .auth-flow-submit__burst {
+    animation: auth-success-burst 1.05s ease-out 1.02s both;
+}
+
+.auth-flow-submit__burst:nth-child(2) { --x: 34px; --y: -21px; }
+.auth-flow-submit__burst:nth-child(3) { --x: 27px; --y: 25px; }
+.auth-flow-submit__burst:nth-child(4) { --x: 2px; --y: -34px; }
+.auth-flow-submit__burst:nth-child(5) { --x: -31px; --y: -22px; }
+.auth-flow-submit__burst:nth-child(6) { --x: -34px; --y: 20px; }
+.auth-flow-submit__burst:nth-child(7) { --x: -4px; --y: 35px; }
+.auth-flow-submit__burst:nth-child(8) { --x: 36px; --y: 4px; }
+.auth-flow-submit__burst:nth-child(9) { --x: -37px; --y: -3px; }
+
+@keyframes auth-arrow-nudge { 0%,100%{transform:translateX(0)} 45%{transform:translateX(6px)} 72%{transform:translateX(3px)} }
+@keyframes auth-plane-hover { from{transform:translate(0,0) rotate(0)} to{transform:translate(4px,-4px) rotate(7deg)} }
+@keyframes auth-plane-flight { 0%{opacity:1;transform:translate(0,0) rotate(0)} 54%{opacity:0;transform:translate(112px,-72px) rotate(18deg)} 100%{opacity:0;transform:translate(112px,-72px) rotate(18deg)} }
+@keyframes auth-spinner { to{transform:rotate(360deg)} }
+@keyframes auth-loading-dot { 0%,60%,100%{opacity:.35;transform:translateY(0)} 30%{opacity:1;transform:translateY(-3px)} }
+@keyframes auth-success-flood { 0%{opacity:0;transform:translate(-50%,-50%) scale(0)} 22%{opacity:1} 100%{opacity:1;transform:translate(-50%,-50%) scale(5.5)} }
+@keyframes auth-ring-draw { to{stroke-dashoffset:0} }
+@keyframes auth-check-draw { to{stroke-dashoffset:0} }
+@keyframes auth-success-bump { 0%{transform:scale(1)} 55%{transform:scale(1.22)} 100%{transform:scale(1)} }
+@keyframes auth-success-label { to{opacity:1;transform:translateY(0)} }
+@keyframes auth-success-burst { 0%{opacity:0;transform:translate(-50%,-50%) scale(.3)} 18%{opacity:1} 100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(0)} }
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-flow-submit,
+    .auth-flow-submit__state,
+    .auth-flow-submit__dots span,
+    .auth-flow-submit__arrow,
+    .auth-flow-submit__plane,
+    .auth-flow-submit__spinner,
+    .auth-flow-submit__success-ring,
+    .auth-flow-submit__success-check,
+    .auth-flow-submit__success-mark,
+    .auth-flow-submit__success-label { transition: none; animation: none !important; }
+    .auth-flow-submit.is-success .auth-flow-submit__state--success::before { opacity: 1; animation: none !important; transform:translate(-50%,-50%) scale(5.5); }
+    .auth-flow-submit.is-success .auth-flow-submit__success-ring,
+    .auth-flow-submit.is-success .auth-flow-submit__success-check { stroke-dashoffset: 0; }
+    .auth-flow-submit.is-success .auth-flow-submit__success-label { opacity:1; transform:none; }
+    .auth-flow-submit__burst { display:none; }
+}

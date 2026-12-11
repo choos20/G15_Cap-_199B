@@ -386,15 +386,25 @@
                 @endif
             @endif
 
-            <button type="submit" class="login-submit" id="login-submit" aria-label="Sign in">
-                <span class="login-submit__label" aria-live="polite">Sign in</span>
-                <span class="login-submit__icon" aria-hidden="true">
-                    <span class="login-submit__arrow"><x-ui-icon name="arrow-right" :size="18" /></span>
-                    <span class="login-submit__spinner"></span>
-                    <span class="login-submit__check">
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
+            <button type="submit" class="login-submit auth-flow-submit auth-flow-submit--login" id="login-submit" aria-label="Sign in" data-auth-flow="login">
+                <span class="auth-flow-submit__states">
+                    <span class="auth-flow-submit__state auth-flow-submit__state--idle">
+                        <span class="auth-flow-submit__label">Sign in</span>
+                        <span class="auth-flow-submit__icon auth-flow-submit__arrow" aria-hidden="true"><x-ui-icon name="arrow-right" :size="18" /></span>
+                    </span>
+                    <span class="auth-flow-submit__state auth-flow-submit__state--loading" aria-live="polite">
+                        <span class="auth-flow-submit__label">Signing in</span>
+                        <span class="auth-flow-submit__icon" aria-hidden="true"><span class="auth-flow-submit__spinner"></span></span>
+                    </span>
+                    <span class="auth-flow-submit__state auth-flow-submit__state--success" aria-live="polite">
+                        <span class="auth-flow-submit__success-mark" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <circle class="auth-flow-submit__success-ring" cx="12" cy="12" r="9" />
+                                <path class="auth-flow-submit__success-check" d="m7.5 12.3 3 3 6-6" />
+                            </svg>
+                            <span class="auth-flow-submit__burst"></span><span class="auth-flow-submit__burst"></span><span class="auth-flow-submit__burst"></span><span class="auth-flow-submit__burst"></span><span class="auth-flow-submit__burst"></span><span class="auth-flow-submit__burst"></span><span class="auth-flow-submit__burst"></span><span class="auth-flow-submit__burst"></span>
+                        </span>
+                        <span class="auth-flow-submit__label auth-flow-submit__success-label">Welcome back</span>
                     </span>
                 </span>
             </button>
@@ -460,20 +470,18 @@
         (() => {
             const form = document.querySelector('.login-form');
             const button = document.getElementById('login-submit');
-            const label = button?.querySelector('.login-submit__label');
             const loginPath = @json(parse_url(route('login'), PHP_URL_PATH));
 
-            if (!form || !button || !label) return;
+            if (!form || !button) return;
 
             let inFlight = false;
 
             const resetButton = () => {
                 inFlight = false;
                 button.disabled = false;
-                button.classList.remove('is-loading', 'is-done');
+                button.classList.remove('is-loading', 'is-success');
                 button.removeAttribute('aria-busy');
                 button.setAttribute('aria-label', 'Sign in');
-                label.textContent = 'Sign in';
             };
 
             const showNetworkError = () => {
@@ -496,7 +504,6 @@
                 button.classList.add('is-loading');
                 button.setAttribute('aria-busy', 'true');
                 button.setAttribute('aria-label', 'Signing in');
-                label.textContent = 'Signing in';
 
                 try {
                     const response = await fetch(form.action, {
@@ -504,19 +511,15 @@
                         body: new FormData(form),
                         credentials: 'same-origin',
                         cache: 'no-store',
-                        headers: {
-                            Accept: 'text/html',
-                            'X-Requested-With': 'XMLHttpRequest',
-                        },
+                        headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
                     });
                     const destination = new URL(response.url, window.location.href);
 
                     if (response.ok && destination.pathname !== loginPath) {
                         button.classList.remove('is-loading');
-                        button.classList.add('is-done');
-                        button.setAttribute('aria-label', 'Welcome');
-                        label.textContent = 'Welcome';
-                        window.setTimeout(() => window.location.assign(response.url), 650);
+                        button.classList.add('is-success');
+                        button.setAttribute('aria-label', 'Welcome back');
+                        window.setTimeout(() => window.location.assign(response.url), 820);
                         return;
                     }
 
