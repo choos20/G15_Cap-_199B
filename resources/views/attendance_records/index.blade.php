@@ -3,7 +3,6 @@
 @section('subtitle', 'View attendance across activities, participants, programs, and departments')
 
 @section('content')
-    @vite('resources/js/count-up.js')
     <link rel="stylesheet" href="@versionedAsset('css/attendance-records.css')">
     @php
         $linkFilters = \Illuminate\Support\Arr::except($filters, ['format', 'participant_kind', 'participant_id', 'view']);

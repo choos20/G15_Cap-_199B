@@ -86,7 +86,6 @@
 @endphp
 
 @section('content')
-    @vite('resources/js/count-up.js')
 
 <style>
     .er-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }

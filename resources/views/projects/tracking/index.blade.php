@@ -3,7 +3,6 @@
 @section('subtitle', 'Follow each proposal through review and clearance')
 
 @section('content')
-    @vite('resources/js/count-up.js')
     <link rel="stylesheet" href="@versionedAsset('css/proposal-tracking.css')">
     <div class="pt-page">
         @if(in_array(auth()->user()?->role, ['student_org', 'college_department'], true))
