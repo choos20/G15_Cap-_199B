@@ -110,8 +110,8 @@
         .sec-review-details { display:grid; gap:0; padding:2px 13px; border-radius:12px; background:#f8fafc; }
         .sec-review-detail { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid #e5e7eb; }
         .sec-review-detail:last-child { border-bottom:0; }
-        .sec-review-detail span { color:#64748b; font-size:.73rem; }
-        .sec-review-detail strong { max-width:64%; color:#0f172a; font-size:.78rem; text-align:right; }
+        .sec-review-detail span { color:#52665d; font-size:.84rem; line-height:1.45; }
+        .sec-review-detail strong { max-width:64%; color:#0f172a; font-size:.88rem; line-height:1.45; text-align:right; }
         .sec-review-question { margin:18px 0 9px; color:#0f172a; font-size:.84rem; font-weight:800; }
         .sec-review-actions { display:grid; gap:9px; }
         .sec-review-actions form { margin:0; }
