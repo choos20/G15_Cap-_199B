@@ -24,6 +24,14 @@
         .sec-btn-primary:hover { background:#066348; color:#fff; }
         .sec-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
         .sec-stat { min-width:0; padding:17px 18px; border:1px solid #e5e7eb; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
+        .sec-stat { transition:transform 180ms ease,box-shadow 180ms ease,border-color 180ms ease; }
+        @media (hover:hover) and (pointer:fine) {
+            .sec-stat:hover { transform:translateY(-3px); border-color:#b9d8c8; box-shadow:0 14px 30px rgba(11,42,42,.1); }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            .sec-stat { transition:none; }
+            .sec-stat:hover { transform:none; }
+        }
         .sec-stat-label { color:#000; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
         .sec-stat-value { margin-top:9px; color:#0f172a; font-size:1.35rem; font-weight:800; }
         .sec-stat-note { margin-top:4px; color:#5b7067; font-size:.78rem; }

@@ -5,13 +5,16 @@
 
 @section('content')
     <style>
-        .la-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:22px; margin-bottom:16px; border:1px solid #dcefe3; border-radius:18px; background:#fff; }
-        .la-hero h3 { margin:0; color:#1e3a8a; font-size:1.1rem; }
-        .la-hero p { max-width:720px; margin:7px 0 0; color:#526886; line-height:1.55; }
-        .la-mark { display:flex; align-items:center; justify-content:center; flex:0 0 48px; width:48px; height:48px; border-radius:15px; background:#dbeafe; color:#2563eb; }
-        .la-mark svg { width:25px; height:25px; }
         .la-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
         .la-stat { padding:16px 18px; border:1px solid #e5e7eb; border-radius:15px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
+        .la-stat { transition:transform 180ms ease,box-shadow 180ms ease,border-color 180ms ease; }
+        @media (hover:hover) and (pointer:fine) {
+            .la-stat:hover { transform:translateY(-3px); border-color:#b9d8c8; box-shadow:0 14px 30px rgba(11,42,42,.1); }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            .la-stat { transition:none; }
+            .la-stat:hover { transform:none; }
+        }
         .la-stat-label { color:#52665d; font-size:.76rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
         .la-stat-value { margin-top:8px; color:#0f172a; font-size:1.35rem; font-weight:800; }
         .la-filter { display:grid; grid-template-columns:minmax(180px,1.5fr) repeat(4,minmax(120px,1fr)) auto; align-items:end; gap:10px; padding:15px; margin-bottom:16px; border:1px solid #e5e7eb; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
@@ -41,7 +44,6 @@
         .la-empty strong { display:block; margin-bottom:5px; color:#334155; }
         @media (max-width:1100px) { .la-filter { grid-template-columns:repeat(3,minmax(0,1fr)); } .la-filter .la-search-field { grid-column:span 2; } }
         @media (max-width:760px) {
-            .la-hero { flex-direction:column; }
             .la-stats { grid-template-columns:1fr; }
             .la-filter,.la-filter .la-search-field { grid-template-columns:1fr; grid-column:auto; }
             .la-table thead { display:none; }
@@ -55,18 +57,6 @@
     </style>
 
     @include('partials.audit_navigation')
-
-    <section class="la-hero">
-        <div style="display:flex; align-items:flex-start; gap:13px; min-width:0;">
-            <div class="la-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-13Z" stroke="currentColor" stroke-width="1.7"/><path d="M8 8h8M8 12h5M8 16h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17" cy="16" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>
-            </div>
-            <div>
-                <h3>Authorized security monitoring</h3>
-                <p>Review sign-in patterns for the accounts covered by your role. Passwords and submitted login identifiers are never stored in these records.</p>
-            </div>
-        </div>
-    </section>
 
     <div class="la-stats">
         <div class="la-stat"><div class="la-stat-label">Successful</div><div class="la-stat-value" style="color:#047857;">{{ $successCount }}</div></div>
