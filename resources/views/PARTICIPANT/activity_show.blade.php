@@ -66,11 +66,67 @@
         .sv-caption { color:#52665d; font-size:0.82rem; margin-top:10px; }
         .sv-modal-note { color:#5b7067; font-size:0.82rem; margin-top:6px; }
         .sv-modal-note a { color:#93c5fd; }
+        .pl-activity-attachments { margin-top:26px; padding:20px; border:1px solid #dbe8df; border-radius:18px; background:#fff; box-shadow:0 8px 22px rgba(15,55,43,.05); }
+        .pl-section-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:14px; }
+        .pl-section-heading h4 { margin:0; color:#173b30; font-size:1rem; }
+        .pl-section-heading p { margin:3px 0 0; color:#64776d; font-size:.8rem; line-height:1.5; }
+        .pl-attachment-list { display:grid; gap:11px; }
+        .pl-attachment-card { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px; border:1px solid #dfeae3; border-radius:14px; background:#fbfdfc; transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease; }
+        .pl-attachment-card:hover { border-color:#8fc7a7; box-shadow:0 8px 20px rgba(8,124,91,.09); transform:translateY(-1px); }
+        .pl-attachment-info { display:flex; align-items:center; gap:12px; min-width:0; }
+        .pl-attachment-icon { display:flex; align-items:center; justify-content:center; width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:#eaf7f0; color:#087c5b; }
+        .pl-attachment-copy { min-width:0; }
+        .pl-attachment-name { color:#193d30; font-size:.9rem; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
+        .pl-attachment-meta { margin-top:3px; color:#71827b; font-size:.75rem; line-height:1.4; }
+        .pl-attachment-actions { display:flex; align-items:center; gap:8px; flex:0 0 auto; flex-wrap:wrap; }
+        .pl-attachment-button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 14px; border-radius:9px; font:inherit; font-size:.82rem; font-weight:750; text-decoration:none; cursor:pointer; transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease; }
+        .pl-attachment-button:hover { transform:translateY(-1px); }
+        .pl-attachment-button:focus-visible,.pl-upload-dropzone:focus-within,.pl-upload-submit:focus-visible,.pl-upload-file-action:focus-visible { outline:3px solid rgba(8,124,91,.25); outline-offset:2px; }
+        .pl-attachment-button--preview { border:1px solid #9bcab0; background:#fff; color:#086344; }
+        .pl-attachment-button--preview:hover { border-color:#087c5b; background:#effaf3; }
+        .pl-attachment-button--download { border:1px solid #087c5b; background:#087c5b; color:#fff; }
+        .pl-attachment-button--download:hover { border-color:#065f46; background:#065f46; color:#fff; }
+        .pl-application-form { margin-top:26px; padding:20px; border:1px solid #dbe8df; border-radius:18px; background:#fff; box-shadow:0 8px 22px rgba(15,55,43,.05); }
+        .pl-upload-heading { margin:0; color:#173b30; font-size:1rem; }
+        .pl-upload-help { margin:5px 0 16px; color:#64776d; font-size:.84rem; line-height:1.55; }
+        .pl-upload-dropzone { position:relative; display:grid; place-items:center; min-height:154px; padding:22px; border:1.5px dashed #8fc7a7; border-radius:15px; background:#f4fbf6; color:#315b47; text-align:center; cursor:pointer; transition:background .16s ease,border-color .16s ease,box-shadow .16s ease; }
+        .pl-upload-dropzone:hover,.pl-upload-dropzone.is-dragover { border-color:#087c5b; background:#eaf7f0; box-shadow:inset 0 0 0 1px rgba(8,124,91,.12); }
+        .pl-upload-dropzone-icon { display:grid; place-items:center; width:42px; height:42px; margin:0 auto 9px; border-radius:12px; background:#087c5b; color:#fff; font-size:1.25rem; }
+        .pl-upload-dropzone-title { display:block; color:#1d4d39; font-size:.9rem; font-weight:800; }
+        .pl-upload-dropzone-copy { display:block; margin-top:3px; color:#6a7c72; font-size:.78rem; }
+        .pl-upload-browse { display:inline-flex; align-items:center; justify-content:center; min-height:36px; margin-top:12px; padding:0 14px; border-radius:9px; background:#087c5b; color:#fff; font-size:.8rem; font-weight:800; }
+        .pl-upload-input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .pl-upload-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 8px; color:#315b47; font-size:.8rem; font-weight:750; }
+        .pl-upload-summary-hint { color:#7a8b82; font-weight:500; }
+        .pl-upload-file-list { display:grid; gap:8px; margin:0 0 14px; padding:0; list-style:none; }
+        .pl-upload-file { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 12px; border:1px solid #dfeae3; border-radius:11px; background:#fbfdfc; }
+        .pl-upload-file-info { display:flex; align-items:center; gap:10px; min-width:0; }
+        .pl-upload-file-icon { display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:9px; background:#eaf7f0; color:#087c5b; font-size:.78rem; font-weight:850; }
+        .pl-upload-file-copy { min-width:0; }
+        .pl-upload-file-name { display:block; min-width:0; color:#244439; font-size:.84rem; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+        .pl-upload-file-size { display:block; margin-top:2px; color:#7a8b82; font-size:.72rem; }
+        .pl-upload-file-actions { display:flex; align-items:center; gap:7px; flex:0 0 auto; }
+        .pl-upload-file-action { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 10px; border-radius:8px; font:inherit; font-size:.76rem; font-weight:750; text-decoration:none; cursor:pointer; }
+        .pl-upload-file-preview { border:1px solid #9bcab0; background:#fff; color:#086344; }
+        .pl-upload-file-preview:hover { background:#effaf3; }
+        .pl-upload-file-remove { border:1px solid #fecaca; background:#fff7f7; color:#b91c1c; }
+        .pl-upload-file-remove:hover { background:#fee2e2; }
+        .pl-upload-error { display:none; margin:0 0 12px; padding:10px 12px; border:1px solid #fecaca; border-radius:10px; background:#fff7f7; color:#991b1b; font-size:.8rem; line-height:1.45; }
+        .pl-upload-error.is-visible { display:block; }
+        .pl-upload-submit { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 18px; border:1px solid #087c5b; border-radius:10px; background:#087c5b; color:#fff; font:inherit; font-size:.88rem; font-weight:800; cursor:pointer; transition:background .16s ease,border-color .16s ease,transform .16s ease; }
+        .pl-upload-submit:hover { border-color:#065f46; background:#065f46; transform:translateY(-1px); }
         @media (max-width:640px) {
             #activity-map { min-height:300px; aspect-ratio:4 / 3; }
             .activity-map-toolbar { align-items:flex-start; }
             .activity-map-actions { width:100%; }
             .activity-map-action { flex:1 1 auto; }
+            .pl-activity-attachments,.pl-application-form { padding:16px; }
+            .pl-attachment-card { align-items:stretch; flex-direction:column; gap:12px; }
+            .pl-attachment-actions { width:100%; }
+            .pl-attachment-button { flex:1 1 0; }
+            .pl-upload-file { align-items:flex-start; flex-direction:column; }
+            .pl-upload-file-actions { width:100%; }
+            .pl-upload-file-action { flex:1 1 0; }
         }
     </style>
 
@@ -196,34 +252,43 @@
         @endif
 
         @if($announcement->attachments->isNotEmpty())
-            <div style="margin-top:22px">
-                <h4 style="margin:0 0 12px; color:#0f172a">Attachments</h4>
-                <div style="display:grid; gap:10px">
+            <section class="pl-activity-attachments" aria-labelledby="activity-attachments-heading">
+                <div class="pl-section-heading">
+                    <div>
+                        <h4 id="activity-attachments-heading">Activity attachments</h4>
+                        <p>Review the files shared by the organizer before applying.</p>
+                    </div>
+                    <span class="pl-attachment-meta">{{ $announcement->attachments->count() }} {{ \Illuminate\Support\Str::plural('file', $announcement->attachments->count()) }}</span>
+                </div>
+                <div class="pl-attachment-list">
                     @foreach($announcement->attachments as $attachment)
                     @php
                         $previewUrl = route('participant.activities.attachments.preview.content', [$announcement, $attachment]);
                     @endphp
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:12px 16px; border-radius:14px; border:1px solid #e5e7eb; background:#ffffff">
-                        <div style="display:flex; align-items:center; gap:14px; min-width:0">
-                            <div style="width:38px; height:38px; flex:0 0 38px; border-radius:10px; background:#eef2ff; color:#4338ca; display:flex; align-items:center; justify-content:center;">📄</div>
-                            <div style="font-weight:600; color:#0f172a; overflow-wrap:anywhere">{{ $attachment->original_name }}</div>
+                    <div class="pl-attachment-card">
+                        <div class="pl-attachment-info">
+                            <div class="pl-attachment-icon"><x-document-type-icon :file-name="$attachment->original_name" :size="30" /></div>
+                            <div class="pl-attachment-copy">
+                                <div class="pl-attachment-name">{{ $attachment->original_name }}</div>
+                                <div class="pl-attachment-meta">{{ strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION)) ?: 'FILE' }} · {{ number_format($attachment->size / 1024 / 1024, 2) }} MB</div>
+                            </div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+                        <div class="pl-attachment-actions">
                             <a href="{{ $previewUrl }}" data-file-preview data-preview-url="{{ $previewUrl }}"
                                data-download-url="{{ route('participant.activities.attachments.download', [$announcement, $attachment]) }}"
                                data-preview-name="{{ $attachment->original_name }}"
-                               style="display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 14px; border:1px solid #cbd5e1; border-radius:9px; color:#1e3a8a; background:#f8fafc; font-size:.85rem; font-weight:700; text-decoration:none">
-                                Preview
+                               class="pl-attachment-button pl-attachment-button--preview">
+                                Preview file
                             </a>
                             <a href="{{ route('participant.activities.attachments.download', [$announcement, $attachment]) }}"
-                               style="display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 14px; border:1px solid #0f766e; border-radius:9px; color:#fff; background:#0f766e; font-size:.85rem; font-weight:700; text-decoration:none">
-                                Download
+                               class="pl-attachment-button pl-attachment-button--download">
+                                Download file
                             </a>
                         </div>
                     </div>
                     @endforeach
                 </div>
-            </div>
+            </section>
         @endif
 
         @if($isRecruitment)
@@ -257,16 +322,27 @@
                         <strong>{{ $full ? 'This activity is full.' : 'Applicants are waiting for a place.' }}</strong> Join the waitlist to be considered in queue order. Organizer approval is required before you have a confirmed slot.
                     </div>
                 @endif
-                <form method="post" action="{{ route('participant.activities.apply', $announcement) }}" enctype="multipart/form-data">
+                <form class="pl-application-form" method="post" action="{{ route('participant.activities.apply', $announcement) }}" enctype="multipart/form-data">
                     @csrf
-                    <label style="display:block; font-weight:700; margin-bottom:8px; color:#0f172a">Supporting documents</label>
-                    <div style="color:#52665d; font-size:0.9rem; margin-bottom:10px">Upload 1–3 files the organizer needs to review your application — e.g. a parental consent form, ID, or Excel spreadsheet. PDF, DOC, DOCX, XLS, or XLSX, max 5MB each.</div>
-                    <input id="application-documents" type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx" required style="width:100%; margin-bottom:8px;">
-                    <div id="application-documents-count" style="color:#52665d; font-size:0.85rem; margin-bottom:8px" aria-live="polite">0 of 3 documents selected</div>
-                    <div id="application-documents-error" role="alert" style="display:none; color:#b91c1c; font-size:0.9rem; margin-bottom:10px"></div>
-                    <ul id="application-documents-list" style="display:grid; gap:8px; list-style:none; margin:0 0 14px; padding:0"></ul>
-                    @error('documents')<div style="color:#b91c1c; font-size:0.9rem; margin-bottom:14px">{{ $message }}</div>@enderror
-                    <button type="submit" style="padding:13px 24px; border-radius:12px; background:#0b6a4a; color:#fff; border:none; font-weight:700; cursor:pointer;">{{ $joiningWaitlist ? 'Join waitlist' : 'Apply to volunteer' }}</button>
+                    <h4 class="pl-upload-heading">Supporting documents</h4>
+                    <p class="pl-upload-help">Upload 1–3 files the organizer needs to review your application. PDF, DOC, DOCX, XLS, or XLSX files up to 5 MB each.</p>
+                    <label class="pl-upload-dropzone" for="application-documents">
+                        <span>
+                            <span class="pl-upload-dropzone-icon" aria-hidden="true">↑</span>
+                            <span class="pl-upload-dropzone-title">Drop your files here</span>
+                            <span class="pl-upload-dropzone-copy">or choose files from your device</span>
+                            <span class="pl-upload-browse">Browse files</span>
+                        </span>
+                        <input class="pl-upload-input" id="application-documents" type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx" required>
+                    </label>
+                    <div class="pl-upload-summary">
+                        <span id="application-documents-count" aria-live="polite">0 of 3 documents selected</span>
+                        <span class="pl-upload-summary-hint">Required to apply</span>
+                    </div>
+                    <div id="application-documents-error" class="pl-upload-error" role="alert"></div>
+                    <ul id="application-documents-list" class="pl-upload-file-list"></ul>
+                    @error('documents')<div class="pl-upload-error is-visible">{{ $message }}</div>@enderror
+                    <button class="pl-upload-submit" type="submit">{{ $joiningWaitlist ? 'Join waitlist' : 'Apply to volunteer' }}</button>
                 </form>
                 <script>
                     (() => {
@@ -274,7 +350,8 @@
                         const list = document.getElementById('application-documents-list');
                         const count = document.getElementById('application-documents-count');
                         const error = document.getElementById('application-documents-error');
-                        if (!input || !list || !count || !error) return;
+                        const dropzone = input?.closest('.pl-upload-dropzone');
+                        if (!input || !list || !count || !error || !dropzone) return;
                         const previewUrls = [];
 
                         const render = () => {
@@ -284,39 +361,52 @@
                             count.textContent = `${input.files.length} of 3 documents selected`;
                             Array.from(input.files).forEach((file, index) => {
                                 const item = document.createElement('li');
-                                item.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc';
+                                item.className = 'pl-upload-file';
 
+                                const fileInfo = document.createElement('span');
+                                fileInfo.className = 'pl-upload-file-info';
+                                const icon = document.createElement('span');
+                                icon.className = 'pl-upload-file-icon';
+                                icon.textContent = file.name.split('.').pop().toUpperCase();
+                                icon.setAttribute('aria-hidden', 'true');
+                                const fileCopy = document.createElement('span');
+                                fileCopy.className = 'pl-upload-file-copy';
                                 const name = document.createElement('span');
-                                name.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
-                                name.style.cssText = 'min-width:0; overflow-wrap:anywhere; color:#334155; font-size:0.9rem';
+                                name.className = 'pl-upload-file-name';
+                                name.textContent = file.name;
+                                const size = document.createElement('span');
+                                size.className = 'pl-upload-file-size';
+                                size.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+                                fileCopy.append(name, size);
+                                fileInfo.append(icon, fileCopy);
 
                                 const actions = document.createElement('span');
-                                actions.style.cssText = 'display:flex; align-items:center; gap:12px';
+                                actions.className = 'pl-upload-file-actions';
                                 const view = document.createElement('a');
                                 const previewUrl = URL.createObjectURL(file);
                                 previewUrls.push(previewUrl);
                                 view.href = previewUrl;
                                 view.dataset.filePreview = '';
                                 view.dataset.previewName = file.name;
-                                view.textContent = 'View';
-                                view.style.cssText = 'color:#2563eb; font-weight:700; font-size:0.88rem';
+                                view.className = 'pl-upload-file-action pl-upload-file-preview';
+                                view.textContent = 'Preview';
 
                                 const remove = document.createElement('button');
                                 remove.type = 'button';
+                                remove.className = 'pl-upload-file-action pl-upload-file-remove';
                                 remove.textContent = 'Remove';
-                                remove.style.cssText = 'padding:0; border:0; background:none; color:#b91c1c; font-weight:700; cursor:pointer; font-size:0.88rem';
                                 remove.addEventListener('click', () => {
                                     const files = Array.from(input.files);
                                     files.splice(index, 1);
                                     const transfer = new DataTransfer();
                                     files.forEach((selectedFile) => transfer.items.add(selectedFile));
                                     input.files = transfer.files;
-                                    error.style.display = 'none';
+                                    error.classList.remove('is-visible');
                                     render();
                                 });
 
                                 actions.append(view, remove);
-                                item.append(name, actions);
+                                item.append(fileInfo, actions);
                                 list.append(item);
                             });
                         };
@@ -334,11 +424,34 @@
                                 error.textContent = tooMany
                                     ? 'You may select no more than 3 documents.'
                                     : `${invalidFile.name} must be a PDF, DOC, DOCX, XLS, or XLSX file, no larger than 5MB.`;
-                                error.style.display = 'block';
+                                error.classList.add('is-visible');
                             } else {
-                                error.style.display = 'none';
+                                error.classList.remove('is-visible');
                             }
                             render();
+                        });
+
+                        const assignFiles = (files) => {
+                            const transfer = new DataTransfer();
+                            files.forEach((file) => transfer.items.add(file));
+                            input.files = transfer.files;
+                            input.dispatchEvent(new Event('change', { bubbles: true }));
+                        };
+
+                        ['dragenter', 'dragover'].forEach((eventName) => {
+                            dropzone.addEventListener(eventName, (event) => {
+                                event.preventDefault();
+                                dropzone.classList.add('is-dragover');
+                            });
+                        });
+                        ['dragleave', 'drop'].forEach((eventName) => {
+                            dropzone.addEventListener(eventName, (event) => {
+                                event.preventDefault();
+                                dropzone.classList.remove('is-dragover');
+                            });
+                        });
+                        dropzone.addEventListener('drop', (event) => {
+                            assignFiles(Array.from(event.dataTransfer?.files || []));
                         });
 
                         render();

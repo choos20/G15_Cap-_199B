@@ -9,13 +9,13 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\AnnouncementArchiveService;
 use App\Services\AnnouncementCenterService;
+use App\Services\DocumentPreviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +26,7 @@ class AnnouncementCenterController extends Controller
     public function __construct(
         private readonly AnnouncementCenterService $center,
         private readonly AnnouncementArchiveService $archiveService,
+        private readonly DocumentPreviewService $documents,
     ) {}
 
     public function index(Request $request): View
@@ -431,7 +432,7 @@ class AnnouncementCenterController extends Controller
         abort_unless((int) $attachment->announcement_id === (int) $announcement->id, 404);
         abort_if($attachment->archived_at !== null, 404);
 
-        return Storage::disk('public')->download($attachment->file_path, $attachment->original_name);
+        return $this->documents->response($attachment, true);
     }
 
     private function formViewData(Request $request, ?Announcement $announcement = null): array
@@ -672,13 +673,12 @@ class AnnouncementCenterController extends Controller
     private function storeAttachments(Request $request, Announcement $announcement): void
     {
         foreach ($request->file('attachments', []) as $file) {
-            $path = $file->store('announcement_attachments', 'public');
-            $announcement->attachments()->create([
+            $attachment = $announcement->attachments()->make([
                 'original_name' => $file->getClientOriginalName(),
-                'file_path' => $path,
                 'mime_type' => $file->getClientMimeType(),
                 'size' => $file->getSize(),
             ]);
+            $this->documents->storeUpload($file, $attachment, 'announcement_attachments', 'public');
         }
     }
 

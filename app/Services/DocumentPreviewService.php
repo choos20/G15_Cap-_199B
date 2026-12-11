@@ -116,7 +116,9 @@ class DocumentPreviewService
             throw new DocumentPreviewException('empty', 'The stored document is empty. An administrator can check for an intact backup.');
         }
 
-        $recordedSize = $document instanceof VolunteerApplicationAttachment ? $document->size : $document->file_size;
+        $recordedSize = $document instanceof VolunteerApplicationAttachment
+            ? $document->getAttribute('size')
+            : ($document->getAttribute('file_size') ?? $document->getAttribute('size'));
         if ($recordedSize !== null && (int) $recordedSize > 0 && strlen($bytes) !== (int) $recordedSize) {
             throw new DocumentPreviewException('size_mismatch', 'The stored document does not match its recorded file size. An administrator can check for an intact copy.');
         }
@@ -149,7 +151,7 @@ class DocumentPreviewService
         }
     }
 
-    public function storeUpload(UploadedFile $file, Model $document, string $directory): Model
+    public function storeUpload(UploadedFile $file, Model $document, string $directory, string $disk = 'local'): Model
     {
         $bytes = $file->get();
         if (! is_string($bytes) || $bytes === '' || strlen($bytes) !== $file->getSize()) {
@@ -178,13 +180,14 @@ class DocumentPreviewService
         $mime = $this->previewMime($name) ?? $file->getMimeType() ?? 'application/octet-stream';
         $hash = hash('sha256', $bytes);
 
-        if (! Storage::disk('local')->put($path, $bytes)
-            || ! hash_equals($hash, hash('sha256', Storage::disk('local')->get($path)))) {
+        $storage = Storage::disk($disk);
+        if (! $storage->put($path, $bytes)
+            || ! hash_equals($hash, hash('sha256', $storage->get($path)))) {
             throw new DocumentPreviewException('storage_failed', 'The document could not be stored completely. Please retry later.', 503);
         }
 
         try {
-            $document->getConnection()->transaction(function () use ($document, $name, $path, $bytes, $mime, $hash): void {
+            $document->getConnection()->transaction(function () use ($document, $name, $path, $bytes, $mime, $hash, $disk): void {
                 $document->setAttribute($document instanceof ProjectAttachment ? 'file_name' : 'original_name', $name);
                 $document->file_path = $path;
                 $document->file_data = $bytes;
@@ -192,7 +195,7 @@ class DocumentPreviewService
                 if ($document instanceof ProjectAttachment) {
                     $document->mime_type = $mime;
                 }
-                $this->setMetadata($document, strlen($bytes), $hash);
+                $this->setMetadata($document, strlen($bytes), $hash, $disk);
                 $document->save();
                 $document->refresh();
                 $roundTrip = $document->file_data;
@@ -201,7 +204,7 @@ class DocumentPreviewService
                 }
             });
         } catch (\Throwable $error) {
-            Storage::disk('local')->delete($path);
+            $storage->delete($path);
             if ($error instanceof QueryException) {
                 $this->databaseFailure($document, $error);
             }
@@ -294,9 +297,9 @@ class DocumentPreviewService
         return $hash;
     }
 
-    private function setMetadata(Model $document, int $size, string $hash): void
+    private function setMetadata(Model $document, int $size, string $hash, string $disk = 'local'): void
     {
-        foreach (['file_size' => $size, 'file_sha256' => $hash, 'file_disk' => 'local'] as $column => $value) {
+        foreach (['file_size' => $size, 'file_sha256' => $hash, 'file_disk' => $disk] as $column => $value) {
             if (Schema::hasColumn($document->getTable(), $column)) {
                 $document->setAttribute($column, $value);
             }

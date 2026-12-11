@@ -6,16 +6,20 @@ use App\Models\Announcement;
 use App\Models\AnnouncementAttachment;
 use App\Models\AuditLog;
 use App\Models\Project;
+use App\Services\DocumentPreviewService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AnnouncementController extends Controller
 {
+    public function __construct(
+        private readonly DocumentPreviewService $documents,
+    ) {}
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -379,7 +383,7 @@ class AnnouncementController extends Controller
 
         $attachment = $announcement->attachments()->whereKey($attachment->id)->firstOrFail();
 
-        Storage::disk('public')->delete($attachment->file_path);
+        $this->documents->deleteStoredFile($attachment);
         $attachment->delete();
 
         $destination = $request->input('return_to') === 'edit'
@@ -400,7 +404,7 @@ class AnnouncementController extends Controller
         }
 
         foreach ($announcement->attachments as $attachment) {
-            Storage::disk('public')->delete($attachment->file_path);
+            $this->documents->deleteStoredFile($attachment);
         }
 
         $announcement->delete();
@@ -481,14 +485,12 @@ class AnnouncementController extends Controller
     private function storeAttachments(Request $request, Announcement $announcement): void
     {
         foreach ($request->file('attachments', []) as $file) {
-            $path = $file->store('announcement_attachments', 'public');
-            AnnouncementAttachment::create([
-                'announcement_id' => $announcement->id,
+            $attachment = $announcement->attachments()->make([
                 'original_name' => $file->getClientOriginalName(),
-                'file_path' => $path,
                 'mime_type' => $file->getClientMimeType(),
                 'size' => $file->getSize(),
             ]);
+            $this->documents->storeUpload($file, $attachment, 'announcement_attachments', 'public');
         }
     }
 
@@ -544,14 +546,12 @@ class AnnouncementController extends Controller
 
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $file) {
-                $path = $file->store('announcement_attachments', 'public');
-                AnnouncementAttachment::create([
-                    'announcement_id' => $announcement->id,
+                $attachment = $announcement->attachments()->make([
                     'original_name' => $file->getClientOriginalName(),
-                    'file_path' => $path,
                     'mime_type' => $file->getClientMimeType(),
                     'size' => $file->getSize(),
                 ]);
+                $this->documents->storeUpload($file, $attachment, 'announcement_attachments', 'public');
             }
         }
 
@@ -597,7 +597,7 @@ class AnnouncementController extends Controller
         }
 
         foreach ($announcement->attachments as $attachment) {
-            Storage::disk('public')->delete($attachment->file_path);
+            $this->documents->deleteStoredFile($attachment);
         }
 
         $announcement->delete();

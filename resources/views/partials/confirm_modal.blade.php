@@ -133,6 +133,23 @@
     .cfm-overlay.is-danger .cfm-ok:active { background:#7F1D1D; }
     .cfm-overlay.is-danger .cfm-cancel:focus-visible { outline:3px solid #1D4ED8; outline-offset:2px; }
     .cfm-overlay.is-danger .cfm-ok:focus-visible { outline:3px solid #FCA5A5; outline-offset:2px; }
+    .cfm-overlay.is-withdrawal .cfm-box { max-width:458px; padding:28px 30px 24px; border:0; border-radius:20px; color:#0f172a; box-shadow:0 22px 60px rgba(15,23,42,.24), 0 4px 12px rgba(15,23,42,.08); }
+    .cfm-overlay.is-withdrawal .cfm-heading { gap:16px; margin-bottom:18px; }
+    .cfm-overlay.is-withdrawal .cfm-icon.is-danger { width:50px; height:50px; flex-basis:50px; border-radius:12px; background:#fff1f2; color:#dc2626; box-shadow:inset 0 0 0 1px #fca5a5; }
+    .cfm-overlay.is-withdrawal .cfm-title { color:#0f172a; font-size:20px; font-weight:750; letter-spacing:-.02em; line-height:1.35; }
+    .cfm-overlay.is-withdrawal .cfm-body { color:#1f4a72; font-size:16px; line-height:1.6; }
+    .cfm-overlay.is-withdrawal .cfm-body strong { color:#0f172a; }
+    .cfm-overlay.is-withdrawal .cfm-note { display:block; margin-top:16px; padding:14px; border:0; border-radius:10px; background:#f5f8fa; color:#42566a; font-size:14px; line-height:1.6; }
+    .cfm-overlay.is-withdrawal .cfm-note svg { display:none; }
+    .cfm-overlay.is-withdrawal .cfm-actions { gap:10px; margin-top:24px; padding-top:18px; border-top-color:#dbe4eb; }
+    .cfm-overlay.is-withdrawal .cfm-cancel,
+    .cfm-overlay.is-withdrawal .cfm-ok { min-height:44px; border-radius:10px; padding:10px 20px; font-size:14px; font-weight:700; }
+    .cfm-overlay.is-withdrawal .cfm-cancel { border:1px solid #cbd5e1; background:#fff; color:#0f172a; }
+    .cfm-overlay.is-withdrawal .cfm-cancel:hover { border-color:#94a3b8; background:#f8fafc; }
+    .cfm-overlay.is-withdrawal .cfm-ok { border:1px solid #dc2626; background:#dc2626; color:#fff; }
+    .cfm-overlay.is-withdrawal .cfm-ok:hover { border-color:#b91c1c; background:#b91c1c; }
+    .cfm-overlay.is-withdrawal .cfm-cancel:focus-visible { outline:3px solid #bfdbfe; outline-offset:2px; }
+    .cfm-overlay.is-withdrawal .cfm-ok:focus-visible { outline:3px solid #fca5a5; outline-offset:2px; }
     .cfm-cancel:focus-visible, .cfm-ok:focus-visible {
         outline:3px solid rgba(59,130,246,.35); outline-offset:2px;
     }

@@ -72,6 +72,10 @@ class OrganizationAnnouncementAttachmentsTest extends TestCase
             $table->string('file_path');
             $table->string('mime_type');
             $table->unsignedBigInteger('size')->default(0);
+            $table->binary('file_data')->nullable();
+            $table->string('file_mime')->nullable();
+            $table->string('file_sha256', 64)->nullable();
+            $table->string('file_disk', 20)->nullable();
             $table->timestamps();
         });
         Schema::create('volunteer_applications', function (Blueprint $table) {
@@ -161,7 +165,7 @@ class OrganizationAnnouncementAttachmentsTest extends TestCase
             'status' => 'draft',
             'event_date' => now('Asia/Manila')->addDays(2)->format('Y-m-d\TH:i'),
             'attachments' => [
-                UploadedFile::fake()->create('poster.pdf', 1, 'application/pdf'),
+                UploadedFile::fake()->createWithContent('poster.pdf', '%PDF-1.4 test'),
             ],
         ];
 

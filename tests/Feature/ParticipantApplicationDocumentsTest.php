@@ -296,7 +296,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
     {
         [, $participant, $announcement] = $this->createOpportunity();
         $this->actingAs($participant)->get(route('participant.activities.show', $announcement))
-            ->assertOk()->assertSee('accept=".pdf,.doc,.docx,.xls,.xlsx"', false)->assertSee('max 5MB each.');
+            ->assertOk()->assertSee('accept=".pdf,.doc,.docx,.xls,.xlsx"', false)->assertSee('files up to 5 MB each.');
 
         foreach ([
             UploadedFile::fake()->create('oversized.xlsx', 5121, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),

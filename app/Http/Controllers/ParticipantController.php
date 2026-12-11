@@ -16,9 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class ParticipantController extends Controller
 {
@@ -336,7 +334,6 @@ class ParticipantController extends Controller
     ): AnnouncementAttachment {
         $this->participantAnnouncementIsViewable($request, $announcement);
         abort_unless($attachment->announcement_id === $announcement->id, 404);
-        abort_unless(Storage::disk('public')->exists($attachment->file_path), 404);
 
         return $attachment;
     }
@@ -344,43 +341,23 @@ class ParticipantController extends Controller
     public function previewActivityAttachmentContent(
         Request $request,
         Announcement $announcement,
-        AnnouncementAttachment $attachment
+        AnnouncementAttachment $attachment,
+        DocumentPreviewService $documents
     ) {
         $attachment = $this->participantViewableAttachment($request, $announcement, $attachment);
-        $extension = strtolower(pathinfo($attachment->original_name, PATHINFO_EXTENSION));
-        $mimeType = match ($extension) {
-            'pdf' => 'application/pdf',
-            'jpg', 'jpeg' => 'image/jpeg',
-            'png' => 'image/png',
-            default => null,
-        };
-        abort_unless($mimeType !== null, 415, 'This file type is available for download only.');
 
-        $bytes = Storage::disk('public')->get($attachment->file_path);
-        $fallbackName = Str::ascii($attachment->original_name) ?: 'activity-attachment.'.$extension;
-
-        return response($bytes, 200, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => HeaderUtils::makeDisposition('inline', $attachment->original_name, $fallbackName),
-            'Content-Length' => (string) strlen($bytes),
-            'Cache-Control' => 'private, no-store, max-age=0',
-            'X-Content-Type-Options' => 'nosniff',
-            'X-Robots-Tag' => 'noindex, nofollow',
-        ]);
+        return $documents->response($attachment);
     }
 
     public function downloadActivityAttachment(
         Request $request,
         Announcement $announcement,
-        AnnouncementAttachment $attachment
+        AnnouncementAttachment $attachment,
+        DocumentPreviewService $documents
     ) {
         $attachment = $this->participantViewableAttachment($request, $announcement, $attachment);
 
-        return Storage::disk('public')->download($attachment->file_path, $attachment->original_name, [
-            'Cache-Control' => 'private, no-store, max-age=0',
-            'X-Content-Type-Options' => 'nosniff',
-            'X-Robots-Tag' => 'noindex, nofollow',
-        ]);
+        return $documents->response($attachment, true);
     }
 
     public function show(Request $request, Announcement $announcement)
