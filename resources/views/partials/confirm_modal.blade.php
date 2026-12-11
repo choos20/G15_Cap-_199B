@@ -168,6 +168,13 @@
         .cfm-summary-values { grid-template-columns:1fr; gap:3px; }
         .cfm-summary-arrow { transform:rotate(90deg); }
     }
+    .cfm-overlay.is-program-reassignment .cfm-box { max-width:520px; padding:26px; border-radius:14px; }
+    .cfm-overlay.is-program-reassignment .cfm-title { color:#111827; font-size:20px; font-weight:700; line-height:1.4; }
+    .cfm-overlay.is-program-reassignment .cfm-body { color:#25342d; font-size:15px; line-height:1.65; text-align:justify; text-align-last:left; overflow-wrap:anywhere; }
+    .cfm-overlay.is-program-reassignment .cfm-note { display:block; margin-top:14px; padding:12px 14px; border:1px solid #e2e8e4; border-radius:7px; background:#f7f9f8; color:#37473e; font-size:14px; line-height:1.6; text-align:justify; text-align-last:left; }
+    .cfm-overlay.is-program-reassignment .cfm-actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:20px; padding-top:18px; }
+    .cfm-overlay.is-program-reassignment .cfm-cancel, .cfm-overlay.is-program-reassignment .cfm-ok { min-width:0; min-height:44px; margin:0; padding:10px 14px; border-radius:7px; font-size:14px; font-weight:600; }
+    @media(max-width:480px) { .cfm-overlay.is-program-reassignment .cfm-box { padding:20px; } }
     .cfm-overlay.is-evaluation-completion .cfm-box { max-width:520px; padding:28px; border-radius:18px; }
     .cfm-overlay.is-evaluation-completion .cfm-title { font-size:20px; line-height:1.4; font-weight:700; }
     .cfm-overlay.is-evaluation-completion .cfm-body { color:#374151; font-size:15px; line-height:1.7; text-align:justify; text-align-last:left; }

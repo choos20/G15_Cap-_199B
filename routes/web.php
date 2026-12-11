@@ -1341,6 +1341,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/activities/{announcement}', [ActivityDirectoryController::class, 'show'])
         ->whereNumber('announcement')
         ->name('activities.show');
+    Route::post('/activities/{announcement}/archive', [ActivityDirectoryController::class, 'archive'])->name('activities.archive');
+    Route::post('/activities/{announcement}/restore', [ActivityDirectoryController::class, 'restore'])->name('activities.restore');
+    Route::get('/activities/{announcement}/attachments/{attachment}/preview/content', [ActivityDirectoryController::class, 'attachment'])->name('activities.attachments.preview');
+    Route::get('/activities/{announcement}/attachments/{attachment}/download', [ActivityDirectoryController::class, 'attachment'])->name('activities.attachments.download');
 
     Route::get('/projects/all', [ProjectController::class, 'allIndex'])->name('projects.all');
     Route::get('/projects/third-review', [ProjectController::class, 'celpHeadIndex'])->name('projects.celp_head_review');

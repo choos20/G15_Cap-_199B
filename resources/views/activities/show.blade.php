@@ -15,6 +15,11 @@
         .av-tag { font-size:0.76rem; font-weight:700; padding:4px 11px; border-radius:999px; white-space:nowrap; }
         .av-notice { margin-top:26px; padding:14px 18px; border-radius:14px; background:#f8fafc;
                      border:1px solid #e2e8f0; color:#475569; font-size:0.9rem; display:flex; gap:10px; align-items:flex-start; }
+        .av-attachment { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 16px; border:1px solid #e5e7eb; border-radius:10px; }
+        .av-attachment-name { flex:1 1 180px; min-width:0; overflow-wrap:anywhere; color:#17221d; font-weight:500; }
+        .av-attachment-actions { display:flex; gap:10px; flex-wrap:wrap; }
+        .av-attachment-actions a { padding:8px 12px; border:1px solid #cdded4; border-radius:7px; color:#0b6a4a; text-decoration:none; font-size:14px; }
+        @media(max-width:600px) { .av-attachment-actions { width:100%; } }
         #av-map { width:100%; min-width:0; aspect-ratio:16/9; max-height:380px; min-height:260px; border-radius:16px; margin-top:20px; border:1px solid #d1d5db; }
         .leaflet-control-layers { border-radius:12px !important; overflow:hidden; box-shadow:0 10px 25px rgba(15,23,42,0.15) !important; border:none !important; }
         .leaflet-bar { border-radius:10px !important; overflow:hidden; border:none !important; box-shadow:0 6px 16px rgba(15,23,42,0.15) !important; }
@@ -22,7 +27,7 @@
         .leaflet-control-attribution { padding:2px 5px !important; font-size:10px !important; line-height:1.3 !important; }
     </style>
 
-    <x-back-button href="{{ route('activities.index') }}">Back to activities</x-back-button>
+    <x-back-button href="{{ $isOwner ? route('organizations.show', ['organization' => auth()->user(), 'activities' => $announcement->archived_at ? 'archived' : 'current']).'#organization-activities' : route('activities.index') }}">Back to activities</x-back-button>
 
     @php
         $isRecruiting = $announcement->slots_needed !== null;
@@ -33,6 +38,12 @@
     <div class="card" style="padding:28px">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
             <h2 style="margin:0; font-size:1.5rem; color:#0f172a;">{{ $announcement->title }}</h2>
+            @if($announcement->archived_at)
+                <span class="av-tag" style="background:#f1f5f9;color:#475569">Archived</span>
+            @endif
+            @if($isOwner)
+                @include('partials.activity_archive_action', ['activity' => $announcement])
+            @endif
             @if($announcement->category)
                 <span class="av-tag" style="background:#eef2ff; color:#4338ca">{{ $announcement->category }}</span>
             @endif
@@ -102,12 +113,18 @@
             <div style="margin-top:24px">
                 <h4 style="margin:0 0 12px; color:#0f172a">Attachments</h4>
                 <div style="display:grid; gap:10px">
-                    @foreach($announcement->attachments as $attachment)
-                        <a href="{{ asset('storage/'.$attachment->file_path) }}" data-file-preview data-preview-name="{{ $attachment->original_name }}"
-                           style="display:flex; align-items:center; gap:14px; padding:12px 16px; border-radius:14px; border:1px solid #e5e7eb; background:#fff; text-decoration:none; color:inherit">
+                    @foreach($announcement->attachments->whereNull('archived_at') as $attachment)
+                        <div class="av-attachment">
                             <x-document-type-icon :file-name="$attachment->original_name" :size="44" />
-                            <div style="font-weight:600; color:#0f172a">{{ $attachment->original_name }}</div>
-                        </a>
+                            <div class="av-attachment-name">{{ $attachment->original_name }}</div>
+                            <div class="av-attachment-actions">
+                                <a href="{{ route('activities.attachments.preview', [$announcement, $attachment]) }}" data-file-preview
+                                   data-preview-url="{{ route('activities.attachments.preview', [$announcement, $attachment]) }}"
+                                   data-download-url="{{ route('activities.attachments.download', [$announcement, $attachment]) }}"
+                                   data-preview-name="{{ $attachment->original_name }}">Preview</a>
+                                <a href="{{ route('activities.attachments.download', [$announcement, $attachment]) }}">Download</a>
+                            </div>
+                        </div>
                     @endforeach
                 </div>
             </div>
@@ -116,7 +133,7 @@
         {{-- This directory is awareness-only: joining is a participant action. --}}
         <div class="av-notice">
             <span aria-hidden="true">👁️</span>
-            <div>You're viewing this activity for oversight. Volunteer applications are handled by participant accounts, so there's no action to take here.</div>
+            <div>{{ $isOwner ? 'You organized this activity. View attachments here and archive past activities when needed.' : "You're viewing this activity for oversight. Volunteer applications are handled by participant accounts." }}</div>
         </div>
     </div>
 

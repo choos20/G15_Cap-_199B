@@ -111,16 +111,20 @@ document.addEventListener('DOMContentLoaded', () => {
         field('confirm_reassignment').value = moving ? '1' : '0';
         field('original_department_id').value = entry?.department_id ?? '';
         field('affected_participants').value = entry?.affected_participants ?? 0;
-        ['confirm', 'confirmTitle', 'confirmBody', 'confirmNote', 'confirmOk', 'confirmCancel', 'confirmTone'].forEach(key => delete form.dataset[key]);
+        ['confirm', 'confirmTitle', 'confirmBody', 'confirmNote', 'confirmOk', 'confirmCancel', 'confirmTone', 'confirmVariant'].forEach(key => delete form.dataset[key]);
         if (!moving) return;
         const previous = data.departments.find(item => String(item.id) === String(entry.department_id));
         const count = Number(entry.affected_participants || 0);
         form.dataset.confirm = '';
-        form.dataset.confirmTitle = `Move ${entry.code} from ${previous?.code || entry.department} to ${destination.code}?`;
-        form.dataset.confirmBody = `${count} matching participant ${count === 1 ? 'record will' : 'records will'} move to ${destination.code}. The program code and existing history will be preserved.`;
-        form.dataset.confirmNote = 'Only participant records currently matching this program and its previous college are updated. This change will be recorded in the audit trail.';
-        form.dataset.confirmOk = 'Confirm reassignment';
-        form.dataset.confirmCancel = 'Keep current college';
+        form.dataset.confirmVariant = 'program-reassignment';
+        form.dataset.confirmTitle = `Move ${entry.code} to ${destination.code}?`;
+        const participantMessage = count === 0
+            ? 'No participant records need updating.'
+            : `${count} matching participant ${count === 1 ? 'record will be updated' : 'records will be updated'} to use ${destination.code}.`;
+        form.dataset.confirmBody = `Change this program's college from ${previous?.code || entry.department} to ${destination.code}. ${participantMessage}`;
+        form.dataset.confirmNote = 'The program code and history stay unchanged. This reassignment will be recorded in the audit trail.';
+        form.dataset.confirmOk = 'Move program';
+        form.dataset.confirmCancel = 'Cancel';
         form.dataset.confirmTone = 'warning';
     }
 

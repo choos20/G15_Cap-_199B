@@ -11,16 +11,25 @@ use Illuminate\Support\Facades\DB;
 
 class AnnouncementArchiveService
 {
-    public function change(Announcement $announcement, User $actor, bool $archive, ?AnnouncementAttachment $attachment = null): void
+    public function change(Announcement $announcement, User $actor, bool $archive, ?AnnouncementAttachment $attachment = null, bool $activity = false): void
     {
         $isOversight = in_array($actor->role, ['csa_director', 'celp_head'], true);
         $isOwner = in_array($actor->role, ['student_org', 'college_department', 'coordinator', 'celp_secretary'], true)
             && (int) $announcement->created_by === (int) $actor->id;
 
         abort_unless($isOversight || $isOwner, 403);
+        if ($activity) {
+            abort_unless(in_array($actor->role, ['student_org', 'college_department'], true)
+                && (int) $announcement->created_by === (int) $actor->id && ! $attachment, 403);
+        }
 
-        DB::transaction(function () use ($announcement, $actor, $archive, $attachment): void {
+        DB::transaction(function () use ($announcement, $actor, $archive, $attachment, $activity): void {
             $announcement = Announcement::query()->lockForUpdate()->findOrFail($announcement->getKey());
+            if ($activity) {
+                abort_unless($announcement->status === 'published'
+                    && $announcement->project()->whereIn('status', ['approved', 'csa_cleared'])->exists(), 409, 'Only published activities under cleared projects can be archived or restored here.');
+                abort_if($archive && ! $announcement->eventHasPassed(), 409, 'Only past activities can be archived.');
+            }
             $subject = $attachment
                 ? $announcement->attachments()->lockForUpdate()->findOrFail($attachment->getKey())
                 : $announcement;
@@ -32,7 +41,7 @@ class AnnouncementArchiveService
             $values = $archive
                 ? ['archived_at' => $now, 'archived_by' => $actor->id]
                 : ['archived_at' => null, 'restored_at' => $now, 'restored_by' => $actor->id];
-            if (! $attachment && ! $archive) {
+            if (! $attachment && ! $archive && ! $activity) {
                 $values['status'] = 'draft';
                 $values['published_at'] = null;
             }

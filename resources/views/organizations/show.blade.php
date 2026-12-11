@@ -55,11 +55,19 @@
                   border-radius:999px; white-space:nowrap; }
         .op-cat--empty { visibility:hidden; }
         .op-act-main { min-width:0; }
+        .op-act-actions { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
+        .op-activities-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+        .op-activities-tabs { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+        .op-activities-tabs a { color:#0b6a4a; font-weight:600; font-size:14px; text-decoration:none; padding:6px 0; }
+        .op-activities-tabs a[aria-current=page] { border-bottom:2px solid #0b6a4a; }
+        .op-act-title, .op-act-meta { overflow-wrap:anywhere; }
+        #organization-activities { scroll-margin-top:20px; }
         .op-act-view { color:#0b6a4a; font-weight:700; font-size:0.85rem; text-decoration:none; white-space:nowrap; }
         @media (max-width:640px) {
             .op-activity { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; }
             .op-cat { grid-column:1 / -1; }
             .op-cat--empty { display:none; }
+            .op-act-actions { grid-column:1 / -1; justify-content:flex-start; }
         }
 
         .op-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
@@ -168,18 +176,24 @@
         </div>
     @endif
 
-    <div class="op-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:6px">
+    <div class="op-card" id="organization-activities">
+        @if(session('status'))
+            <p role="status" style="padding:10px 12px;background:#f0f8f3;border:1px solid #d3e6da;border-radius:7px;color:#18543b">{{ session('status') }}</p>
+        @endif
+        <div class="op-activities-head">
             <h3 style="margin:0"><span class="op-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v15H4V5zm0 5h16M9 3v4m6-4v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>Activities conducted</h3>
-            @if($activities->isNotEmpty())
-                <a href="{{ route('activities.index', ['q' => $org->organization_name]) }}"
-                   style="color:#0b6a4a; font-weight:700; font-size:0.86rem; text-decoration:none">View all</a>
-            @endif
+            <nav class="op-activities-tabs" aria-label="Organization activity lists">
+                @if($isOwner)
+                    <a href="{{ route('organizations.show', $org) }}#organization-activities" @if(!$archivedActivities) aria-current="page" @endif>Current activities</a>
+                    <a href="{{ route('organizations.show', ['organization' => $org, 'activities' => 'archived']) }}#organization-activities" @if($archivedActivities) aria-current="page" @endif>Archived</a>
+                @endif
+                <a href="{{ route('activities.index', ['org' => $org->id]) }}">View all</a>
+            </nav>
         </div>
         <div style="color:#5b7067; font-size:0.84rem; margin-bottom:12px">Pulled automatically from approved projects.</div>
 
         @if($activities->isEmpty())
-            <div class="op-empty" style="padding:26px">No approved activities published yet.</div>
+            <div class="op-empty" style="padding:26px">{{ $archivedActivities ? 'No archived activities.' : 'No approved activities published yet.' }}</div>
         @else
             @foreach($activities as $a)
                 @php $when = $a->event_date ?? $a->published_at ?? $a->created_at; @endphp
@@ -200,10 +214,16 @@
                             ])->filter()->implode(' · ') }}
                         </div>
                     </div>
-                    <a href="{{ route('activities.show', $a) }}" class="op-act-view">View</a>
+                    <div class="op-act-actions">
+                        <a href="{{ route('activities.show', $a) }}" class="op-act-view">View</a>
+                        @if($isOwner)
+                            @include('partials.activity_archive_action', ['activity' => $a])
+                        @endif
+                    </div>
                 </div>
             @endforeach
         @endif
+        <x-pagination :paginator="$activities" />
     </div>
 
     <div class="op-foot">

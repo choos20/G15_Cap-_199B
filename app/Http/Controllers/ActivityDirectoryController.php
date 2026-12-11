@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Announcement;
+use App\Models\AnnouncementAttachment;
 use App\Models\User;
+use App\Services\AnnouncementArchiveService;
+use App\Services\DocumentPreviewService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -144,16 +147,51 @@ class ActivityDirectoryController extends Controller
             return $redirect;
         }
 
-        // Reuse the same visibility rule as the listing so a guessed id can't
-        // surface an unpublished or still-under-review activity.
-        $visible = $this->baseQuery()->whereKey($announcement->getKey())->exists();
-        abort_unless($visible, 404);
+        // Profile links include general project activities as well as recruitment.
+        // Unpublished activities stay private; archived activities are owner-only.
+        $this->authorizeActivityView($request, $announcement);
 
         $announcement->load('creator', 'project', 'attachments');
 
         return view('activities.show', [
             'announcement' => $announcement,
             'approvedVolunteers' => $announcement->approvedCount(),
+            'isOwner' => $this->isActivityOwner($request, $announcement),
         ]);
+    }
+
+    private function isActivityOwner(Request $request, Announcement $announcement): bool
+    {
+        return in_array($request->user()->role, ['student_org', 'college_department'], true)
+            && (int) $announcement->created_by === (int) $request->user()->id;
+    }
+
+    private function authorizeActivityView(Request $request, Announcement $announcement): void
+    {
+        abort_if($request->user()->role === 'participant', 403);
+        abort_unless($announcement->status === 'published'
+            && $announcement->project()->whereIn('status', ['approved', 'csa_cleared'])->exists()
+            && ($announcement->archived_at === null || $this->isActivityOwner($request, $announcement)), 404);
+    }
+
+    public function archive(Request $request, Announcement $announcement, AnnouncementArchiveService $archives)
+    {
+        $archives->change($announcement, $request->user(), true, activity: true);
+        return redirect()->route('organizations.show', ['organization' => $request->user(), 'activities' => 'archived'])
+            ->withFragment('organization-activities')->with('status', 'Activity archived. Its attachments, attendance, and evaluations have been kept.');
+    }
+
+    public function restore(Request $request, Announcement $announcement, AnnouncementArchiveService $archives)
+    {
+        $archives->change($announcement, $request->user(), false, activity: true);
+        return redirect()->route('organizations.show', $request->user())
+            ->withFragment('organization-activities')->with('status', 'Activity restored to your activity list.');
+    }
+
+    public function attachment(Request $request, Announcement $announcement, AnnouncementAttachment $attachment, DocumentPreviewService $documents)
+    {
+        $this->authorizeActivityView($request, $announcement);
+        abort_unless((int) $attachment->announcement_id === (int) $announcement->id && $attachment->archived_at === null, 404);
+        return $documents->response($attachment, $request->routeIs('activities.attachments.download'));
     }
 }

@@ -129,15 +129,21 @@ class OrganizationDirectoryController extends Controller
 
         $organization->load('officers');
 
+        $isOwner = (int) $request->user()->id === (int) $organization->id;
+        $archivedActivities = $isOwner && $request->query('activities') === 'archived';
+
         $activities = Announcement::query()
             ->where('created_by', $organization->id)
             ->whereNotNull('project_id')
             ->where('status', 'published')
+            ->when($archivedActivities, fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
             ->whereHas('project', fn ($q) => $q->whereIn('status', ['approved', 'csa_cleared']))
             ->with('project')
             ->orderByRaw('COALESCE(event_date, published_at, created_at) DESC')
-            ->take(8)
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'activities_page')
+            ->withQueryString()
+            ->fragment('organization-activities');
 
         // Head count actually recorded on the ground, keyed by project.
         $attended = DB::table('attendance_records')
@@ -156,7 +162,8 @@ class OrganizationDirectoryController extends Controller
             'projectCount' => Project::where('created_by', $organization->id)
                 ->whereIn('status', ['approved', 'csa_cleared'])->count(),
             // An org viewing its own profile gets a shortcut back to editing.
-            'isOwner' => $request->user()->id === $organization->id,
+            'isOwner' => $isOwner,
+            'archivedActivities' => $archivedActivities,
         ]);
     }
 }
