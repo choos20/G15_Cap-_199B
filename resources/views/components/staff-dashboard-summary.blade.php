@@ -3,7 +3,7 @@
 <section class="sd-summary" aria-label="{{ $label }}">
     @foreach($items as $item)
         @php($href = $item['href'] ?? null)
-        <{{ $href ? 'a' : 'div' }} @if($href) href="{{ $href }}" @endif @class(['sd-stat', 'sd-stat--primary' => $item['primary'] ?? false])>
+        <{{ $href ? 'a' : 'div' }} @if($href) href="{{ $href }}" @endif @class(['sd-stat', 'pl-interactive-card', 'sd-stat--primary' => $item['primary'] ?? false])>
             <span class="sd-stat-icon"><x-ui-icon :name="$item['icon']" :size="21" /></span>
             <span class="sd-stat-copy">
                 <span class="sd-stat-label">{{ $item['label'] }}</span>

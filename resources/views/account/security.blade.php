@@ -107,11 +107,11 @@
         .sec-review-heading h3 { margin:0; color:#0f172a; font-size:1.05rem; }
         .sec-review-heading p { margin:3px 0 0; color:#64748b; font-size:.76rem; }
         .sec-review-intro { margin:18px 0 13px; color:#334155; font-size:.84rem; line-height:1.55; }
-        .sec-review-details { display:grid; gap:0; padding:2px 13px; border-radius:12px; background:#f8fafc; }
-        .sec-review-detail { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid #e5e7eb; }
+        .sec-review-details { display:grid; gap:0; padding:2px 13px; border:1px solid #e2e8f0; border-radius:12px; background:#f1f5f9; }
+        .sec-review-detail { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid #cbd5e1; }
         .sec-review-detail:last-child { border-bottom:0; }
-        .sec-review-detail span { color:#52665d; font-size:.84rem; line-height:1.45; }
-        .sec-review-detail strong { max-width:64%; color:#0f172a; font-size:.88rem; line-height:1.45; text-align:right; }
+        .sec-review-detail span { color:#334155; font-size:.88rem; font-weight:650; line-height:1.45; }
+        .sec-review-detail strong { max-width:64%; color:#020617; font-size:.92rem; font-weight:800; line-height:1.45; text-align:right; }
         .sec-review-question { margin:18px 0 9px; color:#0f172a; font-size:.84rem; font-weight:800; }
         .sec-review-actions { display:grid; gap:9px; }
         .sec-review-actions form { margin:0; }

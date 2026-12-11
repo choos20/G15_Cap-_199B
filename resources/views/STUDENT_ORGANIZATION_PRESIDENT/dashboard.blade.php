@@ -87,25 +87,25 @@
         <x-dashboard-welcome />
 
         <section class="org-stats" aria-label="Proposal summary">
-            <article class="org-stat">
+            <article class="org-stat pl-interactive-card">
                 <div class="org-stat-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
                 <div><div class="org-stat-label">Total proposals</div><div class="org-stat-value" data-count-up="{{ $totalProposals }}" aria-label="{{ $totalProposals }}">{{ $totalProposals }}</div></div>
             </article>
-            <article class="org-stat">
+            <article class="org-stat pl-interactive-card">
                 <div class="org-stat-icon is-review" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
                 <div><div class="org-stat-label">In review</div><div class="org-stat-value" data-count-up="{{ $projectsInReview }}" aria-label="{{ $projectsInReview }}">{{ $projectsInReview }}</div></div>
             </article>
-            <article class="org-stat">
+            <article class="org-stat pl-interactive-card">
                 <div class="org-stat-icon is-returned" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 1 1 0 14h-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
                 <div><div class="org-stat-label">Returned for updates</div><div class="org-stat-value" data-count-up="{{ $projectsReturned }}" aria-label="{{ $projectsReturned }}">{{ $projectsReturned }}</div></div>
             </article>
-            <article class="org-stat">
+            <article class="org-stat pl-interactive-card">
                 <div class="org-stat-icon is-approved" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="m8 12 2.5 2.5L16 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
