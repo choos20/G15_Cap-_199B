@@ -34,6 +34,7 @@
                 <svg class="cfm-icon-warning" width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 9v4.5m0 3.2v.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <svg class="cfm-icon-success" width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12 2.5 2.5L16 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <svg class="cfm-icon-archive" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 7h16v13H4zM3 4h18v3H3zm6 7h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="cfm-icon-leave" width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M9 4H5v16h4m5-12 4 4-4 4m-5-4h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
             <h3 class="cfm-title" id="cfm-title"></h3>
         </div>
@@ -73,7 +74,7 @@
     .cfm-icon.is-warning { box-shadow:inset 0 0 0 1px #fef3c7; }
     .cfm-icon.is-danger { width:48px; height:48px; flex-basis:48px; border-radius:50%; background:#FEE2E2; color:#B91C1C; box-shadow:none; }
     .cfm-icon.is-success { background:#ecfdf5; color:#047857; box-shadow:inset 0 0 0 1px #a7f3d0; }
-    .cfm-icon-success, .cfm-icon-archive, .cfm-icon.is-success .cfm-icon-warning { display:none; }
+    .cfm-icon-success, .cfm-icon-archive, .cfm-icon-leave, .cfm-icon.is-success .cfm-icon-warning { display:none; }
     .cfm-icon.is-success .cfm-icon-success { display:block; }
     .cfm-icon.is-archive .cfm-icon-warning { display:none; }
     .cfm-icon.is-archive .cfm-icon-archive { display:block; }
@@ -133,6 +134,16 @@
     .cfm-overlay.is-danger .cfm-ok:active { background:#7F1D1D; }
     .cfm-overlay.is-danger .cfm-cancel:focus-visible { outline:3px solid #1D4ED8; outline-offset:2px; }
     .cfm-overlay.is-danger .cfm-ok:focus-visible { outline:3px solid #FCA5A5; outline-offset:2px; }
+    .cfm-overlay.is-leave-page .cfm-box { box-sizing:border-box; max-width:440px; padding:24px; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 12px 36px rgba(15,23,42,.18); text-align:left; }
+    .cfm-overlay.is-leave-page .cfm-heading { gap:12px; margin-bottom:14px; }
+    .cfm-overlay.is-leave-page .cfm-icon { width:40px; height:40px; flex-basis:40px; border-radius:10px; background:#fef2f2; color:#b91c1c; }
+    .cfm-overlay.is-leave-page .cfm-icon-warning { display:none; }
+    .cfm-overlay.is-leave-page .cfm-icon-leave { display:block; }
+    .cfm-overlay.is-leave-page .cfm-title { font-size:19px; line-height:1.35; color:#111827; }
+    .cfm-overlay.is-leave-page .cfm-body { color:#374151; font-size:15px; line-height:1.6; text-align:left; }
+    .cfm-overlay.is-leave-page .cfm-actions { margin-top:20px; padding-top:16px; border-top-color:#e5e7eb; gap:10px; }
+    .cfm-overlay.is-leave-page .cfm-cancel, .cfm-overlay.is-leave-page .cfm-ok { padding:10px 16px; border-radius:7px; font-size:14px; font-weight:600; }
+    .cfm-overlay.is-leave-page .cfm-cancel { border:1px solid #cbd5e1; color:#1f2937; }
     .cfm-overlay.is-withdrawal .cfm-box { max-width:458px; padding:28px 30px 24px; border:0; border-radius:20px; color:#0f172a; box-shadow:0 22px 60px rgba(15,23,42,.24), 0 4px 12px rgba(15,23,42,.08); }
     .cfm-overlay.is-withdrawal .cfm-heading { gap:16px; margin-bottom:18px; }
     .cfm-overlay.is-withdrawal .cfm-icon.is-danger { width:50px; height:50px; flex-basis:50px; border-radius:12px; background:#fff1f2; color:#dc2626; box-shadow:inset 0 0 0 1px #fca5a5; }

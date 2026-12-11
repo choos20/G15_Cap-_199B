@@ -88,6 +88,7 @@
         dialog.classList.toggle('is-withdrawal', config.confirmVariant === 'withdrawal');
         dialog.classList.toggle('is-evaluation-completion', config.confirmVariant === 'evaluation-completion');
         dialog.classList.toggle('is-program-reassignment', config.confirmVariant === 'program-reassignment');
+        dialog.classList.toggle('is-leave-page', config.confirmVariant === 'leave-page');
         dialog.setAttribute('role', tone === 'danger' ? 'alertdialog' : 'dialog');
         title.textContent = config.confirmTitle || 'Confirm submission';
         renderBody(config.confirmBody || 'Are you sure you want to submit? Please review your information before confirming.', config.confirmName);
@@ -251,6 +252,19 @@
     const isNavigationGuardState = (state) => Boolean(state?.[navigationGuardKey]);
     const isNavigationBaseState = (state) => Boolean(state?.[navigationBaseKey]);
 
+    const navigationConfig = (form) => {
+        const data = form.dataset;
+        return {
+            confirmTitle: data.confirmNavigationTitle || data.confirmTitle || 'Leave this page?',
+            confirmBody: data.confirmNavigationBody || data.confirmBody || 'Your changes have not been saved. Leaving this page will discard them.',
+            confirmTone: 'danger',
+            confirmVariant: 'leave-page',
+            confirmNote: data.confirmNavigationNote,
+            confirmOk: data.confirmNavigationOk || data.confirmOk || 'Leave page',
+            confirmCancel: data.confirmNavigationCancel || data.confirmCancel || 'Keep editing',
+        };
+    };
+
     const armNavigationHistoryGuard = () => {
         if (!navigationForm || navigationGuardActive || allowUnload || !isDirty(navigationForm)) return;
 
@@ -277,15 +291,7 @@
                 return;
             }
 
-            const data = navigationForm.dataset;
-            open({historyBack: true}, {
-                confirmTitle: data.confirmNavigationTitle || data.confirmTitle || 'Leave this page?',
-                confirmBody: data.confirmNavigationBody || data.confirmBody || 'You have unsaved changes. If you leave now, they will be lost.',
-                confirmTone: data.confirmNavigationTone || data.confirmTone || 'danger',
-                confirmNote: data.confirmNavigationNote,
-                confirmOk: data.confirmNavigationOk || data.confirmOk || 'Leave page',
-                confirmCancel: data.confirmNavigationCancel || data.confirmCancel || 'Keep editing',
-            });
+            open({historyBack: true}, navigationConfig(navigationForm));
         });
     }
 
@@ -306,15 +312,7 @@
         if (destination.origin === window.location.origin && destination.pathname === window.location.pathname
             && destination.search === window.location.search) return;
         event.preventDefault();
-        const data = form.dataset;
-        open({href: link.href}, {
-            confirmTitle: data.confirmNavigationTitle || data.confirmTitle,
-            confirmBody: data.confirmNavigationBody || data.confirmBody,
-            confirmTone: data.confirmNavigationTone || data.confirmTone || 'danger',
-            confirmNote: data.confirmNavigationNote,
-            confirmOk: data.confirmNavigationOk || data.confirmOk || 'Leave page',
-            confirmCancel: data.confirmNavigationCancel || data.confirmCancel || 'Keep editing',
-        });
+        open({href: link.href}, navigationConfig(form));
     });
 
     // Block duplicate events before any feature's submit handler can send a
