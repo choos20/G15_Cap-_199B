@@ -47,12 +47,20 @@
         .op-of-name { font-weight:700; color:#0f172a; font-size:0.9rem; }
         .op-of-pos { color:#52665d; font-size:0.82rem; margin-top:2px; }
 
-        .op-activity { display:flex; gap:14px; align-items:flex-start; padding:14px 0; border-bottom:1px solid #f1f5f9; }
+        .op-activity { display:grid; grid-template-columns:minmax(140px,164px) minmax(0,1fr) auto; gap:14px; align-items:start; padding:14px 0; border-bottom:1px solid #f1f5f9; }
         .op-activity:last-child { border-bottom:none; }
         .op-act-title { font-weight:700; color:#0f172a; }
         .op-act-meta { color:#52665d; font-size:0.85rem; margin-top:3px; }
-        .op-cat { background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:700; padding:4px 10px;
-                  border-radius:999px; white-space:nowrap; flex-shrink:0; }
+        .op-cat { justify-self:start; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:700; padding:4px 10px;
+                  border-radius:999px; white-space:nowrap; }
+        .op-cat--empty { visibility:hidden; }
+        .op-act-main { min-width:0; }
+        .op-act-view { color:#0b6a4a; font-weight:700; font-size:0.85rem; text-decoration:none; white-space:nowrap; }
+        @media (max-width:640px) {
+            .op-activity { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; }
+            .op-cat { grid-column:1 / -1; }
+            .op-cat--empty { display:none; }
+        }
 
         .op-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
                    color:#52665d; font-size:0.85rem; padding:16px 4px 0; }
@@ -176,8 +184,12 @@
             @foreach($activities as $a)
                 @php $when = $a->event_date ?? $a->published_at ?? $a->created_at; @endphp
                 <div class="op-activity">
-                    @if($a->category)<span class="op-cat">{{ $a->category }}</span>@endif
-                    <div style="flex:1; min-width:0">
+                    @if($a->category)
+                        <span class="op-cat">{{ $a->category }}</span>
+                    @else
+                        <span class="op-cat op-cat--empty" aria-hidden="true">No category</span>
+                    @endif
+                    <div class="op-act-main">
                         <div class="op-act-title">{{ $a->title }}</div>
                         <div class="op-act-meta">
                             {{ collect([
@@ -188,7 +200,7 @@
                             ])->filter()->implode(' · ') }}
                         </div>
                     </div>
-                    <a href="{{ route('activities.show', $a) }}" style="color:#0b6a4a; font-weight:700; font-size:0.85rem; text-decoration:none; flex-shrink:0">View</a>
+                    <a href="{{ route('activities.show', $a) }}" class="op-act-view">View</a>
                 </div>
             @endforeach
         @endif

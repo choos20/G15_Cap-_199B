@@ -43,6 +43,21 @@
         .su-collapsible > summary .hint { margin:4px 0 0; }
         .su-collapsible__body { padding:0 24px 24px; }
         @media (max-width: 860px) { .su-rating-grid { grid-template-columns:1fr; } }
+        .su-correction-panel { margin-bottom:18px; padding:16px 18px; border-color:#f5d08a; background:#fffbeb; }
+        .su-correction-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
+        .su-correction-header h3 { margin:0 0 3px; }
+        .su-correction-header p { margin:0; color:#6b7280; font-size:.86rem; line-height:1.45; }
+        .su-correction-badge { flex:0 0 auto; padding:5px 9px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:.75rem; font-weight:700; }
+        .su-correction-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; }
+        .su-correction-form label { display:block; margin-bottom:6px; color:#334155; font-size:.86rem; font-weight:700; }
+        .su-correction-form textarea { display:block; width:100%; min-height:58px; resize:vertical; margin:0; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a; font:inherit; }
+        .su-correction-form textarea:focus { outline:2px solid #f59e0b; outline-offset:1px; border-color:#d97706; }
+        .su-correction-form button { padding:10px 16px; border:0; border-radius:10px; background:#0b6a4a; color:#fff; font-weight:700; cursor:pointer; white-space:nowrap; }
+        @media (max-width: 700px) {
+            .su-correction-header { flex-direction:column; gap:8px; }
+            .su-correction-form { grid-template-columns:1fr; }
+            .su-correction-form button { justify-self:start; }
+        }
         .su-quote { border-left:3px solid #e2e8f0; padding:4px 0 4px 14px; margin-bottom:14px; color:#475569; font-size:0.9rem; }
         .su-more { color:#0b6a4a; font-weight:700; font-size:0.86rem; background:none; border:none; cursor:pointer; padding:0; }
         .su-more:hover { text-decoration:underline; }
@@ -81,14 +96,21 @@
     </div>
 
     @if($canEncode && $evaluation->isSubmitted())
-        <div id="reopen-form" class="su-card" style="margin-bottom:18px; border-color:#a7f3d0; background:#f0fdf4">
-            <h3>Edit submitted evaluation</h3>
-            <p class="hint">The existing responses will be kept. Reopen this batch to correct a response or add missing forms, then resubmit it.</p>
-            <form method="POST" action="{{ route('evaluations.reopen', $announcement) }}">
+        <div id="reopen-form" class="su-card su-correction-panel" role="region" aria-labelledby="reopen-title">
+            <div class="su-correction-header">
+                <div>
+                    <h3 id="reopen-title">Edit submitted evaluation</h3>
+                    <p>Need a correction? Existing responses stay saved. Add a reason, update the forms, and resubmit.</p>
+                </div>
+                <span class="su-correction-badge">Correction</span>
+            </div>
+            <form method="POST" action="{{ route('evaluations.reopen', $announcement) }}" class="su-correction-form">
                 @csrf
-                <label for="reopen-reason">Reason for correction</label>
-                <textarea id="reopen-reason" name="reason" required maxlength="500" rows="3" style="display:block;width:100%;margin:8px 0 12px;padding:10px;border:1px solid #cbd5e1;border-radius:8px">{{ old('reason') }}</textarea>
-                <button type="submit" class="su-primary-button" style="padding:10px 16px;border:0;border-radius:10px;background:#0b6a4a;color:white;font-weight:700;cursor:pointer">Reopen for correction</button>
+                <div>
+                    <label for="reopen-reason">Reason for correction <span style="color:#b45309" aria-hidden="true">*</span></label>
+                    <textarea id="reopen-reason" name="reason" required maxlength="500" rows="2" placeholder="Briefly explain what needs to be corrected.">{{ old('reason') }}</textarea>
+                </div>
+                <button type="submit">Reopen for correction</button>
             </form>
         </div>
     @endif
