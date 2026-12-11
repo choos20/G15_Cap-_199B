@@ -38,11 +38,11 @@
         .csa-panel-description { margin:0 0 15px; color:#52665d; font-size:0.86rem; line-height:1.5; }
         .csa-queue { display:flex; flex-direction:column; gap:9px; margin:0; padding:0; list-style:none; }
         .csa-queue-item { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 14px; border:1px solid #e6edf0; border-radius:12px; background:#fbfdfc; }
-        .csa-queue-item.is-oldest { border-color:#f1dcae; background:#fffdf8; }
+        .csa-queue-item.is-oldest { border-color:#f3b4b4; background:#fff6f6; box-shadow:inset 3px 0 #e97878; }
         .csa-queue-main { min-width:0; }
         .csa-queue-titleline { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
         .csa-queue-title { color:#172f2a; font-size:0.93rem; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
-        .csa-priority { padding:3px 8px; border-radius:999px; background:#fff2d5; color:#925d00; font-size:0.68rem; font-weight:800; letter-spacing:0.02em; white-space:nowrap; }
+        .csa-priority { padding:3px 8px; border-radius:999px; background:#fee2e2; color:#b42323; font-size:0.68rem; font-weight:800; letter-spacing:0.02em; white-space:nowrap; }
         .csa-queue-meta { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:6px; color:#52665d; font-size:0.8rem; line-height:1.4; }
         .csa-review-link { flex:0 0 auto; padding:8px 12px; border-radius:9px; background:#0b7656; color:#fff; font-size:0.82rem; font-weight:700; text-decoration:none; }
         .csa-review-link:hover { background:#086247; }
