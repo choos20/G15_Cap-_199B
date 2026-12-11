@@ -34,6 +34,7 @@
 .cc-upload-error{margin:8px 0 0;color:#9f321d;font-size:.8rem;line-height:1.5}.cc-notice[hidden],.cc-upload-error[hidden]{display:none}.cc-notice--error a{color:inherit;text-decoration:underline}.cc-approval-pending{display:flex;align-items:center;gap:16px;padding:16px 0}.cc-approval-pending .cc-button:disabled{opacity:.55;cursor:not-allowed}.cc-approval-pending .cc-help{margin:0}
 @media(prefers-reduced-motion:reduce){.cc-page *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 .csa-location-field .field-helper{max-width:700px;line-height:1.55}
+.field-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.field-label-row label{margin:0}.required-mark{color:#dc2626;font-weight:800}
 .csa-applicability{margin:0 0 24px;padding:18px 20px;border:1px solid #dce7df;border-radius:12px;background:#fbfdfb;color:#19382e}
 .csa-applicability__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:5px}
 .csa-applicability__heading h4{margin:0;color:#173b2d;font-size:1rem;line-height:1.4}

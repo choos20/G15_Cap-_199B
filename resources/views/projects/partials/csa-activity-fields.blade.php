@@ -6,7 +6,7 @@
 @endphp
 
 <div class="upload-field csa-location-field">
-    <label for="csa_location">Activity location category (required)</label>
+    <div class="field-label-row"><label for="csa_location">Activity location category <span class="required-mark" aria-label="required">*</span></label></div>
     <select class="text-input" id="csa_location" name="csa_location" required aria-describedby="csa-location-help">
         <option value="">Select a category</option>
         @foreach(['in_campus' => 'In-campus', 'within_province' => 'Out-campus within the province', 'outside_province' => 'Out-campus outside the province'] as $value => $label)
@@ -29,7 +29,7 @@
     <input type="hidden" name="csa_applicability_form" value="1">
 
     <fieldset class="csa-applicability__question">
-        <legend>Does the activity involve an overnight stay or physical activities?</legend>
+        <legend>Does the activity involve an overnight stay or physical activities? <span class="required-mark" aria-hidden="true">*</span></legend>
         <p id="csa-overnight-help">This determines whether additional waiver or medical documents apply to an in-campus activity.</p>
         <div class="csa-applicability__choices" aria-describedby="csa-overnight-help">
             <label><input type="radio" name="csa_overnight_physical" value="1" required @checked((string) $overnightPhysical === '1')><span>Yes</span></label>
@@ -39,7 +39,7 @@
     </fieldset>
 
     <fieldset class="csa-applicability__question">
-        <legend>Will the activity include an invited speaker or resource person?</legend>
+        <legend>Will the activity include an invited speaker or resource person? <span class="required-mark" aria-hidden="true">*</span></legend>
         <p>This helps CSA include speaker information when it applies.</p>
         <div class="csa-applicability__choices">
             <label><input type="radio" name="csa_has_speaker" value="1" required @checked((string) $hasSpeaker === '1')><span>Yes</span></label>
@@ -49,7 +49,7 @@
     </fieldset>
 
     <fieldset class="csa-applicability__question" data-csa-budget-question>
-        <legend>Does the activity need a separate budget proposal?</legend>
+        <legend>Does the activity need a separate budget proposal? <span class="required-mark" aria-hidden="true">*</span></legend>
         <p>For activities outside the province, this requirement is included automatically.</p>
         <div class="csa-applicability__choices">
             <label><input type="radio" name="csa_budget_applicable" value="1" required @checked((string) $budgetApplicable === '1')><span>Yes</span></label>

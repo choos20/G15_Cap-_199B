@@ -204,7 +204,18 @@
                     </div>
                 @endif
 
-                <div id="announcement-center-recipient-preview" class="announcement-recipient-preview" role="status" aria-live="polite"><x-ui-icon name="users" :size="20" /><span id="announcement-center-recipient-message">Choose an audience to preview the unique recipient count.</span></div>
+                <div id="announcement-center-recipient-preview" class="announcement-recipient-preview" role="status" aria-live="polite">
+                    <x-ui-icon name="users" :size="20" />
+                    <span id="announcement-center-recipient-message">Choose an audience to preview the unique recipient count.</span>
+                    <span class="announcement-recipient-skeleton" data-recipient-skeleton hidden aria-hidden="true">
+                        <span class="announcement-recipient-skeleton__icon"></span>
+                        <span class="announcement-recipient-skeleton__copy">
+                            <span class="announcement-recipient-skeleton__line announcement-recipient-skeleton__line--wide"></span>
+                            <span class="announcement-recipient-skeleton__line announcement-recipient-skeleton__line--short"></span>
+                        </span>
+                    </span>
+                    <span class="sr-only" data-recipient-loading-message hidden>Calculating unique recipients...</span>
+                </div>
             </section>
 
             <div class="announcement-center-form__footer">
@@ -239,6 +250,8 @@
             const project = document.getElementById('announcement-center-project');
             const preview = document.getElementById('announcement-center-recipient-preview');
             const previewMessage = document.getElementById('announcement-center-recipient-message');
+            const recipientSkeleton = preview?.querySelector('[data-recipient-skeleton]');
+            const recipientLoadingMessage = preview?.querySelector('[data-recipient-loading-message]');
             const countInput = document.getElementById('announcement-center-recipient-count');
             const confirmInput = document.getElementById('announcement-center-confirm');
             const dialog = document.getElementById('announcement-center-confirm-dialog');
@@ -249,6 +262,14 @@
             let recipientRequest = 0;
 
             const selectedAudiences = () => Array.from(form.querySelectorAll('input[name="audiences[]"]:checked')).map((input) => input.value);
+
+            const setRecipientLoading = (isLoading) => {
+                preview?.classList.toggle('is-loading', isLoading);
+                if (recipientSkeleton) recipientSkeleton.hidden = !isLoading;
+                if (recipientLoadingMessage) recipientLoadingMessage.hidden = !isLoading;
+                if (previewMessage) previewMessage.hidden = isLoading;
+                preview?.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+            };
 
             const syncAudienceOverlap = () => {
                 const inputs = Array.from(form.querySelectorAll('input[name="audiences[]"]'));
@@ -346,7 +367,10 @@
                 window.clearTimeout(previewTimer);
                 const requestId = ++recipientRequest;
                 countInput.value = '';
-                previewMessage.textContent = selectedAudiences().length ? 'Calculating unique recipients...' : 'Choose an audience to preview the unique recipient count.';
+                const hasAudiences = selectedAudiences().length > 0;
+                setRecipientLoading(hasAudiences);
+                preview.classList.remove('is-error');
+                previewMessage.textContent = hasAudiences ? 'Calculating unique recipients...' : 'Choose an audience to preview the unique recipient count.';
                 if (dialog.open) {
                     document.getElementById('announcement-confirm-heading').textContent = 'Calculating recipients...';
                     if (publishConfirmButton) publishConfirmButton.disabled = true;
@@ -355,6 +379,7 @@
                     if (requestId !== recipientRequest) return;
                     const audiences = selectedAudiences();
                     if (!audiences.length) {
+                        setRecipientLoading(false);
                         delete preview.dataset.audienceLabels;
                         previewMessage.textContent = 'Choose an audience to preview the unique recipient count.';
                         countInput.value = '';
@@ -376,6 +401,7 @@
                         const payload = await response.json();
                         if (!response.ok) throw new Error(payload.message || 'Unable to calculate recipients.');
                         if (requestId !== recipientRequest) return;
+                        setRecipientLoading(false);
                         countInput.value = payload.count;
                         preview.dataset.audienceLabels = JSON.stringify(payload.audiences || []);
                         previewMessage.textContent = `${payload.count} unique recipient${payload.count === 1 ? '' : 's'} will receive this announcement.`;
@@ -385,6 +411,7 @@
                         }
                     } catch (error) {
                         if (requestId !== recipientRequest) return;
+                        setRecipientLoading(false);
                         countInput.value = '';
                         previewMessage.textContent = error.message || 'Unable to calculate recipients.';
                         preview.classList.add('is-error');

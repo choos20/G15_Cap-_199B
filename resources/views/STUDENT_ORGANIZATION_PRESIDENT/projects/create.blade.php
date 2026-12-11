@@ -239,10 +239,55 @@
             margin-top:10px;
             font-size:0.93rem;
         }
+        /* Compact proposal form: keep the primary submission workflow visible at a glance. */
+        .upload-page { min-height:calc(100vh - 100px); padding:0 0 18px; }
+        .upload-card { max-width:900px; padding:20px 24px 16px; border-radius:16px; box-shadow:0 8px 28px rgba(15,23,42,.05); }
+        .upload-card h3 { margin-bottom:5px; font-family:inherit; font-size:1.55rem; letter-spacing:-.025em; color:#102e2a; }
+        .upload-card .intro { margin-bottom:14px; font-size:.86rem; line-height:1.5; }
+        .upload-field { margin-bottom:14px; }
+        .upload-field label { margin-bottom:5px; font-size:.84rem; }
+        .field-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:5px; }
+        .field-label-row label { margin:0; }
+        .required-mark { color:#dc2626; font-weight:800; }
+        .required-legend { margin:0 0 14px; color:#64748b; font-size:.75rem; line-height:1.4; }
+        .field-counter { color:#64748b; font-size:.72rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .text-input,.textarea-field { min-height:42px; padding:10px 12px; border-radius:9px; font-size:.9rem; }
+        .textarea-field { min-height:86px; padding-top:10px; }
+        .field-helper { margin-top:5px; font-size:.72rem; }
+        .csa-applicability { margin-bottom:14px; padding:12px 14px; border-radius:11px; }
+        .csa-applicability__heading { gap:10px; margin-bottom:4px; }
+        .csa-applicability__heading h4 { font-size:.88rem; }
+        .csa-applicability__heading p { font-size:.75rem; }
+        .csa-applicability__tag { padding:4px 8px; font-size:.66rem; }
+        .csa-applicability__question { padding:10px 130px 10px 0; }
+        .csa-applicability__question legend { font-size:.78rem; }
+        .csa-applicability__question>p { font-size:.7rem; }
+        .csa-applicability__choices { gap:5px; }
+        .csa-applicability__choices label { min-width:58px; min-height:31px; }
+        .csa-applicability__choices span { padding:6px 10px; font-size:.7rem; }
+        .dropzone { min-height:108px; padding:12px 16px; border:1.5px dashed #b8d8c6; border-radius:13px; }
+        .dropzone-inner { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; max-width:none; text-align:left; }
+        .dropzone-icon { width:42px; height:42px; border-radius:12px; font-size:1.1rem; box-shadow:none; }
+        .dropzone strong { margin-bottom:2px; font-size:.85rem; }
+        .dropzone-text { font-size:.75rem; line-height:1.4; }
+        .dropzone-select-button { min-height:34px; padding:7px 11px; border-radius:8px; font-size:.76rem; white-space:nowrap; }
+        .file-note { margin-top:9px; font-size:.75rem; line-height:1.4; }
+        .attachment-list { margin-top:10px; gap:7px; }
+        .attachment-item { gap:10px; padding:9px 11px; border-radius:10px; box-shadow:none; }
+        .attachment-icon { width:38px; height:38px; border-radius:10px; font-size:1rem; }
+        .attachment-info strong { font-size:.82rem; }
+        .attachment-info span { margin-top:2px; font-size:.72rem; }
+        .attachment-remove { padding:7px 10px; border-radius:8px; }
+        .attachment-meta { margin-top:8px; font-size:.76rem; }
+        .upload-actions { gap:9px; margin-top:14px; padding-top:12px; border-top:1px solid #e7eee9; }
+        .button-secondary,.button-primary { min-width:130px; padding:10px 17px; border-radius:9px; }
         @media (max-width:720px) {
-            .upload-card { padding:28px; }
-            .attachment-item { grid-template-columns:1fr auto; }
-            .attachment-icon { width:44px; height:44px; }
+            .upload-card { padding:18px 16px 14px; }
+            .dropzone-inner { grid-template-columns:auto minmax(0,1fr); }
+            .dropzone-select-button { grid-column:2; justify-self:start; }
+            .csa-applicability__question { padding:10px 0; }
+            .attachment-item { grid-template-columns:auto minmax(0,1fr) auto; }
+            .attachment-icon { width:38px; height:38px; }
             .upload-actions { justify-content:stretch; }
             .button-secondary, .button-primary { width:100%; min-width:0; }
         }
@@ -255,6 +300,7 @@
             </div>
             <h3>Submit a proposal to CELP</h3>
             <p class="intro">Provide the proposal and supporting documents for CELP review. After CELP Head endorsement, submit CSA requirements from the same activity in My Proposals.</p>
+            <p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required field</p>
             <form method="post" action="{{ route('projects.store') }}" enctype="multipart/form-data"
                   data-proposal-upload-form
                   data-max-files="{{ \App\Http\Controllers\ProjectController::MAX_ATTACHMENTS }}"
@@ -268,20 +314,20 @@
                 @csrf
                 <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
                 <div class="upload-field">
-                    <label for="title">Title (required)</label>
+                    <div class="field-label-row"><label for="title">Title <span class="required-mark" aria-label="required">*</span></label><span class="field-counter" data-character-counter="title">0 / 120</span></div>
                     <input id="title" name="title" class="text-input" maxlength="120" required value="{{ old('title') }}" placeholder="Enter proposal title">
                     <div class="field-helper">Maximum 120 characters.</div>
                     @error('title')<div class="error-text">{{ $message }}</div>@enderror
                 </div>
                 <div class="upload-field">
-                    <label for="description">Description (required)</label>
+                    <div class="field-label-row"><label for="description">Description <span class="required-mark" aria-label="required">*</span></label><span class="field-counter" data-character-counter="description">0 / 300</span></div>
                     <textarea id="description" name="description" class="textarea-field" maxlength="300" rows="4" required placeholder="Write a short description for your project">{{ old('description') }}</textarea>
                     <div class="field-helper">Maximum 300 characters.</div>
                     @error('description')<div class="error-text">{{ $message }}</div>@enderror
                 </div>
                 @include('projects.partials.csa-activity-fields')
                 <div class="upload-field">
-                    <label for="attachments">Upload files (required)</label>
+                    <div class="field-label-row"><label for="attachments">Upload files <span class="required-mark" aria-label="required">*</span></label><span class="field-counter">Accepted files · up to 5 MB each</span></div>
                     <input id="attachments" class="hidden-input" type="file" name="attachments[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip">
                     <div id="dropzone" class="dropzone" tabindex="0">
                         <div class="dropzone-inner">
@@ -508,6 +554,15 @@
 
                     const submitButton = form.querySelector('button[type="submit"]');
                     const originalSubmitText = submitButton?.textContent;
+                    document.querySelectorAll('[data-character-counter]').forEach((counter) => {
+                        const field = document.getElementById(counter.dataset.characterCounter);
+                        if (!field) return;
+                        const update = () => {
+                            counter.textContent = `${field.value.length} / ${field.maxLength}`;
+                        };
+                        field.addEventListener('input', update);
+                        update();
+                    });
                     window.addEventListener('pageshow', (event) => {
                         if (event.persisted && submitButton) {
                             submitButton.disabled = false;

@@ -374,6 +374,17 @@
 .announcement-organization-option small { color: #374151; font-size: 14px; line-height: 1.5; }
 .announcement-recipient-preview { border-color: #166534; background: #dcfce7; color: #14532d; font-size: 16px; font-weight: 500; }
 .announcement-recipient-preview > svg { flex: 0 0 auto; color: #14532d; }
+.announcement-recipient-preview.is-loading { border-color: #b8d9c1; background: #f3faf4; }
+.announcement-recipient-preview.is-loading > svg { display: none; }
+.announcement-recipient-skeleton { display: flex; min-width: 0; align-items: center; gap: 10px; width: 100%; }
+.announcement-recipient-skeleton__icon,
+.announcement-recipient-skeleton__line { display: block; background: linear-gradient(100deg, #d9ecde 20%, #f7fcf8 45%, #d9ecde 70%); background-size: 220% 100%; animation: announcement-recipient-shimmer 1.2s ease-in-out infinite; }
+.announcement-recipient-skeleton__icon { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; }
+.announcement-recipient-skeleton__copy { display: grid; min-width: 0; flex: 1; gap: 7px; }
+.announcement-recipient-skeleton__line { height: 10px; border-radius: 999px; }
+.announcement-recipient-skeleton__line--wide { width: min(260px, 78%); }
+.announcement-recipient-skeleton__line--short { width: min(150px, 48%); }
+@keyframes announcement-recipient-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 .announcement-center-form__footer { position: sticky; z-index: 5; bottom: 0; min-height: 76px; box-shadow: 0 -6px 16px rgba(17, 24, 39, .08); }
 .announcement-center-form__footer .announcement-center-button { min-height: 44px; font-size: 16px; }
 .announcement-confirm-dialog h3 { font-size: 20px; }
@@ -482,6 +493,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .header-icon-button, .announcement-center-button, .announcement-audience-option { transition: none; }
+    .announcement-recipient-skeleton__icon, .announcement-recipient-skeleton__line { animation: none; }
 }
 
 /* Announcement readability: keep the existing green palette and strengthen text and controls. */
