@@ -34,6 +34,23 @@
             padding-left: 46px;
         }
 
+        .forgot-password-cooldown {
+            display: grid;
+            gap: 3px;
+            margin: 0 0 18px;
+            padding: 12px 14px;
+            border: 1px solid #f2c28b;
+            border-radius: 10px;
+            background: #fffaf0;
+            color: #8a4b08;
+            font-size: .86rem;
+            line-height: 1.4;
+        }
+
+        .forgot-password-cooldown strong { color: #713f12; }
+        .forgot-password-cooldown__clock { font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+        .forgot-password-cooldown[hidden] { display: none; }
+
         .forgot-password-submit {
             position: relative;
             overflow: hidden;
@@ -126,6 +143,24 @@
             </div>
         @endif
 
+        @php
+            $resetLockoutSeconds = max(0, (int) ($resetLockoutSeconds ?? 0));
+            $resetResendSeconds = max(0, (int) ($resetResendSeconds ?? 0));
+            $resetCooldownSeconds = max($resetLockoutSeconds, $resetResendSeconds);
+        @endphp
+
+        @if($resetCooldownSeconds > 0)
+            <div class="forgot-password-cooldown" id="forgot-password-cooldown" data-seconds="{{ $resetCooldownSeconds }}" data-lockout="{{ $resetLockoutSeconds > 0 ? 'true' : 'false' }}" role="status" aria-live="polite">
+                @if($resetLockoutSeconds > 0)
+                    <strong>Too many incorrect attempts.</strong>
+                    <span>You can request a new OTP in <strong class="forgot-password-cooldown__clock">--:--</strong>.</span>
+                @else
+                    <strong>New OTP request paused.</strong>
+                    <span>Please wait <strong class="forgot-password-cooldown__clock">--:--</strong> before requesting another code.</span>
+                @endif
+            </div>
+        @endif
+
         <form class="forgot-password-form" method="POST" action="{{ route('password.request.submit') }}">
             @csrf
 
@@ -135,7 +170,7 @@
                 <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="Enter your email address" autocomplete="email" required>
             </div>
 
-            <button class="forgot-password-submit auth-flow-submit auth-flow-submit--otp" type="submit" aria-label="Send OTP" data-auth-flow="otp">
+            <button class="forgot-password-submit auth-flow-submit auth-flow-submit--otp" type="submit" aria-label="Send OTP" data-auth-flow="otp" @disabled($resetCooldownSeconds > 0)>
                 <span class="auth-flow-submit__states">
                     <span class="auth-flow-submit__state auth-flow-submit__state--idle">
                         <span class="auth-flow-submit__icon auth-flow-submit__plane" aria-hidden="true"><x-ui-icon name="send" :size="21" /></span>
@@ -168,9 +203,28 @@
             const button = form?.querySelector('.forgot-password-submit');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const requestPath = @json(parse_url(route('password.request'), PHP_URL_PATH));
+            const cooldown = document.getElementById('forgot-password-cooldown');
             let inFlight = false;
 
             if (!form || !button) return;
+
+            let cooldownSeconds = cooldown ? Number(cooldown.dataset.seconds || 0) : 0;
+            const cooldownClock = cooldown?.querySelector('.forgot-password-cooldown__clock');
+            const formatCooldown = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+            const renderCooldown = () => {
+                if (!cooldown || !cooldownClock) return;
+                if (cooldownSeconds <= 0) {
+                    cooldown.hidden = true;
+                    button.disabled = false;
+                    return;
+                }
+                cooldownClock.textContent = formatCooldown(cooldownSeconds);
+                window.setTimeout(() => {
+                    cooldownSeconds -= 1;
+                    renderCooldown();
+                }, 1000);
+            };
+            renderCooldown();
 
             const resetButton = () => {
                 inFlight = false;
@@ -193,7 +247,7 @@
 
             form.addEventListener('submit', async function (event) {
                 event.preventDefault();
-                if (inFlight) return;
+                if (inFlight || cooldownSeconds > 0) return;
 
                 inFlight = true;
                 button.disabled = true;

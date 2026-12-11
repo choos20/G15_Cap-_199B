@@ -46,6 +46,7 @@ use App\Services\LoginActivityRecorder;
 use App\Services\LoginActivityAccess;
 use App\Services\LoginCaptcha;
 use App\Services\MfaService;
+use App\Services\PasswordResetProtection;
 use App\Services\WorkflowAssignmentService;
 use App\Support\AcademicCatalog;
 use App\Support\PasswordPolicy;
@@ -169,7 +170,7 @@ if (! function_exists('can_change_account_identity')) {
     }
 }
 
-defined('OTP_TTL_MINUTES') || define('OTP_TTL_MINUTES', 3);
+defined('OTP_TTL_MINUTES') || define('OTP_TTL_MINUTES', 5);
 defined('OTP_MAX_ATTEMPTS') || define('OTP_MAX_ATTEMPTS', 3);
 
 /**
@@ -859,11 +860,17 @@ Route::post('/verify-email/resend', function (Request $request) {
     return redirect()->route('verify_email')->with('status', $status);
 })->name('verify_email.resend');
 
-Route::get('/password/forgot', function () {
-    return view('forgot_pass');
+Route::get('/password/forgot', function (PasswordResetProtection $protection) {
+    $email = session('reset_lockout_email') ?: old('email');
+    $key = filled($email) ? $protection->key((string) $email, request()) : null;
+
+    return view('forgot_pass', [
+        'resetLockoutSeconds' => $key ? $protection->lockoutRemaining($key) : 0,
+        'resetResendSeconds' => $key ? $protection->resendRemaining($key) : 0,
+    ]);
 })->name('password.request');
 
-Route::post('/password/forgot', function (Request $request) {
+Route::post('/password/forgot', function (Request $request, PasswordResetProtection $protection) {
     $request->validate([
         'email' => ['required', 'email:rfc,dns', 'exists:users,email'],
     ], [
@@ -872,6 +879,20 @@ Route::post('/password/forgot', function (Request $request) {
     ]);
 
     $user = User::where('email', $request->email)->first();
+    $protectionKey = $protection->key($user->email, $request);
+
+    if (($lockedFor = $protection->lockoutRemaining($protectionKey)) > 0) {
+        return redirect()->route('password.request')
+            ->withInput(['email' => $user->email])
+            ->withErrors(PasswordResetProtection::cooldownMessage($lockedFor));
+    }
+
+    if (($cooldownFor = $protection->resendRemaining($protectionKey)) > 0) {
+        return redirect()->route('password.request')
+            ->withInput(['email' => $user->email])
+            ->withErrors('Please wait before requesting another OTP.');
+    }
+
     $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
     session([
@@ -882,8 +903,10 @@ Route::post('/password/forgot', function (Request $request) {
         'reset_otp_attempts' => 0,
         'otp_verified' => false,
     ]);
+    session()->forget('reset_lockout_email');
 
     Mail::to($user->email)->send(new PasswordResetOtp($otp, $user->name));
+    $protection->markIssued($protectionKey);
 
     return redirect()->route('password.verify')->with('status', "OTP sent to {$user->email}. Please check your inbox.");
 })->name('password.request.submit');
@@ -900,13 +923,24 @@ Route::get('/password/verify', function () {
     ]);
 })->name('password.verify');
 
-Route::post('/password/verify', function (Request $request) {
+Route::post('/password/verify', function (Request $request, PasswordResetProtection $protection) {
     $request->validate([
         'otp' => 'required|string',
     ]);
 
     if (! session('reset_user_id') || ! session('reset_otp') || ! session('reset_otp_expires_at')) {
         return redirect()->route('password.request')->withErrors('Password reset flow expired.');
+    }
+
+    $protectionKey = $protection->key((string) session('reset_email'), $request);
+    if (($lockedFor = $protection->lockoutRemaining($protectionKey)) > 0) {
+        $email = session('reset_email');
+        session()->forget(['reset_user_id', 'reset_email', 'reset_otp', 'reset_otp_expires_at', 'reset_otp_attempts', 'otp_verified']);
+        session(['reset_lockout_email' => $email]);
+
+        return redirect()->route('password.request')
+            ->withInput(['email' => $email])
+            ->withErrors(PasswordResetProtection::cooldownMessage($lockedFor));
     }
 
     if (now()->greaterThan(session('reset_otp_expires_at'))) {
@@ -917,11 +951,16 @@ Route::post('/password/verify', function (Request $request) {
 
     if ($request->otp !== session('reset_otp')) {
         $attempts = (int) session('reset_otp_attempts', 0) + 1;
+        $lockoutFor = $protection->recordFailure($protectionKey);
 
-        if ($attempts >= OTP_MAX_ATTEMPTS) {
+        if ($attempts >= OTP_MAX_ATTEMPTS || $lockoutFor > 0) {
+            $email = session('reset_email');
             session()->forget(['reset_user_id', 'reset_email', 'reset_otp', 'reset_otp_expires_at', 'reset_otp_attempts', 'otp_verified']);
+            session(['reset_lockout_email' => $email]);
 
-            return redirect()->route('password.request')->withErrors('Too many incorrect codes. Request a new OTP.');
+            return redirect()->route('password.request')
+                ->withInput(['email' => $email])
+                ->withErrors(PasswordResetProtection::cooldownMessage(max($lockoutFor, 300)));
         }
 
         session(['reset_otp_attempts' => $attempts]);
@@ -932,6 +971,8 @@ Route::post('/password/verify', function (Request $request) {
         ]);
     }
 
+    $protection->clear($protectionKey);
+    session()->forget('reset_lockout_email');
     session(['otp_verified' => true]);
 
     return redirect()->route('password.reset')->with('status', 'OTP verified. You may reset your password now.');
@@ -963,7 +1004,7 @@ Route::post('/password/reset', function (Request $request) {
     $user->password = Hash::make($request->password);
     $user->save();
 
-    session()->forget(['reset_user_id', 'reset_email', 'reset_otp', 'reset_otp_expires_at', 'reset_otp_attempts', 'otp_verified']);
+    session()->forget(['reset_user_id', 'reset_email', 'reset_otp', 'reset_otp_expires_at', 'reset_otp_attempts', 'otp_verified', 'reset_lockout_email']);
 
     return redirect()->route('login')->with('status', 'Password updated successfully. You may now log in.');
 })->name('password.reset.submit');

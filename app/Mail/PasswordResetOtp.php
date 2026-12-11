@@ -28,6 +28,6 @@ class PasswordResetOtp extends Mailable
     public function build()
     {
         return $this->subject('ProjectLink Password Reset OTP')
-                    ->markdown('emails.password_reset_otp');
+                    ->view('emails.password_reset_otp');
     }
 }
