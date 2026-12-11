@@ -138,13 +138,12 @@ class CsaComplianceController extends Controller
         $validated = $request->validate([
             'edit_token' => ['required', 'uuid'],
             'action' => ['required', 'in:save_review,request_documents,clear,amendment,accept_initial'],
-            'reviewed_document_id' => ['required_if:action,accept_initial', 'nullable', 'integer'],
-            'signatory' => ['required_if:action,accept_initial', 'nullable', 'string', 'max:200'],
-            'print_instructions' => ['required_if:action,accept_initial', 'nullable', 'string', 'max:2000'],
-            'comments' => ['required_if:action,request_documents,amendment', 'nullable', 'string', 'max:2000'],
+            'comments' => ['required_if:action,request_documents,amendment,accept_initial', 'nullable', 'string', 'max:2000'],
             'decisions' => ['nullable', 'array', 'max:1000'],
             'decisions.*.status' => ['required', 'in:pending,accepted,needs_correction'],
             'decisions.*.comments' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'comments.required' => 'Add a message for the project initiator before accepting or requesting a document change.',
         ]);
         DB::transaction(function () use ($request, $project, $validated): void {
             $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();

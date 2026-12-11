@@ -104,6 +104,7 @@ class CsaComplianceTest extends TestCase
             $table->string('condition_key')->default('always');
         });
         (require base_path('database/migrations/2026_12_07_000002_create_csa_signed_loi_reviews.php'))->up();
+        (require base_path('database/migrations/2026_12_11_000003_make_csa_signed_loi_instructions_nullable.php'))->up();
     }
 
     public function test_signed_loi_requires_csa_verification_and_printed_copies_before_clearance(): void
@@ -116,13 +117,12 @@ class CsaComplianceTest extends TestCase
         $documents = $this->latest($project)->currentDocuments()->get();
         $decisions = $documents->mapWithKeys(fn ($doc) => [$doc->id => ['status' => 'accepted']])->all();
         $this->review($csa, $project, 'clear', $decisions)->assertSessionHasErrors('compliance');
-        $loi = $documents->first();
         $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), [
             'edit_token' => $this->latest($project)->edit_token, 'action' => 'accept_initial', 'decisions' => $decisions,
-            'reviewed_document_id' => $loi->id, 'signatory' => 'Vice President', 'print_instructions' => 'Two copies to CSA.',
+            'comments' => 'Please print the LOI, obtain the required signatures, attach a photo, and upload it for final verification.',
         ])->assertSessionHasNoErrors();
         $this->assertSame('awaiting_signed_loi', $project->fresh()->csa_state);
-        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Vice President')->assertSee('Download reviewed LOI');
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Please print the LOI')->assertSee('Download original LOI')->assertDontSee('Required signatory')->assertDontSee('Printed copies to deliver');
         $staleToken = $this->latest($project)->edit_token;
         $this->actingAs($this->user('student_org'))->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $staleToken, 'signed_loi' => $this->pdf('other.pdf')])->assertForbidden();
         $this->actingAs($owner);
@@ -988,10 +988,9 @@ class CsaComplianceTest extends TestCase
     private function completeClearance(User $csa, Project $project, array $decisions = []): void
     {
         $submission = $this->latest($project);
-        $doc = $submission->currentDocuments()->firstOrFail();
         $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), [
             'edit_token' => $submission->edit_token, 'action' => 'accept_initial', 'decisions' => $decisions,
-            'reviewed_document_id' => $doc->id, 'signatory' => 'Vice President', 'print_instructions' => 'Deliver printed copies.',
+            'comments' => 'Please print the LOI, obtain signatures, attach a photo, and upload it for final verification.',
         ])->assertSessionHasNoErrors();
         $owner = User::findOrFail($project->created_by);
         $this->actingAs($owner)->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $this->latest($project)->edit_token, 'signed_loi' => $this->pdf('signed.pdf')])->assertSessionHasNoErrors();

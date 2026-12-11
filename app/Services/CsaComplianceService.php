@@ -290,13 +290,18 @@ class CsaComplianceService
                 || $documents->contains(fn ($document) => $document->review_status === 'needs_correction')) {
                 throw ValidationException::withMessages(['compliance' => 'Accept every required document and resolve corrections before proceeding.']);
             }
-            $reviewed = $documents->first(fn ($document) => (int) $document->id === (int) ($loi['reviewed_document_id'] ?? 0));
+            $acceptedDocuments = $documents->filter(fn ($document) => $document->review_status === 'accepted');
+            $reviewed = $acceptedDocuments->first(function ($document) use ($requirements): bool {
+                $requirement = $requirements->firstWhere('id', $document->requirement_id);
+
+                return $requirement && Str::contains(Str::lower($requirement->title), 'letter of intent');
+            }) ?? $acceptedDocuments->first();
             if (! $reviewed || $reviewed->review_status !== 'accepted') {
-                throw ValidationException::withMessages(['reviewed_document_id' => 'Select the accepted Letter of Intent from this submission.']);
+                throw ValidationException::withMessages(['compliance' => 'Accept the Letter of Intent before requesting the signed copy.']);
             }
             CsaSignedLoiReview::create(['project_id' => $project->id, 'submission_id' => $submission->id,
-                'reviewed_document_id' => $reviewed->id, 'signatory' => $loi['signatory'],
-                'print_instructions' => $loi['print_instructions'], 'authorized_by' => $reviewer->id, 'authorized_at' => now()]);
+                'reviewed_document_id' => $reviewed->id, 'signatory' => null,
+                'print_instructions' => null, 'authorized_by' => $reviewer->id, 'authorized_at' => now()]);
             $project->forceFill(['csa_state' => 'awaiting_signed_loi', 'notification_seen_at' => null])->save();
             $submission->status = 'awaiting_signed_loi';
             $this->tracking->recordComplianceEvent($project, $reviewer, 'project.csa_initial_accepted', 'Initial documents accepted; signed LOI requested.', ['submission_id' => $submission->id]);

@@ -57,11 +57,13 @@
         <h2 style="margin:0; font-size:1.5rem; color:#0f172a">{{ $announcement->title }}</h2>
         @if($canEncode && ! $evaluation->isSubmitted())
             <a href="{{ route('evaluations.encode', $announcement) }}"
+               class="su-primary-button"
                style="margin-left:auto; padding:10px 16px; border-radius:12px; background:#0b6a4a; color:#fff; font-weight:700; text-decoration:none; font-size:0.9rem">
                 Continue encoding
             </a>
         @elseif($canEncode && $evaluation->isSubmitted())
             <a href="#reopen-form"
+               class="su-primary-button"
                style="margin-left:auto; padding:10px 16px; border-radius:12px; background:#0b6a4a; color:#fff; font-weight:700; text-decoration:none; font-size:0.9rem">
                 Edit submitted evaluation
             </a>
@@ -76,7 +78,7 @@
                 @csrf
                 <label for="reopen-reason">Reason for correction</label>
                 <textarea id="reopen-reason" name="reason" required maxlength="500" rows="3" style="display:block;width:100%;margin:8px 0 12px;padding:10px;border:1px solid #cbd5e1;border-radius:8px">{{ old('reason') }}</textarea>
-                <button type="submit" style="padding:10px 16px;border:0;border-radius:10px;background:#0b6a4a;color:white;font-weight:700;cursor:pointer">Reopen for correction</button>
+                <button type="submit" class="su-primary-button" style="padding:10px 16px;border:0;border-radius:10px;background:#0b6a4a;color:white;font-weight:700;cursor:pointer">Reopen for correction</button>
             </form>
         </div>
     @endif
@@ -273,6 +275,7 @@
                 </label>
             @endif
             <button type="submit"
+                    class="su-primary-button"
                     style="padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; border:none; font-weight:700; cursor:pointer; font-size:0.92rem">
                 Submit this batch
             </button>
