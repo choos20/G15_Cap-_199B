@@ -1,4 +1,4 @@
-@props(['user' => null])
+@props(['user' => null, 'typewriter' => false])
 
 @php
     $welcomeUser = $user ?? auth()->user();
@@ -26,6 +26,10 @@
         .dw-message{max-width:650px;margin:7px 0 0;color:#506c61;font-size:.83rem;line-height:1.6}
         .dw-meta{flex:0 0 auto;max-width:235px;padding-left:18px;border-left:1px solid #cce2d4;color:#5a7568;font-size:.72rem;line-height:1.6;text-align:right;overflow-wrap:anywhere}
         .dw-meta time{display:block;color:#2c5946;font-weight:600}.dw-meta span{display:block;margin-top:3px}
+        .dw-title--typewriter .dw-typewriter{display:inline-block;min-width:1ch;padding-right:3px;border-right:2px solid #087c5b;animation:dw-typewriter-caret .8s step-end infinite}
+        .dw-title--typewriter.is-complete .dw-typewriter{border-right-color:transparent;animation:none}
+        @keyframes dw-typewriter-caret{0%,100%{border-right-color:#087c5b}50%{border-right-color:transparent}}
+        @media (prefers-reduced-motion:reduce){.dw-title--typewriter .dw-typewriter{border-right:0;animation:none}}
         @media(max-width:1000px){.dw-banner{padding:20px 22px;gap:18px}.dw-meta{max-width:180px;font-size:.68rem}.dw-message{font-size:.8rem}}
         @media(max-width:700px){.dw-banner{min-height:116px;padding:19px 20px;gap:0}.dw-copy{max-width:100%}.dw-meta{display:none}.dw-workspace{font-size:.63rem}.dw-title{font-size:1.22rem}.dw-message{font-size:.79rem}}
         @media(max-width:380px){.dw-banner{padding:17px;border-radius:14px}.dw-title{font-size:1.12rem}.dw-message{font-size:.76rem}}
@@ -35,7 +39,13 @@
 <section {{ $attributes->class(['dw-banner']) }} aria-label="Welcome">
     <div class="dw-copy">
         <p class="dw-workspace">{{ $workspace }}</p>
-        <h2 class="dw-title">Welcome back, {{ $welcomeName }}.</h2>
+        <h2 class="dw-title @if($typewriter) dw-title--typewriter @endif" @if($typewriter) aria-label="Welcome back, {{ $welcomeName }}." @endif>
+            @if($typewriter)
+                <span class="dw-typewriter" data-typewriter-text="{{ 'Welcome back, '.$welcomeName.'.' }}" aria-hidden="true">{{ 'Welcome back, '.$welcomeName.'.' }}</span>
+            @else
+                Welcome back, {{ $welcomeName }}.
+            @endif
+        </h2>
         <p class="dw-message">{{ $welcomeMessage }}</p>
     </div>
     <div class="dw-meta">
@@ -43,3 +53,33 @@
         <span>{{ $welcomeOrganization }}</span>
     </div>
 </section>
+
+@if($typewriter)
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const title = document.querySelector('.dw-title--typewriter');
+            const target = title?.querySelector('[data-typewriter-text]');
+            if (!title || !target) return;
+
+            const fullText = target.dataset.typewriterText || target.textContent;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                target.textContent = fullText;
+                title.classList.add('is-complete');
+                return;
+            }
+
+            target.textContent = '';
+            let position = 0;
+            const typeNext = () => {
+                target.textContent = fullText.slice(0, position);
+                position += 1;
+                if (position <= fullText.length) {
+                    window.setTimeout(typeNext, 48);
+                } else {
+                    title.classList.add('is-complete');
+                }
+            };
+            typeNext();
+        });
+    </script>
+@endif

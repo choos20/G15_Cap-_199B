@@ -10,7 +10,7 @@
             <div class="ph-notice" role="status">{{ session('status') }}</div>
         @endif
 
-        <x-dashboard-welcome class="ph-welcome-banner" />
+        <x-dashboard-welcome class="ph-welcome-banner" :typewriter="true" />
 
         <section class="ph-stats" aria-label="Your participation summary">
             <a class="ph-stat ph-amber" href="{{ route('participant.applications') }}">
