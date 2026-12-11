@@ -1,4 +1,4 @@
-@props(['user' => null, 'typewriter' => false])
+@props(['user' => null, 'typewriter' => true])
 
 @php
     $welcomeUser = $user ?? auth()->user();
