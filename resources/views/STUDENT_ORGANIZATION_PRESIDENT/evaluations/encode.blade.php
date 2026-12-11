@@ -87,9 +87,37 @@
         .en-question-edit textarea { min-height:70px; resize:vertical; }
         .en-question-edit-actions { display:flex; align-items:center; gap:10px; grid-column:1 / -1; }
         .en-btn-inline { width:auto; display:inline-flex; align-items:center; justify-content:center; padding:7px 10px; font-size:.82rem; }
-        .en-criteria-config { display:grid; gap:8px; margin:14px 0 20px; padding:14px; border:1px solid #dcebe4; border-radius:12px; background:#f8fcfa; }
-        .en-criteria-option { display:flex; align-items:flex-start; gap:9px; padding:8px 0; color:#334155; font-size:.88rem; }
-        .en-criteria-option input { margin-top:3px; accent-color:#0b6a4a; }
+        .en-questions { padding:18px; border-radius:10px; color:#17221d; }
+        .en-questions-header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+        .en-questions-title { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+        .en-questions-title h3 { margin:0; font-size:17px; color:#17221d; }
+        .en-question-count { font-size:12px; font-weight:500; color:#526158; white-space:nowrap; }
+        .en-questions-group { margin:5px 0 0; color:#526158; font-size:14px; }
+        .en-questions-lock { display:inline-flex; align-items:center; gap:5px; padding:4px 7px; border:1px solid #e1e5e2; border-radius:5px; background:#f5f6f5; color:#505b54; font-size:12px; white-space:nowrap; }
+        .en-questions-lock svg { width:13px; height:13px; flex:none; }
+        .en-questions-notice { margin:10px 0 0; font-size:13px; line-height:1.5; color:#526158; }
+        .en-questions-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; margin-top:16px; }
+        .en-questions-section { min-width:0; }
+        .en-questions-section h4 { display:flex; align-items:center; gap:8px; margin:0; padding-bottom:8px; border-bottom:1px solid #e5e9e6; font-size:14px; color:#17221d; }
+        .en-criteria-config { margin:0; padding:0; background:none; border:0; }
+        .en-criteria-option { display:grid; grid-template-columns:25px minmax(0,1fr) 18px; align-items:center; gap:8px; margin:0; padding:9px 0; border-bottom:1px solid #edf0ee; color:#17221d; font-size:14px; line-height:1.45; }
+        .en-criteria-option:last-of-type { border-bottom:0; }
+        .en-criteria-number { color:#6a756e; font-size:12px; font-variant-numeric:tabular-nums; }
+        .en-criteria-label { overflow-wrap:anywhere; }
+        .en-criteria-check { width:16px; height:16px; color:#0b6a4a; }
+        .en-criteria-option input { width:16px; height:16px; margin:0; accent-color:#0b6a4a; }
+        .en-question-empty { display:flex; align-items:center; gap:8px; margin:0; padding:14px 0; color:#647168; font-size:14px; }
+        .en-question-empty svg { width:18px; height:18px; flex:none; }
+        .en-questions .en-question-item { padding:9px 0; color:#17221d; align-items:flex-start; flex-wrap:wrap; overflow-wrap:anywhere; }
+        .en-questions .en-question-item > span { min-width:0; flex:1 1 180px; }
+        .en-questions .en-question-item b { font-weight:500; }
+        .en-questions .en-config { grid-template-columns:minmax(0,1fr); gap:10px; }
+        .en-questions .en-config > div { grid-column:1 !important; }
+        .en-questions .en-question-edit { grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; border-radius:6px; box-shadow:none; }
+        .en-questions input:not([type=checkbox]), .en-questions select, .en-questions textarea { box-sizing:border-box; max-width:100%; }
+        .en-questions .en-btn { border-radius:6px; }
+        @media (max-width:900px) { .en-questions-columns { grid-template-columns:minmax(0,1fr); gap:18px; } }
+        @media (max-width:480px) { .en-questions { padding:14px; } .en-questions-header { gap:8px; } }
         .en-evidence { margin-top:20px; padding-top:18px; border-top:1px solid #f1f5f9; }
         .en-evidence-box { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:13px; border:1px dashed #a7d9c1; border-radius:12px; background:#f8fcfa; }
         .en-evidence-box input { max-width:100%; color:#475569; font-size:.85rem; }
@@ -162,23 +190,31 @@
         </div>
     </div>
 
-    <div class="en-card" style="margin-bottom:18px">
-        <div class="en-card-head">
-            <h3>Rating questions &amp; additional questions</h3>
-            @if($questionsLocked)
-                <span class="en-scale">Locked because responses have been saved.</span>
-            @else
-                <span class="en-scale">Keep the defaults, remove any you do not need, or add more below.</span>
-            @endif
-        </div>
-        <div class="en-criteria-config">
+    <section class="en-card en-questions" style="margin-bottom:18px" aria-labelledby="evaluation-questions-title">
+        <div class="en-questions-header">
             <div>
-                <strong style="color:#0f172a">Default rating questions</strong>
-                <div class="en-scale" style="margin-top:3px">The default is five questions. This activity can use fewer or keep all five.</div>
+                <div class="en-questions-title">
+                    <h3 id="evaluation-questions-title">Evaluation Questions</h3>
+                    <span class="en-question-count"><span data-rating-count>{{ count($criteria) }}</span> rating questions</span>
+                </div>
+                <p class="en-questions-group">{{ $respondentTypes[$respondentType] }}</p>
             </div>
             @if($questionsLocked)
+                <span class="en-questions-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Locked</span>
+            @endif
+        </div>
+        <p class="en-questions-notice">{{ $questionsLocked ? 'Questions cannot be modified because evaluation responses have already been saved.' : 'Select the rating questions and add any additional questions before saving responses.' }}</p>
+        <div class="en-questions-columns">
+        <section class="en-questions-section" aria-labelledby="rating-questions-title">
+            <h4 id="rating-questions-title">Rating Questions <span class="en-question-count" data-rating-count>{{ count($criteria) }}</span></h4>
+        <div class="en-criteria-config">
+            @if($questionsLocked)
                 @foreach($criteria as $criterion)
-                    <div class="en-criteria-option"><span aria-hidden="true">✓</span><span>{{ $criterion->label }}</span></div>
+                    <div class="en-criteria-option">
+                        <span class="en-criteria-number" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
+                        <span class="en-criteria-label">{{ $criterion->label }}</span>
+                        <svg class="en-criteria-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" role="img" aria-label="Enabled"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                    </div>
                 @endforeach
             @else
                 <form method="POST" action="{{ route('evaluations.criteria.update', $announcement) }}">
@@ -186,14 +222,18 @@
                     <input type="hidden" name="respondent_type" value="{{ $respondentType }}">
                     @foreach($availableCriteria as $criterion)
                         <label class="en-criteria-option">
+                            <span class="en-criteria-number" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
+                            <span class="en-criteria-label">{{ $criterion->label }}</span>
                             <input type="checkbox" name="criteria[]" value="{{ $criterion->id }}" @checked(in_array((int) $criterion->id, $selectedCriterionIds, true))>
-                            <span>{{ $criterion->label }}</span>
                         </label>
                     @endforeach
                     <button type="submit" class="en-btn en-btn-ghost en-btn-inline" style="margin-top:6px">Save rating questions</button>
                 </form>
             @endif
         </div>
+        </section>
+        <section class="en-questions-section" aria-labelledby="additional-questions-title">
+            <h4 id="additional-questions-title">Additional Questions <span class="en-question-count">{{ count($customQuestions) }}</span></h4>
         @forelse($customQuestions as $question)
             <div class="en-question-item">
                 <span>
@@ -253,7 +293,7 @@
                 </form>
             @endunless
         @empty
-            <p style="color:#5b7067; font-size:.87rem">No additional questions for this respondent group.</p>
+            <p class="en-question-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1" stroke-linecap="round"/></svg>No additional questions.</p>
         @endforelse
         @unless($questionsLocked)
             <form method="POST" action="{{ route('evaluations.questions.store', $announcement) }}" style="margin-top:16px">
@@ -284,7 +324,9 @@
                 </div>
             </form>
         @endunless
-    </div>
+        </section>
+        </div>
+    </section>
 
     @if($savedResponses->isNotEmpty())
         <div class="en-card" style="margin-bottom:18px">
@@ -532,6 +574,15 @@
         }
 
         document.addEventListener('DOMContentLoaded', function () {
+            const criteriaChoices = document.querySelectorAll('.en-questions input[name="criteria[]"]');
+            if (criteriaChoices.length) {
+                const updateRatingCount = () => {
+                    const count = [...criteriaChoices].filter(input => input.checked).length;
+                    document.querySelectorAll('[data-rating-count]').forEach(label => { label.textContent = count; });
+                };
+                criteriaChoices.forEach(input => input.addEventListener('change', updateRatingCount));
+                updateRatingCount();
+            }
             const bindOptions = (type, options) => {
                 if (!type || !options) return;
                 const update = () => { options.hidden = type.value !== 'multiple_choice'; };
