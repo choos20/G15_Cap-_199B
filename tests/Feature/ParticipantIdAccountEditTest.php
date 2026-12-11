@@ -924,6 +924,68 @@ class ParticipantIdAccountEditTest extends TestCase
         }
     }
 
+    public function test_only_head_can_reassign_programs_and_matching_participant_profiles_move_together(): void
+    {
+        $program = DB::table('academic_programs')->where('code', 'BSIT')->first();
+        $old = DB::table('academic_departments')->where('id', $program->department_id)->first();
+        $new = DB::table('academic_departments')->where('code', 'CBA')->first();
+        $participant = User::factory()->create(['role' => 'participant', 'affiliation' => $old->code, 'program' => $program->code]);
+        $legacy = User::factory()->create(['role' => 'participant', 'affiliation' => $old->name, 'program' => $program->name]);
+        $other = User::factory()->create(['role' => 'participant', 'affiliation' => $old->code, 'program' => 'BSCE']);
+        $payload = ['name' => $program->name, 'is_active' => '1', 'department_id' => $new->id, 'original_department_id' => $old->id, 'confirm_reassignment' => '1', 'affected_participants' => 2];
+        foreach (['coordinator', 'celp_secretary'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]))
+                ->put(route('academic-catalog.update', ['programs', $program->id]), $payload)->assertForbidden();
+        }
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $this->actingAs($head)->put(route('academic-catalog.update', ['programs', $program->id]), $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('academic_programs', ['id' => $program->id, 'code' => 'BSIT', 'department_id' => $new->id]);
+        foreach ([$participant, $legacy] as $user) {
+            $this->assertDatabaseHas('users', ['id' => $user->id, 'affiliation' => 'CBA', 'program' => 'BSIT']);
+        }
+        $this->assertSame($old->code, $other->fresh()->affiliation);
+        $log = DB::table('audit_logs')->where('action', 'academic_catalog.program_reassigned')->first();
+        $this->assertNotNull($log);
+        $context = json_decode($log->context, true);
+        $this->assertSame($old->code, $context['from_college']);
+        $this->assertSame('CBA', $context['to_college']);
+        $this->assertSame(2, $context['affected_participants']);
+    }
+
+    public function test_reassignment_requires_confirmation_current_counts_and_an_active_destination(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $program = DB::table('academic_programs')->where('code', 'BSIT')->first();
+        $new = DB::table('academic_departments')->where('code', 'CBA')->first();
+        $payload = ['name' => $program->name, 'is_active' => '1', 'department_id' => $new->id];
+        $url = route('academic-catalog.update', ['programs', $program->id]);
+        $this->actingAs($head)->put($url, $payload)->assertSessionHasErrors('department_id');
+        $payload += ['confirm_reassignment' => '1', 'original_department_id' => $program->department_id, 'affected_participants' => 1];
+        $this->put($url, $payload)->assertSessionHasErrors('department_id');
+        $payload['affected_participants'] = 0;
+        DB::table('academic_departments')->where('id', $new->id)->update(['is_active' => false]);
+        $this->put($url, $payload)->assertSessionHasErrors('department_id');
+        $this->assertDatabaseHas('academic_programs', ['id' => $program->id, 'department_id' => $program->department_id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'academic_catalog.program_reassigned']);
+    }
+
+    public function test_archived_program_can_be_corrected_and_reactivated_without_creating_a_duplicate(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $program = DB::table('academic_programs')->where('code', 'BSIT')->first();
+        $new = DB::table('academic_departments')->where('code', 'CBA')->first();
+        DB::table('academic_programs')->where('id', $program->id)->update(['is_active' => false]);
+        $this->actingAs($head)->post(route('academic-catalog.store', 'programs'), ['code' => $program->code, 'name' => $program->name, 'department_id' => $new->id])
+            ->assertSessionHasErrors(['code', 'name']);
+        $this->assertStringContainsString('Archived Programs', session('errors')->first('code'));
+        $this->put(route('academic-catalog.update', ['programs', $program->id]), [
+            'name' => $program->name, 'is_active' => '1', 'department_id' => $new->id,
+            'confirm_reassignment' => '1', 'original_department_id' => $program->department_id, 'affected_participants' => 0,
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('academic_programs', ['id' => $program->id, 'department_id' => $new->id, 'is_active' => true]);
+        $this->assertSame(1, DB::table('academic_programs')->where('code', $program->code)->count());
+    }
+
     private function fakePng(int $width, int $height): UploadedFile
     {
         $row = "\0".str_repeat("\0", $width * 4);

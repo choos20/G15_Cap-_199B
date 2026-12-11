@@ -15,6 +15,7 @@
         $activePrograms = $programs->where('is_active', true)->where('department_active', true);
         $canManageLogos = auth()->user()?->role === 'celp_head';
         $catalogData = [
+            'canReassignPrograms' => auth()->user()?->role === 'celp_head',
             'departments' => $departments->values(),
             'programs' => $programs->values(),
             'initialTab' => $initialTab,
@@ -217,6 +218,9 @@
                     <input type="hidden" name="_method" value="PUT" disabled>
                     <input type="hidden" name="_catalog_kind" value="departments">
                     <input type="hidden" name="_catalog_id" value="">
+                    <input type="hidden" name="confirm_reassignment" value="0">
+                    <input type="hidden" name="original_department_id" value="">
+                    <input type="hidden" name="affected_participants" value="0">
 
                     <div class="ac-field" data-catalog-department-field hidden>
                         <label for="ac-department">College / department <span aria-hidden="true">*</span></label>

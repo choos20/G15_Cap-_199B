@@ -104,6 +104,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function updateReassignmentConfirmation() {
+        const entry = state.editing;
+        const destination = data.departments.find(item => String(item.id) === field('department_id').value);
+        const moving = isProgram() && entry && destination && String(entry.department_id) !== String(destination.id) && data.canReassignPrograms;
+        field('confirm_reassignment').value = moving ? '1' : '0';
+        field('original_department_id').value = entry?.department_id ?? '';
+        field('affected_participants').value = entry?.affected_participants ?? 0;
+        ['confirm', 'confirmTitle', 'confirmBody', 'confirmNote', 'confirmOk', 'confirmCancel', 'confirmTone'].forEach(key => delete form.dataset[key]);
+        if (!moving) return;
+        const previous = data.departments.find(item => String(item.id) === String(entry.department_id));
+        const count = Number(entry.affected_participants || 0);
+        form.dataset.confirm = '';
+        form.dataset.confirmTitle = `Move ${entry.code} from ${previous?.code || entry.department} to ${destination.code}?`;
+        form.dataset.confirmBody = `${count} matching participant ${count === 1 ? 'record will' : 'records will'} move to ${destination.code}. The program code and existing history will be preserved.`;
+        form.dataset.confirmNote = 'Only participant records currently matching this program and its previous college are updated. This change will be recorded in the audit trail.';
+        form.dataset.confirmOk = 'Confirm reassignment';
+        form.dataset.confirmCancel = 'Keep current college';
+        form.dataset.confirmTone = 'warning';
+    }
+
     function setEditor(entry = null, { focus = false, recovered = null } = {}) {
         state.editing = entry;
         const program = isProgram();
@@ -124,11 +144,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const entryDepartment = data.departments.find(item => String(item.id) === String(entry?.department_id));
             option.disabled = Boolean(option.value) && !isOn(option.dataset.active) && (!editing || option.value !== String(entryDepartment?.id));
         });
-        department.value = String(entry?.department_id ?? recovered?.department_id ?? '');
-        department.disabled = !program || editing;
-        department.required = program && !editing;
+        department.value = String(recovered?.department_id ?? entry?.department_id ?? '');
+        department.disabled = !program || (editing && !data.canReassignPrograms);
+        department.required = program && (!editing || data.canReassignPrograms);
         find('[data-catalog-department-field]').hidden = !program;
-        find('[data-catalog-department-help]').textContent = editing ? 'The college assignment is fixed to keep existing participant records consistent.' : 'Choose the college or department offering this program.';
+        find('[data-catalog-department-help]').textContent = editing
+            ? (data.canReassignPrograms ? 'CELP Head may correct the college assignment. Moving a program requires confirmation of affected participant records.' : 'Only CELP Head can change the college assignment.')
+            : 'Choose the college or department offering this program.';
         find('[data-catalog-editor-mode]').textContent = editing ? `EDITING ${entry.code}` : 'NEW ENTRY';
         find('[data-catalog-editor-title]').textContent = `${editing ? 'Edit' : 'Add'} ${noun}`;
         find('[data-catalog-editor-description]').textContent = editing ? 'Update the full name or availability, then save your changes.' : 'Add the short code and the full official name.';
@@ -147,6 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!recovered) input.removeAttribute('aria-invalid');
         });
         updateAvailabilityNote();
+        updateReassignmentConfirmation();
         updateSelection();
         if (focus) {
             const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -204,6 +227,7 @@ document.addEventListener('DOMContentLoaded', () => {
     find('[data-catalog-next]').addEventListener('click', () => { state.page += 1; renderRows(); });
     field('is_active').addEventListener('change', updateAvailabilityNote);
     field('department_id').addEventListener('change', updateAvailabilityNote);
+    field('department_id').addEventListener('change', updateReassignmentConfirmation);
     field('code').addEventListener('blur', () => { field('code').value = field('code').value.trim().toLocaleUpperCase(); });
     form.addEventListener('submit', () => {
         if (!window.ProjectLinkConfirm?.isConfirmed(form)) return;

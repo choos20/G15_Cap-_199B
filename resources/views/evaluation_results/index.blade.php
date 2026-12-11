@@ -217,6 +217,7 @@
     .er-table th { position:sticky; top:0; z-index:2; padding:11px 16px; color:#52665d; border-bottom:1px solid #dfeae5; background:#fff; font-size:.72rem; font-weight:850; letter-spacing:.04em; line-height:1.35; text-align:left; text-transform:uppercase; white-space:nowrap; vertical-align:middle; }
     .er-sort-link { display:inline-flex; align-items:center; flex-wrap:nowrap; gap:5px; max-width:100%; color:inherit; text-decoration:none; white-space:nowrap; }
     .er-sort-link:hover { color:#0b6a4a; }
+    .er-table .er-column-help { display:block; margin-top:5px; color:#64786e; font-size:12px; font-weight:400; letter-spacing:normal; line-height:1.4; text-transform:none; white-space:normal; }
     .er-sort-marker { color:#0b6a4a; font-size:.85rem; }
     .er-table td { padding:12px 16px; color:#243d33; border-bottom:1px solid #f0f4f2; font-size:.86rem; vertical-align:middle; }
     .er-table td:nth-child(1) { overflow:hidden; }
@@ -637,13 +638,13 @@
                             <th scope="col"><a class="er-sort-link" aria-label="Activity title" href="{{ $sortUrl('title') }}">Activity title <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('title') }}</span></a></th>
                             <th scope="col"><a class="er-sort-link" aria-label="Organizing office or organization" href="{{ $sortUrl('organization') }}">Organization <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('organization') }}</span></a></th>
                             <th scope="col"><a class="er-sort-link" aria-label="Activity date" href="{{ $sortUrl('date') }}">Date <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('date') }}</span></a></th>
-                            <th scope="col" aria-label="Eligible respondents" title="Eligible respondents">Eligible</th>
-                            <th scope="col"><a class="er-sort-link" aria-label="Responses" href="{{ $sortUrl('responses') }}">Responses <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('responses') }}</span></a></th>
-                            <th scope="col"><a class="er-sort-link" aria-label="Beneficiary response rate" title="Beneficiary responses divided by eligible beneficiaries" href="{{ $sortUrl('response_rate') }}">Response rate <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('response_rate') }}</span></a></th>
-                            <th scope="col"><a class="er-sort-link" aria-label="Average rating" href="{{ $sortUrl('average') }}">Rating <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('average') }}</span></a></th>
-                            <th scope="col"><a class="er-sort-link" aria-label="Status" href="{{ $sortUrl('status') }}">Status <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('status') }}</span></a></th>
-                            <th scope="col">Action</th>
-                            <th scope="col">Review</th>
+                            <th scope="col" title="Eligible beneficiaries">Eligible<span class="er-column-help">Beneficiaries</span></th>
+                            <th scope="col"><a class="er-sort-link" aria-label="Responses" href="{{ $sortUrl('responses') }}">Responses <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('responses') }}</span></a><span class="er-column-help">Recorded forms</span></th>
+                            <th scope="col"><a class="er-sort-link" aria-label="Beneficiary response rate" title="Beneficiary responses divided by eligible beneficiaries" href="{{ $sortUrl('response_rate') }}">Response rate <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('response_rate') }}</span></a><span class="er-column-help">Beneficiary coverage</span></th>
+                            <th scope="col"><a class="er-sort-link" aria-label="Average rating" href="{{ $sortUrl('average') }}">Rating <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('average') }}</span></a><span class="er-column-help">Average score / 5</span></th>
+                            <th scope="col"><a class="er-sort-link" aria-label="Status" href="{{ $sortUrl('status') }}">Status <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('status') }}</span></a><span class="er-column-help">Submission &amp; review</span></th>
+                            <th scope="col">Results<span class="er-column-help">Open evaluation</span></th>
+                            <th scope="col">Review actions<span class="er-column-help">Revision or acceptance</span></th>
                         </tr>
                     </thead>
                     <tbody>
