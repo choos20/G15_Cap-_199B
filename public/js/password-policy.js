@@ -10,6 +10,8 @@
         const form = input?.form;
         const confirmation = form?.querySelector('[data-password-confirmation]');
         const counter = policy.querySelector('[data-password-counter]');
+        const meter = policy.querySelector('[data-password-strength-meter]');
+        const strengthLabel = policy.querySelector('[data-password-strength-label]');
         const minLength = Number(policy.dataset.minLength || 8);
         const maxLength = Number(policy.dataset.maxLength || 64);
 
@@ -22,7 +24,7 @@
             lowercase: unicodeLowercase.test(value),
             number: unicodeNumber.test(value),
             symbol: unicodeSymbol.test(value),
-            'edge-space': !/^\s|\s$/u.test(value),
+            'edge-space': value !== '' && !/^\s|\s$/u.test(value),
         });
 
         const updateRule = (name, valid) => {
@@ -40,6 +42,18 @@
 
             if (counter) counter.textContent = `${valueLength}/${maxLength}`;
             Object.entries(result).forEach(([name, valid]) => updateRule(name, valid));
+
+            const score = value === ''
+                ? 0
+                : [result.length, result.uppercase && result.lowercase, result.number, result.symbol]
+                    .filter(Boolean).length;
+            if (meter) {
+                meter.dataset.score = String(score);
+                meter.setAttribute('aria-valuenow', String(score));
+            }
+            if (strengthLabel) {
+                strengthLabel.textContent = ['Start typing', 'Weak', 'Fair', 'Good', 'Strong'][score];
+            }
 
             const complete = Object.values(result).every(Boolean);
             input.setCustomValidity(value === '' || complete ? '' : `Use ${minLength}-${maxLength} characters with uppercase, lowercase, a number, and a special character.`);
