@@ -40,6 +40,7 @@ class AccountProfileUpdater
         $canChangeEmail = can_change_account_identity($actor, $user);
         $canChangeName = can_change_account_identity($actor, $user);
         $canChangeOrganizationProfile = $user->role !== 'participant';
+        $canChangeOrganizationLogo = in_array($user->role, User::ORGANIZATION_LOGO_ROLES, true);
         $editingAcademics = $user->role === 'participant'
             && $request->hasAny(array_merge(['academic_details'], AcademicCatalog::PROFILE_FIELDS));
 
@@ -80,11 +81,18 @@ class AccountProfileUpdater
                 ] : 'nullable|string|max:32',
                 'office_acronym' => in_array($user->role, User::OFFICE_ACCOUNT_ROLES, true)
                     ? 'nullable|string|max:32' : 'prohibited',
-                'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
-                'remove_org_logo' => 'nullable|boolean',
                 'org_description' => 'nullable|string|max:300',
             ];
         }
+        $rules += $canChangeOrganizationLogo
+            ? [
+                'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+                'remove_org_logo' => 'nullable|boolean',
+            ]
+            : [
+                'org_logo' => 'prohibited',
+                'remove_org_logo' => 'prohibited',
+            ];
         if ($editingAcademics) {
             $rules += app(AcademicCatalog::class)->rules($request->all(), $user);
         }
@@ -224,8 +232,8 @@ class AccountProfileUpdater
 
         $oldLogoPath = null;
         $newLogoPath = null;
-        $hasLogoData = $canChangeOrganizationProfile && Schema::hasColumn('users', 'org_logo_data');
-        if ($canChangeOrganizationProfile && $request->hasFile('org_logo')) {
+        $hasLogoData = $canChangeOrganizationLogo && Schema::hasColumn('users', 'org_logo_data');
+        if ($canChangeOrganizationLogo && $request->hasFile('org_logo')) {
             $oldLogoPath = $user->org_logo;
             if ($hasLogoData) {
                 $user->org_logo = null;
@@ -248,7 +256,7 @@ class AccountProfileUpdater
                 $user->org_logo = $newLogoPath;
                 $editableFields[] = 'org_logo';
             }
-        } elseif ($canChangeOrganizationProfile && $request->boolean('remove_org_logo')) {
+        } elseif ($canChangeOrganizationLogo && $request->boolean('remove_org_logo')) {
             $hasExistingLogo = filled($user->org_logo)
                 || ($hasLogoData && $user->org_logo_data !== null);
             if ($hasExistingLogo) {

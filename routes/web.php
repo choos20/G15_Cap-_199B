@@ -1216,6 +1216,7 @@ Route::middleware('auth')->group(function () {
         if (! can_edit_account($request->user(), $user)) {
             abort(403, 'Not allowed');
         }
+        abort_unless(in_array($user->role, User::ORGANIZATION_LOGO_ROLES, true), 403, 'Only project initiator accounts can have an organization logo.');
 
         if ($user->org_logo && ! preg_match('#^https?://#i', $user->org_logo) && Storage::disk('public')->exists($user->org_logo)) {
             Storage::disk('public')->delete($user->org_logo);
@@ -1580,7 +1581,10 @@ Route::middleware('auth')->group(function () {
                 Rule::requiredIf(fn () => in_array($request->input('role'), $organizationRoles, true)),
                 'nullable', 'string', 'max:255',
             ],
-            'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
+            'org_logo' => [
+                Rule::prohibitedIf(fn () => ! in_array($request->input('role'), User::ORGANIZATION_LOGO_ROLES, true)),
+                'nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048',
+            ],
             'org_description' => 'nullable|string|max:300',
             'org_acronym' => [
                 Rule::requiredIf(fn () => in_array($request->input('role'), ['student_org', 'college_department'], true)),
@@ -1663,7 +1667,7 @@ Route::middleware('auth')->group(function () {
         $orgLogoPath = null;
         $orgLogoData = null;
         $orgLogoMime = null;
-        if ($request->hasFile('org_logo')) {
+        if ($request->hasFile('org_logo') && in_array($request->input('role'), User::ORGANIZATION_LOGO_ROLES, true)) {
             if (Schema::hasColumn('users', 'org_logo_data')) {
                 $orgLogoData = User::imageDatabaseValue($request->file('org_logo')->get());
                 $orgLogoMime = $request->file('org_logo')->getMimeType();

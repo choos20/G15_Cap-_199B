@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $organization_name
  * @property string|null $office_acronym
  * @property string|null $org_logo
+ * @property string|null $org_logo_data
+ * @property string|null $org_logo_mime
  * @property string|null $profile_photo_path
  * @property string|null $org_description
  * @property string|null $id_number
@@ -46,6 +48,9 @@ class User extends Authenticatable
 
     /** Institutional offices whose accounts may display an optional unit acronym. */
     public const OFFICE_ACCOUNT_ROLES = ['celp_head', 'celp_secretary', 'coordinator', 'csa_director'];
+
+    /** Account roles that own an organization identity and may have a logo. */
+    public const ORGANIZATION_LOGO_ROLES = ['student_org', 'college_department'];
 
     /**
      * The attributes that are mass assignable.
@@ -317,10 +322,8 @@ class User extends Authenticatable
     /** Prefer a personal photo, then show an uploaded logo for affiliated accounts. */
     public function accountAvatarUrl(): ?string
     {
-        $logoRoles = array_merge(['student_org', 'college_department'], self::OFFICE_ACCOUNT_ROLES);
-
         return $this->profilePhotoUrl()
-            ?: (in_array($this->role, $logoRoles, true) ? $this->orgLogoUrl() : null);
+            ?: (in_array($this->role, self::ORGANIZATION_LOGO_ROLES, true) ? $this->orgLogoUrl() : null);
     }
 
     private function imageDataUrl(mixed $data, ?string $mime): string

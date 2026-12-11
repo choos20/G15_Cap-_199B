@@ -371,7 +371,7 @@
                         <div class="uf-subfilter" id="uf-participant-program" hidden>
                             <div class="uf-subfilter-title">Participant program</div>
                             @foreach($participantPrograms as $program)
-                                <label class="uf-opt uf-program-option" data-departments="{{ implode('|', $program['departments']) }}">
+                                <label class="uf-opt uf-program-option" data-departments="{{ implode('|', array_values((array) ($program['departments'] ?? []))) }}">
                                     <input type="checkbox" class="uf-program-check" value="{{ $program['key'] }}">
                                     <span>{{ $program['label'] }}</span>
                                     <span class="uf-opt-count">{{ $program['count'] }}</span>

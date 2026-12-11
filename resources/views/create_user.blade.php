@@ -121,7 +121,7 @@
                         <div class="hint">Use the office's short identifier. It will be saved in uppercase.</div>
                     </div>
                     <div class="cu-field" id="org-logo-field">
-                        <label for="org_logo">Organization / office logo <span style="color:#64748b;font-weight:500">(optional)</span></label>
+                        <label for="org_logo">Organization logo <span style="color:#64748b;font-weight:500">(optional)</span></label>
                         <input id="org_logo" type="file" name="org_logo" accept="image/*" style="display:none">
                         <div id="cu-logo-drop" class="cu-logo-drop">
                             <div class="cu-logo-preview" id="cu-logo-preview">🏢</div>
@@ -309,6 +309,7 @@
             const classField = document.getElementById('classification-field');
             const adminTitle = document.getElementById('cu-admin-title');
             const orgRoles = ['student_org', 'college_department'];
+            const logoRoles = @json(\App\Models\User::ORGANIZATION_LOGO_ROLES);
             const officeRoles = @json(\App\Models\User::OFFICE_ACCOUNT_ROLES);
 
             // Field labels and visibility per participant classification.
@@ -337,7 +338,7 @@
                 show(orgFields, isAffiliatedAccount);
                 show(orgAcronymField, orgRoles.includes(role));
                 show(officeAcronymField, isOffice);
-                show(orgLogoField, isAffiliatedAccount);
+                show(orgLogoField, logoRoles.includes(role));
                 show(orgDescriptionField, isOrg);
                 organizationNameInput.required = isAffiliatedAccount;
                 if (orgAcronymInput) orgAcronymInput.required = orgRoles.includes(role);

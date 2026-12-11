@@ -125,6 +125,7 @@
         const indicatorLabel = indicator?.querySelector('[data-change-indicator-label]');
         const submitSpinner = submit?.querySelector('[data-change-submit-spinner]');
         const submitLabel = submit?.querySelector('[data-change-submit-label]');
+        const savingLabel = submit?.dataset.changeSubmitSavingLabel || 'Saving changes...';
         if (!submit) return;
 
         const originals = form.dataset.changeBaseline === 'rendered'
@@ -140,9 +141,9 @@
             submit.setAttribute('aria-busy', saving ? 'true' : 'false');
             if (submitSpinner) submitSpinner.hidden = !saving;
             if (submitLabel) {
-                submitLabel.textContent = saving ? 'Saving changes...' : originalLabel;
+                submitLabel.textContent = saving ? savingLabel : originalLabel;
             } else {
-                submit.textContent = saving ? 'Saving changes...' : originalLabel;
+                submit.textContent = saving ? savingLabel : originalLabel;
             }
         };
 

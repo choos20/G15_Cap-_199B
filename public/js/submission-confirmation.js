@@ -212,6 +212,56 @@
         });
     };
 
+    // Browser Back does not produce a click event, so it used to bypass the
+    // branded leave dialog and fall through to the unstyleable beforeunload
+    // prompt. Add a same-URL history guard only after this form becomes dirty.
+    const navigationForm = document.querySelector('form[data-confirm-navigation]');
+    const navigationGuardKey = 'projectLinkNavigationGuard';
+    const navigationBaseKey = 'projectLinkNavigationBase';
+    let navigationGuardActive = false;
+
+    const historyState = () => history.state && typeof history.state === 'object' ? history.state : {};
+    const isNavigationGuardState = (state) => Boolean(state?.[navigationGuardKey]);
+    const isNavigationBaseState = (state) => Boolean(state?.[navigationBaseKey]);
+
+    const armNavigationHistoryGuard = () => {
+        if (!navigationForm || navigationGuardActive || allowUnload || !isDirty(navigationForm)) return;
+
+        history.replaceState({...historyState(), [navigationBaseKey]: true}, '', location.href);
+        history.pushState({...historyState(), [navigationGuardKey]: true}, '', location.href);
+        navigationGuardActive = true;
+    };
+
+    const restoreNavigationHistoryGuard = () => {
+        if (!navigationForm || !navigationGuardActive || isNavigationGuardState(history.state)) return;
+
+        history.pushState({...historyState(), [navigationGuardKey]: true}, '', location.href);
+    };
+
+    if (navigationForm) {
+        navigationForm.addEventListener('input', armNavigationHistoryGuard);
+        navigationForm.addEventListener('change', armNavigationHistoryGuard);
+        window.addEventListener('popstate', event => {
+            if (!navigationGuardActive || allowUnload || !isNavigationBaseState(event.state)) return;
+
+            if (!isDirty(navigationForm)) {
+                navigationGuardActive = false;
+                history.back();
+                return;
+            }
+
+            const data = navigationForm.dataset;
+            open({historyBack: true}, {
+                confirmTitle: data.confirmNavigationTitle || data.confirmTitle || 'Leave this page?',
+                confirmBody: data.confirmNavigationBody || data.confirmBody || 'You have unsaved changes. If you leave now, they will be lost.',
+                confirmTone: data.confirmNavigationTone || data.confirmTone || 'danger',
+                confirmNote: data.confirmNavigationNote,
+                confirmOk: data.confirmNavigationOk || data.confirmOk || 'Leave page',
+                confirmCancel: data.confirmNavigationCancel || data.confirmCancel || 'Keep editing',
+            });
+        });
+    }
+
     document.addEventListener('click', event => {
         if (!(event.target instanceof Element) || event.defaultPrevented) return;
         const trigger = event.target.closest('a[data-confirm]');
@@ -278,7 +328,11 @@
     confirm.addEventListener('click', () => {
         if (!pending || pending.processing || confirm.disabled) return;
         const request = dismiss(true);
-        if (request.href) {
+        if (request.historyBack) {
+            allowUnload = true;
+            navigationGuardActive = false;
+            window.history.back();
+        } else if (request.href) {
             allowUnload = true;
             window.location.assign(request.href);
         } else if (request.form) {
@@ -292,15 +346,22 @@
             }
         }
     });
-    cancel.addEventListener('click', () => dismiss());
+    const cancelPending = () => {
+        const request = pending;
+        dismiss();
+        if (request?.historyBack || (navigationGuardActive && !isNavigationGuardState(history.state) && isDirty(navigationForm))) {
+            restoreNavigationHistoryGuard();
+        }
+    };
+    cancel.addEventListener('click', cancelPending);
     dialog.addEventListener('click', event => {
         if (event.target === dialog && !dialog.classList.contains('is-danger')) dismiss();
     });
-    dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); cancelPending(); });
     dialog.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             event.preventDefault();
-            dismiss();
+            cancelPending();
             return;
         }
         if (event.key === 'Tab' && dialog.classList.contains('is-danger')) {

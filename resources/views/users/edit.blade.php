@@ -6,9 +6,10 @@
 @section('content')
     @php
         $isOfficeAccount = in_array($user->role, \App\Models\User::OFFICE_ACCOUNT_ROLES, true);
+        $canChangeOrganizationLogo = in_array($user->role, \App\Models\User::ORGANIZATION_LOGO_ROLES, true);
         $canManageProfilePhoto = auth()->user()->role === 'celp_head' && $user->id !== auth()->id();
         $userProfilePhotoUrl = $user->profilePhotoUrl();
-        $changeOriginals = ['remove_org_logo' => '0'];
+        $changeOriginals = $canChangeOrganizationLogo ? ['remove_org_logo' => '0'] : [];
         if ($canChangeName) {
             $changeOriginals += [
                 'first_name' => $user->first_name ?: $user->name,
@@ -183,12 +184,12 @@
           data-confirm-navigation
           data-confirm-navigation-title="Leave profile editing?"
           data-confirm-navigation-body="You have unsaved changes. If you leave now, they will be lost."
-          data-confirm-navigation-ok="Discard changes"
-          data-confirm-navigation-cancel="Keep editing"
+          data-confirm-navigation-ok="Discard Changes"
+          data-confirm-navigation-cancel="Keep Editing"
           data-confirm-navigation-tone="danger"
           @if($user->role === 'participant' && $canEditAcademics) data-participant-academics data-participant-account="1" @endif>
         @csrf
-        <input type="hidden" name="remove_org_logo" id="cu-remove-org-logo" value="0">
+        @if($canChangeOrganizationLogo)<input type="hidden" name="remove_org_logo" id="cu-remove-org-logo" value="0">@endif
         <input type="hidden" name="_profile_version" value="{{ old('_profile_version', $user->updated_at?->toISOString()) }}" data-change-ignore>
 
         <div class="card cu-form-card">
@@ -350,6 +351,7 @@
                     </div>
                 @endif
 
+                @if($canChangeOrganizationLogo)
                 <div class="cu-field" style="margin-top:18px">
                     <label for="org_logo">Organization logo</label>
                     <input id="org_logo" type="file" name="org_logo" accept="image/*" style="display:none">
@@ -372,6 +374,7 @@
                         </button>
                     @endif
                 </div>
+                @endif
 
                 <div class="cu-field" style="margin-top:18px">
                     <label for="org_description">Description</label>
@@ -383,7 +386,7 @@
 
             <div class="cu-actions">
                 <span class="cu-unsaved-indicator" data-change-indicator hidden aria-live="polite">You have unsaved changes</span>
-                <button type="submit" class="cu-btn-primary" data-change-submit disabled>
+                <button type="submit" class="cu-btn-primary" data-change-submit disabled data-change-submit-saving-label="Saving changes...">
                     <span class="cu-btn-spinner" data-change-submit-spinner hidden aria-hidden="true"></span>
                     <span data-change-submit-label>Save changes</span>
                 </button>
