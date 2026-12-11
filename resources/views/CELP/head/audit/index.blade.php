@@ -58,24 +58,6 @@
     @endphp
 
     <style>
-        .al-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
-        .al-search { display:flex; flex:1 1 360px; align-items:center; gap:8px; min-width:220px; padding:8px 14px; border:1px solid #e2e8f0; border-radius:999px; background:#fff; }
-        .al-search input { border:none; outline:none; font:inherit; font-size:.92rem; width:100%; background:transparent; color:#0f172a; }
-        .al-filter { position:relative; flex:0 0 auto; }
-        .al-filter summary { display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:8px 13px; border:1px solid #0b6a4a; border-radius:9px; background:#fff; color:#0b6a4a; font-size:.84rem; font-weight:800; cursor:pointer; list-style:none; }
-        .al-filter summary::-webkit-details-marker { display:none; }
-        .al-filter summary:hover, .al-filter[open] summary { background:#ecfdf5; }
-        .al-filter-menu { position:absolute; top:calc(100% + 8px); right:0; z-index:30; width:min(310px,calc(100vw - 30px)); padding:14px; border:1px solid #dce5e0; border-radius:14px; background:#fff; box-shadow:0 16px 34px rgba(15,23,42,.14); }
-        .al-filter-menu fieldset { display:grid; gap:6px; margin:0; padding:0; border:0; }
-        .al-filter-menu legend { margin-bottom:5px; color:#52665d; font-size:.7rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
-        .al-filter-option { display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:9px; color:#334155; font-size:.84rem; cursor:pointer; }
-        .al-filter-option:hover, .al-filter-option:focus-within { background:#f4faf7; }
-        .al-filter-option input { accent-color:#0b6a4a; }
-        .al-filter-option-copy { display:flex; flex:1; align-items:center; justify-content:space-between; gap:12px; }
-        .al-filter-option input:checked + .al-filter-option-copy { color:#0b6a4a; font-weight:800; }
-        .al-filter-count { color:#64746c; font-variant-numeric:tabular-nums; }
-        .al-filter-option input:checked + .al-filter-option-copy .al-filter-count { color:#0b6a4a; }
-        .al-filter-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid #e8efeb; }
         .al-filter-reset, .al-filter-apply { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:7px 12px; border-radius:8px; font:inherit; font-size:.8rem; font-weight:800; text-decoration:none; cursor:pointer; }
         .al-filter-reset { border:1px solid #cbd5e1; background:#fff; color:#475569; }
         .al-filter-reset:hover { background:#f8fafc; }
@@ -85,15 +67,21 @@
 
         .al-table-panel { min-width:0; max-width:100%; overflow:hidden; padding:0; }
         .al-table-wrap { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
-        .al-table { width:100%; min-width:1640px; table-layout:fixed; border-collapse:collapse; text-align:left; }
+        .al-table { width:100%; min-width:1640px; table-layout:fixed; border-collapse:collapse; text-align:left; font-family:var(--font-sans); }
         .al-table col:nth-child(1) { width:12%; }
         .al-table col:nth-child(2) { width:9%; }
         .al-table col:nth-child(3) { width:23%; }
         .al-table col:nth-child(4) { width:16%; }
         .al-table col:nth-child(5) { width:14%; }
         .al-table col:nth-child(6) { width:26%; }
-        .al-table th { padding:12px 16px; border-bottom:1px solid #e5ebe8; background:#f8faf9; color:#52665d; font-size:.7rem; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; }
-        .al-table td { padding:14px 16px; border-bottom:1px solid #eef2f0; color:#334155; vertical-align:top; font-size:.84rem; }
+        .al-table th { padding:12px 16px; border-bottom:1px solid #e5ebe8; background:#f8faf9; color:#52665d; font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; }
+        .al-table td { padding:14px 16px; border-bottom:1px solid #eef2f0; color:#334155; vertical-align:top; font-size:14px; font-weight:400; }
+        /* Scoped overrides for the shared content typography's minimum sizes. */
+        .content .al-table th { font-size:12px !important; }
+        .content .al-table td { font-size:14px !important; }
+        .al-table small, .al-table .al-action-key, .al-table .al-action, .al-table .al-category,
+        .al-table .al-detail, .al-table .al-detail-item, .content .al-table dt, .content .al-table dd { font-size:12px !important; }
+        .al-table .al-action, .al-table .al-category, .al-table .al-detail dt { font-weight:600; }
         .al-table tbody tr:last-child td { border-bottom:0; }
         .al-table tbody tr:hover { background:#fbfdfc; }
         .al-when { width:150px; color:#52665d; line-height:1.45; }
@@ -104,8 +92,7 @@
         .al-summary { margin-top:6px; color:#0f172a; line-height:1.45; }
         .al-category { display:inline-flex; padding:4px 8px; border:1px solid #dce8e1; border-radius:999px; background:#f4faf7; color:#0b6a4a; font-size:.7rem; font-weight:800; white-space:nowrap; }
         .al-target { width:180px; color:#334155; line-height:1.45; }
-        .al-target strong { display:block; color:#0f172a; font-weight:700; }
-        .al-target small { display:block; margin-top:4px; color:#718079; font-size:.74rem; }
+        .al-target-name { color:#0f172a; font-weight:400; }
         .al-actor strong { display:block; color:#0f172a; font-weight:700; }
         .al-actor small { display:block; margin-top:3px; color:#52665d; font-size:.76rem; }
         .al-details { display:flex; flex-wrap:wrap; gap:6px; margin:0; }
@@ -134,58 +121,71 @@
         .al-cell-scroll:focus-visible, .al-table-wrap:focus-visible { outline:2px solid #0b6a4a; outline-offset:-2px; }
         .al-empty { display:grid; justify-items:center; gap:10px; padding:48px; color:#52665d; text-align:center; }
         .al-empty svg { color:#0b6a4a; }
-        @media (max-width:720px) {
-            .al-toolbar { align-items:stretch; }
-            .al-search { flex-basis:100%; width:100%; }
-            .al-filter { margin-left:0; }
-            .al-count { margin-left:auto; }
+        .al-toolbar { display:grid; grid-template-columns:minmax(220px,1.5fr) repeat(4,minmax(145px,1fr)); align-items:end; gap:12px; padding:16px; border:1px solid #e5e7eb; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
+        .al-field { min-width:0; }
+        .al-field label { display:block; margin-bottom:6px; color:#52665d; font-size:.75rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+        .al-field input, .al-field select { display:block; box-sizing:border-box; width:100%; min-width:0; min-height:42px; padding:9px 10px; border:1px solid #dbe3ea; border-radius:9px; background:#fff; color:#0f172a; font:inherit; font-size:14px; }
+        .al-field input:focus-visible, .al-field select:focus-visible, .al-filter-reset:focus-visible, .al-filter-apply:focus-visible { outline:2px solid #0b6a4a; outline-offset:2px; }
+        .al-toolbar-actions { grid-column:1 / -1; display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+        .al-toolbar-actions .al-filter-apply, .al-toolbar-actions .al-filter-reset { min-height:42px; padding:9px 16px; }
+        .al-filter-error { margin:0 0 16px; padding:12px 16px; border:1px solid #fecaca; border-radius:10px; background:#fff1f2; color:#991b1b; }
+        @media (max-width:1200px) { .al-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); } .al-field-search { grid-column:1 / -1; } }
+        @media (max-width:600px) {
+            .al-toolbar { grid-template-columns:minmax(0,1fr); }
         }
     </style>
 
     @include('partials.audit_navigation')
 
-    <form method="GET" action="{{ route('audit.index') }}" class="al-toolbar">
-        <div class="al-search">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#5b7067" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#5b7067" stroke-width="2" stroke-linecap="round"/></svg>
-            <input type="search" name="q" value="{{ $term }}" placeholder="Search action, person, or subject..." aria-label="Search audit log">
+    @if($errors->any())
+        <div class="al-filter-error" role="alert">
+            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
         </div>
+    @endif
 
-        <details class="al-filter">
-            <summary>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16l-6.3 7.2v5.3l-3.4 1.5v-6.8L4 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-                Filter
-            </summary>
-            <div class="al-filter-menu">
-                <fieldset>
-                    <legend>Category</legend>
-                    <label class="al-filter-option">
-                        <input type="radio" name="scope" value="" @checked($scope === null)>
-                        <span class="al-filter-option-copy"><span>All</span><span class="al-filter-count">{{ $totalEntries }}</span></span>
-                    </label>
-                    @foreach(['account' => 'Accounts', 'project' => 'Projects', 'workflow' => 'Workflow assignments', 'other' => 'Other'] as $scopeKey => $scopeLabel)
-                        <label class="al-filter-option">
-                            <input type="radio" name="scope" value="{{ $scopeKey }}" @checked($scope === $scopeKey)>
-                            <span class="al-filter-option-copy"><span>{{ $scopeLabel }}</span><span class="al-filter-count">{{ $scopeCounts[$scopeKey] }}</span></span>
-                        </label>
-                    @endforeach
-                </fieldset>
-                <div class="al-filter-actions">
-                    <a class="al-filter-reset" href="{{ route('audit.index') }}">Reset</a>
-                    <button class="al-filter-apply" type="submit">Apply</button>
-                </div>
-            </div>
-        </details>
-
-        <span class="al-count">
+    <form method="GET" action="{{ route('audit.index') }}" class="al-toolbar">
+        <div class="al-field al-field-search">
+            <label for="audit-q">Search</label>
+            <input id="audit-q" type="search" name="q" value="{{ old('q', $term) }}" maxlength="255" placeholder="Action, person, or subject...">
+        </div>
+        <div class="al-field">
+            <label for="audit-role">Performed by role</label>
+            <select id="audit-role" name="role">
+                <option value="">All roles</option>
+                @foreach($roleOptions as $option)<option value="{{ $option }}" @selected(old('role', $role) === $option)>{{ role_label($option) }}</option>@endforeach
+            </select>
+        </div>
+        <div class="al-field">
+            <label for="audit-category">Category</label>
+            <select id="audit-category" name="scope">
+                <option value="">All categories</option>
+                @foreach(['account' => 'Accounts', 'project' => 'Projects', 'workflow' => 'Workflow assignments', 'other' => 'Other'] as $scopeKey => $scopeLabel)
+                    <option value="{{ $scopeKey }}" @selected(old('scope', $scope) === $scopeKey)>{{ $scopeLabel }} ({{ $scopeCounts[$scopeKey] }})</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="al-field">
+            <label for="audit-from">From</label>
+            <input id="audit-from" class="pl-date-control" type="date" name="from" value="{{ old('from', $from) }}">
+        </div>
+        <div class="al-field">
+            <label for="audit-to">To</label>
+            <input id="audit-to" class="pl-date-control" type="date" name="to" value="{{ old('to', $to) }}">
+        </div>
+        <div class="al-toolbar-actions">
+            <button class="al-filter-apply" type="submit">Apply filters</button>
+            <a class="al-filter-reset" href="{{ route('audit.index') }}">Reset</a>
+            <span class="al-count" role="status">
             {{ $entries->total() }} {{ \Illuminate\Support\Str::plural('entry', $entries->total()) }}
-        </span>
+            </span>
+        </div>
     </form>
 
     <div class="card al-table-panel">
         @if($entries->isEmpty())
             <div class="al-empty">
                 <x-ui-icon name="clipboard" :size="30" />
-                @if($term !== '' || $scope)
+                @if($term !== '' || $scope || $role !== '' || $from !== '' || $to !== '')
                     No entries match this search or filter.
                 @else
                     Nothing has been recorded yet. Account and review actions will appear here as they happen.
@@ -256,8 +256,7 @@
                                 </td>
                                 <td class="al-target">
                                     <div class="al-cell-scroll" tabindex="0" role="region" aria-label="Full target or subject"><div class="al-cell-flow">
-                                    <strong>{{ $target }}</strong>
-                                    @if($entry->subject_id)<small>ID {{ $entry->subject_id }}</small>@endif
+                                    <span class="al-target-name">{{ $target }}</span>
                                     </div></div>
                                 </td>
                                 <td class="al-actor">

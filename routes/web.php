@@ -1124,12 +1124,27 @@ Route::middleware('auth')->group(function () {
         }
 
         $allowedScopes = ['account', 'project', 'workflow', 'other'];
-        $scope = $request->query('scope');
-        $scope = in_array($scope, $allowedScopes, true) ? $scope : null;
-        $term = trim((string) $request->query('q', ''));
+        $roleOptions = LoginActivityAccess::ALL_ROLES;
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'scope' => ['nullable', Rule::in($allowedScopes)],
+            'role' => ['nullable', Rule::in($roleOptions)],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => array_merge(['nullable', 'date_format:Y-m-d'], $request->filled('from') ? ['after_or_equal:from'] : []),
+        ], [
+            'to.after_or_equal' => 'The To date must be on or after the From date.',
+        ]);
+        $scope = $filters['scope'] ?? null;
+        $term = trim($filters['q'] ?? '');
+        $role = $filters['role'] ?? '';
+        $from = $filters['from'] ?? '';
+        $to = $filters['to'] ?? '';
 
         $entries = AuditLog::query()
             ->with('actor')
+            ->when($role !== '', fn ($query) => $query->where('actor_role', $role))
+            ->when($from !== '', fn ($query) => $query->whereDate('created_at', '>=', $from))
+            ->when($to !== '', fn ($query) => $query->whereDate('created_at', '<=', $to))
             ->when($scope, function ($q) use ($scope) {
                 if ($scope === 'other') {
                     $q->where(function ($inner) {
@@ -1147,11 +1162,13 @@ Route::middleware('auth')->group(function () {
                 $needle = '%'.mb_strtolower($term).'%';
                 $q->where(function ($inner) use ($needle) {
                     $inner->whereRaw('LOWER(summary) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(action) LIKE ?', [$needle])
                         ->orWhereRaw('LOWER(actor_name) LIKE ?', [$needle])
                         ->orWhereRaw('LOWER(COALESCE(subject_label, \'\')) LIKE ?', [$needle]);
                 });
             })
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 
@@ -1169,6 +1186,10 @@ Route::middleware('auth')->group(function () {
             'term' => $term,
             'scopeCounts' => $scopeCounts,
             'totalEntries' => $totalEntries,
+            'roleOptions' => $roleOptions,
+            'role' => $role,
+            'from' => $from,
+            'to' => $to,
         ]);
     })->name('audit.index');
 
