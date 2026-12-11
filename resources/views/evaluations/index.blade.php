@@ -8,8 +8,9 @@
         $statusMeta = [
             'not_started' => ['Not started', '#f1f5f9', '#475569'],
             'encoding' => ['Encoding in progress', '#fffbeb', '#92400e'],
-            'correction' => ['Reopened for correction', '#fff7ed', '#9a3412'],
-            'submitted' => ['Submitted', '#ecfdf5', '#065f46'],
+            'correction' => ['For revision', '#fff7ed', '#9a3412'],
+            'submitted' => ['Submitted — awaiting review', '#eff6ff', '#1d4ed8'],
+            'completed' => ['Completed', '#ecfdf5', '#065f46'],
         ];
     @endphp
 
@@ -110,9 +111,13 @@
                                     <span style="color:#5b7067">None yet</span>
                                 @endif
                             </td>
-                            <td><span class="ev-pill" style="background:{{ $bg }}; color:{{ $color }}">{{ $label }}</span></td>
+                            <td><span class="ev-pill" style="background:{{ $bg }}; color:{{ $color }}">{{ $label }}</span>
+                                @if($evaluation?->isCompleted())
+                                    <small style="display:block;margin-top:5px">Reviewed and accepted by {{ $evaluation->reviewer?->name ?? 'CELP reviewer' }} on {{ $evaluation->completed_at->timezone(config('app.display_timezone', 'Asia/Manila'))->format('j M Y, g:i A') }}.</small>
+                                @endif
+                            </td>
                             <td style="text-align:right">
-                                @if($state === 'submitted')
+                                @if(in_array($state, ['submitted', 'completed']))
                                     <a href="{{ route('evaluations.summary', $activity) }}" class="ev-act">View summary</a>
                                 @elseif(! $canEncode)
                                     @if($encoded > 0)

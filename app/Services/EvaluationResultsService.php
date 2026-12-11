@@ -452,7 +452,7 @@ class EvaluationResultsService
 
         return [
             'totalActivities' => $totalActivities,
-            'evaluatedActivities' => $statusCounts['encoding'] + $statusCounts['correction'] + $statusCounts['submitted'],
+            'evaluatedActivities' => $statusCounts['encoding'] + $statusCounts['correction'] + $statusCounts['submitted'] + $statusCounts['completed'],
             'responseCount' => array_sum($responseCounts),
             'beneficiaryResponseCount' => $beneficiaryResponses,
             'implementerResponseCount' => $implementerResponses,
@@ -463,8 +463,8 @@ class EvaluationResultsService
             'responseRate' => $this->responseRate($responseRateNumerator, $eligibleRespondents !== null ? (int) $eligibleRespondents : null),
             'responseRateLabel' => 'Beneficiary response rate',
             'responseRateExceededActivities' => $responseRateExceededActivities,
-            'completedEvaluations' => $statusCounts['submitted'],
-            'pendingEvaluations' => $totalActivities - $statusCounts['submitted'],
+            'completedEvaluations' => $statusCounts['completed'],
+            'pendingEvaluations' => $totalActivities - $statusCounts['completed'],
             'statusCounts' => $statusCounts,
             'criterionAverages' => $this->criterionAverages($evaluations->pluck('id'), null),
             'ratingDistribution' => $this->ratingDistribution($ratingQuery),
@@ -809,7 +809,11 @@ class EvaluationResultsService
                 $query->orderByRaw($averageSql." {$direction}", $averageBindings);
                 break;
             case 'status':
-                $statusSql = 'CASE
+                $statusSql = 'CASE';
+                if (Schema::hasColumn('evaluations', 'completed_at')) {
+                    $statusSql .= ' WHEN EXISTS (SELECT 1 FROM evaluations AS completed_evaluations WHERE completed_evaluations.announcement_id = announcements.id AND completed_evaluations.completed_at IS NOT NULL) THEN 4';
+                }
+                $statusSql .= '
                     WHEN EXISTS (
                         SELECT 1 FROM evaluations AS order_status_evaluations
                         WHERE order_status_evaluations.announcement_id = announcements.id
@@ -889,7 +893,15 @@ class EvaluationResultsService
     private function applyStatusFilter(Builder $query, ?string $status): void
     {
         match ($status) {
-            'submitted' => $query->whereHas('evaluation', fn (Builder $evaluation) => $evaluation->whereNotNull('submitted_at')),
+            'submitted' => $query->whereHas('evaluation', function (Builder $evaluation): void {
+                $evaluation->whereNotNull('submitted_at');
+                if (Schema::hasColumn('evaluations', 'completed_at')) {
+                    $evaluation->whereNull('completed_at');
+                }
+            }),
+            'completed' => Schema::hasColumn('evaluations', 'completed_at')
+                ? $query->whereHas('evaluation', fn (Builder $evaluation) => $evaluation->whereNotNull('completed_at'))
+                : $query->whereRaw('1 = 0'),
             'correction' => $this->correctionColumnAvailable()
                 ? $query->whereHas('evaluation', fn (Builder $evaluation) => $evaluation
                     ->whereNull('submitted_at')

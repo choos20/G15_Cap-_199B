@@ -104,33 +104,19 @@
                style="margin-left:auto; padding:10px 16px; border-radius:12px; background:#0b6a4a; color:#fff; font-weight:700; text-decoration:none; font-size:0.9rem">
                 Continue encoding
             </a>
-        @elseif($canEncode && $evaluation->isSubmitted())
+        @elseif($canEncode && $evaluation->isSubmitted() && ! $evaluation->isCompleted())
             <a href="#reopen-form"
                class="su-primary-button"
                style="margin-left:auto; padding:10px 16px; border-radius:12px; background:#0b6a4a; color:#fff; font-weight:700; text-decoration:none; font-size:0.9rem">
                 Edit submitted evaluation
             </a>
         @endif
-        @if($canReturnForCorrection)
-            <details class="su-review-return" @if($errors->has('reason')) open @endif>
-                <summary>Return for correction</summary>
-                <div class="su-review-return__body">
-                    <h3>Return evaluation for correction</h3>
-                    <p>The initiator will keep the existing responses, correct the errors, and resubmit the evaluation.</p>
-                    <form method="POST" action="{{ route('evaluations.return_for_correction', $announcement) }}" class="su-review-return__form">
-                        @csrf
-                        <label for="reviewer-correction-reason">Correction message <span style="color:#b45309" aria-hidden="true">*</span></label>
-                        <textarea id="reviewer-correction-reason" name="reason" required maxlength="500" placeholder="Tell the initiator exactly what needs to be corrected.">{{ old('reason') }}</textarea>
-                        <div class="su-review-return__actions">
-                            <button type="submit">Return evaluation</button>
-                        </div>
-                    </form>
-                </div>
-            </details>
+        @if(in_array(auth()->user()->role, \App\Services\EvaluationResultsService::AUTHORIZED_ROLES, true))
+            @include('partials.evaluation_review_actions', ['reviewActivity' => $announcement, 'reviewEvaluation' => $evaluation])
         @endif
     </div>
 
-    @if($canEncode && $evaluation->isSubmitted())
+    @if($canEncode && $evaluation->isSubmitted() && ! $evaluation->isCompleted())
         <div id="reopen-form" class="su-card su-correction-panel" role="region" aria-labelledby="reopen-title">
             <div class="su-correction-header">
                 <div>
@@ -156,6 +142,14 @@
         </div>
     @endif
 
+    @if($evaluation->isCompleted())
+        <div class="su-note" role="status">
+            <strong>Completed — reviewed and accepted.</strong>
+            Reviewed and accepted by {{ $evaluation->reviewer?->name ?? 'CELP reviewer' }} on {{ $evaluation->completed_at->timezone(config('app.display_timezone', 'Asia/Manila'))->format('j M Y, g:i A') }}.
+        </div>
+    @elseif($evaluation->isSubmitted())
+        <div class="su-note" role="status">Submitted — awaiting CELP review.</div>
+    @endif
     @if($evaluation->correction_in_progress)
         @if($canEncode && $latestCorrectionRequest)
             <div class="su-note su-correction-request" role="alert">
@@ -379,7 +373,7 @@
             <div class="su-collapsible__body">
             @foreach($history as $event)
                 <div style="padding:10px 0;border-bottom:1px solid #e2e8f0;color:#475569">
-                    <strong>{{ ucfirst($event->action) }}</strong> by {{ $event->user->name ?? 'Unavailable user' }} · {{ $event->created_at->timezone(config('app.display_timezone', 'Asia/Manila'))->format('j M Y, g:i A') }}
+                    <strong>{{ \Illuminate\Support\Str::headline($event->action) }}</strong> by {{ $event->user->name ?? 'Unavailable user' }} · {{ $event->created_at->timezone(config('app.display_timezone', 'Asia/Manila'))->format('j M Y, g:i A') }}
                     · {{ $event->beneficiary_count }} beneficiary, {{ $event->implementer_count }} volunteer / implementer forms
                     @if($event->reason)<div>Reason: {{ $event->reason }}</div>@endif
                 </div>
@@ -411,4 +405,7 @@
             });
         });
     </script>
+@if(in_array(auth()->user()->role, \App\Services\EvaluationResultsService::AUTHORIZED_ROLES, true))
+    @include('partials.evaluation_revision_dialog')
+@endif
 @endsection

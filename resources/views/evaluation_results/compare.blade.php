@@ -10,6 +10,7 @@
         'not_started' => ['#f1f5f9', '#475569'],
         'encoding' => ['#fffbeb', '#92400e'],
         'correction' => ['#fff7ed', '#9a3412'],
+        'completed' => ['#ecfdf5', '#065f46'],
         'submitted' => ['#ecfdf5', '#065f46'],
     ];
 @endphp

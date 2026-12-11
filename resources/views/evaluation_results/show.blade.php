@@ -7,8 +7,9 @@
     $statusMeta = [
         'not_started' => ['Not started', '#f1f5f9', '#475569'],
         'encoding' => ['Encoding in progress', '#fffbeb', '#92400e'],
-        'correction' => ['Reopened for correction', '#fff7ed', '#9a3412'],
-        'submitted' => ['Submitted', '#ecfdf5', '#065f46'],
+        'correction' => ['For revision', '#fff7ed', '#9a3412'],
+        'submitted' => ['Submitted — awaiting review', '#eff6ff', '#1d4ed8'],
+        'completed' => ['Completed', '#ecfdf5', '#065f46'],
     ];
     [$statusText, $statusBackground, $statusColor] = $statusMeta[$status] ?? [$statusLabel, '#f1f5f9', '#475569'];
     $formatAverage = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 2).' / 5';
@@ -347,4 +348,6 @@
     @endif
 </div>
 
+@include('partials.evaluation_review_actions', ['reviewActivity' => $announcement, 'reviewEvaluation' => $evaluation])
+@include('partials.evaluation_revision_dialog')
 @endsection

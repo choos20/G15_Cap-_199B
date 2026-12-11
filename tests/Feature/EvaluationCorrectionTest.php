@@ -23,7 +23,80 @@ class EvaluationCorrectionTest extends TestCase
         Schema::create('evaluations', function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('announcement_id'); $t->unsignedInteger('expected_beneficiaries')->nullable(); $t->unsignedInteger('paper_beneficiary_count')->nullable(); $t->unsignedInteger('paper_implementer_count')->nullable(); $t->boolean('correction_in_progress')->default(false); $t->timestamp('submitted_at')->nullable(); $t->unsignedBigInteger('submitted_by')->nullable(); $t->timestamps(); });
         Schema::create('evaluation_responses', function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('evaluation_id'); $t->string('respondent_type'); $t->timestamps(); });
         Schema::create('evaluation_history', function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('evaluation_id'); $t->unsignedBigInteger('user_id')->nullable(); $t->string('action'); $t->string('reason')->nullable(); $t->unsignedInteger('beneficiary_count'); $t->unsignedInteger('implementer_count'); $t->timestamps(); });
+        (require database_path('migrations/2026_12_12_000001_add_evaluation_completion_review.php'))->up();
         $this->withoutMiddleware([\App\Http\Middleware\EnsureMfaVerified::class]);
+    }
+
+    public function test_reviewers_can_accept_once_and_initiators_cannot_reopen_accepted_batches(): void
+    {
+        Notification::fake();
+        foreach (['celp_secretary', 'coordinator', 'celp_head', 'csa_director'] as $role) {
+            [$owner, $activity, $batch] = $this->submittedBatch();
+            $reviewer = User::factory()->create(['role' => $role]);
+            $this->actingAs($reviewer)->post(route('evaluations.complete', $activity))->assertRedirect();
+            $evaluation = \App\Models\Evaluation::findOrFail($batch);
+            $this->assertSame('completed', $evaluation->status());
+            $this->assertSame($reviewer->id, $evaluation->completed_by);
+            $this->assertNotNull($evaluation->completed_at);
+            $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'completed', 'user_id' => $reviewer->id]);
+            $this->post(route('evaluations.complete', $activity))->assertStatus(409);
+            $this->actingAs($owner)->post(route('evaluations.reopen', $activity), ['reason' => 'Edit accepted batch'])->assertForbidden();
+            $this->post(route('evaluations.complete', $activity))->assertForbidden();
+            Notification::assertSentTo($owner, ProjectStatusChanged::class);
+        }
+    }
+
+    public function test_revision_resubmission_and_completion_preserve_forms_and_acceptance_history(): void
+    {
+        Notification::fake();
+        [$owner, $activity, $batch] = $this->submittedBatch();
+        $reviewer = User::factory()->create(['role' => 'celp_head']);
+        $this->actingAs($reviewer)->post(route('evaluations.return_for_correction', $activity), ['reason' => '   '])->assertSessionHasErrors('reason');
+        $this->post(route('evaluations.return_for_correction', $activity), ['reason' => 'Form 1: attach proof. Form 2: verify the paper rating.'])->assertRedirect();
+        $this->post(route('evaluations.return_for_correction', $activity), ['reason' => 'Duplicate'])->assertForbidden();
+        $this->post(route('evaluations.complete', $activity))->assertStatus(409);
+        $this->assertSame('correction', \App\Models\Evaluation::findOrFail($batch)->status());
+        $this->assertDatabaseCount('evaluation_responses', 1);
+        $this->assertDatabaseHas('evaluations', ['id' => $batch, 'submitted_by' => $owner->id]);
+        $this->actingAs($owner)->post(route('evaluations.finish', $activity))->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('submitted', \App\Models\Evaluation::findOrFail($batch)->status());
+        $this->actingAs($reviewer)->post(route('evaluations.complete', $activity))->assertRedirect();
+        $this->post(route('evaluations.return_for_correction', $activity), ['reason' => 'Additional proof needed.'])->assertRedirect();
+        $this->assertDatabaseHas('evaluations', ['id' => $batch, 'completed_at' => null, 'completed_by' => null, 'correction_in_progress' => true]);
+        $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'completed']);
+        $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'resubmitted']);
+        $this->assertDatabaseCount('evaluation_responses', 1);
+    }
+
+    public function test_completed_and_pending_filters_use_distinct_review_states(): void
+    {
+        Notification::fake();
+        [$owner, $activity, $batch] = $this->submittedBatch();
+        [, $pendingActivity] = $this->submittedBatch();
+        $reviewer = User::factory()->create(['role' => 'celp_secretary']);
+        $this->actingAs($reviewer)->post(route('evaluations.complete', $activity))->assertRedirect();
+        $service = app(\App\Services\EvaluationResultsService::class);
+        $method = new \ReflectionMethod($service, 'applyStatusFilter');
+        $completed = Announcement::query();
+        $method->invoke($service, $completed, 'completed');
+        $this->assertSame([$activity], $completed->pluck('id')->all());
+        $pending = Announcement::query();
+        $method->invoke($service, $pending, 'submitted');
+        $this->assertSame([$pendingActivity], $pending->pluck('id')->all());
+        $evaluation = \App\Models\Evaluation::findOrFail($batch);
+        $html = view('partials.evaluation_review_actions', ['reviewActivity' => Announcement::findOrFail($activity), 'reviewEvaluation' => $evaluation])->render();
+        $this->assertStringContainsString('Request revision', $html);
+        $this->assertStringNotContainsString('Mark completed', $html);
+    }
+
+    private function submittedBatch(): array
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $project = DB::table('projects')->insertGetId(['status' => 'approved']);
+        $activity = DB::table('announcements')->insertGetId(['created_by' => $owner->id, 'project_id' => $project, 'title' => 'Evaluation review', 'event_date' => now()->subDay()]);
+        $batch = DB::table('evaluations')->insertGetId(['announcement_id' => $activity, 'submitted_at' => now(), 'submitted_by' => $owner->id]);
+        DB::table('evaluation_responses')->insert(['evaluation_id' => $batch, 'respondent_type' => 'beneficiary']);
+        return [$owner, $activity, $batch];
     }
 
     public function test_owner_can_reopen_and_resubmit_without_losing_responses(): void

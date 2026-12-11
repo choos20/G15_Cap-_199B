@@ -30,11 +30,13 @@ class Evaluation extends Model
         'paper_beneficiary_count',
         'paper_implementer_count',
         'correction_in_progress',
+        'completed_at',
+        'completed_by',
     ];
 
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime'];
+        return ['submitted_at' => 'datetime', 'completed_at' => 'datetime', 'correction_in_progress' => 'boolean'];
     }
 
     public function announcement()
@@ -87,6 +89,16 @@ class Evaluation extends Model
         return $this->hasMany(EvaluationHistory::class);
     }
 
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'completed_by');
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->completed_at !== null;
+    }
+
     public function isSubmitted(): bool
     {
         return $this->submitted_at !== null;
@@ -98,6 +110,9 @@ class Evaluation extends Model
      */
     public function status(): string
     {
+        if ($this->isCompleted()) {
+            return 'completed';
+        }
         if ($this->isSubmitted()) {
             return 'submitted';
         }
@@ -114,8 +129,9 @@ class Evaluation extends Model
     public const STATUS_LABELS = [
         'not_started' => 'Not started',
         'encoding' => 'Encoding in progress',
-        'correction' => 'Reopened for correction',
-        'submitted' => 'Submitted',
+        'correction' => 'For revision',
+        'submitted' => 'Submitted — awaiting review',
+        'completed' => 'Completed',
     ];
 
     public function statusLabel(): string

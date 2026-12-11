@@ -728,6 +728,8 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/evaluations/{announcement}/return-for-correction', [EvaluationController::class, 'returnForCorrection'])
         ->name('evaluations.return_for_correction');
+    Route::post('/evaluations/{announcement}/complete', [EvaluationController::class, 'complete'])
+        ->name('evaluations.complete');
 
     Route::get('/evaluations/{announcement}/summary', [EvaluationController::class, 'summary'])
         ->name('evaluations.summary');

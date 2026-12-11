@@ -51,7 +51,7 @@ class EvaluationController extends Controller
             ->with([
                 'creator',
                 'project',
-                'evaluation' => fn ($e) => $e->withCount([
+                'evaluation' => fn ($e) => $e->with('reviewer')->withCount([
                     'responses',
                     'responses as beneficiary_responses_count' => fn ($responses) => $responses->where('respondent_type', 'beneficiary'),
                     'responses as implementer_responses_count' => fn ($responses) => $responses->where('respondent_type', 'implementer'),
@@ -793,6 +793,7 @@ class EvaluationController extends Controller
         DB::transaction(function () use ($evaluation, $request, $data) {
             $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
             abort_unless($evaluation->isSubmitted(), 403, 'This batch is not submitted.');
+            abort_if($evaluation->isCompleted(), 403, 'This evaluation has been accepted. A reviewer must request a revision before it can be edited.');
             $this->recordHistory($evaluation, $request->user()->id, 'reopened', trim($data['reason']));
             // Keep submitted_by so the original submitter can continue the
             // correction after the batch has been reopened.
@@ -816,7 +817,11 @@ class EvaluationController extends Controller
             $this->recordHistory($evaluation, $request->user()->id, 'returned_for_correction', $reason);
             // Keep the submitted responses and original submitter so the
             // initiator can correct the batch and resubmit it.
-            $evaluation->update(['submitted_at' => null, 'correction_in_progress' => true]);
+            $changes = ['submitted_at' => null, 'correction_in_progress' => true];
+            if ($evaluation->isCompleted()) {
+                $changes += ['completed_at' => null, 'completed_by' => null];
+            }
+            $evaluation->update($changes);
         });
 
         $announcement->load(['creator', 'project']);
@@ -849,6 +854,39 @@ class EvaluationController extends Controller
 
         return redirect()->route('evaluations.summary', $announcement)
             ->with('status', 'Evaluation returned to the initiator for correction.');
+    }
+
+    public function complete(Request $request, Announcement $announcement)
+    {
+        abort_unless(in_array($request->user()->role, self::OVERSIGHT_ROLES, true), 403);
+        $evaluation = $announcement->evaluation()->firstOrFail();
+        DB::transaction(function () use ($evaluation, $request): void {
+            $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
+            abort_unless($evaluation->isSubmitted() && ! $evaluation->correction_in_progress, 409, 'Only a submitted evaluation awaiting review can be completed.');
+            abort_if($evaluation->isCompleted(), 409, 'This evaluation has already been completed.');
+            $this->recordHistory($evaluation, $request->user()->id, 'completed', 'Reviewed and accepted.');
+            $evaluation->update(['completed_at' => now(), 'completed_by' => $request->user()->id]);
+        });
+
+        $announcement->load(['creator', 'project']);
+        $evaluation->load('submitter');
+        if ($announcement->project) {
+            $notification = new ProjectStatusChanged(
+                $announcement->project, 'Evaluation completed',
+                'The evaluation for "'.$announcement->title.'" was reviewed and accepted by '.$request->user()->name.'.',
+                route('evaluations.summary', $announcement), $request->user(), 'evaluation_updates'
+            );
+            foreach (collect([$announcement->creator, $evaluation->submitter])->filter()->unique('id') as $recipient) {
+                foreach (['database', 'mail'] as $channel) {
+                    try {
+                        Notification::sendNow($recipient, $notification, [$channel]);
+                    } catch (\Throwable $error) {
+                        report($error);
+                    }
+                }
+            }
+        }
+        return redirect()->route('evaluations.summary', $announcement)->with('status', 'Evaluation reviewed and marked completed.');
     }
 
     /** Close the batch without encoding a further form. */

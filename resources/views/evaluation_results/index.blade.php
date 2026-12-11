@@ -7,8 +7,9 @@
     $statusMeta = [
         'not_started' => ['Not started', '#fee2e2', '#b91c1c'],
         'encoding' => ['Encoding in progress', '#fffbeb', '#92400e'],
-        'correction' => ['Reopened for correction', '#fff7ed', '#9a3412'],
-        'submitted' => ['Submitted', '#ecfdf5', '#065f46'],
+        'correction' => ['For revision', '#fff7ed', '#9a3412'],
+        'submitted' => ['Submitted — awaiting review', '#eff6ff', '#1d4ed8'],
+        'completed' => ['Completed', '#ecfdf5', '#065f46'],
     ];
     $formatAverage = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 2).' / 5';
     $formatRate = fn ($value) => $value === null ? 'N/A' : number_format((float) $value, 1).'%';
@@ -56,7 +57,8 @@
         ['label' => 'Needs evaluation', 'query' => ['status' => 'not_started'], 'active' => $filters['status'] === 'not_started'],
         ['label' => 'Encoding in progress', 'query' => ['status' => 'encoding'], 'active' => $filters['status'] === 'encoding'],
         ['label' => 'Correction needed', 'query' => ['status' => 'correction'], 'active' => $filters['status'] === 'correction'],
-        ['label' => 'Completed', 'query' => ['status' => 'submitted'], 'active' => $filters['status'] === 'submitted'],
+        ['label' => 'Awaiting review', 'query' => ['status' => 'submitted'], 'active' => $filters['status'] === 'submitted'],
+        ['label' => 'Completed', 'query' => ['status' => 'completed'], 'active' => $filters['status'] === 'completed'],
         ['label' => 'Low rating (≤ 3)', 'query' => ['average_rating_max' => 3], 'active' => $filters['average_rating_max'] === 3.0 && $filters['average_rating_min'] === null],
     ];
     if ($filters['respondent_type'] !== 'implementer') {
@@ -86,6 +88,8 @@
 @endphp
 
 @section('content')
+@if(session('status'))<div role="status">{{ session('status') }}</div>@endif
+@if($errors->any())<div role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 
 <style>
     .er-page { display:grid; width:100%; max-width:100%; min-width:0; gap:18px; }
@@ -199,7 +203,8 @@
     .er-table-head h2 { margin:0; color:#173e34; font-size:1rem; }
     .er-table-head p { margin:4px 0 0; color:#64786e; font-size:.82rem; }
     .er-table-scroll { width:100%; min-width:0; max-height:min(70vh,680px); overflow-x:auto; overflow-y:auto; overscroll-behavior:contain; }
-    .er-table { display:table !important; width:100%; min-width:1360px; max-width:none !important; table-layout:fixed; border-collapse:collapse; }
+    .er-table { display:table !important; width:100%; min-width:1800px; max-width:none !important; table-layout:fixed; border-collapse:collapse; }
+    .er-table .er-col-review { width:260px; }
     .er-table .er-col-title { width:16%; }
     .er-table .er-col-organization { width:18%; }
     .er-table .er-col-date { width:9%; }
@@ -423,7 +428,7 @@
             ['Overall average rating', $formatAverage($dashboard['overallAverage']), 'Based on the selected respondent scope'],
             ['Beneficiary average rating', $formatAverage($dashboard['beneficiaryAverage']), 'Valid beneficiary 1–5 ratings'],
             ['Implementer average rating', $formatAverage($dashboard['implementerAverage']), 'Valid volunteer / implementer 1–5 ratings'],
-            ['Completed evaluations', $dashboard['completedEvaluations'], 'Submitted evaluation batches'],
+            ['Completed evaluations', $dashboard['completedEvaluations'], 'Evaluation batches reviewed and accepted by CELP'],
             ['Pending / incomplete', $dashboard['pendingEvaluations'], 'Not started, encoding, or reopened'],
         ] as [$label, $value, $note])
             @php
@@ -621,7 +626,7 @@
                     <colgroup>
                         <col class="er-col-title"><col class="er-col-organization"><col class="er-col-date">
                         <col class="er-col-eligible"><col class="er-col-responses"><col class="er-col-response-rate">
-                        <col class="er-col-average"><col class="er-col-status"><col class="er-col-action">
+                        <col class="er-col-average"><col class="er-col-status"><col class="er-col-action"><col class="er-col-review">
                     </colgroup>
                     <thead>
                         <tr>
@@ -634,6 +639,7 @@
                             <th scope="col"><a class="er-sort-link" aria-label="Average rating" href="{{ $sortUrl('average') }}">Rating <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('average') }}</span></a></th>
                             <th scope="col"><a class="er-sort-link" aria-label="Status" href="{{ $sortUrl('status') }}">Status <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('status') }}</span></a></th>
                             <th scope="col">Action</th>
+                            <th scope="col">Review</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -673,6 +679,7 @@
                                         <span class="er-muted" style="white-space:nowrap">No batch yet</span>
                                     @endif
                                 </td>
+                                <td>@include('partials.evaluation_review_actions', ['reviewActivity' => $activity, 'reviewEvaluation' => $evaluation])</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -904,4 +911,5 @@
     })();
 </script>
 
+@include('partials.evaluation_revision_dialog')
 @endsection

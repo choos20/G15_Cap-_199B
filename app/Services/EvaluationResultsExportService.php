@@ -129,8 +129,8 @@ class EvaluationResultsExportService
             'eligibleRespondents' => $detail['responseStats']['beneficiary']['eligible'],
             'responseRate' => $detail['responseStats']['beneficiary']['rate'],
             'responseRateLabel' => 'Beneficiary response rate',
-            'completedEvaluations' => $status === 'submitted' ? 1 : 0,
-            'pendingEvaluations' => $status === 'submitted' ? 0 : 1,
+            'completedEvaluations' => $status === 'completed' ? 1 : 0,
+            'pendingEvaluations' => $status === 'completed' ? 0 : 1,
             'criterionAverages' => collect($detail['criterionResults']),
             'ratingDistribution' => $detail['distribution']['overall'],
         ];
