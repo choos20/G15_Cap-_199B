@@ -209,8 +209,83 @@
             text-underline-offset: 3px;
         }
         .forgot-password a:hover { color: #0b5137; text-decoration: underline; }
-        .login-submit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 22px; }
-        .login-submit svg { flex: 0 0 auto; }
+        .login-submit {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 52px;
+            margin-top: 22px;
+            transition: filter .16s ease, transform .16s ease, box-shadow .16s ease;
+        }
+        .login-submit:hover:not(:disabled) {
+            filter: brightness(1.07);
+            box-shadow: 0 15px 30px rgba(0, 145, 77, .38), inset 0 1px 0 rgba(255, 255, 255, .3);
+        }
+        .login-submit:active:not(:disabled) {
+            transform: translateY(1px) scale(.97);
+        }
+        .login-submit__label,
+        .login-submit__icon {
+            position: relative;
+            z-index: 1;
+        }
+        .login-submit__label { min-width: 72px; }
+        .login-submit__icon {
+            display: inline-flex;
+            width: 18px;
+            height: 18px;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-submit__arrow,
+        .login-submit__spinner,
+        .login-submit__check { display: inline-flex; align-items: center; justify-content: center; }
+        .login-submit__arrow { flex: 0 0 auto; }
+        .login-submit:not(.is-loading):not(.is-done):hover .login-submit__arrow {
+            animation: login-arrow-nudge .62s ease-in-out;
+        }
+        .login-submit__spinner {
+            display: none;
+            width: 15px;
+            height: 15px;
+            border: 2px solid rgba(255, 255, 255, .42);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: login-spinner .72s linear infinite;
+        }
+        .login-submit__check {
+            display: none;
+            width: 18px;
+            height: 18px;
+            animation: login-check-pop .36s cubic-bezier(.22, 1.4, .36, 1) both;
+        }
+        .login-submit__check svg { width: 18px; height: 18px; }
+        .login-submit.is-loading { cursor: wait; }
+        .login-submit.is-loading .login-submit__arrow,
+        .login-submit.is-done .login-submit__arrow { display: none; }
+        .login-submit.is-loading .login-submit__spinner { display: inline-flex; }
+        .login-submit.is-done .login-submit__check { display: inline-flex; }
+        @keyframes login-arrow-nudge {
+            0%, 100% { transform: translateX(0); }
+            45% { transform: translateX(6px); }
+            72% { transform: translateX(3px); }
+        }
+        @keyframes login-spinner { to { transform: rotate(360deg); } }
+        @keyframes login-check-pop {
+            0% { opacity: 0; transform: scale(.35); }
+            70% { opacity: 1; transform: scale(1.16); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .login-submit { transition: none; }
+            .login-submit:not(.is-loading):not(.is-done):hover .login-submit__arrow,
+            .login-submit__spinner,
+            .login-submit__check { animation: none; }
+        }
         @media (max-width: 480px) {
             .login-options { align-items: flex-start; flex-wrap: wrap; }
             .forgot-password { margin-left: auto; }
@@ -242,7 +317,7 @@
             <div class="alert-error">{{ $errors->first('login') }}</div>
         @endif
 
-        <form method="POST" action="{{ route('login.submit') }}" novalidate>
+        <form method="POST" action="{{ route('login.submit') }}" class="login-form" novalidate>
             @csrf
 
             <label for="user">Username or Email</label>
@@ -311,9 +386,17 @@
                 @endif
             @endif
 
-            <button type="submit" class="login-submit">
-                <span>Sign in</span>
-                <x-ui-icon name="arrow-right" :size="18" />
+            <button type="submit" class="login-submit" id="login-submit" aria-label="Sign in">
+                <span class="login-submit__label" aria-live="polite">Sign in</span>
+                <span class="login-submit__icon" aria-hidden="true">
+                    <span class="login-submit__arrow"><x-ui-icon name="arrow-right" :size="18" /></span>
+                    <span class="login-submit__spinner"></span>
+                    <span class="login-submit__check">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                </span>
             </button>
         </form>
 
@@ -372,6 +455,79 @@
                 updateIcon();
             });
             updateToggle();
+        })();
+
+        (() => {
+            const form = document.querySelector('.login-form');
+            const button = document.getElementById('login-submit');
+            const label = button?.querySelector('.login-submit__label');
+            const loginPath = @json(parse_url(route('login'), PHP_URL_PATH));
+
+            if (!form || !button || !label) return;
+
+            let inFlight = false;
+
+            const resetButton = () => {
+                inFlight = false;
+                button.disabled = false;
+                button.classList.remove('is-loading', 'is-done');
+                button.removeAttribute('aria-busy');
+                button.setAttribute('aria-label', 'Sign in');
+                label.textContent = 'Sign in';
+            };
+
+            const showNetworkError = () => {
+                resetButton();
+                const existing = form.querySelector('.login-submit-error');
+                if (existing) existing.remove();
+                const message = document.createElement('div');
+                message.className = 'alert-error login-submit-error';
+                message.setAttribute('role', 'alert');
+                message.textContent = 'Unable to sign in right now. Check your connection and try again.';
+                form.insertBefore(message, button);
+            };
+
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                if (inFlight) return;
+
+                inFlight = true;
+                button.disabled = true;
+                button.classList.add('is-loading');
+                button.setAttribute('aria-busy', 'true');
+                button.setAttribute('aria-label', 'Signing in');
+                label.textContent = 'Signing in';
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: {
+                            Accept: 'text/html',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    });
+                    const destination = new URL(response.url, window.location.href);
+
+                    if (response.ok && destination.pathname !== loginPath) {
+                        button.classList.remove('is-loading');
+                        button.classList.add('is-done');
+                        button.setAttribute('aria-label', 'Welcome');
+                        label.textContent = 'Welcome';
+                        window.setTimeout(() => window.location.assign(response.url), 650);
+                        return;
+                    }
+
+                    const errorPage = await response.text();
+                    document.open();
+                    document.write(errorPage);
+                    document.close();
+                } catch (error) {
+                    showNetworkError();
+                }
+            });
         })();
     </script>
 
