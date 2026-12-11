@@ -38,6 +38,27 @@
         .ua-group-heading { display:flex; align-items:center; gap:10px; }
         .ua-group-name { color:#0f172a; font-size:0.86rem; font-weight:800; letter-spacing:0.02em; }
         .ua-group-count { display:inline-flex; align-items:center; min-height:22px; padding:2px 9px; border-radius:999px; background:#e2e8f0; color:#475569; font-size:0.72rem; font-weight:800; }
+        .ua-group-heading { flex-wrap:wrap; }
+        .ua-group-page-note { color:#64756d; font-size:.76rem; }
+        .ua-group-page-note[hidden], .ua-row[hidden] { display:none !important; }
+        .ua-search { display:flex; align-items:center; gap:8px; flex:1 1 240px; max-width:420px; min-height:42px; padding:0 12px; border:1px solid #dbe4df; border-radius:10px; background:#fff; color:#64756d; }
+        .ua-search:focus-within { outline:2px solid #0b6a4a; outline-offset:2px; }
+        .ua-search input { width:100%; min-width:0; min-height:40px; border:0; outline:0; background:transparent; color:#1f2937; font:inherit; font-size:.9rem; }
+        .ua-table-scroll { overflow-x:auto; }
+        .ua-pagination { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:16px; padding:16px; border-top:1px solid #e5e7eb; background:#fff; border-radius:0 0 14px 14px; }
+        .ua-page-range { color:#52665d; font-size:.82rem; font-variant-numeric:tabular-nums; }
+        .ua-page-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+        .ua-page-button { display:inline-flex; align-items:center; justify-content:center; min-width:36px; min-height:36px; padding:6px 10px; border:1px solid #dbe4df; border-radius:999px; background:#fff; color:#334155; font:inherit; font-size:.82rem; cursor:pointer; }
+        .ua-page-button:hover:not(:disabled) { background:#f0fdf7; border-color:#0b6a4a; }
+        .ua-page-button[aria-current="page"] { background:#0b6a4a; border-color:#0b6a4a; color:#fff; font-weight:700; }
+        .ua-page-button:disabled { color:#94a3b8; cursor:default; background:#f8fafc; }
+        .ua-page-button:focus-visible { outline:3px solid #0b6a4a; outline-offset:2px; }
+        .ua-page-ellipsis { padding:0 4px; color:#64756d; }
+        @media(max-width:760px) {
+            .ua-table-scroll { overflow:visible; }
+            .ua-pagination { justify-content:center; gap:10px; }
+            .ua-page-buttons { justify-content:center; }
+        }
         .ua-avatar { width:38px; height:38px; border-radius:50%; background:#0b6a4a; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem; flex-shrink:0; }
         .ua-name-cell { display:flex; align-items:center; gap:12px; }
         .ua-pill { display:inline-flex; padding:5px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; white-space:nowrap; }
@@ -319,6 +340,11 @@
     <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; position:relative">
         <span id="ua-count" style="background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">{{ $users->count() }} {{ \Illuminate\Support\Str::plural('account', $users->count()) }}</span>
 
+        <label class="ua-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input type="search" id="ua-search" aria-label="Search accounts by name or email" placeholder="Search name or email" autocomplete="off">
+        </label>
+
         @if($filterRoles->count() > 1 || $roleCounts->has('student_org'))
             <div class="uf-wrap">
                 <button type="button" class="uf-btn" id="uf-btn" aria-haspopup="true" aria-expanded="false" aria-controls="uf-panel">
@@ -439,13 +465,14 @@
         </section>
     @endif
 
-    <div class="card ua-table-wrap" style="padding:0; overflow:auto">
+    <div class="card ua-table-wrap" style="padding:0">
         @if($users->isEmpty())
             <div style="padding:40px; text-align:center; color:#52665d">
                 <div style="font-size:2rem; margin-bottom:10px">👤</div>
                 No accounts yet.
             </div>
         @else
+            <div class="ua-table-scroll">
             <table class="ua-table">
                 <thead>
                     <tr>
@@ -466,6 +493,7 @@
                                 <div class="ua-group-heading">
                                     <span class="ua-group-name">{{ $roleLabels[$role] ?? ucwords(str_replace('_', ' ', $role)) }}</span>
                                     <span class="ua-group-count" data-total="{{ $groupUsers->count() }}">{{ $groupUsers->count() }} {{ \Illuminate\Support\Str::plural('account', $groupUsers->count()) }}</span>
+                                    <span class="ua-group-page-note" hidden></span>
                                 </div>
                             </td>
                         </tr>
@@ -552,11 +580,16 @@
                         @endforeach
                     @endforeach
                     <tr class="ua-no-match" id="ua-no-match" hidden>
-                        <td colspan="8">No accounts match these filters.</td>
+                        <td colspan="8">No accounts match your search and filters.</td>
                     </tr>
                 </tbody>
             </table>
+            </div>
         @endif
+        <nav class="ua-pagination" aria-label="Account pagination">
+            <span class="ua-page-range" id="ua-page-range" role="status" aria-live="polite" aria-atomic="true"></span>
+            <div class="ua-page-buttons" id="ua-page-buttons"></div>
+        </nav>
     </div>
 
     <div id="ua-confirm-modal" class="ua-modal-overlay" aria-hidden="true">
@@ -606,6 +639,84 @@
             const countChip = document.getElementById('ua-count');
             const sortSelect = document.getElementById('ua-sort');
             const tableBody = document.querySelector('.ua-table tbody');
+            const searchInput = document.getElementById('ua-search');
+            const pageRange = document.getElementById('ua-page-range');
+            const pageButtons = document.getElementById('ua-page-buttons');
+            const pageSize = 10;
+            let currentPage = 1;
+            let matchingRows = [];
+            rows.forEach((row) => {
+                row.dataset.email = (row.querySelector('.ua-email')?.textContent || '').trim().toLocaleLowerCase();
+            });
+
+            const renderPage = () => {
+                const total = matchingRows.length;
+                const pageCount = Math.max(1, Math.ceil(total / pageSize));
+                currentPage = Math.max(1, Math.min(currentPage, pageCount));
+                const start = (currentPage - 1) * pageSize;
+                const visibleRows = new Set(matchingRows.slice(start, start + pageSize));
+                rows.forEach((row) => { row.hidden = !visibleRows.has(row); });
+                groupRows.forEach((group) => {
+                    const role = group.dataset.role;
+                    const groupTotal = matchingRows.filter((row) => row.dataset.role === role).length;
+                    const visibleCount = Array.from(visibleRows).filter((row) => row.dataset.role === role).length;
+                    group.hidden = visibleCount === 0;
+                    const count = group.querySelector('.ua-group-count');
+                    if (count) count.textContent = `${groupTotal} ${groupTotal === 1 ? 'account' : 'accounts'}`;
+                    const note = group.querySelector('.ua-group-page-note');
+                    if (note) {
+                        note.hidden = visibleCount === 0 || visibleCount === groupTotal;
+                        note.textContent = `Showing ${visibleCount} on this page`;
+                    }
+                });
+                if (noMatch) noMatch.hidden = total > 0;
+                if (countChip) countChip.textContent = `${total} ${total === 1 ? 'account' : 'accounts'}`;
+                if (pageRange) pageRange.textContent = `${total ? start + 1 : 0}\u2013${Math.min(start + pageSize, total)} of ${total}`;
+                if (!pageButtons) return;
+                const focusedButton = pageButtons.contains(document.activeElement)
+                    ? document.activeElement.dataset.pageKey : null;
+                pageButtons.replaceChildren();
+                const addButton = (label, page, key, disabled = false, active = false) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'ua-page-button';
+                    button.textContent = label;
+                    button.disabled = disabled;
+                    button.dataset.pageKey = key;
+                    button.setAttribute('aria-label', key === 'prev' ? 'Previous page' : key === 'next' ? 'Next page' : `Page ${page}`);
+                    if (active) button.setAttribute('aria-current', 'page');
+                    button.addEventListener('click', () => {
+                        currentPage = page;
+                        renderPage();
+                    });
+                    pageButtons.appendChild(button);
+                };
+                addButton('Prev', currentPage - 1, 'prev', currentPage === 1);
+                const pages = new Set([1, pageCount]);
+                for (let page = Math.max(1, currentPage - 1); page <= Math.min(pageCount, currentPage + 1); page++) pages.add(page);
+                if (currentPage <= 2) pages.add(Math.min(3, pageCount));
+                if (currentPage >= pageCount - 1) pages.add(Math.max(1, pageCount - 2));
+                let previous = 0;
+                Array.from(pages).sort((a, b) => a - b).forEach((page) => {
+                    if (page - previous === 2) addButton(String(previous + 1), previous + 1, String(previous + 1));
+                    else if (page - previous > 2) {
+                        const ellipsis = document.createElement('span');
+                        ellipsis.className = 'ua-page-ellipsis';
+                        ellipsis.textContent = '\u2026';
+                        ellipsis.setAttribute('aria-hidden', 'true');
+                        pageButtons.appendChild(ellipsis);
+                    }
+                    addButton(String(page), page, String(page), false, page === currentPage);
+                    previous = page;
+                });
+                addButton('Next', currentPage + 1, 'next', currentPage === pageCount);
+                if (focusedButton) {
+                    const buttons = Array.from(pageButtons.querySelectorAll('button'));
+                    const target = buttons.find((button) => button.dataset.pageKey === focusedButton && !button.disabled)
+                        || buttons.find((button) => button.getAttribute('aria-current') === 'page');
+                    target?.focus();
+                }
+            };
 
             const closeFilterPanel = () => {
                 if (!filterBtn || !panel) return;
@@ -656,6 +767,8 @@
             };
 
             const apply = () => {
+                currentPage = 1;
+                const search = (searchInput?.value || '').trim().toLocaleLowerCase();
                 const pickedRoles = checks.filter((c) => c.checked).map((c) => c.value);
                 const studentOrgSelected = pickedRoles.includes('student_org');
                 const participantSelected = pickedRoles.includes('participant');
@@ -678,7 +791,7 @@
                     : [];
                 const pickedAssignments = assignmentChecks.filter((c) => c.checked).map((c) => c.value);
                 const activeFilters = pickedRoles.length + pickedClassifications.length + pickedDepartments.length + pickedPrograms.length + pickedAssignments.length;
-                let shown = 0;
+                const matches = new Set();
 
                 if (classificationPanel) classificationPanel.hidden = !studentOrgSelected;
                 if (participantDepartmentPanel) participantDepartmentPanel.hidden = !participantSelected;
@@ -695,23 +808,13 @@
                         || row.dataset.role !== 'participant'
                         || pickedPrograms.includes(row.dataset.program);
                     const assignmentMatch = pickedAssignments.length === 0 || pickedAssignments.includes(row.dataset.assignment);
-                    const match = roleMatch && classificationMatch && departmentMatch && programMatch && assignmentMatch;
-                    row.hidden = !match;
-                    if (match) shown += 1;
-                });
-
-                groupRows.forEach((group) => {
-                    const visibleCount = rows.filter((row) => row.dataset.role === group.dataset.role && !row.hidden).length;
-                    group.hidden = visibleCount === 0;
-
-                    const count = group.querySelector('.ua-group-count');
-                    if (count) count.textContent = `${visibleCount} ${visibleCount === 1 ? 'account' : 'accounts'}`;
+                    const searchMatch = !search || (row.dataset.name || '').toLocaleLowerCase().includes(search) || row.dataset.email.includes(search);
+                    if (roleMatch && classificationMatch && departmentMatch && programMatch && assignmentMatch && searchMatch) matches.add(row);
                 });
 
                 applySort();
-
-                if (noMatch) noMatch.hidden = shown > 0;
-                if (countChip) countChip.textContent = `${shown} ${shown === 1 ? 'account' : 'accounts'}`;
+                matchingRows = tableBody ? Array.from(tableBody.querySelectorAll('.ua-row')).filter((row) => matches.has(row)) : [];
+                renderPage();
 
                 if (filterBtn && badge && clearBtn) {
                     filterBtn.classList.toggle('is-on', activeFilters > 0);
@@ -752,7 +855,8 @@
             departmentChecks.forEach((c) => c.addEventListener('change', apply));
             programChecks.forEach((c) => c.addEventListener('change', apply));
             assignmentChecks.forEach((c) => c.addEventListener('change', apply));
-            if (sortSelect) sortSelect.addEventListener('change', applySort);
+            if (sortSelect) sortSelect.addEventListener('change', apply);
+            if (searchInput) searchInput.addEventListener('input', apply);
 
             if (clearBtn) {
                 clearBtn.addEventListener('click', () => {

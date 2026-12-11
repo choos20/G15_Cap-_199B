@@ -105,11 +105,13 @@ if (! function_exists('creatable_roles_for')) {
         ];
 
         return match ($auth?->role) {
-            'celp_head' => $participantAndCollege + [
-                'student_org' => 'Student Organization',
-                'celp_secretary' => 'CELP Secretary',
-                'coordinator' => 'Coordinator',
+            'celp_head' => [
                 'csa_director' => 'CSA Director',
+                'coordinator' => 'CELP Coordinator',
+                'celp_secretary' => 'CELP Secretary',
+                'college_department' => 'College / Department',
+                'student_org' => 'Student Organization',
+                'participant' => 'Student, Employee or Alumni',
             ],
             'coordinator', 'celp_secretary' => $participantAndCollege,
             'csa_director' => ['student_org' => 'Student Organization'],
@@ -1022,7 +1024,6 @@ Route::middleware('auth')->group(function () {
         return view('create_user', [
             'allowedRoles' => $allowedRoles,
             'academicChoices' => app(AcademicCatalog::class)->choices(),
-            'emailExampleDomain' => allowed_account_email_domains()[0] ?? 'example.edu',
         ]);
     })->name('users.create');
 

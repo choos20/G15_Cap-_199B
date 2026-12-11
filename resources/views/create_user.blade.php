@@ -67,6 +67,7 @@
     <form method="POST" action="{{ route('users.store') }}" enctype="multipart/form-data" novalidate class="cu-create-shell"
           data-participant-academics
           data-confirm-navigation
+          data-confirm-initial-state
           data-confirm-title="Leave account creation?"
           data-confirm-body="You have unsaved changes. If you leave now, they will be lost."
           data-confirm-tone="danger"
@@ -118,7 +119,6 @@
                     <div class="cu-field" id="office-acronym-field" style="display:none">
                         <label for="office_acronym">Office Acronym <span style="color:#4b5563;font-weight:500">(optional)</span></label>
                         <input type="text" id="office_acronym" name="office_acronym" value="{{ old('office_acronym') }}" maxlength="32" placeholder="e.g., CELP or CSA" autocomplete="off">
-                        <div class="hint">Use the office's short identifier. It will be saved in uppercase.</div>
                     </div>
                     <div class="cu-field" id="org-logo-field">
                         <label for="org_logo">Organization logo <span style="color:#64748b;font-weight:500">(optional)</span></label>
@@ -188,7 +188,6 @@
                         <div class="cu-field">
                             <label for="id_number" id="id_number_label">ID number <span class="cu-required" aria-hidden="true">*</span></label>
                             <input type="text" id="id_number" name="id_number" value="{{ old('id_number') }}" maxlength="50" autocomplete="off">
-                            <div class="hint">Required for attendance matching. Letters, numbers, and leading zeros are accepted.</div>
                         </div>
                         <div class="cu-field">
                             <label for="affiliation" id="affiliation_label">College / Department <span class="cu-required" aria-hidden="true">*</span></label>
@@ -199,7 +198,7 @@
                     <div class="cu-grid cu-grid-2" style="margin-top:18px">
                         <div class="cu-field" id="program-field">
                             <label for="program" id="program_label">Program <span class="cu-required" aria-hidden="true">*</span></label>
-                            @include('partials.academic_select', ['academicField' => 'program'])
+                            @include('partials.academic_select', ['academicField' => 'program', 'academicHideHelp' => true])
                         </div>
                         <div class="cu-field" id="year-field" style="display:none">
                             <label for="yp-year_graduated">Year graduated <span class="cu-required" aria-hidden="true">*</span></label>
@@ -239,15 +238,15 @@
                 <div class="cu-grid cu-grid-3">
                     <div class="cu-field">
                         <label for="firstname">First name <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="text" id="firstname" name="firstname" value="{{ old('firstname') }}" placeholder="e.g., Juan" required>
+                        <input type="text" id="firstname" name="firstname" value="{{ old('firstname') }}" placeholder="e.g., Ritchie" required>
                     </div>
                     <div class="cu-field">
                         <label for="middlename">Middle name <span style="font-weight:400; color:#5b7067">(optional)</span></label>
-                        <input type="text" id="middlename" name="middlename" value="{{ old('middlename') }}" placeholder="e.g., Clara">
+                        <input type="text" id="middlename" name="middlename" value="{{ old('middlename') }}" placeholder="e.g., Bob">
                     </div>
                     <div class="cu-field">
                         <label for="lastname">Last name <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="text" id="lastname" name="lastname" value="{{ old('lastname') }}" placeholder="e.g., Santos" required>
+                        <input type="text" id="lastname" name="lastname" value="{{ old('lastname') }}" placeholder="e.g., Napiñas" required>
                     </div>
                 </div>
 
@@ -258,11 +257,11 @@
                     </div>
                     <div class="cu-field">
                         <label for="username">Username <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="text" id="username" name="username" value="{{ old('username') }}" placeholder="e.g., juan.delacruz" required>
+                        <input type="text" id="username" name="username" value="{{ old('username') }}" placeholder="e.g., ritchie.napinas" required>
                     </div>
                     <div class="cu-field">
                         <label for="email">Email address <span class="cu-required" aria-hidden="true">*</span></label>
-                        <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="e.g., juan@{{ $emailExampleDomain }}" required
+                        <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="e.g., ace@gmail.com" required
                                autocomplete="email" spellcheck="false">
                     </div>
                     <div class="cu-field">
@@ -276,13 +275,7 @@
             </div>
 
             <div class="cu-actions">
-                <a href="{{ route(dashboard_route_for(auth()->user())) }}" class="cu-btn-secondary"
-                   data-confirm
-                   data-confirm-title="Cancel account creation?"
-                   data-confirm-body="Any information you entered will be lost."
-                   data-confirm-tone="danger"
-                   data-confirm-ok="Leave page"
-                   data-confirm-cancel="Keep creating">Cancel</a>
+                <a href="{{ route(dashboard_route_for(auth()->user())) }}" class="cu-btn-secondary">Cancel</a>
                 <button type="submit" class="cu-btn-primary">Create account</button>
             </div>
         </div>

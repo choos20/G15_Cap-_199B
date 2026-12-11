@@ -191,7 +191,32 @@
         }),
     };
 
+    // Opt-in forms compare values after their synchronous setup has finished.
+    // Dynamic defaults and option labels are presentation, not user edits.
+    const initialStates = new WeakMap();
+    const readState = (form) => JSON.stringify(Array.from(form.elements)
+        .filter(control => control.name && !control.hasAttribute('data-confirm-ignore')
+            && !['submit', 'button', 'reset'].includes(control.type))
+        .map(control => {
+            if (control.type === 'file') return [control.name, Array.from(control.files)
+                .map(file => [file.name, file.size, file.lastModified, file.type])];
+            if (control.type === 'checkbox' || control.type === 'radio') return [control.name, control.value, control.checked];
+            if (control instanceof HTMLSelectElement && control.multiple) return [control.name, Array.from(control.selectedOptions).map(option => option.value)];
+            return [control.name, control.value];
+        }));
+    const captureInitialStates = () => {
+        document.querySelectorAll('form[data-confirm-initial-state]').forEach(form => {
+            initialStates.set(form, readState(form));
+        });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => setTimeout(captureInitialStates, 0));
+    } else {
+        setTimeout(captureInitialStates, 0);
+    }
+
     const isDirty = (form) => {
+        if (initialStates.has(form)) return readState(form) !== initialStates.get(form);
         if (form.matches('[data-change-detection]') && window.ProjectLinkProfileChangeDetection?.isDirty) {
             return window.ProjectLinkProfileChangeDetection.isDirty(form);
         }
