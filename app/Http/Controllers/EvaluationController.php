@@ -853,6 +853,28 @@ class EvaluationController extends Controller
         }
     }
 
+    public function reopenCompleted(Request $request, Announcement $announcement)
+    {
+        abort_unless($request->user()->role === 'celp_head', 403, 'Only CELP Head can reopen a completed evaluation.');
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500', 'not_regex:/^\s*$/'],
+            'confirm_reopen' => ['required', 'accepted'],
+        ]);
+        $evaluation = $announcement->evaluation()->firstOrFail();
+        DB::transaction(function () use ($evaluation, $request, $data): void {
+            $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
+            abort_unless($evaluation->isCompleted() && $evaluation->isSubmitted(), 409, 'Only a completed evaluation can be reopened here. Refresh to see its current status.');
+            $this->recordHistory($evaluation, $request->user()->id, 'reopened_by_celp_head', trim($data['reason']));
+            $evaluation->update([
+                'submitted_at' => null, 'completed_at' => null, 'completed_by' => null,
+                'correction_in_progress' => true,
+            ]);
+        });
+        $this->notifyReopenReview($announcement, $evaluation, $request, 'Completed evaluation reopened by CELP Head', trim($data['reason']));
+        return redirect()->route('evaluations.summary', $announcement)
+            ->with('status', 'Evaluation reopened for revision. The initiator must correct and resubmit it for review. Previous acceptance remains in the history.');
+    }
+
     public function returnForCorrection(Request $request, Announcement $announcement)
     {
         $evaluation = $announcement->evaluation()->firstOrFail();
@@ -1037,7 +1059,7 @@ class EvaluationController extends Controller
             'canReturnForCorrection' => $this->canReturnForCorrection($request->user(), $evaluation),
             'submissionWarning' => $this->submissionWarning($evaluation),
             'history' => $history,
-            'latestCorrectionRequest' => in_array($history->first()?->action, ['returned_for_correction', 'reopen_approved'], true)
+            'latestCorrectionRequest' => in_array($history->first()?->action, ['returned_for_correction', 'reopen_approved', 'reopened_by_celp_head'], true)
                 ? $history->first()
                 : null,
         ]);

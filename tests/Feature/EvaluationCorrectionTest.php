@@ -86,7 +86,7 @@ class EvaluationCorrectionTest extends TestCase
         $this->assertSame([$pendingActivity], $pending->pluck('id')->all());
         $evaluation = \App\Models\Evaluation::findOrFail($batch);
         $html = view('partials.evaluation_review_actions', ['reviewActivity' => Announcement::findOrFail($activity), 'reviewEvaluation' => $evaluation])->render();
-        $this->assertStringContainsString('editing locked', $html);
+        $this->assertStringContainsString('Editing locked', $html);
         $this->assertStringNotContainsString('Request revision', $html);
         $this->assertStringNotContainsString('Mark completed', $html);
     }
@@ -131,6 +131,49 @@ class EvaluationCorrectionTest extends TestCase
             $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopen_declined']);
             $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopen_approved']);
         }
+    }
+
+    public function test_only_head_can_reopen_completed_evaluations_with_a_reason_and_confirmation(): void
+    {
+        Notification::fake();
+        [$owner, $activity, $batch] = $this->submittedBatch();
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $secretary = User::factory()->create(['role' => 'celp_secretary']);
+        $coordinator = User::factory()->create(['role' => 'coordinator']);
+        $this->actingAs($secretary)->post(route('evaluations.complete', $activity))->assertRedirect();
+        $url = route('evaluations.reopen_completed', $activity);
+        $payload = ['reason' => 'Verify the eligible count and remove a duplicate form.', 'confirm_reopen' => '1'];
+        foreach ([$owner, $secretary, $coordinator, User::factory()->create(['role' => 'csa_director']), User::factory()->create(['role' => 'participant'])] as $user) {
+            $this->actingAs($user)->post($url, $payload)->assertForbidden();
+            $html = view('partials.evaluation_review_actions', ['reviewActivity' => Announcement::findOrFail($activity), 'reviewEvaluation' => \App\Models\Evaluation::findOrFail($batch)])->render();
+            $this->assertStringNotContainsString('Reopen for editing', $html);
+        }
+        $this->actingAs($head)->post($url, ['reason' => ' ', 'confirm_reopen' => '1'])->assertSessionHasErrors('reason');
+        $this->post($url, ['reason' => 'Missing confirmation'])->assertSessionHasErrors('confirm_reopen');
+        $this->assertNotNull(\App\Models\Evaluation::findOrFail($batch)->completed_at);
+        $html = view('partials.evaluation_review_actions', ['reviewActivity' => Announcement::findOrFail($activity), 'reviewEvaluation' => \App\Models\Evaluation::findOrFail($batch)])->render();
+        $this->assertStringContainsString('Reopen for editing', $html);
+        $this->post($url, $payload)->assertRedirect(route('evaluations.summary', $activity));
+        $evaluation = \App\Models\Evaluation::findOrFail($batch);
+        $this->assertSame('correction', $evaluation->status());
+        $this->assertNull($evaluation->submitted_at);
+        $this->assertNull($evaluation->completed_at);
+        $this->assertNull($evaluation->completed_by);
+        $this->assertSame($owner->id, $evaluation->submitted_by);
+        $this->assertDatabaseCount('evaluation_responses', 1);
+        $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'completed', 'user_id' => $secretary->id]);
+        $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopened_by_celp_head', 'user_id' => $head->id, 'reason' => $payload['reason']]);
+        foreach ([$owner, $secretary, $coordinator] as $recipient) {
+            Notification::assertSentTo($recipient, ProjectStatusChanged::class, fn ($notification) => $notification->title === 'Completed evaluation reopened by CELP Head');
+        }
+        $this->post($url, $payload)->assertStatus(409);
+        $this->actingAs($owner)->post(route('evaluations.paper-counts', $activity), ['paper_beneficiary_count' => 1, 'paper_implementer_count' => 0])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post(route('evaluations.finish', $activity))->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('submitted', $evaluation->refresh()->status());
+        $this->actingAs($head)->post($url, $payload)->assertStatus(409);
+        $this->actingAs($secretary)->post(route('evaluations.complete', $activity))->assertRedirect();
+        $this->assertSame('completed', $evaluation->refresh()->status());
+        $this->assertSame(2, $evaluation->history()->where('action', 'completed')->count());
     }
 
     private function submittedBatch(): array

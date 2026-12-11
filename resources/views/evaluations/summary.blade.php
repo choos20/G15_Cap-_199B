@@ -181,6 +181,15 @@
     @elseif($evaluation->isSubmitted())
         <div class="su-note" role="status">Submitted — awaiting CELP review.</div>
     @endif
+    @php($beneficiaryForms = $responsesByType->get('beneficiary', collect())->count())
+    @if($evaluation->expected_beneficiaries !== null && $evaluation->expected_beneficiaries > 0 && $beneficiaryForms > $evaluation->expected_beneficiaries)
+        <div class="su-note su-correction-request" role="status">
+            <div><strong>Beneficiary counts need review.</strong>
+                <p>{{ $beneficiaryForms }} beneficiary forms are recorded for {{ $evaluation->expected_beneficiaries }} eligible beneficiaries. Verify the attendance count and check for duplicate or incorrectly encoded forms.</p>
+                @if($evaluation->isCompleted())<p>Only CELP Head can reopen this completed evaluation for correction.</p>@endif
+            </div>
+        </div>
+    @endif
     @if($evaluation->correction_in_progress)
         @if($canEncode && $latestCorrectionRequest)
             <div class="su-note su-correction-request" role="alert">
@@ -373,7 +382,7 @@
               data-confirm
               data-confirm-title="{{ $submissionWarning ? 'Submit incomplete batch?' : 'Submit this evaluation batch?' }}"
               data-confirm-body="Submit {{ $responsesByType->get('beneficiary', collect())->count() }} beneficiary forms{{ $evaluation->paper_beneficiary_count !== null ? ' of '.$evaluation->paper_beneficiary_count.' received' : '' }} and {{ $responsesByType->get('implementer', collect())->count() }} volunteer / implementer forms{{ $evaluation->paper_implementer_count !== null ? ' of '.$evaluation->paper_implementer_count.' received' : '' }}{{ $submissionWarning ? '. '.$submissionWarning : '. All recorded paper forms are accounted for.' }}"
-              data-confirm-note="Submission locks editing. Corrections require CELP approval. Completed evaluations cannot be reopened."
+              data-confirm-note="Submission locks editing. Corrections require CELP approval. Only CELP Head can reopen completed evaluations."
               data-confirm-ok="Submit batch"
               data-confirm-cancel="Keep reviewing"
               data-confirm-tone="{{ $submissionWarning ? 'warning' : 'success' }}">

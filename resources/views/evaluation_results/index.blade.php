@@ -644,7 +644,7 @@
                             <th scope="col"><a class="er-sort-link" aria-label="Average rating" href="{{ $sortUrl('average') }}">Rating <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('average') }}</span></a><span class="er-column-help">Average score / 5</span></th>
                             <th scope="col"><a class="er-sort-link" aria-label="Status" href="{{ $sortUrl('status') }}">Status <span class="er-sort-marker" aria-hidden="true">{{ $sortMarker('status') }}</span></a><span class="er-column-help">Submission &amp; review</span></th>
                             <th scope="col">Results<span class="er-column-help">Open evaluation</span></th>
-                            <th scope="col">Review actions<span class="er-column-help">Revision or acceptance</span></th>
+                            <th scope="col">Review actions<span class="er-column-help">Review, revision &amp; reopening</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -673,6 +673,7 @@
                                     {{ $formatRate($activity->response_rate) }}
                                     @if($responseRateExceeded)
                                         <span class="er-rate-warning" role="img" aria-label="Beneficiary responses exceed eligible count" title="{{ $beneficiaryResponseCount }} beneficiary responses for {{ $eligible }} eligible respondents; review the counts.">!</span>
+                                        <span style="display:block;margin-top:4px;color:#854315;font-size:12px;font-weight:500;white-space:normal;line-height:1.4">{{ $beneficiaryResponseCount }} forms / {{ $eligible }} eligible &middot; review counts</span>
                                     @endif
                                 </td>
                                 <td class="er-number">{{ $formatAverage($activity->overall_average) }}</td>
