@@ -57,7 +57,8 @@
 .staff-dashboard .sd-empty { display:flex; align-items:flex-start; gap:12px; padding:22px; border-top:1px solid #e8ede9; color:#547161; }
 .staff-dashboard .sd-empty strong { display:block; color:#304b3b; font-size:.9375rem; font-weight:600; }
 .staff-dashboard .sd-empty p { margin:5px 0 0; color:var(--sd-muted); font-size:.875rem; line-height:1.55; }
-.staff-dashboard .sd-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:22px; align-items:start; }
+.staff-dashboard .sd-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:22px; align-items:stretch; }
+.staff-dashboard .sd-grid > .sd-panel { height:100%; box-sizing:border-box; }
 .staff-dashboard .sd-grid--charts { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); }
 .staff-dashboard .sd-update-list { margin:0; padding:0 22px; list-style:none; }
 .staff-dashboard .sd-update-list > li { padding:16px 0; border-top:1px solid #e8ede9; }

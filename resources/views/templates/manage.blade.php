@@ -65,7 +65,7 @@
         .tpl-source-celp { background:#eaf3ff; color:#2456a6; }
         .tpl-source-csa { background:#e7f8ef; color:#08734e; }
         .tpl-source-unknown { background:#f1f5f9; color:#52665d; }
-        .tpl-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+        .tpl-actions { display:grid; grid-template-columns:124px 124px 36px; flex:0 0 auto; align-items:center; gap:8px; }
         .tpl-download-btn, .tpl-replace-btn, .tpl-remove-btn { display:inline-flex; align-items:center; justify-content:center; padding:8px 11px; border-radius:8px; font:inherit; font-size:0.8rem; font-weight:700; text-decoration:none; cursor:pointer; }
         .tpl-preview-btn, .tpl-download-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:124px; min-height:36px; padding:0 14px; border-radius:8px; font:inherit; font-size:14px; font-weight:500; line-height:1; white-space:nowrap; }
         .tpl-preview-btn { border:1px solid #087c5b; background:#fff; color:#087c5b; }
@@ -90,8 +90,8 @@
             .tpl-upload-card { padding:15px; }
             .tpl-row { align-items:flex-start; }
             .tpl-row-main { min-width:0; }
-            .tpl-actions { width:100%; }
-            .tpl-preview-btn, .tpl-download-btn, .tpl-replace-btn, .tpl-remove-btn { flex:1; min-width:0; }
+            .tpl-actions { width:100%; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px; }
+            .tpl-preview-btn, .tpl-download-btn, .tpl-replace-btn, .tpl-remove-btn { width:auto; min-width:0; flex:none; }
         }
         @media(prefers-reduced-motion:reduce) {
             .tpl-row-icon { transition:none; }
@@ -261,6 +261,8 @@
                                             @endif
                                         </div>
                                     </div>
+                                @else
+                                    <span class="tpl-more-actions tpl-more-actions--placeholder" aria-hidden="true"></span>
                                 @endif
                             </div>
                         </div>

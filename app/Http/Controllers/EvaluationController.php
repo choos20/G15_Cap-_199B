@@ -10,11 +10,13 @@ use App\Models\EvaluationCustomQuestion;
 use App\Models\EvaluationResponse;
 use App\Models\EvaluationResponseEvidence;
 use App\Models\EvaluationResponseRating;
+use App\Notifications\ProjectStatusChanged;
 use App\Support\AcademicPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -198,6 +200,21 @@ class EvaluationController extends Controller
 
         abort_unless($this->canManageEvaluation($request->user(), $announcement, $evaluation), 403,
             'Only the activity owner or original submitter can reopen this evaluation.');
+    }
+
+    private function canReturnForCorrection($user, Evaluation $evaluation): bool
+    {
+        return in_array($user->role, self::OVERSIGHT_ROLES, true)
+            && $evaluation->isSubmitted();
+    }
+
+    private function authorizeReturnForCorrection(Request $request, Announcement $announcement, Evaluation $evaluation): void
+    {
+        abort_unless(
+            $this->canReturnForCorrection($request->user(), $evaluation),
+            403,
+            'Only oversight staff can return a submitted evaluation for correction.'
+        );
     }
 
     /** Guard for read-only screens. */
@@ -784,6 +801,56 @@ class EvaluationController extends Controller
         return redirect()->route('evaluations.encode', $announcement)->with('status', 'Batch reopened for correction. Existing responses have been kept.');
     }
 
+    public function returnForCorrection(Request $request, Announcement $announcement)
+    {
+        $evaluation = $announcement->evaluation()->firstOrFail();
+        $this->authorizeReturnForCorrection($request, $announcement, $evaluation);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500', 'not_regex:/^\s*$/'],
+        ]);
+        $reason = trim($data['reason']);
+
+        DB::transaction(function () use ($evaluation, $request, $reason): void {
+            $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
+            abort_unless($evaluation->isSubmitted(), 403, 'This batch is not submitted.');
+            $this->recordHistory($evaluation, $request->user()->id, 'returned_for_correction', $reason);
+            // Keep the submitted responses and original submitter so the
+            // initiator can correct the batch and resubmit it.
+            $evaluation->update(['submitted_at' => null, 'correction_in_progress' => true]);
+        });
+
+        $announcement->load(['creator', 'project']);
+        $evaluation->load('submitter');
+        $recipients = collect([$announcement->creator, $evaluation->submitter])
+            ->filter()
+            ->unique('id')
+            ->reject(fn ($recipient) => (int) $recipient->id === (int) $request->user()->id);
+
+        if ($announcement->project && $recipients->isNotEmpty()) {
+            $notification = new ProjectStatusChanged(
+                $announcement->project,
+                'Evaluation returned for correction',
+                'The evaluation for "'.$announcement->title.'" was returned for correction. Reviewer message: '.$reason,
+                route('evaluations.summary', $announcement),
+                $request->user(),
+                'evaluation_updates'
+            );
+
+            foreach ($recipients as $recipient) {
+                foreach (['database', 'mail'] as $channel) {
+                    try {
+                        Notification::sendNow($recipient, $notification, [$channel]);
+                    } catch (\Throwable $error) {
+                        report($error);
+                    }
+                }
+            }
+        }
+
+        return redirect()->route('evaluations.summary', $announcement)
+            ->with('status', 'Evaluation returned to the initiator for correction.');
+    }
+
     /** Close the batch without encoding a further form. */
     public function finish(Request $request, Announcement $announcement)
     {
@@ -857,6 +924,8 @@ class EvaluationController extends Controller
             ->orderBy('sort_order')
             ->get();
 
+        $history = $evaluation->history()->with('user')->orderByDesc('id')->get();
+
         return view('evaluations.summary', [
             'announcement' => $announcement->load('creator'),
             'evaluation' => $evaluation,
@@ -878,8 +947,12 @@ class EvaluationController extends Controller
                 ->map(fn ($group) => $group->pluck('volunteer_interest')->filter()->countBy()->all())
                 ->all(),
             'canEncode' => $this->canManageEvaluation($request->user(), $announcement, $evaluation),
+            'canReturnForCorrection' => $this->canReturnForCorrection($request->user(), $evaluation),
             'submissionWarning' => $this->submissionWarning($evaluation),
-            'history' => $evaluation->history()->with('user')->orderByDesc('id')->get(),
+            'history' => $history,
+            'latestCorrectionRequest' => $history->first()?->action === 'returned_for_correction'
+                ? $history->first()
+                : null,
         ]);
     }
 

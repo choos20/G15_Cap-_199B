@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Http\Controllers\EvaluationController;
 use App\Models\Announcement;
 use App\Models\User;
+use App\Notifications\ProjectStatusChanged;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -101,6 +103,86 @@ class EvaluationCorrectionTest extends TestCase
         $activity = DB::table('announcements')->insertGetId(['created_by' => $owner->id, 'project_id' => $project, 'title' => 'Activity', 'event_date' => now()->subDay()]);
         DB::table('evaluations')->insert(['announcement_id' => $activity, 'submitted_at' => now(), 'submitted_by' => $owner->id]);
         $this->actingAs($other)->post(route('evaluations.reopen', $activity), ['reason' => 'Correction'])->assertForbidden();
+        $this->assertDatabaseCount('evaluation_history', 0);
+    }
+
+    public function test_oversight_reviewer_can_return_a_submitted_batch_and_notify_the_initiator(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $reviewer = User::factory()->create(['role' => 'celp_secretary']);
+        $project = DB::table('projects')->insertGetId(['status' => 'approved']);
+        $activity = DB::table('announcements')->insertGetId([
+            'created_by' => $owner->id,
+            'project_id' => $project,
+            'title' => 'Activity',
+            'event_date' => now()->subDay(),
+        ]);
+        $batch = DB::table('evaluations')->insertGetId([
+            'announcement_id' => $activity,
+            'submitted_at' => now(),
+            'submitted_by' => $owner->id,
+        ]);
+        DB::table('evaluation_responses')->insert([
+            'evaluation_id' => $batch,
+            'respondent_type' => 'beneficiary',
+        ]);
+
+        $this->actingAs($reviewer)
+            ->post(route('evaluations.return_for_correction', $activity), [
+                'reason' => 'Please correct the beneficiary totals.',
+            ])
+            ->assertRedirect(route('evaluations.summary', $activity));
+
+        $this->assertDatabaseHas('evaluations', [
+            'id' => $batch,
+            'submitted_at' => null,
+            'submitted_by' => $owner->id,
+            'correction_in_progress' => true,
+        ]);
+        $this->assertDatabaseHas('evaluation_history', [
+            'evaluation_id' => $batch,
+            'user_id' => $reviewer->id,
+            'action' => 'returned_for_correction',
+            'reason' => 'Please correct the beneficiary totals.',
+            'beneficiary_count' => 1,
+        ]);
+        $this->assertDatabaseCount('evaluation_responses', 1);
+
+        Notification::assertSentTo($owner, ProjectStatusChanged::class, function (ProjectStatusChanged $notification): bool {
+            return $notification->title === 'Evaluation returned for correction'
+                && str_contains($notification->body, 'Please correct the beneficiary totals.')
+                && $notification->category === 'evaluation_updates';
+        });
+    }
+
+    public function test_return_for_correction_requires_a_reason_and_is_reviewer_only(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $project = DB::table('projects')->insertGetId(['status' => 'approved']);
+        $activity = DB::table('announcements')->insertGetId([
+            'created_by' => $owner->id,
+            'project_id' => $project,
+            'title' => 'Activity',
+            'event_date' => now()->subDay(),
+        ]);
+        $batch = DB::table('evaluations')->insertGetId([
+            'announcement_id' => $activity,
+            'submitted_at' => now(),
+            'submitted_by' => $owner->id,
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('evaluations.return_for_correction', $activity), ['reason' => 'Correction'])
+            ->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => 'celp_head']))
+            ->post(route('evaluations.return_for_correction', $activity), ['reason' => '   '])
+            ->assertSessionHasErrors('reason');
+
+        $this->assertNotNull(DB::table('evaluations')->where('id', $batch)->value('submitted_at'));
+        $this->assertDatabaseHas('evaluations', ['id' => $batch, 'correction_in_progress' => false]);
         $this->assertDatabaseCount('evaluation_history', 0);
     }
 

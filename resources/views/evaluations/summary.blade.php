@@ -53,10 +53,28 @@
         .su-correction-form textarea { display:block; width:100%; min-height:58px; resize:vertical; margin:0; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a; font:inherit; }
         .su-correction-form textarea:focus { outline:2px solid #f59e0b; outline-offset:1px; border-color:#d97706; }
         .su-correction-form button { padding:10px 16px; border:0; border-radius:10px; background:#0b6a4a; color:#fff; font-weight:700; cursor:pointer; white-space:nowrap; }
+        .su-review-return { position:relative; margin-left:auto; }
+        .su-review-return > summary { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:10px 16px; border:1px solid #d97706; border-radius:10px; background:#fff; color:#b45309; font-size:.9rem; font-weight:700; cursor:pointer; list-style:none; }
+        .su-review-return > summary::-webkit-details-marker { display:none; }
+        .su-review-return > summary:hover, .su-review-return[open] > summary { background:#fffbeb; border-color:#b45309; }
+        .su-review-return__body { position:absolute; top:calc(100% + 10px); right:0; z-index:20; width:min(520px,calc(100vw - 48px)); padding:16px 18px; border:1px solid #f5d08a; border-radius:12px; background:#fffdf5; box-shadow:0 14px 32px rgba(120,76,15,.16); }
+        .su-review-return__body h3 { margin:0 0 4px; font-size:.98rem; }
+        .su-review-return__body p { margin:0 0 12px; color:#6b7280; font-size:.84rem; line-height:1.45; }
+        .su-review-return__form label { display:block; margin-bottom:6px; color:#334155; font-size:.84rem; font-weight:700; }
+        .su-review-return__form textarea { display:block; width:100%; min-height:78px; box-sizing:border-box; resize:vertical; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a; font:inherit; }
+        .su-review-return__form textarea:focus { outline:2px solid #f59e0b; outline-offset:1px; border-color:#d97706; }
+        .su-review-return__actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+        .su-review-return__actions button { padding:10px 14px; border:0; border-radius:9px; background:#b45309; color:#fff; font-weight:700; cursor:pointer; }
+        .su-correction-request { border-color:#f5d08a; background:#fffbeb; color:#92400e; }
+        .su-correction-request p { margin:4px 0 0; color:#78350f; line-height:1.5; }
+        .su-correction-request small { display:block; margin-top:5px; color:#92400e; }
         @media (max-width: 700px) {
             .su-correction-header { flex-direction:column; gap:8px; }
             .su-correction-form { grid-template-columns:1fr; }
             .su-correction-form button { justify-self:start; }
+            .su-review-return { width:100%; }
+            .su-review-return > summary { width:100%; box-sizing:border-box; }
+            .su-review-return__body { position:static; width:auto; margin-top:10px; }
         }
         .su-quote { border-left:3px solid #e2e8f0; padding:4px 0 4px 14px; margin-bottom:14px; color:#475569; font-size:0.9rem; }
         .su-more { color:#0b6a4a; font-weight:700; font-size:0.86rem; background:none; border:none; cursor:pointer; padding:0; }
@@ -93,6 +111,23 @@
                 Edit submitted evaluation
             </a>
         @endif
+        @if($canReturnForCorrection)
+            <details class="su-review-return" @if($errors->has('reason')) open @endif>
+                <summary>Return for correction</summary>
+                <div class="su-review-return__body">
+                    <h3>Return evaluation for correction</h3>
+                    <p>The initiator will keep the existing responses, correct the errors, and resubmit the evaluation.</p>
+                    <form method="POST" action="{{ route('evaluations.return_for_correction', $announcement) }}" class="su-review-return__form">
+                        @csrf
+                        <label for="reviewer-correction-reason">Correction message <span style="color:#b45309" aria-hidden="true">*</span></label>
+                        <textarea id="reviewer-correction-reason" name="reason" required maxlength="500" placeholder="Tell the initiator exactly what needs to be corrected.">{{ old('reason') }}</textarea>
+                        <div class="su-review-return__actions">
+                            <button type="submit">Return evaluation</button>
+                        </div>
+                    </form>
+                </div>
+            </details>
+        @endif
     </div>
 
     @if($canEncode && $evaluation->isSubmitted())
@@ -122,7 +157,17 @@
     @endif
 
     @if($evaluation->correction_in_progress)
-        <div class="su-note" role="status"><strong>Reopened for correction.</strong> These results are being updated and have not yet been resubmitted.</div>
+        @if($canEncode && $latestCorrectionRequest)
+            <div class="su-note su-correction-request" role="alert">
+                <div>
+                    <strong>Correction requested by {{ $latestCorrectionRequest->user->name ?? 'an oversight reviewer' }}.</strong>
+                    <p>{{ $latestCorrectionRequest->reason }}</p>
+                    <small>{{ $latestCorrectionRequest->created_at->timezone(config('app.display_timezone', 'Asia/Manila'))->format('j M Y, g:i A') }}</small>
+                </div>
+            </div>
+        @else
+            <div class="su-note" role="status"><strong>Reopened for correction.</strong> These results are being updated and have not yet been resubmitted.</div>
+        @endif
     @endif
     @if($canEncode && ! $evaluation->isSubmitted() && $submissionWarning)
         <div class="su-note" role="alert" style="border-color:#fed7aa; background:#fff7ed; color:#9a3412">
