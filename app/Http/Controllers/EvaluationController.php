@@ -37,6 +37,8 @@ class EvaluationController extends Controller
     /** Roles that read every summary but encode nothing. */
     private const OVERSIGHT_ROLES = ['celp_secretary', 'coordinator', 'celp_head', 'csa_director'];
 
+    public const REOPEN_REVIEW_ROLES = ['celp_secretary', 'coordinator', 'celp_head'];
+
     /**
      * Activities eligible for evaluation: the initiator's own completed
      * activities under a project that cleared review.
@@ -149,8 +151,8 @@ class EvaluationController extends Controller
     /**
      * The activity owner always manages its evaluation. The person who last
      * submitted the batch may also manage it while the batch is submitted or
-     * reopened for correction, so an accidental submission can be repaired by
-     * the same person who made it.
+     * reopened by CELP for correction. A submitted batch stays locked while
+     * its initiator requests permission to reopen it.
      */
     private function canManageEvaluation($user, Announcement $announcement, ?Evaluation $evaluation = null): bool
     {
@@ -205,7 +207,7 @@ class EvaluationController extends Controller
     private function canReturnForCorrection($user, Evaluation $evaluation): bool
     {
         return in_array($user->role, self::OVERSIGHT_ROLES, true)
-            && $evaluation->isSubmitted();
+            && $evaluation->isSubmitted() && ! $evaluation->isCompleted();
     }
 
     private function authorizeReturnForCorrection(Request $request, Announcement $announcement, Evaluation $evaluation): void
@@ -793,13 +795,62 @@ class EvaluationController extends Controller
         DB::transaction(function () use ($evaluation, $request, $data) {
             $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
             abort_unless($evaluation->isSubmitted(), 403, 'This batch is not submitted.');
-            abort_if($evaluation->isCompleted(), 403, 'This evaluation has been accepted. A reviewer must request a revision before it can be edited.');
-            $this->recordHistory($evaluation, $request->user()->id, 'reopened', trim($data['reason']));
-            // Keep submitted_by so the original submitter can continue the
-            // correction after the batch has been reopened.
-            $evaluation->update(['submitted_at' => null, 'correction_in_progress' => true]);
+            abort_if($evaluation->isCompleted(), 403, 'Completed evaluations cannot be reopened.');
+            abort_if($evaluation->pendingReopenRequest(), 409, 'A reopen request is already awaiting a CELP decision.');
+            $this->recordHistory($evaluation, $request->user()->id, 'reopen_requested', trim($data['reason']));
         });
-        return redirect()->route('evaluations.encode', $announcement)->with('status', 'Batch reopened for correction. Existing responses have been kept.');
+        $this->notifyReopenReview($announcement, $evaluation, $request, 'Evaluation reopen requested', trim($data['reason']));
+        return redirect()->route('evaluations.summary', $announcement)->with('status', 'Reopen request sent to CELP. The submitted evaluation stays locked until approved.');
+    }
+
+    public function decideReopen(Request $request, Announcement $announcement)
+    {
+        abort_unless(in_array($request->user()->role, self::REOPEN_REVIEW_ROLES, true), 403);
+        $data = $request->validate([
+            'request_id' => ['required', 'integer'],
+            'decision' => ['required', Rule::in(['approve', 'decline'])],
+            'reason' => ['required', 'string', 'max:500', 'not_regex:/^\s*$/'],
+        ]);
+        $evaluation = $announcement->evaluation()->firstOrFail();
+        DB::transaction(function () use ($request, $evaluation, $data): void {
+            $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
+            $pending = $evaluation->pendingReopenRequest();
+            abort_unless($pending && (int) $pending->id === (int) $data['request_id'], 409, 'This request is no longer pending. Refresh before continuing.');
+            $this->recordHistory($evaluation, $request->user()->id,
+                $data['decision'] === 'approve' ? 'reopen_approved' : 'reopen_declined', trim($data['reason']));
+            if ($data['decision'] === 'approve') {
+                $evaluation->update(['submitted_at' => null, 'correction_in_progress' => true]);
+            }
+        });
+        $approved = $data['decision'] === 'approve';
+        $this->notifyReopenReview($announcement, $evaluation, $request,
+            $approved ? 'Evaluation reopen approved' : 'Evaluation reopen declined', trim($data['reason']));
+        return redirect()->route('evaluations.summary', $announcement)->with('status',
+            $approved ? 'Reopen approved. The initiator may correct and resubmit the evaluation.' : 'Reopen declined. The evaluation remains submitted and locked.');
+    }
+
+    private function notifyReopenReview(Announcement $announcement, Evaluation $evaluation, Request $request, string $title, string $reason): void
+    {
+        $announcement->load(['creator', 'project']);
+        if (! $announcement->project) {
+            return;
+        }
+        $evaluation->load('submitter');
+        $recipients = \App\Models\User::whereIn('role', self::REOPEN_REVIEW_ROLES)->get()
+            ->concat(collect([$announcement->creator, $evaluation->submitter])->filter())->unique('id')
+            ->reject(fn ($user) => (int) $user->id === (int) $request->user()->id);
+        $notification = new ProjectStatusChanged($announcement->project, $title,
+            $title.' for "'.$announcement->title.'" by '.$request->user()->name.'. Reason: '.$reason,
+            route('evaluations.summary', $announcement), $request->user(), 'evaluation_updates');
+        foreach ($recipients as $recipient) {
+            foreach (['database', 'mail'] as $channel) {
+                try {
+                    Notification::sendNow($recipient, $notification, [$channel]);
+                } catch (\Throwable $error) {
+                    report($error);
+                }
+            }
+        }
     }
 
     public function returnForCorrection(Request $request, Announcement $announcement)
@@ -814,14 +865,11 @@ class EvaluationController extends Controller
         DB::transaction(function () use ($evaluation, $request, $reason): void {
             $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
             abort_unless($evaluation->isSubmitted(), 403, 'This batch is not submitted.');
+            abort_if($evaluation->isCompleted(), 403, 'Completed evaluations cannot be returned for correction.');
             $this->recordHistory($evaluation, $request->user()->id, 'returned_for_correction', $reason);
             // Keep the submitted responses and original submitter so the
             // initiator can correct the batch and resubmit it.
-            $changes = ['submitted_at' => null, 'correction_in_progress' => true];
-            if ($evaluation->isCompleted()) {
-                $changes += ['completed_at' => null, 'completed_by' => null];
-            }
-            $evaluation->update($changes);
+            $evaluation->update(['submitted_at' => null, 'correction_in_progress' => true]);
         });
 
         $announcement->load(['creator', 'project']);
@@ -864,6 +912,7 @@ class EvaluationController extends Controller
             $evaluation = Evaluation::whereKey($evaluation->id)->lockForUpdate()->firstOrFail();
             abort_unless($evaluation->isSubmitted() && ! $evaluation->correction_in_progress, 409, 'Only a submitted evaluation awaiting review can be completed.');
             abort_if($evaluation->isCompleted(), 409, 'This evaluation has already been completed.');
+            abort_if($evaluation->pendingReopenRequest(), 409, 'Approve or decline the pending reopen request before marking completed.');
             $this->recordHistory($evaluation, $request->user()->id, 'completed', 'Reviewed and accepted.');
             $evaluation->update(['completed_at' => now(), 'completed_by' => $request->user()->id]);
         });
@@ -988,7 +1037,7 @@ class EvaluationController extends Controller
             'canReturnForCorrection' => $this->canReturnForCorrection($request->user(), $evaluation),
             'submissionWarning' => $this->submissionWarning($evaluation),
             'history' => $history,
-            'latestCorrectionRequest' => $history->first()?->action === 'returned_for_correction'
+            'latestCorrectionRequest' => in_array($history->first()?->action, ['returned_for_correction', 'reopen_approved'], true)
                 ? $history->first()
                 : null,
         ]);

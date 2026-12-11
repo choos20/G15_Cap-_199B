@@ -61,8 +61,9 @@ class EvaluationCorrectionTest extends TestCase
         $this->actingAs($owner)->post(route('evaluations.finish', $activity))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('submitted', \App\Models\Evaluation::findOrFail($batch)->status());
         $this->actingAs($reviewer)->post(route('evaluations.complete', $activity))->assertRedirect();
-        $this->post(route('evaluations.return_for_correction', $activity), ['reason' => 'Additional proof needed.'])->assertRedirect();
-        $this->assertDatabaseHas('evaluations', ['id' => $batch, 'completed_at' => null, 'completed_by' => null, 'correction_in_progress' => true]);
+        $this->post(route('evaluations.return_for_correction', $activity), ['reason' => 'Additional proof needed.'])->assertForbidden();
+        $this->assertNotNull(\App\Models\Evaluation::findOrFail($batch)->completed_at);
+        $this->assertDatabaseHas('evaluations', ['id' => $batch, 'completed_by' => $reviewer->id, 'correction_in_progress' => false]);
         $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'completed']);
         $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'resubmitted']);
         $this->assertDatabaseCount('evaluation_responses', 1);
@@ -85,8 +86,51 @@ class EvaluationCorrectionTest extends TestCase
         $this->assertSame([$pendingActivity], $pending->pluck('id')->all());
         $evaluation = \App\Models\Evaluation::findOrFail($batch);
         $html = view('partials.evaluation_review_actions', ['reviewActivity' => Announcement::findOrFail($activity), 'reviewEvaluation' => $evaluation])->render();
-        $this->assertStringContainsString('Request revision', $html);
+        $this->assertStringContainsString('editing locked', $html);
+        $this->assertStringNotContainsString('Request revision', $html);
         $this->assertStringNotContainsString('Mark completed', $html);
+    }
+
+    public function test_reopen_requests_require_celp_decisions_and_preserve_submission_until_approved(): void
+    {
+        Notification::fake();
+        foreach (['celp_head', 'coordinator', 'celp_secretary'] as $role) {
+            [$owner, $activity, $batch] = $this->submittedBatch();
+            $reviewer = User::factory()->create(['role' => $role]);
+            $otherReviewer = User::factory()->create(['role' => 'celp_secretary']);
+            $this->actingAs($owner)->post(route('evaluations.reopen', $activity), ['reason' => '   '])->assertSessionHasErrors('reason');
+            $submittedAt = \App\Models\Evaluation::findOrFail($batch)->submitted_at;
+            $this->post(route('evaluations.reopen', $activity), ['reason' => 'Missing proof'])->assertRedirect(route('evaluations.summary', $activity));
+            $evaluation = \App\Models\Evaluation::findOrFail($batch);
+            $pending = $evaluation->pendingReopenRequest();
+            $this->assertNotNull($pending);
+            $this->assertSame('submitted', $evaluation->status());
+            $this->assertTrue($submittedAt->equalTo($evaluation->submitted_at));
+            $this->assertFalse($evaluation->correction_in_progress);
+            Notification::assertSentTo($reviewer, ProjectStatusChanged::class);
+            Notification::assertSentTo($otherReviewer, ProjectStatusChanged::class);
+            $this->post(route('evaluations.reopen', $activity), ['reason' => 'Duplicate'])->assertStatus(409);
+            $decision = ['request_id' => $pending->id, 'decision' => 'decline', 'reason' => 'Evidence is already complete.'];
+            $this->post(route('evaluations.reopen_decision', $activity), $decision)->assertForbidden();
+            $csa = User::factory()->create(['role' => 'csa_director']);
+            $this->actingAs($csa)->post(route('evaluations.reopen_decision', $activity), $decision)->assertForbidden();
+            $this->actingAs($reviewer)->post(route('evaluations.complete', $activity))->assertStatus(409);
+            $this->post(route('evaluations.reopen_decision', $activity), array_replace($decision, ['reason' => ' ']))->assertSessionHasErrors('reason');
+            $this->post(route('evaluations.reopen_decision', $activity), $decision)->assertRedirect();
+            $evaluation->refresh();
+            $this->assertNull($evaluation->pendingReopenRequest());
+            $this->assertSame('submitted', $evaluation->status());
+            Notification::assertSentTo($owner, ProjectStatusChanged::class);
+            $this->post(route('evaluations.reopen_decision', $activity), $decision)->assertStatus(409);
+            $this->actingAs($owner)->post(route('evaluations.reopen', $activity), ['reason' => 'New proof received'])->assertRedirect();
+            $newPending = $evaluation->pendingReopenRequest();
+            $this->actingAs($reviewer)->post(route('evaluations.reopen_decision', $activity), array_replace($decision, ['decision' => 'approve']))->assertStatus(409);
+            $this->post(route('evaluations.reopen_decision', $activity), ['request_id' => $newPending->id, 'decision' => 'approve', 'reason' => 'Attach the new proof.'])->assertRedirect();
+            $this->actingAs($otherReviewer)->post(route('evaluations.reopen_decision', $activity), ['request_id' => $newPending->id, 'decision' => 'decline', 'reason' => 'Stale decision'])->assertStatus(409);
+            $this->assertSame('correction', $evaluation->refresh()->status());
+            $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopen_declined']);
+            $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopen_approved']);
+        }
     }
 
     private function submittedBatch(): array
@@ -101,6 +145,7 @@ class EvaluationCorrectionTest extends TestCase
 
     public function test_owner_can_reopen_and_resubmit_without_losing_responses(): void
     {
+        Notification::fake();
         $owner = User::factory()->create(['role' => 'student_org']);
         $project = DB::table('projects')->insertGetId(['status' => 'approved']);
         $activity = DB::table('announcements')->insertGetId(['created_by' => $owner->id, 'project_id' => $project, 'title' => 'Activity', 'event_date' => now()->subDay()]);
@@ -108,8 +153,16 @@ class EvaluationCorrectionTest extends TestCase
         DB::table('evaluation_responses')->insert(['evaluation_id' => $batch, 'respondent_type' => 'beneficiary']);
 
         $this->actingAs($owner)->post(route('evaluations.reopen', $activity), ['reason' => 'More forms received'])->assertRedirect();
+        $this->assertNotNull(\App\Models\Evaluation::findOrFail($batch)->submitted_at);
+        $this->post(route('evaluations.paper-counts', $activity), ['paper_beneficiary_count' => 20])->assertForbidden();
+        $pending = \App\Models\Evaluation::findOrFail($batch)->pendingReopenRequest();
+        $reviewer = User::factory()->create(['role' => 'celp_secretary']);
+        $this->actingAs($reviewer)->post(route('evaluations.reopen_decision', $activity), [
+            'request_id' => $pending->id, 'decision' => 'approve', 'reason' => 'Add the missing forms.',
+        ])->assertRedirect();
         $this->assertDatabaseHas('evaluations', ['id' => $batch, 'submitted_at' => null, 'correction_in_progress' => true]);
-        $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopened', 'reason' => 'More forms received', 'beneficiary_count' => 1]);
+        $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopen_requested', 'reason' => 'More forms received', 'beneficiary_count' => 1]);
+        $this->assertDatabaseHas('evaluation_history', ['evaluation_id' => $batch, 'action' => 'reopen_approved', 'user_id' => $reviewer->id]);
         $this->assertDatabaseCount('evaluation_responses', 1);
         $this->actingAs($owner)->post(route('evaluations.paper-counts', $activity), ['paper_beneficiary_count' => 20, 'paper_implementer_count' => 0])->assertRedirect();
         $this->actingAs($owner)->post(route('evaluations.finish', $activity), ['confirm_incomplete' => '1'])->assertRedirect();
@@ -119,6 +172,7 @@ class EvaluationCorrectionTest extends TestCase
 
     public function test_original_submitter_can_reopen_and_continue_a_correction(): void
     {
+        Notification::fake();
         $owner = User::factory()->create(['role' => 'student_org']);
         $submitter = User::factory()->create(['role' => 'student_org']);
         $project = DB::table('projects')->insertGetId(['status' => 'approved']);
@@ -131,6 +185,11 @@ class EvaluationCorrectionTest extends TestCase
         DB::table('evaluation_responses')->insert(['evaluation_id' => $batch, 'respondent_type' => 'beneficiary']);
 
         $this->actingAs($submitter)->post(route('evaluations.reopen', $activity), ['reason' => 'The paper batch was incomplete'])->assertRedirect();
+        $pending = \App\Models\Evaluation::findOrFail($batch)->pendingReopenRequest();
+        $reviewer = User::factory()->create(['role' => 'coordinator']);
+        $this->actingAs($reviewer)->post(route('evaluations.reopen_decision', $activity), [
+            'request_id' => $pending->id, 'decision' => 'approve', 'reason' => 'Complete the paper batch.',
+        ])->assertRedirect();
         $this->assertDatabaseHas('evaluations', [
             'id' => $batch,
             'submitted_at' => null,

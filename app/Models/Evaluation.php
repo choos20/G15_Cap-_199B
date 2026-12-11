@@ -99,6 +99,21 @@ class Evaluation extends Model
         return $this->completed_at !== null;
     }
 
+    /** Requests and decisions share the existing immutable review history. */
+    public function pendingReopenRequest(): ?EvaluationHistory
+    {
+        if (! $this->isSubmitted() || $this->isCompleted()) {
+            return null;
+        }
+
+        $event = $this->history()->whereIn('action', [
+            'reopen_requested', 'reopen_approved', 'reopen_declined',
+            'returned_for_correction', 'completed', 'submitted', 'resubmitted',
+        ])->latest('id')->first();
+
+        return $event?->action === 'reopen_requested' ? $event : null;
+    }
+
     public function isSubmitted(): bool
     {
         return $this->submitted_at !== null;

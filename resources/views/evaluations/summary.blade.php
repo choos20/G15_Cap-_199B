@@ -50,7 +50,12 @@
         .su-correction-badge { flex:0 0 auto; padding:5px 9px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:.75rem; font-weight:700; }
         .su-correction-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; }
         .su-correction-form label { display:block; margin-bottom:6px; color:#334155; font-size:.86rem; font-weight:700; }
-        .su-correction-form textarea { display:block; width:100%; min-height:58px; resize:vertical; margin:0; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a; font:inherit; }
+        .su-correction-form textarea { display:block; width:100%; box-sizing:border-box; min-height:58px; resize:vertical; margin:0; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a; font:inherit; }
+        .su-reopen-decision { grid-template-columns:minmax(0,1fr); }
+        .su-reopen-decision__actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
+        .su-reopen-decision__actions button[value="decline"] { background:#fff; color:#0b6a4a; border:1px solid #b9d8c8; }
+        #reopen-review { scroll-margin-top:20px; }
+        #reopen-review p + p { margin-top:8px; }
         .su-correction-form textarea:focus { outline:2px solid #f59e0b; outline-offset:1px; border-color:#d97706; }
         .su-correction-form button { padding:10px 16px; border:0; border-radius:10px; background:#0b6a4a; color:#fff; font-weight:700; cursor:pointer; white-space:nowrap; }
         .su-review-return { position:relative; margin-left:auto; }
@@ -86,6 +91,7 @@
 
     @php
         $target = $evaluation->expected_beneficiaries;
+        $reopenRequest = $evaluation->pendingReopenRequest();
         $respondentLabels = [
             'beneficiary' => 'Beneficiary',
             'implementer' => 'Student Volunteer / Implementer',
@@ -104,11 +110,11 @@
                style="margin-left:auto; padding:10px 16px; border-radius:12px; background:#0b6a4a; color:#fff; font-weight:700; text-decoration:none; font-size:0.9rem">
                 Continue encoding
             </a>
-        @elseif($canEncode && $evaluation->isSubmitted() && ! $evaluation->isCompleted())
+        @elseif($canEncode && $evaluation->isSubmitted() && ! $evaluation->isCompleted() && ! $reopenRequest)
             <a href="#reopen-form"
                class="su-primary-button"
                style="margin-left:auto; padding:10px 16px; border-radius:12px; background:#0b6a4a; color:#fff; font-weight:700; text-decoration:none; font-size:0.9rem">
-                Edit submitted evaluation
+                Request to reopen
             </a>
         @endif
         @if(in_array(auth()->user()->role, \App\Services\EvaluationResultsService::AUTHORIZED_ROLES, true))
@@ -116,12 +122,37 @@
         @endif
     </div>
 
-    @if($canEncode && $evaluation->isSubmitted() && ! $evaluation->isCompleted())
+    @if($reopenRequest)
+        <section id="reopen-review" class="su-card su-correction-panel" aria-labelledby="reopen-review-title">
+            <div class="su-correction-header"><div>
+                <h3 id="reopen-review-title">Reopen request awaiting CELP decision</h3>
+                <p>The evaluation remains submitted and locked until a CELP reviewer approves this request.</p>
+                <p>Requested by {{ $reopenRequest->user?->name ?? 'the initiator' }} on {{ $reopenRequest->created_at->timezone(config('app.display_timezone', 'Asia/Manila'))->format('j M Y, g:i A') }}.</p>
+                <p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>Reason:</strong> {{ $reopenRequest->reason }}</p>
+            </div></div>
+            @if(in_array(auth()->user()->role, \App\Http\Controllers\EvaluationController::REOPEN_REVIEW_ROLES, true))
+                <form method="POST" action="{{ route('evaluations.reopen_decision', $announcement) }}" class="su-correction-form su-reopen-decision">
+                    @csrf
+                    <input type="hidden" name="request_id" value="{{ $reopenRequest->id }}">
+                    <div>
+                        <label for="reopen-decision-reason">Decision comments *</label>
+                        <textarea id="reopen-decision-reason" name="reason" required maxlength="500" rows="3" placeholder="Explain your decision and any corrections allowed.">{{ old('reason') }}</textarea>
+                    </div>
+                    <div class="su-reopen-decision__actions">
+                        <button type="submit" name="decision" value="decline">Decline request</button>
+                        <button type="submit" name="decision" value="approve">Approve reopening</button>
+                    </div>
+                </form>
+            @endif
+        </section>
+    @endif
+
+    @if($canEncode && $evaluation->isSubmitted() && ! $evaluation->isCompleted() && ! $reopenRequest)
         <div id="reopen-form" class="su-card su-correction-panel" role="region" aria-labelledby="reopen-title">
             <div class="su-correction-header">
                 <div>
-                    <h3 id="reopen-title">Edit submitted evaluation</h3>
-                    <p>Need a correction? Existing responses stay saved. Add a reason, update the forms, and resubmit.</p>
+                    <h3 id="reopen-title">Request permission to reopen</h3>
+                    <p>Explain what needs correcting. Your evaluation remains submitted and locked until CELP approves your request.</p>
                 </div>
                 <span class="su-correction-badge">Correction</span>
             </div>
@@ -131,7 +162,7 @@
                     <label for="reopen-reason">Reason for correction <span style="color:#b45309" aria-hidden="true">*</span></label>
                     <textarea id="reopen-reason" name="reason" required maxlength="500" rows="2" placeholder="Briefly explain what needs to be corrected.">{{ old('reason') }}</textarea>
                 </div>
-                <button type="submit">Reopen for correction</button>
+                <button type="submit">Send reopen request</button>
             </form>
         </div>
     @endif
@@ -342,7 +373,7 @@
               data-confirm
               data-confirm-title="{{ $submissionWarning ? 'Submit incomplete batch?' : 'Submit this evaluation batch?' }}"
               data-confirm-body="Submit {{ $responsesByType->get('beneficiary', collect())->count() }} beneficiary forms{{ $evaluation->paper_beneficiary_count !== null ? ' of '.$evaluation->paper_beneficiary_count.' received' : '' }} and {{ $responsesByType->get('implementer', collect())->count() }} volunteer / implementer forms{{ $evaluation->paper_implementer_count !== null ? ' of '.$evaluation->paper_implementer_count.' received' : '' }}{{ $submissionWarning ? '. '.$submissionWarning : '. All recorded paper forms are accounted for.' }}"
-              data-confirm-note="{{ $submissionWarning ? 'You can reopen the batch later if a correction is needed.' : 'All recorded paper forms are accounted for. You can reopen the batch later if a correction is needed.' }}"
+              data-confirm-note="Submission locks editing. Corrections require CELP approval. Completed evaluations cannot be reopened."
               data-confirm-ok="Submit batch"
               data-confirm-cancel="Keep reviewing"
               data-confirm-tone="{{ $submissionWarning ? 'warning' : 'success' }}">
@@ -358,7 +389,7 @@
                     style="padding:12px 20px; border-radius:12px; background:#0b6a4a; color:#fff; border:none; font-weight:700; cursor:pointer; font-size:0.92rem">
                 Submit this batch
             </button>
-            <span style="margin-left:12px; color:#52665d; font-size:0.87rem">You can reopen the batch later if a correction is needed.</span>
+            <span style="margin-left:12px; color:#52665d; font-size:0.87rem">Submission locks editing. Corrections require CELP approval.</span>
         </form>
     @endif
 

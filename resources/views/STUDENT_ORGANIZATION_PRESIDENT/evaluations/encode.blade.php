@@ -486,7 +486,7 @@
                             data-confirm
                             data-confirm-title="{{ $finishWarning ? 'Submit incomplete batch?' : 'Save and submit this batch?' }}"
                             data-confirm-body="This will save this response and submit the batch. After saving: {{ $finishBeneficiaryCount }} beneficiary and {{ $finishImplementerCount }} volunteer / implementer forms{{ $finishWarning ? '. '.$finishWarning : '. All recorded paper forms will be accounted for.' }}"
-                            data-confirm-note="{{ $finishWarning ? 'You can reopen the batch later if a correction is needed.' : 'All recorded paper forms are accounted for. You can reopen the batch later if a correction is needed.' }}"
+                            data-confirm-note="Submission locks editing. Corrections require CELP approval. Completed evaluations cannot be reopened."
                             data-confirm-ok="Submit batch"
                             data-confirm-cancel="Keep editing"
                             data-confirm-tone="{{ $finishTone }}">
