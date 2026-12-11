@@ -83,10 +83,16 @@
         .al-filter-apply:hover { background:#075239; }
         .al-count { margin-left:auto; padding:8px 14px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:.88rem; font-weight:800; white-space:nowrap; }
 
-        .al-table-panel { overflow:hidden; padding:0; }
-        .al-table-wrap { overflow-x:auto; }
-        .al-table { width:100%; min-width:1100px; border-collapse:collapse; text-align:left; }
-        .al-table th { padding:12px 16px; border-bottom:1px solid #e5ebe8; background:#f8faf9; color:#52665d; font-size:.7rem; letter-spacing:.05em; text-transform:uppercase; }
+        .al-table-panel { min-width:0; max-width:100%; overflow:hidden; padding:0; }
+        .al-table-wrap { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+        .al-table { width:100%; min-width:1640px; table-layout:fixed; border-collapse:collapse; text-align:left; }
+        .al-table col:nth-child(1) { width:12%; }
+        .al-table col:nth-child(2) { width:9%; }
+        .al-table col:nth-child(3) { width:23%; }
+        .al-table col:nth-child(4) { width:16%; }
+        .al-table col:nth-child(5) { width:14%; }
+        .al-table col:nth-child(6) { width:26%; }
+        .al-table th { padding:12px 16px; border-bottom:1px solid #e5ebe8; background:#f8faf9; color:#52665d; font-size:.7rem; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; }
         .al-table td { padding:14px 16px; border-bottom:1px solid #eef2f0; color:#334155; vertical-align:top; font-size:.84rem; }
         .al-table tbody tr:last-child td { border-bottom:0; }
         .al-table tbody tr:hover { background:#fbfdfc; }
@@ -112,6 +118,20 @@
         .al-detail dt { color:#334155; font-weight:800; }
         .al-detail dd { margin:0; overflow-wrap:anywhere; }
         .al-no-details { color:#94a3b8; }
+        /* Fixed-height columns flow additional text sideways without discarding it.
+           The outer cell viewport exposes those columns with native scrolling. */
+        .al-cell-scroll { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:#87b6a1 #f4faf7; }
+        .al-cell-flow { height:44px; line-height:22px; column-count:1; column-fill:auto; column-gap:20px; white-space:normal; overflow-wrap:anywhere; }
+        .al-cell-flow strong, .al-cell-flow small, .al-cell-flow .al-action-key, .al-cell-flow .al-summary { display:inline; margin:0; line-height:inherit; }
+        .al-cell-flow small, .al-cell-flow .al-action-key { margin-left:6px; }
+        .al-cell-flow .al-summary::before { content:' '; }
+        .al-cell-flow .al-action, .al-cell-flow .al-category { display:inline; padding:2px 7px; white-space:normal; line-height:inherit; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+        .al-cell-flow .al-details { display:block; margin:0; line-height:inherit; }
+        .al-cell-flow .al-detail, .al-cell-flow .al-detail--group, .al-cell-flow .al-detail-items, .al-cell-flow .al-detail-item { display:inline; margin:0; padding:0; border:0; background:transparent; line-height:inherit; }
+        .al-cell-flow .al-detail dt, .al-cell-flow .al-detail dd { display:inline; margin:0; line-height:inherit; }
+        .al-cell-flow .al-detail dt::after { content:': '; }
+        .al-cell-flow .al-detail::after, .al-cell-flow .al-detail-item::after { content:'; '; color:#718079; }
+        .al-cell-scroll:focus-visible, .al-table-wrap:focus-visible { outline:2px solid #0b6a4a; outline-offset:-2px; }
         .al-empty { display:grid; justify-items:center; gap:10px; padding:48px; color:#52665d; text-align:center; }
         .al-empty svg { color:#0b6a4a; }
         @media (max-width:720px) {
@@ -172,8 +192,9 @@
                 @endif
             </div>
         @else
-            <div class="al-table-wrap">
+            <div class="al-table-wrap" tabindex="0" role="region" aria-label="System audit trail table, scroll horizontally to view all columns">
                 <table class="al-table">
+                    <colgroup><col><col><col><col><col><col></colgroup>
                     <thead>
                         <tr><th scope="col">Date &amp; time</th><th scope="col">Category</th><th scope="col">Action</th><th scope="col">Target / subject</th><th scope="col">Performed by</th><th scope="col">Details</th></tr>
                     </thead>
@@ -219,25 +240,34 @@
                             @endphp
                             <tr>
                                 <td class="al-when">
+                                    <div class="al-cell-scroll" tabindex="0" role="region" aria-label="Full date and time"><div class="al-cell-flow">
                                     <strong>{{ $entry->created_at->format('M j, Y') }}</strong>
                                     <span>{{ $entry->created_at->format('g:i A') }}</span>
                                     <small>{{ $entry->created_at->diffForHumans() }}</small>
+                                    </div></div>
                                 </td>
-                                <td><span class="al-category">{{ $category }}</span></td>
+                                <td><div class="al-cell-scroll" tabindex="0" role="region" aria-label="Full category"><div class="al-cell-flow"><span class="al-category">{{ $category }}</span></div></div></td>
                                 <td>
+                                    <div class="al-cell-scroll" tabindex="0" role="region" aria-label="Full action and description"><div class="al-cell-flow">
                                     <span class="al-action" style="background:{{ $aBg }}; color:{{ $aFg }}">{{ $aLabel }}</span>
                                     <span class="al-action-key">{{ $entry->action }}</span>
-                                    <div class="al-summary">{{ $entry->summary }}</div>
+                                    <span class="al-summary">{{ $entry->summary }}</span>
+                                    </div></div>
                                 </td>
                                 <td class="al-target">
+                                    <div class="al-cell-scroll" tabindex="0" role="region" aria-label="Full target or subject"><div class="al-cell-flow">
                                     <strong>{{ $target }}</strong>
                                     @if($entry->subject_id)<small>ID {{ $entry->subject_id }}</small>@endif
+                                    </div></div>
                                 </td>
                                 <td class="al-actor">
+                                    <div class="al-cell-scroll" tabindex="0" role="region" aria-label="Full performer name and role"><div class="al-cell-flow">
                                     <strong>{{ $entry->actor_name }}</strong>
                                     @if($entry->actor_role)<small>{{ role_label($entry->actor_role) }}</small>@endif
+                                    </div></div>
                                 </td>
                                 <td>
+                                    <div class="al-cell-scroll" tabindex="0" role="region" aria-label="Full audit details"><div class="al-cell-flow">
                                     @if($details !== [])
                                         <dl class="al-details">
                                             @foreach($details as $detail)
@@ -256,6 +286,7 @@
                                     @else
                                         <span class="al-no-details">—</span>
                                     @endif
+                                    </div></div>
                                 </td>
                             </tr>
                         @endforeach

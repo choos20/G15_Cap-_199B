@@ -88,7 +88,7 @@
                 <div class="cu-role-options">
                     @foreach($allowedRoles as $roleValue => $roleLabel)
                         <label class="cu-role-card">
-                            <input class="cu-role-input" type="radio" name="role" value="{{ $roleValue }}" id="role-{{ $roleValue }}" {{ old('role') === $roleValue ? 'checked' : '' }} required>
+                            <input class="cu-role-input" type="radio" name="role" value="{{ $roleValue }}" id="role-{{ $roleValue }}" {{ old('role') === $roleValue ? 'checked' : '' }} data-confirm-ignore required>
                             <span class="cu-role-option">
                                 <span class="cu-role-dot"></span>
                                 <span>{{ $roleLabel }}</span>
