@@ -49,8 +49,10 @@ class User extends Authenticatable
     /** Institutional offices whose accounts may display an optional unit acronym. */
     public const OFFICE_ACCOUNT_ROLES = ['celp_head', 'celp_secretary', 'coordinator', 'csa_director'];
 
-    /** Account roles that own an organization identity and may have a logo. */
-    public const ORGANIZATION_LOGO_ROLES = ['student_org', 'college_department'];
+    /** Accounts that own an organization or office profile. */
+    public const ORGANIZATION_PROFILE_ROLES = ['student_org', 'college_department', 'celp_head', 'csa_director'];
+
+    public const ORGANIZATION_LOGO_ROLES = self::ORGANIZATION_PROFILE_ROLES;
 
     /**
      * The attributes that are mass assignable.

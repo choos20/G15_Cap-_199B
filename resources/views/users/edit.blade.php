@@ -7,6 +7,7 @@
     @php
         $isOfficeAccount = in_array($user->role, \App\Models\User::OFFICE_ACCOUNT_ROLES, true);
         $canChangeOrganizationLogo = in_array($user->role, \App\Models\User::ORGANIZATION_LOGO_ROLES, true);
+        $canChangeOrganizationDescription = in_array($user->role, \App\Models\User::ORGANIZATION_PROFILE_ROLES, true);
         $canManageProfilePhoto = auth()->user()->role === 'celp_head' && $user->id !== auth()->id();
         $userProfilePhotoUrl = $user->profilePhotoUrl();
         $changeOriginals = $canChangeOrganizationLogo ? ['remove_org_logo' => '0'] : [];
@@ -32,8 +33,10 @@
         if ($user->role !== 'participant') {
             $changeOriginals += [
                 'organization_name' => $user->organization_name,
-                'org_description' => $user->org_description,
             ];
+        }
+        if ($canChangeOrganizationDescription) {
+            $changeOriginals['org_description'] = $user->org_description;
         }
         if ($user->role === 'student_org') {
             $changeOriginals['org_acronym'] = $user->org_acronym;
@@ -353,7 +356,7 @@
 
                 @if($canChangeOrganizationLogo)
                 <div class="cu-field" style="margin-top:18px">
-                    <label for="org_logo">Organization logo</label>
+                    <label for="org_logo">{{ $isOfficeAccount ? 'Office logo' : 'Organization logo' }}</label>
                     <input id="org_logo" type="file" name="org_logo" accept="image/*" style="display:none">
                     <div id="cu-logo-drop" class="cu-logo-drop">
                         <div class="cu-logo-preview" id="cu-logo-preview">
@@ -365,7 +368,7 @@
                         </div>
                         <div class="cu-logo-text">
                             <strong id="cu-logo-name">{{ $user->orgLogoUrl() ? 'Click to replace the logo' : 'Click to upload a logo' }}</strong>
-                            <span>Shown on the organization profile. The president’s profile photo below is separate. PNG, JPG, or WebP, up to 2 MB.</span>
+                            <span>Shown on the {{ $isOfficeAccount ? 'office' : 'organization' }} profile. The account profile photo is separate. PNG, JPG, or WebP, up to 2 MB.</span>
                         </div>
                     </div>
                     @if($user->orgLogoUrl())
@@ -376,11 +379,13 @@
                 </div>
                 @endif
 
+                @if($canChangeOrganizationDescription)
                 <div class="cu-field" style="margin-top:18px">
                     <label for="org_description">Description</label>
                     <textarea id="org_description" name="org_description" rows="4" maxlength="300" placeholder="What the organization does, who it's for">{{ old('org_description', $user->org_description) }}</textarea>
                     <div class="hint">Max 300 characters.</div>
                 </div>
+                @endif
             </div>
             @endif
 

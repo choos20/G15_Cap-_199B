@@ -303,6 +303,7 @@
             const adminTitle = document.getElementById('cu-admin-title');
             const orgRoles = ['student_org', 'college_department'];
             const logoRoles = @json(\App\Models\User::ORGANIZATION_LOGO_ROLES);
+            const profileRoles = @json(\App\Models\User::ORGANIZATION_PROFILE_ROLES);
             const officeRoles = @json(\App\Models\User::OFFICE_ACCOUNT_ROLES);
 
             // Field labels and visibility per participant classification.
@@ -332,7 +333,10 @@
                 show(orgAcronymField, orgRoles.includes(role));
                 show(officeAcronymField, isOffice);
                 show(orgLogoField, logoRoles.includes(role));
-                show(orgDescriptionField, isOrg);
+                show(orgDescriptionField, profileRoles.includes(role));
+                document.getElementById('org_description').disabled = !profileRoles.includes(role);
+                document.getElementById('org_logo').disabled = !logoRoles.includes(role);
+                document.querySelector('label[for="org_logo"]').firstChild.textContent = isOffice ? 'Office logo ' : 'Organization logo ';
                 organizationNameInput.required = isAffiliatedAccount;
                 if (orgAcronymInput) orgAcronymInput.required = orgRoles.includes(role);
                 show(partFields, isParticipant);

@@ -41,6 +41,7 @@ class AccountProfileUpdater
         $canChangeName = can_change_account_identity($actor, $user);
         $canChangeOrganizationProfile = $user->role !== 'participant';
         $canChangeOrganizationLogo = in_array($user->role, User::ORGANIZATION_LOGO_ROLES, true);
+        $canChangeOrganizationDescription = in_array($user->role, User::ORGANIZATION_PROFILE_ROLES, true);
         $editingAcademics = $user->role === 'participant'
             && $request->hasAny(array_merge(['academic_details'], AcademicCatalog::PROFILE_FIELDS));
 
@@ -81,9 +82,9 @@ class AccountProfileUpdater
                 ] : 'nullable|string|max:32',
                 'office_acronym' => in_array($user->role, User::OFFICE_ACCOUNT_ROLES, true)
                     ? 'nullable|string|max:32' : 'prohibited',
-                'org_description' => 'nullable|string|max:300',
             ];
         }
+        $rules['org_description'] = $canChangeOrganizationDescription ? 'nullable|string|max:300' : 'prohibited';
         $rules += $canChangeOrganizationLogo
             ? [
                 'org_logo' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048',
@@ -224,7 +225,7 @@ class AccountProfileUpdater
                 $user->office_acronym = $trimmedOrNull($validated['office_acronym'] ?? null);
                 $editableFields[] = 'office_acronym';
             }
-            if ($request->has('org_description')) {
+            if ($canChangeOrganizationDescription && $request->has('org_description')) {
                 $user->org_description = $trimmedOrNull($validated['org_description'] ?? null);
                 $editableFields[] = 'org_description';
             }

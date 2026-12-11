@@ -833,6 +833,97 @@ class ParticipantIdAccountEditTest extends TestCase
         ]);
     }
 
+    public function test_office_profile_fields_follow_the_target_account_role(): void
+    {
+        (require database_path('migrations/2026_12_07_000003_create_workflow_stage_assignments.php'))->up();
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $this->actingAs($head);
+        foreach (['celp_head', 'csa_director', 'coordinator', 'celp_secretary', 'student_org', 'college_department'] as $role) {
+            $target = User::factory()->create(['role' => $role]);
+            $page = $this->get(route('users.edit', $target))->assertOk();
+            if (in_array($role, ['coordinator', 'celp_secretary'], true)) {
+                $page->assertDontSee('name="org_logo"', false)->assertDontSee('name="org_description"', false)
+                    ->assertSee('name="organization_name"', false)->assertSee('name="office_acronym"', false);
+            } else {
+                $page->assertSee('name="org_logo"', false)->assertSee('name="org_description"', false);
+            }
+        }
+    }
+
+    public function test_office_heads_can_save_replace_and_remove_their_logo_and_description(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $this->actingAs($head);
+        foreach (['celp_head', 'csa_director'] as $role) {
+            $target = User::factory()->create(['role' => $role]);
+            $identity = ['first_name' => $target->name, 'email' => $target->email];
+            $this->post(route('users.update', $target), $identity + [
+                'org_logo' => $this->fakePng(8, 8), 'org_description' => 'Our office profile.',
+            ])->assertSessionHasNoErrors();
+            $target->refresh();
+            $originalLogo = $target->org_logo_data;
+            $this->assertNotNull($originalLogo);
+            $this->assertSame('Our office profile.', $target->org_description);
+            $this->post(route('users.update', $target), $identity + ['org_logo' => $this->fakePng(12, 12)])
+                ->assertSessionHasNoErrors();
+            $this->assertNotSame($originalLogo, $target->fresh()->org_logo_data);
+            $this->post(route('users.update', $target), $identity + ['remove_org_logo' => '1'])
+                ->assertSessionHasNoErrors();
+            $target->refresh();
+            $this->assertNull($target->org_logo_data);
+            $this->assertNull($target->org_logo);
+            $this->assertSame('Our office profile.', $target->org_description);
+        }
+    }
+
+    public function test_support_staff_cannot_change_logo_or_description_and_existing_data_is_preserved(): void
+    {
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $this->actingAs($head);
+        foreach (['coordinator', 'celp_secretary'] as $role) {
+            $target = User::factory()->create([
+                'role' => $role, 'org_logo' => 'https://example.test/legacy.png', 'org_description' => 'Existing description',
+            ]);
+            $identity = ['first_name' => $target->name, 'email' => $target->email];
+            $this->post(route('users.update', $target), $identity + ['office_acronym' => 'CELP'])
+                ->assertSessionHasNoErrors();
+            $this->post(route('users.update', $target), $identity + [
+                'org_logo' => $this->fakePng(8, 8), 'org_description' => 'Disallowed description', 'remove_org_logo' => '1',
+            ])->assertSessionHasErrors(['org_logo', 'org_description', 'remove_org_logo']);
+            $this->delete(route('users.logo.remove', $target))->assertForbidden();
+            $target->refresh();
+            $this->assertSame('Existing description', $target->org_description);
+            $this->assertSame('https://example.test/legacy.png', $target->org_logo);
+        }
+    }
+
+    public function test_creation_allows_director_profile_but_rejects_support_staff_profile_fields(): void
+    {
+        Mail::fake();
+        $head = User::factory()->create(['role' => 'celp_head']);
+        $base = [
+            'firstname' => 'Office', 'lastname' => 'Account', 'organization_name' => 'Institutional office',
+            'org_description' => 'Office description.',
+        ];
+        $this->actingAs($head);
+        foreach (['coordinator', 'celp_secretary', 'csa_director'] as $role) {
+            $email = $role.'@gmail.com';
+            $response = $this->post(route('users.store'), $base + [
+                'username' => 'office.'.$role, 'email' => $email, 'email_confirmation' => $email,
+                'role' => $role, 'org_logo' => $this->fakePng(8, 8),
+            ]);
+            if ($role === 'csa_director') {
+                $response->assertSessionHasNoErrors()->assertRedirect(route('users.created'));
+                $created = User::where('username', 'office.'.$role)->firstOrFail();
+                $this->assertNotNull($created->org_logo_data);
+                $this->assertSame('Office description.', $created->org_description);
+            } else {
+                $response->assertSessionHasErrors(['org_logo', 'org_description']);
+                $this->assertDatabaseMissing('users', ['username' => 'office.'.$role]);
+            }
+        }
+    }
+
     private function fakePng(int $width, int $height): UploadedFile
     {
         $row = "\0".str_repeat("\0", $width * 4);
