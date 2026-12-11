@@ -322,10 +322,11 @@
                         <strong>{{ $full ? 'This activity is full.' : 'Applicants are waiting for a place.' }}</strong> Join the waitlist to be considered in queue order. Organizer approval is required before you have a confirmed slot.
                     </div>
                 @endif
+                @php($maxApplicationDocuments = \App\Http\Controllers\ParticipantController::MAX_APPLICATION_DOCUMENTS)
                 <form class="pl-application-form" method="post" action="{{ route('participant.activities.apply', $announcement) }}" enctype="multipart/form-data">
                     @csrf
                     <h4 class="pl-upload-heading">Supporting documents</h4>
-                    <p class="pl-upload-help">Upload 1–3 files the organizer needs to review your application. PDF, DOC, DOCX, XLS, or XLSX files up to 5 MB each.</p>
+                    <p class="pl-upload-help">Upload 1–{{ $maxApplicationDocuments }} files the organizer needs to review your application. PDF, DOC, DOCX, XLS, or XLSX files up to 5 MB each.</p>
                     <label class="pl-upload-dropzone" for="application-documents">
                         <span>
                             <span class="pl-upload-dropzone-icon" aria-hidden="true">↑</span>
@@ -336,7 +337,7 @@
                         <input class="pl-upload-input" id="application-documents" type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.xls,.xlsx" required>
                     </label>
                     <div class="pl-upload-summary">
-                        <span id="application-documents-count" aria-live="polite">0 of 3 documents selected</span>
+                        <span id="application-documents-count" aria-live="polite">0 of {{ $maxApplicationDocuments }} documents selected</span>
                         <span class="pl-upload-summary-hint">Required to apply</span>
                     </div>
                     <div id="application-documents-error" class="pl-upload-error" role="alert"></div>
@@ -352,14 +353,25 @@
                         const error = document.getElementById('application-documents-error');
                         const dropzone = input?.closest('.pl-upload-dropzone');
                         if (!input || !list || !count || !error || !dropzone) return;
+                        const maxDocuments = {{ $maxApplicationDocuments }};
+                        const allowedExtensions = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx']);
+                        const selectedFiles = [];
                         const previewUrls = [];
+
+                        const fileKey = (file) => `${file.name}::${file.size}::${file.lastModified}`;
+
+                        const syncInputFiles = () => {
+                            const transfer = new DataTransfer();
+                            selectedFiles.forEach((file) => transfer.items.add(file));
+                            input.files = transfer.files;
+                        };
 
                         const render = () => {
                             previewUrls.forEach((url) => URL.revokeObjectURL(url));
                             previewUrls.length = 0;
                             list.replaceChildren();
-                            count.textContent = `${input.files.length} of 3 documents selected`;
-                            Array.from(input.files).forEach((file, index) => {
+                            count.textContent = `${selectedFiles.length} of ${maxDocuments} documents selected`;
+                            selectedFiles.forEach((file, index) => {
                                 const item = document.createElement('li');
                                 item.className = 'pl-upload-file';
 
@@ -396,11 +408,8 @@
                                 remove.className = 'pl-upload-file-action pl-upload-file-remove';
                                 remove.textContent = 'Remove';
                                 remove.addEventListener('click', () => {
-                                    const files = Array.from(input.files);
-                                    files.splice(index, 1);
-                                    const transfer = new DataTransfer();
-                                    files.forEach((selectedFile) => transfer.items.add(selectedFile));
-                                    input.files = transfer.files;
+                                    selectedFiles.splice(index, 1);
+                                    syncInputFiles();
                                     error.classList.remove('is-visible');
                                     render();
                                 });
@@ -411,31 +420,46 @@
                             });
                         };
 
-                        input.addEventListener('change', () => {
-                            const files = Array.from(input.files);
-                            const tooMany = files.length > 3;
+                        const addFiles = (files) => {
+                            const existingKeys = new Set(selectedFiles.map(fileKey));
                             const invalidFile = files.find((file) => {
                                 const extension = file.name.split('.').pop().toLowerCase();
-                                return !['pdf', 'doc', 'docx', 'xls', 'xlsx'].includes(extension) || file.size > 5 * 1024 * 1024;
+                                return !allowedExtensions.has(extension) || file.size > 5 * 1024 * 1024;
+                            });
+                            const acceptedFiles = [];
+                            let tooMany = false;
+
+                            files.forEach((file) => {
+                                const extension = file.name.split('.').pop().toLowerCase();
+                                if (!allowedExtensions.has(extension) || file.size > 5 * 1024 * 1024) return;
+                                const key = fileKey(file);
+                                if (existingKeys.has(key)) return;
+                                if (selectedFiles.length + acceptedFiles.length >= maxDocuments) {
+                                    tooMany = true;
+                                    return;
+                                }
+                                existingKeys.add(key);
+                                acceptedFiles.push(file);
                             });
 
+                            selectedFiles.push(...acceptedFiles);
+                            syncInputFiles();
+
                             if (tooMany || invalidFile) {
-                                input.value = '';
                                 error.textContent = tooMany
-                                    ? 'You may select no more than 3 documents.'
+                                    ? `You may select no more than ${maxDocuments} documents.`
                                     : `${invalidFile.name} must be a PDF, DOC, DOCX, XLS, or XLSX file, no larger than 5MB.`;
                                 error.classList.add('is-visible');
                             } else {
                                 error.classList.remove('is-visible');
                             }
                             render();
-                        });
+                        };
+
+                        input.addEventListener('change', () => addFiles(Array.from(input.files)));
 
                         const assignFiles = (files) => {
-                            const transfer = new DataTransfer();
-                            files.forEach((file) => transfer.items.add(file));
-                            input.files = transfer.files;
-                            input.dispatchEvent(new Event('change', { bubbles: true }));
+                            addFiles(files);
                         };
 
                         ['dragenter', 'dragover'].forEach((eventName) => {

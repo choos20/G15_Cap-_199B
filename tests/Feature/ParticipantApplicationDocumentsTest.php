@@ -125,7 +125,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
         });
     }
 
-    public function test_applications_accept_at_most_three_supporting_documents(): void
+    public function test_applications_accept_at_most_five_supporting_documents(): void
     {
         $organizer = User::factory()->create(['role' => 'student_org']);
         $participant = User::factory()->create([
@@ -150,7 +150,7 @@ class ParticipantApplicationDocumentsTest extends TestCase
         $this->actingAs($participant)
             ->get(route('participant.activities.show', $announcement))
             ->assertOk()
-            ->assertSee('Upload 1–3 files')
+            ->assertSee('Upload 1–5 files')
             ->assertSee('application-documents-list')
             ->assertSee('View')
             ->assertSee('Remove');
@@ -160,7 +160,9 @@ class ParticipantApplicationDocumentsTest extends TestCase
                 UploadedFile::fake()->createWithContent('one.pdf', '%PDF-1.4 one'),
                 UploadedFile::fake()->createWithContent('two.pdf', '%PDF-1.4 two'),
                 UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4 three'),
-                UploadedFile::fake()->create('four.pdf', 10, 'application/pdf'),
+                UploadedFile::fake()->createWithContent('four.pdf', '%PDF-1.4 four'),
+                UploadedFile::fake()->createWithContent('five.pdf', '%PDF-1.4 five'),
+                UploadedFile::fake()->create('six.pdf', 10, 'application/pdf'),
             ],
         ])->assertSessionHasErrors('documents');
 
@@ -171,12 +173,14 @@ class ParticipantApplicationDocumentsTest extends TestCase
                 UploadedFile::fake()->createWithContent('one.pdf', '%PDF-1.4 one'),
                 UploadedFile::fake()->createWithContent('two.pdf', '%PDF-1.4 two'),
                 UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4 three'),
+                UploadedFile::fake()->createWithContent('four.pdf', '%PDF-1.4 four'),
+                UploadedFile::fake()->createWithContent('five.pdf', '%PDF-1.4 five'),
             ],
         ])->assertRedirect(route('participant.activities.show', $announcement));
 
         $this->assertDatabaseCount('volunteer_applications', 1);
-        $this->assertDatabaseCount('volunteer_application_attachments', 3);
-        $this->assertCount(3, Storage::disk('local')->allFiles('volunteer_documents'));
+        $this->assertDatabaseCount('volunteer_application_attachments', 5);
+        $this->assertCount(5, Storage::disk('local')->allFiles('volunteer_documents'));
 
         $application = VolunteerApplication::firstOrFail();
         $this->get(route('participant.applications'))
@@ -184,13 +188,15 @@ class ParticipantApplicationDocumentsTest extends TestCase
             ->assertSee('one.pdf')
             ->assertSee('two.pdf')
             ->assertSee('three.pdf')
+            ->assertSee('four.pdf')
+            ->assertSee('five.pdf')
             ->assertDontSee('>View</a>', false)
             ->assertDontSee('>Remove</button>', false);
 
         $this->assertTrue(Route::has('volunteer_applications.documents.view'));
         $this->assertFalse(Route::has('participant.applications.documents.remove'));
-        $this->assertDatabaseCount('volunteer_application_attachments', 3);
-        $this->assertCount(3, Storage::disk('local')->allFiles('volunteer_documents'));
+        $this->assertDatabaseCount('volunteer_application_attachments', 5);
+        $this->assertCount(5, Storage::disk('local')->allFiles('volunteer_documents'));
     }
 
     public static function previewableDocuments(): array

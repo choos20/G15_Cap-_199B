@@ -20,6 +20,8 @@ use Illuminate\Validation\Rule;
 
 class ParticipantController extends Controller
 {
+    public const MAX_APPLICATION_DOCUMENTS = 5;
+
     private function ensureParticipant(Request $request): void
     {
         if ($request->user()->role !== 'participant') {
@@ -438,11 +440,11 @@ class ParticipantController extends Controller
         }
 
         $request->validate([
-            'documents' => 'required|array|min:1|max:3',
+            'documents' => 'required|array|min:1|max:'.self::MAX_APPLICATION_DOCUMENTS,
             'documents.*' => 'file|mimes:pdf,doc,docx,xls,xlsx|max:5120',
         ], [
             'documents.required' => 'Please upload at least one supporting document (e.g. parental consent form).',
-            'documents.max' => 'You may upload up to 3 documents.',
+            'documents.max' => 'You may upload up to '.self::MAX_APPLICATION_DOCUMENTS.' documents.',
             'documents.*.mimes' => 'Documents must be PDF, DOC, DOCX, XLS, or XLSX files.',
         ]);
 
