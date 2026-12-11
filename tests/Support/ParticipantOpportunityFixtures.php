@@ -43,6 +43,6 @@ trait ParticipantOpportunityFixtures
 
     private function documents(): array
     {
-        return ['documents' => [UploadedFile::fake()->create('consent.pdf', 10, 'application/pdf')]];
+        return ['documents' => [UploadedFile::fake()->createWithContent('consent.pdf', '%PDF-1.4 consent')]];
     }
 }

@@ -400,7 +400,12 @@ class ParticipantController extends Controller
         return back()->with('status', 'Activity removed from Saved Activities.');
     }
 
-    public function apply(Request $request, Announcement $announcement, VolunteerWaitlistService $waitlists)
+    public function apply(
+        Request $request,
+        Announcement $announcement,
+        VolunteerWaitlistService $waitlists,
+        DocumentPreviewService $documents
+    )
     {
         $this->ensureParticipant($request);
         $user = $request->user();
@@ -443,7 +448,7 @@ class ParticipantController extends Controller
 
         $newPaths = [];
         try {
-            $result = DB::transaction(function () use ($request, $announcement, $user, &$newPaths): array {
+            $result = DB::transaction(function () use ($request, $announcement, $user, $documents, &$newPaths): array {
                 // Serialize submissions, approvals and withdrawals on the same activity.
                 $lockedAnnouncement = $this->participantOpportunities()->whereKey($announcement->id)->lockForUpdate()->firstOrFail();
                 if (! $lockedAnnouncement->recruitmentIsOpen()) {
@@ -470,18 +475,13 @@ class ParticipantController extends Controller
                 $application->attachments()->delete();
 
                 foreach ($request->file('documents') as $file) {
-                    $path = $file->store('volunteer_documents', 'local');
-                    if (! $path) {
-                        throw new \RuntimeException('The supporting document could not be saved.');
-                    }
-                    $newPaths[] = $path;
-                    VolunteerApplicationAttachment::create([
-                        'volunteer_application_id' => $application->id,
+                    $attachment = $application->attachments()->make([
                         'original_name' => $file->getClientOriginalName(),
-                        'file_path' => $path,
                         'mime_type' => $file->getMimeType(),
                         'size' => $file->getSize(),
                     ]);
+                    $documents->storeUpload($file, $attachment, 'volunteer_documents');
+                    $newPaths[] = $attachment->file_path;
                 }
 
                 $application->setRelation('announcement', $lockedAnnouncement->load('project', 'creator'));
@@ -743,21 +743,18 @@ class ParticipantController extends Controller
         return $documents->response($attachment);
     }
 
-    public function downloadDocument(Request $request, VolunteerApplicationAttachment $attachment)
+    public function downloadDocument(
+        Request $request,
+        VolunteerApplicationAttachment $attachment,
+        DocumentPreviewService $documents
+    )
     {
         $user = $request->user();
         $application = $attachment->application()->with('announcement')->first();
 
         $this->authorizeDocumentAccess($application, $user->id);
 
-        if (! Storage::disk('local')->exists($attachment->file_path)) {
-            abort(404);
-        }
-
-        return Storage::disk('local')->download($attachment->file_path, $attachment->original_name, [
-            'Cache-Control' => 'private, no-store, max-age=0',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $documents->response($attachment, true);
     }
 
     private function authorizeDocumentAccess(?VolunteerApplication $application, int $userId): void

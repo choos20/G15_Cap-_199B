@@ -96,6 +96,10 @@ class ParticipantApplicationDocumentsTest extends TestCase
             $table->string('file_path');
             $table->string('mime_type')->nullable();
             $table->unsignedBigInteger('size')->default(0);
+            $table->binary('file_data')->nullable();
+            $table->string('file_mime')->nullable();
+            $table->string('file_sha256', 64)->nullable();
+            $table->string('file_disk', 20)->nullable();
             $table->timestamps();
         });
         Schema::create('saved_activities', function (Blueprint $table) {
@@ -153,9 +157,9 @@ class ParticipantApplicationDocumentsTest extends TestCase
 
         $this->post(route('participant.activities.apply', $announcement), [
             'documents' => [
-                UploadedFile::fake()->create('one.pdf', 10, 'application/pdf'),
-                UploadedFile::fake()->create('two.pdf', 10, 'application/pdf'),
-                UploadedFile::fake()->create('three.pdf', 10, 'application/pdf'),
+                UploadedFile::fake()->createWithContent('one.pdf', '%PDF-1.4 one'),
+                UploadedFile::fake()->createWithContent('two.pdf', '%PDF-1.4 two'),
+                UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4 three'),
                 UploadedFile::fake()->create('four.pdf', 10, 'application/pdf'),
             ],
         ])->assertSessionHasErrors('documents');
@@ -164,9 +168,9 @@ class ParticipantApplicationDocumentsTest extends TestCase
 
         $this->post(route('participant.activities.apply', $announcement), [
             'documents' => [
-                UploadedFile::fake()->create('one.pdf', 10, 'application/pdf'),
-                UploadedFile::fake()->create('two.pdf', 10, 'application/pdf'),
-                UploadedFile::fake()->create('three.pdf', 10, 'application/pdf'),
+                UploadedFile::fake()->createWithContent('one.pdf', '%PDF-1.4 one'),
+                UploadedFile::fake()->createWithContent('two.pdf', '%PDF-1.4 two'),
+                UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4 three'),
             ],
         ])->assertRedirect(route('participant.activities.show', $announcement));
 
@@ -210,6 +214,10 @@ class ParticipantApplicationDocumentsTest extends TestCase
 
         $attachment = VolunteerApplicationAttachment::firstOrFail();
         $this->assertSame($bytes, Storage::disk('local')->get($attachment->file_path));
+        $this->assertSame($bytes, $attachment->fresh()->file_data);
+        $this->assertSame(hash('sha256', $bytes), $attachment->fresh()->file_sha256);
+        $this->assertSame('local', $attachment->fresh()->file_disk);
+        Storage::disk('local')->delete($attachment->file_path);
         Storage::disk('public')->assertMissing($attachment->file_path);
 
         foreach ([$participant, $organizer] as $user) {

@@ -18,43 +18,89 @@
             <div style="margin-top:14px"><a href="{{ route('announcement_center.create') }}" style="color:#2563eb; text-decoration:none; font-weight:700;">Create an announcement</a></div>
         </div>
     @else
-        <div style="display:grid; gap:14px">
+        <section class="volunteer-management-table-card" aria-labelledby="volunteer-activities-heading">
+            <header class="volunteer-management-table-header">
+                <div>
+                    <span class="volunteer-management-eyebrow">Recruitment posts</span>
+                    <h3 id="volunteer-activities-heading">Volunteer activities</h3>
+                    <p>Review your recruitment posts, available slots, and applicant progress in one place.</p>
+                </div>
+                <a class="volunteer-management-create" href="{{ route('announcement_center.create') }}">
+                    <x-ui-icon name="plus" :size="17" />
+                    Create announcement
+                </a>
+            </header>
+            <div class="volunteer-management-table-summary" role="status" aria-live="polite">
+                <span>Showing {{ $announcements->firstItem() }}–{{ $announcements->lastItem() }} of {{ number_format($announcements->total()) }} activities</span>
+                <span>Use the action in each row to manage the recruitment.</span>
+            </div>
+            <div class="volunteer-management-table-scroll">
+                <table class="volunteer-management-table">
+                    <caption class="sr-only">Volunteer recruitment activities</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Activity</th>
+                            <th scope="col">Activity date</th>
+                            <th scope="col">Slots</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Applicants</th>
+                            <th scope="col" class="volunteer-management-table__action">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
             @foreach($announcements as $announcement)
                 @php
                     $remaining = $announcement->remainingSlots();
                     $enrollmentOpen = $announcement->recruitmentIsOpen();
+                    $eventStartsAt = $announcement->eventStartsAt();
                 @endphp
-                <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 22px; flex-wrap:wrap">
-                    <div>
-                        <div style="font-weight:700; color:#0f172a; font-size:1.02rem">{{ $announcement->title }}</div>
-                        <div style="font-size:0.88rem; color:#52665d; margin-top:6px">
-                            {{ $announcement->project->title ?? '—' }}
-                            @if($enrollmentOpen)
-                                · {{ $remaining }} of {{ $announcement->slots_needed }} slots remaining
-                            @else
-                                · {{ $announcement->slots_needed }} total slots
-                            @endif
-                        </div>
-                        <x-volunteer-recruitment-status :announcement="$announcement" :open="$enrollmentOpen" />
-                        <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap">
-                            @if($announcement->pending_count > 0)
-                                <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#fffbeb; color:#92400e">{{ $announcement->pending_count }} pending</span>
-                            @endif
-                            <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#ecfdf5; color:#065f46">{{ $announcement->approved_count }} approved</span>
-                            @if($announcement->waitlisted_count > 0)
-                                <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#eef2ff; color:#3730a3">{{ $announcement->waitlisted_count }} waitlisted</span>
-                            @endif
-                        </div>
-                    </div>
-                    <a href="{{ route('student_org.volunteers.show', $announcement) }}"
-                       @class(['volunteer-review-link', 'volunteer-review-link--readonly' => !$enrollmentOpen])
-                       aria-label="{{ ($enrollmentOpen ? 'Review applicants for ' : 'View applicants for ').$announcement->title }}">
-                        <x-ui-icon :name="$enrollmentOpen ? 'clipboard' : 'eye'" :size="18" />
-                        {{ $enrollmentOpen ? 'Review applicants' : 'View applicants' }}
-                    </a>
-                </div>
+                <tr>
+                    <td class="volunteer-management-table__activity">
+                        <strong>{{ $announcement->title }}</strong>
+                        <span>{{ $announcement->project->title ?? 'No linked project' }}</span>
+                    </td>
+                    <td class="volunteer-management-table__date">
+                        @if($eventStartsAt)
+                            <time datetime="{{ $eventStartsAt->toIso8601String() }}">
+                                <span class="sr-only">Activity: {{ $eventStartsAt->format('M j, Y · g:i A') }} PHT</span>
+                                <strong>{{ $eventStartsAt->format('M j, Y') }}</strong>
+                                <span>{{ $eventStartsAt->format('g:i A') }} PHT</span>
+                            </time>
+                        @else
+                            <span class="volunteer-management-table__muted">Not scheduled</span>
+                        @endif
+                    </td>
+                    <td class="volunteer-management-table__slots" aria-label="{{ $enrollmentOpen ? $remaining.' of '.$announcement->slots_needed.' slots remaining' : $announcement->slots_needed.' total slots' }}">
+                        <strong>{{ $enrollmentOpen ? $remaining : $announcement->slots_needed }}</strong>
+                        <span>{{ $enrollmentOpen ? 'slots remaining' : 'total slots' }}</span>
+                    </td>
+                    <td>
+                        <span @class(['volunteer-table-status', 'is-open' => $enrollmentOpen, 'is-closed' => !$enrollmentOpen])>
+                            <span class="volunteer-table-status__dot" aria-hidden="true"></span>
+                            {{ $enrollmentOpen ? 'Recruitment open' : 'Recruitment closed' }}
+                        </span>
+                    </td>
+                    <td class="volunteer-management-table__applicants">
+                        <strong>{{ number_format($announcement->approved_count) }} approved</strong>
+                        <span>{{ number_format($announcement->pending_count) }} pending</span>
+                        @if($announcement->waitlisted_count > 0)
+                            <span>{{ number_format($announcement->waitlisted_count) }} waitlisted</span>
+                        @endif
+                    </td>
+                    <td class="volunteer-management-table__action">
+                        <a href="{{ route('student_org.volunteers.show', $announcement) }}"
+                           @class(['volunteer-review-link', 'volunteer-review-link--readonly' => !$enrollmentOpen])
+                           aria-label="{{ ($enrollmentOpen ? 'Review applicants for ' : 'View applicants for ').$announcement->title }}">
+                            <x-ui-icon :name="$enrollmentOpen ? 'clipboard' : 'eye'" :size="17" />
+                            {{ $enrollmentOpen ? 'Review applicants' : 'View applicants' }}
+                        </a>
+                    </td>
+                </tr>
             @endforeach
-        </div>
+                    </tbody>
+                </table>
+            </div>
+        </section>
         <div style="margin-top:18px">{{ $announcements->links('partials.pagination') }}</div>
     @endif
 @endsection

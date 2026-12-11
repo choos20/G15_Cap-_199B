@@ -106,3 +106,270 @@
         width: 100%;
     }
 }
+
+.volunteer-management-table-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #dfe8e2;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(11, 42, 42, .05);
+}
+
+.volunteer-management-table-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid #e7eee9;
+}
+
+.volunteer-management-eyebrow {
+    display: block;
+    margin-bottom: 4px;
+    color: #08734e;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.volunteer-management-table-header h3 {
+    margin: 0;
+    color: #173b30;
+    font-size: 1.15rem;
+    line-height: 1.35;
+}
+
+.volunteer-management-table-header p {
+    margin: 5px 0 0;
+    color: #66776e;
+    font-size: .84rem;
+    line-height: 1.5;
+}
+
+.volunteer-management-create {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    flex: 0 0 auto;
+    padding: 9px 14px;
+    border: 1px solid #0b6a4a;
+    border-radius: 9px;
+    background: #0b6a4a;
+    color: #fff;
+    font-size: .82rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.volunteer-management-create:hover {
+    border-color: #085438;
+    background: #085438;
+    color: #fff;
+}
+
+.volunteer-management-create:focus-visible,
+.volunteer-management-table a:focus-visible {
+    outline: 3px solid #8fc9ad;
+    outline-offset: 3px;
+}
+
+.volunteer-management-table-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 24px;
+    color: #66776e;
+    font-size: .78rem;
+}
+
+.volunteer-management-table-summary span:first-child {
+    color: #365440;
+    font-weight: 700;
+}
+
+.volunteer-management-table-scroll {
+    overflow-x: auto;
+}
+
+.volunteer-management-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.volunteer-management-table th {
+    padding: 11px 16px;
+    border-top: 1px solid #e7eee9;
+    border-bottom: 1px solid #dfe8e2;
+    background: #f6faf7;
+    color: #597060;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.volunteer-management-table th:first-child,
+.volunteer-management-table td:first-child {
+    padding-left: 24px;
+}
+
+.volunteer-management-table th:last-child,
+.volunteer-management-table td:last-child {
+    padding-right: 24px;
+}
+
+.volunteer-management-table th:nth-child(1) { width: 27%; }
+.volunteer-management-table th:nth-child(2) { width: 16%; }
+.volunteer-management-table th:nth-child(3) { width: 13%; }
+.volunteer-management-table th:nth-child(4) { width: 14%; }
+.volunteer-management-table th:nth-child(5) { width: 18%; }
+.volunteer-management-table th:nth-child(6) { width: 12%; }
+
+.volunteer-management-table td {
+    min-width: 0;
+    padding: 16px;
+    border-bottom: 1px solid #e8efea;
+    color: #334f42;
+    font-size: .82rem;
+    vertical-align: middle;
+}
+
+.volunteer-management-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.volunteer-management-table tbody tr:hover {
+    background: #fbfefc;
+}
+
+.volunteer-management-table__activity strong,
+.volunteer-management-table__activity span,
+.volunteer-management-table__date time,
+.volunteer-management-table__date time span,
+.volunteer-management-table__slots strong,
+.volunteer-management-table__slots span,
+.volunteer-management-table__applicants strong,
+.volunteer-management-table__applicants span {
+    display: block;
+}
+
+.volunteer-management-table__activity strong {
+    color: #193d30;
+    font-size: .9rem;
+    font-weight: 800;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.volunteer-management-table__activity span,
+.volunteer-management-table__date time span,
+.volunteer-management-table__slots span,
+.volunteer-management-table__applicants span,
+.volunteer-management-table__muted {
+    margin-top: 3px;
+    color: #71827b;
+    font-size: .75rem;
+    line-height: 1.4;
+}
+
+.volunteer-management-table__date time strong {
+    color: #243f34;
+    font-weight: 750;
+}
+
+.volunteer-management-table__slots strong {
+    color: #173b30;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.volunteer-management-table__applicants strong {
+    color: #24543e;
+    font-weight: 750;
+}
+
+.volunteer-management-table__applicants span + span {
+    margin-top: 4px;
+}
+
+.volunteer-management-table__action {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.volunteer-management-table .volunteer-review-link {
+    min-height: 40px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: .77rem;
+    white-space: nowrap;
+}
+
+.volunteer-table-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: .74rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.volunteer-table-status.is-open {
+    background: #e8f7ee;
+    color: #166534;
+}
+
+.volunteer-table-status.is-closed {
+    background: #edf1f5;
+    color: #415467;
+}
+
+.volunteer-table-status__dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+@media (max-width: 760px) {
+    .volunteer-management-table-header {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 18px 16px 16px;
+    }
+
+    .volunteer-management-create {
+        width: 100%;
+    }
+
+    .volunteer-management-table-summary {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px 16px;
+    }
+
+    .volunteer-management-table th:first-child,
+    .volunteer-management-table td:first-child {
+        padding-left: 16px;
+    }
+
+    .volunteer-management-table th:last-child,
+    .volunteer-management-table td:last-child {
+        padding-right: 16px;
+    }
+}

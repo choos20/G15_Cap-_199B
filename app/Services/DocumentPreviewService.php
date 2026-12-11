@@ -223,14 +223,23 @@ class DocumentPreviewService
         $bytes = $this->contents($document, ! $download);
         $fallback = str_replace('%', '_', preg_replace('/[^\x20-\x7E]/', '_', Str::ascii($name))) ?: 'document';
 
-        return response($bytes, 200, [
+        $headers = [
             'Content-Type' => $this->previewMime($name) ?? $document->file_mime ?? 'application/octet-stream',
-            'Content-Disposition' => HeaderUtils::makeDisposition($download ? 'attachment' : 'inline', $name, $fallback),
             'Content-Length' => (string) strlen($bytes),
             'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
             'X-Robots-Tag' => 'noindex, nofollow',
             'X-Document-SHA256' => hash('sha256', $bytes),
+        ];
+
+        if ($download) {
+            return response()->streamDownload(static function () use ($bytes): void {
+                echo $bytes;
+            }, $name, $headers);
+        }
+
+        return response($bytes, 200, $headers + [
+            'Content-Disposition' => HeaderUtils::makeDisposition('inline', $name, $fallback),
         ]);
     }
 
