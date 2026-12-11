@@ -228,7 +228,7 @@ class CelpStaffReportController extends Controller
 
         return view('CELP.coordinator.reports.index', [
             'reports' => self::REPORTS,
-            'pageTitle' => $request->user()->role === 'celp_secretary' ? 'Secretary Reports' : 'Coordinator Reports',
+            'pageTitle' => $request->user()->role === 'celp_secretary' ? 'Secretary Reports' : 'CELP Coordinator Reports',
             'reportRoutes' => $this->reportRoutes($request),
         ]);
     }

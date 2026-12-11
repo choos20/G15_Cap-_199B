@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Coordinator Dashboard')
+@section('title', 'CELP Coordinator Dashboard')
 @section('topbar-class', 'staff-topbar')
 @section('topbar-meta')
     <time class="sd-header-date" datetime="{{ now()->toDateString() }}">{{ now()->timezone('Asia/Manila')->format('l, M j, Y') }}</time>
@@ -19,13 +19,13 @@
     <div class="staff-dashboard">
         @if(session('status'))<p class="sd-notice" role="status">{{ session('status') }}</p>@endif
         <x-dashboard-welcome />
-        <x-staff-dashboard-summary :items="$summaryItems" label="Coordinator dashboard summary" />
+        <x-staff-dashboard-summary :items="$summaryItems" label="CELP Coordinator dashboard summary" />
         <x-staff-review-queue :projects="$queue" :total="$pendingSecondReview"
             title="Awaiting second review" description="Proposals endorsed by the CELP Secretary."
             :all-url="route('projects.coordinator_review')" />
         <div class="sd-grid sd-grid--charts">
-            <x-analytics.columns title="Coordinator review decisions" description="Recorded decisions · last 6 months" :data="$reviewTrend" :series="[['key'=>'advanced','label'=>'Endorsed to CELP Head','color'=>'#078d70'],['key'=>'returned','label'=>'Returned to applicants','color'=>'#d94e74']]" unit="decisions" breakdown-label="By decision" mode="grouped" />
-            <x-analytics.radial title="Coordinator pipeline" description="Current workflow status" :items="$workflowStages" total-label="In workflow" :pipeline="true" :links="['pending'=>route('projects.coordinator_review')]" />
+            <x-analytics.columns title="CELP Coordinator review decisions" description="Recorded decisions · last 6 months" :data="$reviewTrend" :series="[['key'=>'advanced','label'=>'Endorsed to CELP Head','color'=>'#078d70'],['key'=>'returned','label'=>'Returned to applicants','color'=>'#d94e74']]" unit="decisions" breakdown-label="By decision" mode="grouped" />
+            <x-analytics.radial title="CELP Coordinator pipeline" description="Current workflow status" :items="$workflowStages" total-label="In workflow" :pipeline="true" :links="['pending'=>route('projects.coordinator_review')]" />
         </div>
         <div class="sd-grid">
             <section class="sd-panel" aria-labelledby="coordinator-announcements-title">
@@ -48,7 +48,7 @@
             </section>
             <section class="sd-panel" aria-labelledby="coordinator-resources-title">
                 <header class="sd-panel-heading"><h2 id="coordinator-resources-title"><x-ui-icon name="file" :size="21" /> Reports and records</h2></header>
-                <nav class="sd-links" aria-label="Coordinator reports and records">
+                <nav class="sd-links" aria-label="CELP Coordinator reports and records">
                     <a href="{{ route('reports.coordinator') }}"><x-ui-icon name="download" :size="19" /> Generate reports <x-ui-icon name="chevron-right" :size="17" /></a>
                     <a href="{{ route('evaluations.view') }}"><x-ui-icon name="chart" :size="19" /> View evaluation summaries <x-ui-icon name="chevron-right" :size="17" /></a>
                     <a href="{{ route('activities.monitor') }}"><x-ui-icon name="calendar-check" :size="19" /> Monitor activities <x-ui-icon name="chevron-right" :size="17" /></a>

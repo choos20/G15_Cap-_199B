@@ -6,7 +6,7 @@
 @section('content')
     <div class="card" style="padding:24px; margin-bottom:20px">
         <h3 style="margin-top:0; margin-bottom:14px">Notifications</h3>
-        <p style="margin:0 0 18px; color:#475569">You will see returned proposal alerts here whenever CELP Secretary, Coordinator, Head, or CSA send feedback.</p>
+        <p style="margin:0 0 18px; color:#475569">You will see returned proposal alerts here whenever CELP Secretary, CELP Coordinator, Head, or CSA send feedback.</p>
 
         @if($returnedProjects->isEmpty())
             <div style="padding:24px; border-radius:20px; background:#f8fafc; color:#334155">No returned proposals at the moment. Keep an eye on your dashboard for status updates.</div>
@@ -24,7 +24,7 @@
                         };
                         $statusText = match ($project->status) {
                             'returned_by_secretary' => 'Returned by CELP Secretary',
-                            'returned_by_coordinator' => 'Returned by Coordinator',
+                            'returned_by_coordinator' => 'Returned by CELP Coordinator',
                             'returned_by_celp_head' => 'Returned by CELP Head',
                             'returned_by_csa' => 'Returned by CSA',
                             default => ucfirst(str_replace('_', ' ', $project->status)),

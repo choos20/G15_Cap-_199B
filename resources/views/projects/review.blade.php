@@ -20,9 +20,9 @@
             'csa_director' => 'Proposals awaiting CSA compliance clearance',
         ];
         $queueBlurbs = [
-            'secretary' => 'Check baseline requirements before endorsing a proposal to the coordinator.',
+            'secretary' => 'Check baseline requirements before endorsing a proposal to the CELP Coordinator.',
             'coordinator' => 'Review proposals endorsed by the CELP Secretary and endorse them to the CELP Head or return them for revision.',
-            'celp_head' => 'Review Coordinator-endorsed proposals and approve them for CSA compliance review or return them for revision.',
+            'celp_head' => 'Review CELP Coordinator-endorsed proposals and approve them for CSA compliance review or return them for revision.',
             'csa_director' => 'Review packages submitted by initiators, or open an activity to request its compliance documents.',
         ];
         $actionLabel = $isCsa ? 'Open Checklist' : 'Open Proposal';

@@ -147,7 +147,7 @@ class Project extends Model
 
         return match ($this->status) {
             'submitted' => 'Secretary reviews the requirements and endorses or returns the proposal.',
-            'endorsed_by_secretary' => 'Coordinator reviews the proposal and endorses or returns it.',
+            'endorsed_by_secretary' => 'CELP Coordinator reviews the proposal and endorses or returns it.',
             'endorsed_by_coordinator' => 'CELP Head reviews the proposal and approves or returns it.',
             'approved' => match ($this->csa_state) {
                 'submitted' => 'CSA reviews the submitted documents before granting final clearance.',

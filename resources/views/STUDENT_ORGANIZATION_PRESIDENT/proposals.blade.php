@@ -45,7 +45,7 @@
                         <option value="">All statuses</option>
                         <option value="submitted" @selected($selectedProposalStatus === 'submitted')>Submitted</option>
                         <option value="endorsed_by_coordinator" @selected($selectedProposalStatus === 'endorsed_by_coordinator')>CELP review</option>
-                        <option value="endorsed_by_secretary" @selected($selectedProposalStatus === 'endorsed_by_secretary')>Coordinator review</option>
+                        <option value="endorsed_by_secretary" @selected($selectedProposalStatus === 'endorsed_by_secretary')>CELP Coordinator review</option>
                         <option value="approved" @selected($selectedProposalStatus === 'approved')>CELP Head approved / awaiting CSA</option>
                         <option value="group:returned" @selected($selectedProposalStatus === 'group:returned')>Rejected / returned</option>
                         @foreach(\App\Models\Project::STATUS_LABELS as $key => $label)

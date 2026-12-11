@@ -89,7 +89,7 @@ if (! function_exists('can_manage_account_status')) {
 /**
  * Which roles each staff role may create.
  *
- * Per the CELP Head interview: CELP personnel (Head, Coordinator, Secretary)
+ * Per the CELP Head interview: CELP personnel (Head, CELP Coordinator, Secretary)
  * handle the participant and College/Department accounts. The CSA Director
  * and CELP Head may create Student Organization accounts. Only the CELP Head
  * creates other CELP staff.
@@ -237,7 +237,7 @@ if (! function_exists('role_label')) {
     {
         return [
             'celp_head' => 'System Administrator',
-            'coordinator' => 'Coordinator',
+            'coordinator' => 'CELP Coordinator',
             'celp_secretary' => 'CELP Secretary',
             'csa_director' => 'CSA Director',
             'student_org' => 'Student Organization President',
@@ -1247,7 +1247,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::post('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
 
-    // Secretary, Coordinator, CELP Head & CSA Director review queues for projects
+    // Secretary, CELP Coordinator, CELP Head & CSA Director review queues for projects
     Route::get('/proposal-tracking', [ProjectTrackingController::class, 'index'])->name('projects.tracking.index');
     Route::get('/proposal-tracking/{project}', [ProjectTrackingController::class, 'show'])->withTrashed()->whereNumber('project')->name('projects.tracking.show');
     Route::get('/proposal-tracking/{project}/csa-compliance', [CsaComplianceController::class, 'show'])->withTrashed()->whereNumber('project')->name('projects.csa_compliance.show');

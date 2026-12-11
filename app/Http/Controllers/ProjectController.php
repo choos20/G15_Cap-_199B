@@ -293,7 +293,7 @@ class ProjectController extends Controller
         return view('projects.review', ['projects' => $projects, 'for' => 'secretary', 'search' => $search, 'isCurrentAssignee' => $this->assignments->isAssigned($request->user())]);
     }
 
-    // Coordinator: list projects endorsed by secretary
+    // CELP Coordinator: list projects endorsed by secretary
     public function coordinatorIndex(Request $request)
     {
         if ($request->user()->role !== 'coordinator') {

@@ -114,12 +114,12 @@ class StudentOrgController extends Controller
                     $latestProjectNextStep = 'Prepare to respond to secretary comments and requested updates.';
                     break;
                 case 'endorsed_by_secretary':
-                    $latestProjectStatusLabel = 'Awaiting coordinator review';
-                    $latestProjectNextStep = 'Your proposal is now with the coordinator for second checking.';
+                    $latestProjectStatusLabel = 'Awaiting CELP Coordinator review';
+                    $latestProjectNextStep = 'Your proposal is now with the CELP Coordinator for second checking.';
                     break;
                 case 'endorsed_by_coordinator':
                     $latestProjectStatusLabel = 'Awaiting CELP Head review';
-                    $latestProjectNextStep = 'Your proposal has been endorsed by the coordinator and is now with the CELP Head for final CELP checking.';
+                    $latestProjectNextStep = 'Your proposal has been endorsed by the CELP Coordinator and is now with the CELP Head for final CELP checking.';
                     break;
                 case 'approved':
                     $latestProjectStatusLabel = 'Awaiting CSA Director compliance review';

@@ -10,7 +10,7 @@
         // then participants.
         $roleLabels = [
             'celp_head' => 'CELP Head',
-            'coordinator' => 'Coordinator',
+            'coordinator' => 'CELP Coordinator',
             'celp_secretary' => 'CELP Secretary',
             'csa_director' => 'CSA Director',
             'student_org' => 'Student Organization',

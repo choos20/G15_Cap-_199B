@@ -133,7 +133,7 @@
             <a href="{{ route('templates.manage') }}" @unless($archived) aria-current="page" @endunless>Active <span>{{ $activeCount }}</span></a>
             <a href="{{ route('templates.manage', ['archived' => 1]) }}" @if($archived) aria-current="page" @endif>Archived <span>{{ $archivedCount }}</span></a>
         </nav>
-        <p class="tpl-lifecycle-note">{{ $archived ? 'Archived forms are retained for office records. Restore a form to make it available to organizations and participants again.' : 'CELP Head, Secretary, and Coordinator share management of CELP forms. Replacing a form preserves its previous version in History.' }}</p>
+        <p class="tpl-lifecycle-note">{{ $archived ? 'Archived forms are retained for office records. Restore a form to make it available to organizations and participants again.' : 'CELP Head, Secretary, and CELP Coordinator share management of CELP forms. Replacing a form preserves its previous version in History.' }}</p>
 
         @unless($archived)
         <section class="tpl-upload-card" aria-labelledby="tpl-upload-title">

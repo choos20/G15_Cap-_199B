@@ -13,7 +13,7 @@
     $completedSteps = max(0, min($stageIndex, 4));
     $reviewStages = [
         ['name' => 'Secretary endorsement', 'outcome' => 'Endorsed', 'awaiting' => 'Awaiting CELP Secretary endorsement.'],
-        ['name' => 'Coordinator endorsement', 'outcome' => 'Endorsed', 'awaiting' => 'Awaiting CELP Coordinator endorsement.'],
+        ['name' => 'CELP Coordinator endorsement', 'outcome' => 'Endorsed', 'awaiting' => 'Awaiting CELP Coordinator endorsement.'],
         ['name' => 'CELP Head approval', 'outcome' => 'Approved', 'awaiting' => 'Awaiting CELP Head approval.'],
         ['name' => 'CSA clearance', 'outcome' => 'Cleared', 'awaiting' => 'Awaiting CSA clearance.'],
     ];

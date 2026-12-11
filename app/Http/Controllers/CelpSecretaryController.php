@@ -25,7 +25,7 @@ class CelpSecretaryController extends Controller
 
         $workflowStages = [
             ['key' => 'pending', 'label' => 'Awaiting initial review', 'count' => $pending, 'color' => '#c98208'],
-            ['key' => 'forwarded', 'label' => 'Sent to Coordinator', 'count' => Project::where('status', 'endorsed_by_secretary')->count(), 'color' => '#078d70'],
+            ['key' => 'forwarded', 'label' => 'Sent to CELP Coordinator', 'count' => Project::where('status', 'endorsed_by_secretary')->count(), 'color' => '#078d70'],
             ['key' => 'returned', 'label' => 'Returned to applicants', 'count' => $returned, 'color' => '#d94e74'],
         ];
         $workflowTotal = array_sum(array_column($workflowStages, 'count'));

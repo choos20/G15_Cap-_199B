@@ -24,7 +24,7 @@ class ProjectTrackingService
     ];
 
     public const REVIEW_ACTIONS = [
-        'celp_secretary' => 'Endorse to Coordinator',
+        'celp_secretary' => 'Endorse to CELP Coordinator',
         'coordinator' => 'Endorse to CELP Head',
         'celp_head' => 'Approve for CSA Review',
         'csa_director' => 'Clear for Compliance',
