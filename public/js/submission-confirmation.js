@@ -300,7 +300,15 @@
         const trigger = event.target.closest('a[data-confirm]');
         if (trigger) {
             event.preventDefault();
-            open({href: trigger.href}, trigger.dataset);
+            const config = {...trigger.dataset};
+            if (trigger.hasAttribute('data-confirm-logout')) {
+                const form = document.querySelector('form[data-confirm-navigation]');
+                if (form && isDirty(form)) {
+                    config.confirmNote = 'Unsaved changes on this page will be lost if you log out.';
+                    config.confirmNoteTone = 'alert';
+                }
+            }
+            open({href: trigger.href}, config);
             return;
         }
         const link = event.target.closest('a[href]');

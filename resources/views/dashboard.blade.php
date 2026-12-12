@@ -21,7 +21,7 @@
             @if(auth()->user()->role === 'csa_director' || auth()->user()->role === 'celp_head')
                 <p><a href="{{ route('users.create') }}">Create a new account</a></p>
             @endif
-            <p><a href="{{ route('logout') }}">Logout</a></p>
+            <p><x-logout-link>Logout</x-logout-link></p>
         </div>
     </div>
 @endsection

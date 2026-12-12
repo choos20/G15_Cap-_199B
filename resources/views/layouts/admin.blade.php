@@ -512,13 +512,13 @@
                     </div>
                 </div>
 
-                <a href="{{ route('logout') }}" class="logout" aria-label="Logout" title="Logout">
+                <x-logout-link class="logout" aria-label="Logout" title="Logout">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M13 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                         <path d="M12 12h8m0 0-3.5-3.5M20 12l-3.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                     <span>Logout</span>
-                </a>
+                </x-logout-link>
             </div>
         </div>
 

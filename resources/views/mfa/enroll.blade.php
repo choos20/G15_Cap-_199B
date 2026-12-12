@@ -70,7 +70,7 @@
             </form>
         </div>
 
-        <a class="mfa-logout" href="{{ route('logout') }}">Sign out</a>
+        <x-logout-link class="mfa-logout">Sign out</x-logout-link>
     </div>
 @endsection
 

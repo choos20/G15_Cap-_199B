@@ -56,7 +56,7 @@
         </form>
 
         <p class="mfa-help">Recovery codes are single-use. Contact the system administrator if you no longer have access to SafeAuth or your recovery codes.</p>
-        <a class="mfa-logout" href="{{ route('logout') }}">Sign out</a>
+        <x-logout-link class="mfa-logout">Sign out</x-logout-link>
     </div>
 @endsection
 
