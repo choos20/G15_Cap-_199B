@@ -451,7 +451,7 @@
                     <div id="announcement-dropdown" class="announcement-dropdown" hidden>
                         <div class="announcement-dropdown__header">
                             <strong>Announcements</strong>
-                            <a href="{{ route('announcement_center.index') }}">View all Announcements</a>
+                            <a href="{{ route('announcement_center.index') }}">View All</a>
                         </div>
                         <div class="announcement-dropdown__tabs" role="tablist" aria-label="Announcement views">
                             <button type="button" role="tab" aria-selected="true" data-announcement-tab="received">Received</button>
