@@ -1,7 +1,7 @@
 <details class="nav-group" @if(request()->routeIs('projects.celp_head_review*', 'projects.tracking.*', 'workflow-assignments.*')) open @endif>
     <summary>
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
-        <span>Project oversight</span>
+        <span>Proposals</span>
     </summary>
     <div class="nav-group-links">
         @include('partials.nav_proposal_tracking')

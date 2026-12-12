@@ -15,7 +15,7 @@
 @endphp
 
 @section('title', $editing ? 'Edit Announcement' : 'Create Announcement')
-@section('subtitle', 'Write an update or recruit volunteers for a cleared activity')
+@section('subtitle', 'Write an update or recruit volunteers for a CELP-approved activity')
 
 @section('content')
     <div class="announcement-center-shell">
@@ -128,9 +128,15 @@
                         <select name="project_id" id="announcement-center-project" {{ $isInitiator ? 'required' : '' }} @disabled($editing && $announcement->category === 'Volunteer recruitment')>
                             <option value="">{{ $isInitiator ? 'Select an activity you manage' : 'No related activity' }}</option>
                             @foreach($projects as $project)
-                                <option value="{{ $project->id }}" @selected((string) $selectedProjectId === (string) $project->id)>{{ $project->title }} · {{ ucfirst(str_replace('_', ' ', $project->status)) }}</option>
+                                <option value="{{ $project->id }}" @selected((string) $selectedProjectId === (string) $project->id)>{{ $project->title }} · {{ \App\Models\Project::statusLabel($project->status) }}</option>
                             @endforeach
                         </select>
+                        @if($isInitiator)
+                            <small>Only your CELP-approved activities are listed, including those already CSA cleared.</small>
+                            @if($projects->isEmpty())
+                                <small>No eligible activities yet. Your proposal must be approved by the CELP Head before you can recruit.</small>
+                            @endif
+                        @endif
                         @if($editing && $announcement->category === 'Volunteer recruitment')
                             <input type="hidden" name="project_id" value="{{ $announcement->project_id }}">
                         @endif

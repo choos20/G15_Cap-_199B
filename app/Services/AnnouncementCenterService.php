@@ -58,6 +58,17 @@ class AnnouncementCenterService
         return in_array($user->role, self::PUBLISHER_ROLES, true);
     }
 
+    public const RECRUITMENT_PROJECT_STATUSES = ['approved', 'csa_cleared'];
+
+    public function canRecruitForProject(User $user, ?Project $project): bool
+    {
+        return in_array($user->role, self::PROJECT_INITIATOR_ROLES, true)
+            && $project !== null
+            && ! $project->trashed()
+            && (int) $project->created_by === (int) $user->id
+            && in_array($project->status, self::RECRUITMENT_PROJECT_STATUSES, true);
+    }
+
     public function canPublishToProject(User $user, ?Project $project): bool
     {
         if (! $this->canPublish($user)) {
@@ -89,7 +100,8 @@ class AnnouncementCenterService
         $query = Project::query()->orderBy('title');
 
         if (in_array($user->role, self::PROJECT_INITIATOR_ROLES, true)) {
-            $query->where('created_by', $user->id);
+            $query->where('created_by', $user->id)
+                ->whereIn('status', self::RECRUITMENT_PROJECT_STATUSES);
         }
 
         if (Schema::hasColumn('projects', 'archived_at')) {

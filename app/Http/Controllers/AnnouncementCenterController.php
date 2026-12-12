@@ -138,11 +138,13 @@ class AnnouncementCenterController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (! $project || ($isPublished && ! $this->center->canPublishToProject($user, $project))) {
+                if (! $project || ($isRecruitment
+                    ? ! $this->center->canRecruitForProject($user, $project)
+                    : ($isPublished && ! $this->center->canPublishToProject($user, $project)))) {
                     throw ValidationException::withMessages([
-                        'project_id' => $isPublished
-                            ? 'The selected activity must have CSA clearance before you can publish.'
-                            : 'Select an activity that you own for this recruitment.',
+                        'project_id' => $isRecruitment
+                            ? 'Select your own CELP-approved activity before creating or publishing a recruitment.'
+                            : 'The selected activity must have CSA clearance before you can publish.',
                     ]);
                 }
             }
@@ -340,11 +342,13 @@ class AnnouncementCenterController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (! $project || ($isPublished && ! $this->center->canPublishToProject($user, $project))) {
+                if (! $project || ($isRecruitment
+                    ? ! $this->center->canRecruitForProject($user, $project)
+                    : ($isPublished && ! $this->center->canPublishToProject($user, $project)))) {
                     throw ValidationException::withMessages([
-                        'project_id' => $isPublished
-                            ? 'The selected activity must have CSA clearance before you can publish.'
-                            : 'Select an activity that you own for this recruitment.',
+                        'project_id' => $isRecruitment
+                            ? 'Select your own CELP-approved activity before creating or publishing a recruitment.'
+                            : 'The selected activity must have CSA clearance before you can publish.',
                     ]);
                 }
             }
@@ -549,7 +553,7 @@ class AnnouncementCenterController extends Controller
             $project = $this->center->availableProjects($user)->firstWhere('id', (int) $projectId);
             if (! $project) {
                 throw ValidationException::withMessages([
-                    'project_id' => 'Select an activity you own before choosing an audience.',
+                    'project_id' => 'Select a CELP-approved activity you own before choosing an audience.',
                 ]);
             }
 

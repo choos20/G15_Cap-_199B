@@ -353,6 +353,58 @@ class AnnouncementCenterTest extends TestCase
             ->assertSee('0 / 6 accepted');
     }
 
+    public function test_recruitment_selector_only_lists_owned_active_celp_approved_projects(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $other = User::factory()->create(['role' => 'student_org']);
+        $eligible = [];
+        foreach (['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator', 'returned_by_secretary', 'returned_by_coordinator', 'returned_by_celp_head', 'returned_by_csa', 'approved', 'csa_cleared'] as $status) {
+            $id = DB::table('projects')->insertGetId(['title' => 'Project '.$status, 'created_by' => $owner->id, 'status' => $status]);
+            if (in_array($status, ['approved', 'csa_cleared'], true)) $eligible[] = $id;
+        }
+        DB::table('projects')->insert(['title' => 'Another owner', 'created_by' => $other->id, 'status' => 'approved']);
+        DB::table('projects')->insert(['title' => 'Archived project', 'created_by' => $owner->id, 'status' => 'approved', 'archived_at' => now()]);
+
+        $this->actingAs($owner)->get(route('announcement_center.create'))->assertOk()
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->sort()->values()->all() === $eligible)
+            ->assertSee('Approved by CELP Head')->assertSee('Only your CELP-approved activities');
+    }
+
+    public function test_celp_approved_initiators_can_save_and_publish_recruitments_before_csa_clearance(): void
+    {
+        foreach (['student_org', 'college_department'] as $role) {
+            $owner = User::factory()->create(['role' => $role]);
+            foreach (['draft', 'published'] as $status) {
+                $project = DB::table('projects')->insertGetId(['title' => 'Approved activity', 'created_by' => $owner->id, 'status' => 'approved']);
+                $this->actingAs($owner)->post(route('announcement_center.store'), [
+                    'title' => 'Recruit volunteers', 'description' => 'Join our approved activity.',
+                    'category' => 'Volunteer recruitment', 'priority' => 'normal', 'status' => $status,
+                    'project_id' => $project, 'slots_needed' => 5, 'audiences' => ['activity_everyone'],
+                    'confirm_publish' => 1, 'recipient_count' => 1,
+                ])->assertRedirect()->assertSessionHasNoErrors();
+                $this->assertDatabaseHas('announcements', ['project_id' => $project, 'status' => $status, 'slots_needed' => 5]);
+            }
+        }
+    }
+
+    public function test_recruitment_rejects_unapproved_projects_on_create_and_update(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $project = DB::table('projects')->insertGetId(['title' => 'Unapproved activity', 'created_by' => $owner->id, 'status' => 'approved']);
+        $existing = Announcement::create(['created_by' => $owner->id, 'project_id' => $project, 'title' => 'Original recruitment', 'description' => 'Original details', 'category' => 'Volunteer recruitment', 'status' => 'draft', 'slots_needed' => 5]);
+        $existing->audiences()->create(['audience_key' => 'activity_everyone']);
+        foreach (['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator', 'returned_by_secretary', 'returned_by_coordinator', 'returned_by_celp_head', 'returned_by_csa'] as $phase) {
+            DB::table('projects')->where('id', $project)->update(['status' => $phase]);
+            foreach (['draft', 'published'] as $status) {
+                $data = ['title' => 'Unapproved recruitment', 'description' => 'Must not save.', 'category' => 'Volunteer recruitment', 'priority' => 'normal', 'status' => $status, 'project_id' => $project, 'slots_needed' => 5, 'audiences' => ['activity_everyone'], 'confirm_publish' => 1, 'recipient_count' => 1];
+                $this->actingAs($owner)->post(route('announcement_center.store'), $data)->assertSessionHasErrors('project_id');
+                $this->put(route('announcement_center.update', $existing), $data)->assertSessionHasErrors('project_id');
+            }
+        }
+        $this->assertDatabaseCount('announcements', 1);
+        $this->assertSame('Original recruitment', $existing->fresh()->title);
+    }
+
     public function test_project_initiator_cannot_publish_from_an_uncleared_activity(): void
     {
         $initiator = User::factory()->create(['role' => 'student_org']);

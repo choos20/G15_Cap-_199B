@@ -351,7 +351,7 @@
                     @error('attachments.*')<div class="error-text">{{ $message }}</div>@enderror
                 </div>
                 <div class="upload-actions">
-                    <button type="submit" class="button-primary" data-confirm data-confirm-title="Submit this proposal?" data-confirm-body="Are you sure you want to submit this proposal to CELP? Review the details and selected attachments before confirming." data-confirm-ok="Yes, submit proposal" data-confirm-cancel="Keep editing">Submit to CELP</button>
+                    <button type="submit" class="button-primary" data-confirm data-confirm-title="Submit this proposal?" data-confirm-body="Are you sure you want to submit this proposal to the CELP Secretary? Review the details and selected attachments before confirming." data-confirm-ok="Yes, submit proposal" data-confirm-cancel="Keep editing">Submit to CELP Secretary</button>
                 </div>
             </form>
             </div>

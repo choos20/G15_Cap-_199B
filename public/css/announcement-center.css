@@ -515,6 +515,8 @@
 .announcement-dropdown__tabs button:hover,
 .announcement-dropdown__tabs button[aria-selected="true"] { color: #065f46; }
 .announcement-dropdown__action { min-height: 40px; padding: 8px 11px; color: #1f2937; font-size: 14px; font-weight: 700; }
+.announcement-dropdown__action--primary,
+.announcement-dropdown__action--primary:is(:hover, :focus, :focus-visible, :active, :visited) { color: #fff; }
 .announcement-dropdown__item { gap: 12px; padding: 14px 16px; }
 .announcement-dropdown__item-title { color: #111827; font-size: 16px; line-height: 1.45; white-space: normal; }
 .announcement-dropdown__item-meta { color: #374151; font-size: 14px; line-height: 1.45; white-space: normal; }
