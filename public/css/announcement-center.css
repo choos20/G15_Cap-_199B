@@ -534,6 +534,7 @@
 .announcement-center-button.is-quiet { color: #1f2937; }
 .announcement-center-button.is-primary { color: #fff; }
 .announcement-center-button:disabled { opacity: 1; color: #374151; background: #e5e7eb; border-color: #9ca3af; cursor: not-allowed; }
+.announcement-center-button[data-announcement-confirm-publish]:disabled { color: #fff; background: #28785c; border-color: #28785c; box-shadow: none; }
 .announcement-center-segments a { min-height: 44px; color: #374151; font-size: 15px; }
 .announcement-center-segments a.is-active { color: #065f46; }
 .announcement-center-result-count { color: #374151; font-size: 15px; }

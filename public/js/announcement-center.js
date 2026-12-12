@@ -36,10 +36,15 @@
     };
 
     const open = () => {
+        document.dispatchEvent(new CustomEvent('projectlink:header-panel-open', {detail: 'announcements'}));
         dropdown.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
         dropdown.querySelector('a, button')?.focus();
     };
+
+    document.addEventListener('projectlink:header-panel-open', (event) => {
+        if (event.detail !== 'announcements') close();
+    });
 
     trigger.addEventListener('click', (event) => {
         event.stopPropagation();

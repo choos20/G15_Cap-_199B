@@ -20,8 +20,17 @@
     };
 
     if (bell && dropdown) {
+        document.addEventListener('projectlink:header-panel-open', (event) => {
+            if (event.detail === 'notifications') return;
+            dropdown.classList.remove('active');
+            bell.setAttribute('aria-expanded', 'false');
+            closeMenus();
+        });
         bell.addEventListener('click', (event) => {
             event.stopPropagation();
+            if (!dropdown.classList.contains('active')) {
+                document.dispatchEvent(new CustomEvent('projectlink:header-panel-open', {detail: 'notifications'}));
+            }
             const open = dropdown.classList.toggle('active');
             bell.setAttribute('aria-expanded', String(open));
             fitDropdown();

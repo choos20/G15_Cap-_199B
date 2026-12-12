@@ -25,6 +25,9 @@
         const trigger = $('[data-calendar-trigger]', header), panel = $('.pl-calendar-popup', header), list = $('[data-calendar-quick-list]', header);
         let headerRequest = 0;
         const close = () => { panel.hidden = true; trigger.setAttribute('aria-expanded', 'false'); };
+        document.addEventListener('projectlink:header-panel-open', event => {
+            if (event.detail !== 'calendar') close();
+        });
         const load = async () => {
             const current = ++headerRequest;
             list.innerHTML = '<p class="pl-calendar-message">Loading your schedules…</p>';
@@ -39,8 +42,8 @@
         };
         trigger.addEventListener('click', () => {
             if (!panel.hidden) { close(); return; }
-            $$('#notif-bell[aria-expanded=true], #announcement-trigger[aria-expanded=true]').forEach(button => button.click());
             panel.style.setProperty('--calendar-popup-top', `${Math.max(8, trigger.getBoundingClientRect().bottom + 10)}px`);
+            document.dispatchEvent(new CustomEvent('projectlink:header-panel-open', {detail: 'calendar'}));
             panel.hidden = false; trigger.setAttribute('aria-expanded', 'true'); load();
         });
         $('[data-calendar-close]', header).addEventListener('click', () => { close(); trigger.focus(); });
