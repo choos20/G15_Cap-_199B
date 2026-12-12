@@ -6,17 +6,25 @@
 <style>
     .rp-bar { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:16px 18px; background:#fff;
               border-radius:14px; box-shadow:0 6px 18px rgba(11,42,42,0.06); margin-bottom:18px; }
-    .rp-bar--volunteers { flex-wrap:nowrap; overflow-x:auto; padding-bottom:12px; scrollbar-width:thin; scrollbar-color:#b9d8c8 #f5faf7; }
-    .rp-bar--volunteers .rp-field { flex:0 0 160px; }
-    .rp-bar--volunteers .rp-field:nth-child(1) { flex-basis:220px; }
-    .rp-bar--volunteers .rp-field:nth-child(2) { flex-basis:190px; }
-    .rp-bar--volunteers .rp-field:nth-child(5),
-    .rp-bar--volunteers .rp-field:nth-child(6),
-    .rp-bar--volunteers .rp-field:nth-child(8),
-    .rp-bar--volunteers .rp-field:nth-child(9) { flex-basis:185px; }
-    .rp-bar--volunteers .rp-field label { min-height:1.15em; white-space:nowrap; line-height:1.2; }
+    .rp-bar--volunteers { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); align-items:end; gap:16px 12px; overflow:visible; }
+    .rp-bar--volunteers .rp-field label { min-height:1.15em; white-space:normal; line-height:1.35; }
     .rp-bar--volunteers .rp-field select { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .rp-bar--volunteers .rp-actions { margin-left:0; flex:0 0 auto; flex-wrap:nowrap; }
+    .rp-bar--volunteers .rp-field input, .rp-bar--volunteers .rp-field select { box-sizing:border-box; min-height:42px; }
+    .rp-bar--volunteers .rp-actions { grid-column:span 2; margin-left:0; justify-content:flex-end; flex-wrap:wrap; }
+    @media(max-width:1399px) {
+        .rp-bar--volunteers { grid-template-columns:repeat(5,minmax(0,1fr)); }
+        .rp-bar--volunteers .rp-actions { grid-column:span 3; }
+    }
+    @media(max-width:1199px) {
+        .rp-bar--volunteers { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+    @media(max-width:767px) {
+        .rp-bar--volunteers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .rp-bar--volunteers .rp-actions { grid-column:1 / -1; justify-content:flex-start; }
+    }
+    @media(max-width:479px) {
+        .rp-bar--volunteers { grid-template-columns:minmax(0,1fr); padding:16px; }
+    }
     .rp-field { display:flex; flex:1 1 150px; min-width:0; max-width:100%; flex-direction:column; gap:5px; }
     .rp-field label { font-size:0.74rem; font-weight:700; color:#5b7067; text-transform:uppercase; letter-spacing:0.04em; }
     .rp-field select, .rp-field input { border:1px solid #e2e8f0; border-radius:10px; padding:8px 11px; font:inherit;
