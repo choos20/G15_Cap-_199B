@@ -7,6 +7,13 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <link rel="stylesheet" href="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.css" />
     <style>
+        .attendance-reopen { margin-top:14px; }
+        .attendance-reopen summary { list-style:none; width:fit-content; cursor:pointer; }
+        .attendance-reopen summary::-webkit-details-marker { display:none; }
+        .attendance-reopen form { display:grid; gap:12px; margin-top:12px; padding:16px; border:1px solid #dce7e1; border-radius:10px; background:#f8fbf9; }
+        .attendance-reopen p { margin:0; line-height:1.5; }
+        #qr-modal-reopen { width:100%; margin-top:12px; }
+        #qr-modal-reopen[hidden] { display:none; }
         .sv-btn {
             margin-top:10px; margin-left:8px; display:inline-flex; align-items:center; gap:8px;
             background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1; border-radius:12px;
@@ -889,12 +896,30 @@
                                             </form>
                                         @endif
                                         @if(!$session->isClosed())
-                                            <form method="post" action="{{ route('student_org.attendance.close', $session) }}" style="display:contents;" data-confirm data-confirm-title="Close this session?" data-confirm-body="Scanning stops immediately and no new session can be created for this activity." data-confirm-note="Attendance already recorded is kept. This cannot be undone." data-confirm-ok="Close session" data-confirm-cancel="Keep it open">
+                                            <form method="post" action="{{ route('student_org.attendance.close', $session) }}" style="display:contents;" data-confirm data-confirm-title="Close this session?" data-confirm-body="Scanning stops immediately. Attendance already recorded is kept." data-confirm-note="You can reopen this session later with a new closing time and QR code." data-confirm-ok="Close session" data-confirm-cancel="Keep it open">
                                                 @csrf
                                                 <button type="submit" class="btn-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9m0 0-3-3m3 3 3-3M5.6 10a8 8 0 1 0 12.8 0"/></svg><span>Close session</span></button>
                                             </form>
                                         @endif
                                     </div>
+                                    @if($session->project->canConductActivity() && ($session->isClosed() || ($session->closes_at && now()->greaterThanOrEqualTo($session->closes_at))))
+                                        <details class="attendance-reopen" @if((string) old('reopen_session_id') === (string) $session->id) open @endif>
+                                            <summary class="btn-secondary">Reopen session</summary>
+                                            <form method="post" action="{{ route('student_org.attendance.reopen', $session) }}" data-confirm data-confirm-processing data-confirm-title="Reopen attendance session?" data-confirm-body="Attendance scanning will start immediately and remain available until the new closing time." data-confirm-note="Existing attendance records are kept. A new QR code will be generated; share it with participants." data-confirm-ok="Reopen session" data-confirm-cancel="Keep closed">
+                                                @csrf
+                                                <input type="hidden" name="reopen_session_id" value="{{ $session->id }}">
+                                                <p>Choose when attendance should close. Existing check-ins and check-outs will be preserved.</p>
+                                                <div class="form-field">
+                                                    <label for="reopen-closes-{{ $session->id }}">New closing time</label>
+                                                    <input id="reopen-closes-{{ $session->id }}" type="datetime-local" name="reopen_closes_at" required min="{{ $minCloseAt }}" max="{{ $maxCloseAt }}" value="{{ (string) old('reopen_session_id') === (string) $session->id ? old('reopen_closes_at') : '' }}">
+                                                    @if((string) old('reopen_session_id') === (string) $session->id)
+                                                        @error('reopen_closes_at')<div class="error-text">{{ $message }}</div>@enderror
+                                                    @endif
+                                                </div>
+                                                <button type="submit" class="btn-primary">Reopen and generate new QR</button>
+                                            </form>
+                                        </details>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>
@@ -954,6 +979,7 @@
                     <button type="button" id="qr-modal-fullscreen" class="qr-modal-action primary">Full screen</button>
                     <a id="qr-modal-download" class="qr-modal-action secondary" href="#" download="attendance-qr.png">Download QR</a>
                 </div>
+                <button type="button" id="qr-modal-reopen" class="qr-modal-action primary" hidden>Reopen session</button>
                 <details class="qr-modal-link-panel">
                     <summary>Need the direct link?</summary>
                     <div class="qr-modal-link-body">
@@ -1346,6 +1372,8 @@
             const modalDownload = document.getElementById('qr-modal-download');
             const modalCopy = document.getElementById('qr-modal-copy');
             const modalFullscreen = document.getElementById('qr-modal-fullscreen');
+            const modalReopen = document.getElementById('qr-modal-reopen');
+            let reopenPanel = null;
             let countdownTimer = null;
             let currentScanUrl = '';
             let previouslyFocused = null;
@@ -1406,6 +1434,8 @@
                     const title = this.dataset.title;
                     const sessionStatus = this.dataset.status || 'open';
                     const closesAt = this.dataset.closes || '';
+                    reopenPanel = this.closest('.session-item')?.querySelector('.attendance-reopen') || null;
+                    modalReopen.hidden = !reopenPanel;
 
                     if (!qrSrc || !scanUrl) {
                         alert('QR data is not available for this session.');
@@ -1427,6 +1457,14 @@
                     backdrop.setAttribute('aria-hidden', 'false');
                     closeBtn.focus();
                 });
+            });
+
+            modalReopen.addEventListener('click', () => {
+                if (!reopenPanel) return;
+                closeModal();
+                reopenPanel.open = true;
+                reopenPanel.scrollIntoView({block:'center'});
+                reopenPanel.querySelector('[name="reopen_closes_at"]')?.focus({preventScroll:true});
             });
 
             modalFullscreen.addEventListener('click', async () => {

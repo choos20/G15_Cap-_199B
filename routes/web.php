@@ -651,6 +651,10 @@ Route::post('/student-org/attendance/{attendanceSession}/close', [AttendanceCont
     ->middleware('auth')
     ->name('student_org.attendance.close');
 
+Route::post('/student-org/attendance/{attendanceSession}/reopen', [AttendanceController::class, 'reopen'])
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('student_org.attendance.reopen');
+
 Route::get('/student-org/attendance/{attendanceSession}/records', [AttendanceController::class, 'records'])
     ->middleware('auth')
     ->name('student_org.attendance.records');

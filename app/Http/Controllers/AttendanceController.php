@@ -108,7 +108,7 @@ class AttendanceController extends Controller
             abort_unless($lockedProject->canConductActivity(), 403, 'CSA clearance is required before opening attendance.');
             if (AttendanceSession::where('project_id', $project->id)->exists()) {
                 throw ValidationException::withMessages([
-                    'project_id' => 'This activity already has an attendance session. Once it is closed, a new session cannot be created.',
+                    'project_id' => 'This activity already has an attendance session. Use the existing session, or reopen it if it has ended.',
                 ]);
             }
             AttendanceSession::create([
@@ -154,7 +154,38 @@ class AttendanceController extends Controller
         });
         AuditLog::record('attendance.session_closed', 'Attendance session closed.', $attendanceSession);
 
-        return Redirect::back()->with('status', 'Attendance session closed permanently.');
+        return Redirect::back()->with('status', 'Attendance session closed. You can reopen it with a new closing time.');
+    }
+
+    public function reopen(Request $request, AttendanceSession $attendanceSession)
+    {
+        $this->ensureOrg($request);
+        abort_unless($attendanceSession->project && (int) $attendanceSession->project->created_by === (int) $request->user()->id, 403);
+        $data = $request->validate([
+            'reopen_closes_at' => ['required', 'date', 'after:now', 'before_or_equal:'.now()->addYear()->format('Y-m-d H:i:s')],
+        ], [
+            'reopen_closes_at.required' => 'Choose a new closing time before reopening attendance.',
+            'reopen_closes_at.after' => 'The new closing time must be in the future.',
+            'reopen_closes_at.before_or_equal' => 'The closing time must be within one year from today.',
+        ]);
+
+        DB::transaction(function () use ($attendanceSession, $request, $data): void {
+            $project = Project::whereKey($attendanceSession->project_id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $project->created_by === (int) $request->user()->id && $project->canConductActivity(), 403, 'CSA clearance and activity ownership are required to reopen attendance.');
+            $session = AttendanceSession::whereKey($attendanceSession->id)->lockForUpdate()->firstOrFail();
+            abort_unless($session->isClosed() || ($session->closes_at && now()->greaterThanOrEqualTo($session->closes_at)), 409, 'This session is already open.');
+            $closesAt = \Illuminate\Support\Carbon::parse($data['reopen_closes_at']);
+            if (! $closesAt->isFuture()) {
+                throw ValidationException::withMessages(['reopen_closes_at' => 'The new closing time must be in the future.']);
+            }
+            $previous = ['status' => $session->status, 'opens_at' => $session->opens_at?->toIso8601String(), 'closes_at' => $session->closes_at?->toIso8601String()];
+            $session->update(['status' => 'open', 'opens_at' => now(), 'closes_at' => $closesAt, 'qr_token' => Str::random(40)]);
+            AuditLog::record('attendance.session_reopened', 'Attendance session reopened with a new QR code.', $session, [
+                'previous' => $previous, 'closes_at' => $closesAt->toIso8601String(),
+            ]);
+        });
+
+        return redirect()->route('student_org.attendance')->with('status', 'Attendance reopened. Existing records are kept. Share the new QR code; the previous code is no longer valid.');
     }
 
     public function records(Request $request, AttendanceSession $attendanceSession)

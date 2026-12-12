@@ -199,6 +199,63 @@ class AttendanceSessionCreationTest extends TestCase
         $this->assertDatabaseCount('attendance_sessions', 2);
     }
 
+    public function test_owner_can_reopen_closed_and_expired_sessions_with_records_preserved_and_new_qr(): void
+    {
+        Schema::create('attendance_records', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('session_id'); $table->unsignedBigInteger('user_id');
+            $table->timestamp('check_in_at')->nullable(); $table->timestamp('check_out_at')->nullable();
+        });
+        Schema::create('audit_logs', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('actor_id')->nullable(); $table->string('actor_name');
+            $table->string('actor_role')->nullable(); $table->string('action'); $table->string('subject_type')->nullable();
+            $table->unsignedBigInteger('subject_id')->nullable(); $table->string('subject_label')->nullable();
+            $table->text('summary'); $table->text('context')->nullable(); $table->timestamps();
+        });
+        foreach (['student_org', 'college_department'] as $role) {
+            $owner = User::factory()->create(['role' => $role]);
+            foreach (['closed', 'open'] as $state) {
+                $project = $this->createApprovedProject($owner);
+                $session = AttendanceSession::create(['project_id' => $project->id, 'latitude' => 14.5995, 'longitude' => 120.9842, 'opens_at' => now()->subHours(2), 'closes_at' => now()->subHour(), 'status' => $state]);
+                $oldToken = $session->qr_token;
+                $recordId = \Illuminate\Support\Facades\DB::table('attendance_records')->insertGetId(['session_id' => $session->id, 'user_id' => $owner->id, 'check_in_at' => now()->subHours(2), 'check_out_at' => now()->subHour()]);
+                $originalRecord = (array) \Illuminate\Support\Facades\DB::table('attendance_records')->find($recordId);
+                $close = now()->addHours(2)->startOfMinute();
+                $this->actingAs($owner)->post(route('student_org.attendance.reopen', $session), ['reopen_closes_at' => $close->format('Y-m-d\TH:i')])->assertRedirect(route('student_org.attendance'))->assertSessionHasNoErrors();
+                $session->refresh();
+                $this->assertTrue($session->isActive());
+                $this->assertTrue($session->closes_at->equalTo($close));
+                $this->assertNotSame($oldToken, $session->qr_token);
+                $this->assertSame($originalRecord, (array) \Illuminate\Support\Facades\DB::table('attendance_records')->find($recordId));
+                $this->assertDatabaseHas('audit_logs', ['action' => 'attendance.session_reopened', 'subject_id' => $session->id, 'actor_id' => $owner->id]);
+                $this->get(route('attendance.scan.view', $oldToken))->assertNotFound();
+                $this->post(route('student_org.attendance.reopen', $session), ['reopen_closes_at' => $close->format('Y-m-d\TH:i')])->assertStatus(409);
+            }
+        }
+        $this->assertDatabaseCount('attendance_sessions', 4);
+        $this->assertDatabaseCount('attendance_records', 4);
+    }
+
+    public function test_reopening_requires_ownership_csa_clearance_and_a_future_closing_time(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $other = User::factory()->create(['role' => 'college_department']);
+        $participant = User::factory()->create(['role' => 'participant']);
+        $project = $this->createApprovedProject($owner);
+        $session = AttendanceSession::create(['project_id' => $project->id, 'latitude' => 14.5995, 'longitude' => 120.9842, 'opens_at' => now()->subHours(2), 'closes_at' => now()->subHour(), 'status' => 'closed']);
+        $token = $session->qr_token;
+        $url = route('student_org.attendance.reopen', $session);
+        $valid = ['reopen_closes_at' => now()->addHours(2)->format('Y-m-d\TH:i')];
+        $this->actingAs($other)->post($url, $valid)->assertForbidden();
+        $this->actingAs($participant)->post($url, $valid)->assertForbidden();
+        $this->actingAs($owner)->post($url, [])->assertSessionHasErrors('reopen_closes_at');
+        $this->post($url, ['reopen_closes_at' => now()->subMinute()->format('Y-m-d\TH:i')])->assertSessionHasErrors('reopen_closes_at');
+        $this->post($url, ['reopen_closes_at' => now()->addYears(2)->format('Y-m-d\TH:i')])->assertSessionHasErrors('reopen_closes_at');
+        $project->update(['status' => 'approved']);
+        $this->post($url, $valid)->assertForbidden();
+        $this->assertSame('closed', $session->fresh()->status);
+        $this->assertSame($token, $session->fresh()->qr_token);
+    }
+
     private function sessionData(Project $project, string $opensAt, string $closesAt): array
     {
         return [
