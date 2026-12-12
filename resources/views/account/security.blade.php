@@ -11,14 +11,14 @@
     @endphp
 
     <style>
-        .sec-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:22px; margin-bottom:16px;
+        .sec-hero { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:18px; padding:22px; margin-bottom:16px;
                     border:1px solid #d8eee5; border-radius:18px; background:#fff; }
         .sec-hero h3 { margin:0; color:#064e3b; font-size:1.1rem; }
         .sec-hero p { margin:7px 0 0; color:#52716a; line-height:1.55; max-width:680px; }
         .sec-hero-mark { display:flex; align-items:center; justify-content:center; flex:0 0 48px; width:48px; height:48px; border-radius:15px; background:#d1fae5; color:#047857; }
         .sec-hero-mark svg { width:25px; height:25px; }
         .sec-actions { display:flex; gap:9px; flex-wrap:wrap; justify-content:flex-end; }
-        .sec-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:9px 14px; border-radius:10px; border:1px solid #cfe5dc; background:#fff; color:#065f46; text-decoration:none; font-size:.84rem; font-weight:700; }
+        .sec-btn { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:7px; min-height:44px; max-width:100%; padding:9px 14px; border-radius:10px; border:1px solid #cfe5dc; background:#fff; color:#065f46; text-decoration:none; font-size:.84rem; font-weight:700; white-space:nowrap; }
         .sec-btn:hover { background:#f0fdf4; border-color:#86efac; }
         .sec-btn-primary { border-color:#087c5b; background:#087c5b; color:#fff; }
         .sec-btn-primary:hover { background:#066348; color:#fff; }
@@ -35,13 +35,14 @@
         .sec-stat-label { color:#000; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
         .sec-stat-value { margin-top:9px; color:#0f172a; font-size:1.35rem; font-weight:800; }
         .sec-stat-note { margin-top:4px; color:#5b7067; font-size:.78rem; }
-        .sec-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
-        .sec-panel { overflow:hidden; padding:0; border:1px solid #e5e7eb; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
+        .sec-settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:14px; margin-bottom:18px; }
+        .sec-panel { min-width:0; overflow:hidden; padding:0; border:1px solid #e5e7eb; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(15,23,42,.04); }
         .sec-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:18px 20px; border-bottom:1px solid #eef2f7; }
         .sec-panel-head h3 { margin:0; color:#0f172a; font-size:1rem; }
         .sec-panel-head p { margin:5px 0 0; color:#52665d; font-size:.83rem; line-height:1.45; }
         .sec-panel-body { padding:20px; }
-        .sec-setting-summary { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+        .sec-setting-summary { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:16px; }
+        .sec-setting-summary > div { flex:1 1 200px; min-width:0; }
         .sec-setting-summary p { margin:8px 0 0; color:#52665d; font-size:.82rem; line-height:1.55; }
         .sec-status { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; font-size:.72rem; font-weight:800; }
         .sec-status.is-on { background:#ecfdf5; color:#047857; }
@@ -152,6 +153,14 @@
             .sec-review-dialog { max-height:calc(100vh - 24px); padding:18px; }
             .sec-review-detail { flex-direction:column; gap:3px; }
             .sec-review-detail strong { max-width:100%; text-align:left; }
+        }
+        @media (max-width:480px) {
+            .sec-hero { padding:16px; }
+            .sec-actions { width:100%; display:grid; grid-template-columns:1fr; }
+            .sec-actions .sec-btn, .sec-setting-summary > .sec-btn { width:100%; }
+            .sec-setting-summary > div { flex-basis:auto; width:100%; }
+            .sec-panel-head { flex-wrap:wrap; padding:16px; }
+            .sec-panel-body { padding:16px; }
         }
     </style>
 

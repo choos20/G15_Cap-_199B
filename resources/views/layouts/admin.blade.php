@@ -166,7 +166,7 @@
         .notif-wrapper{position:relative}
         #notif-dropdown{right:0; left:auto; width:340px}
         .mobile-menu-toggle,.mobile-nav-backdrop{display:none}
-        @media (max-width:900px){
+        @media (max-width:1100px){
             .sidebar{width:min(86vw,320px); height:100dvh; min-width:0; overflow-y:auto; padding:18px 16px; transform:translateX(-105%); transition:transform 180ms ease; box-shadow:14px 0 34px rgba(2,8,8,0.22); pointer-events:none}
             .sidebar.is-open{transform:translateX(0); pointer-events:auto}
             .sidebar-footer{order:1; margin:0 0 10px; padding:12px 0; border-top:0; border-bottom:1px solid rgba(255,255,255,0.1)}
@@ -219,6 +219,12 @@
             .topbar{flex-wrap:wrap; row-gap:8px}
             .topbar .title-group{flex-basis:100%}
             .topbar .announcement-dropdown{position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-height:calc(100dvh - 150px)}
+        }
+        @media (max-width:640px){
+            .topbar{flex-wrap:wrap; row-gap:10px}
+            .topbar .title-group{flex:1 1 100%; overflow:visible}
+            .topbar .title-group h2{overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere}
+            .topbar-actions{max-width:100%}
         }
     </style>
     <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
@@ -574,7 +580,7 @@
         const sidebar = document.getElementById('mobile-sidebar');
         const backdrop = document.getElementById('mobile-nav-backdrop');
         if (!menuButton || !sidebar || !backdrop) return;
-        const mobileViewport = window.matchMedia('(max-width:900px)');
+        const mobileViewport = window.matchMedia('(max-width:1100px)');
         sidebar.inert = mobileViewport.matches;
 
         const closeMenu = (restoreFocus = false) => {
