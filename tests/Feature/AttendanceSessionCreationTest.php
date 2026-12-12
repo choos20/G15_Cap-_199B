@@ -152,6 +152,53 @@ class AttendanceSessionCreationTest extends TestCase
         }
     }
 
+    public function test_selector_shows_all_owned_cleared_projects_and_disables_existing_sessions(): void
+    {
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $other = User::factory()->create(['role' => 'college_department']);
+        $ready = $this->createApprovedProject($owner);
+        $ready->update(['title' => 'Bayanihan: Hope in Every Pack']);
+        $withOpenSession = $this->createApprovedProject($owner);
+        $withOpenSession->update(['title' => 'Existing open activity']);
+        $withClosedSession = $this->createApprovedProject($owner);
+        $withClosedSession->update(['title' => 'Existing closed activity']);
+        $unapproved = $this->createApprovedProject($owner);
+        $unapproved->update(['status' => 'approved']);
+        $archived = $this->createApprovedProject($owner);
+        $archived->delete();
+        $this->createApprovedProject($other);
+        foreach ([$withOpenSession, $withClosedSession] as $project) {
+            AttendanceSession::create(['project_id' => $project->id, 'latitude' => 14.5995, 'longitude' => 120.9842, 'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(), 'status' => $project->is($withOpenSession) ? 'open' : 'closed']);
+        }
+
+        $this->actingAs($owner);
+        $request = Request::create('/student-org/attendance');
+        $request->setUserResolver(fn () => $owner);
+        $view = app(AttendanceController::class)->index($request);
+        $data = $view->getData();
+        $this->assertEqualsCanonicalizing([$ready->id, $withOpenSession->id, $withClosedSession->id], $data['approvedProjects']->modelKeys());
+        $this->assertEqualsCanonicalizing([$withOpenSession->id, $withClosedSession->id], $data['projectsWithSessions']->all());
+        $html = $view->with('errors', new \Illuminate\Support\ViewErrorBag())->render();
+        $this->assertStringContainsString('CSA-cleared activity', $html);
+        $this->assertMatchesRegularExpression('/<option value="'.$ready->id.'"\s*>Bayanihan: Hope in Every Pack<\/option>/', $html);
+        foreach ([$withOpenSession, $withClosedSession] as $project) {
+            $this->assertMatchesRegularExpression('/<option value="'.$project->id.'" disabled[^>]*>[^<]*Attendance session already exists<\/option>/', $html);
+        }
+        $this->assertStringNotContainsString('<option value="'.$unapproved->id.'"', $html);
+        $this->assertStringNotContainsString('<option value="'.$archived->id.'"', $html);
+
+        $this->post(route('student_org.attendance.store'), $this->sessionData($withClosedSession, now()->addHour()->format('Y-m-d H:i:s'), now()->addHours(2)->format('Y-m-d H:i:s')))->assertSessionHasErrors('project_id');
+        $this->assertDatabaseCount('attendance_sessions', 2);
+    }
+
     private function sessionData(Project $project, string $opensAt, string $closesAt): array
     {
         return [

@@ -94,6 +94,7 @@
 }
 
 .announcement-dropdown__header {
+    flex-wrap: wrap;
     border-bottom: 1px solid #edf2ef;
 }
 
@@ -183,7 +184,7 @@
 .announcement-dropdown__item-meta { overflow: hidden; color: #52665d; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
 .announcement-dropdown__unread-dot { width: 8px; height: 8px; flex: 0 0 8px; margin-top: 7px; border-radius: 50%; background: #087c5b; box-shadow: 0 0 0 3px rgba(8,124,91,.12); }
 .announcement-dropdown__empty { padding: 26px 16px; color: #52665d; font-size: .84rem; text-align: center; }
-.announcement-dropdown__footer { flex-wrap: wrap; border-top: 1px solid #edf2ef; background: #fbfefc; }
+.announcement-dropdown__footer { justify-content:flex-start; flex-wrap: wrap; border-top: 1px solid #edf2ef; background: #fbfefc; }
 
 .announcement-center-page .topbar { font-family: inherit; }
 .announcement-center-page .topbar .title-group { flex-direction: column; align-items: flex-start !important; gap: 3px !important; }
@@ -334,6 +335,8 @@
 .announcement-center-form input[type=file] { font-size: .8125rem !important; }
 .announcement-center-form input[type=file]::file-selector-button { margin-right: 10px; padding: 4px 9px; border: 1px solid #d9e5dc; border-radius: 6px; background: #edf5ef; color: #376447; font: inherit; font-weight: 500; cursor: pointer; }
 .announcement-center-form textarea { min-height: 180px; resize: vertical; }
+.announcement-center-form .announcement-message-field { width:100%; max-width:960px; justify-self:start; }
+.announcement-center-form .announcement-message-field textarea { min-height:140px; }
 .announcement-center-form :is(input, select, textarea):focus { border-color: #4f9d75; box-shadow: 0 0 0 3px rgba(8, 124, 91, .09); }
 .announcement-center-form .announcement-priority-field { align-content: start; gap: 8px; }
 .announcement-center-form .announcement-priority-field > span,

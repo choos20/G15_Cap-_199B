@@ -48,8 +48,7 @@ class AttendanceController extends Controller
 
         $approvedProjects = Project::where('created_by', $user->id)
             ->clearedForActivity()
-            ->whereNotIn('id', $projectsWithSessions)
-            ->orderBy('updated_at', 'desc')
+            ->orderBy('title')
             ->get();
 
         $sessions = AttendanceSession::with('project')
@@ -66,6 +65,7 @@ class AttendanceController extends Controller
 
         return view('STUDENT_ORGANIZATION_PRESIDENT.attendance', [
             'approvedProjects' => $approvedProjects,
+            'projectsWithSessions' => $projectsWithSessions,
             'sessions' => $sessions,
             'minOpenAt' => $minOpenAt->format('Y-m-d\TH:i'),
             'minCloseAt' => $minOpenAt->copy()->addMinute()->format('Y-m-d\TH:i'),

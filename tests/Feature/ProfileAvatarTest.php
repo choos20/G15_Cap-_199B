@@ -264,6 +264,31 @@ class ProfileAvatarTest extends TestCase
         );
     }
 
+    public function test_database_logo_stream_can_be_rendered_repeatedly_without_losing_bytes(): void
+    {
+        $image = $this->fakeImage();
+        $bytes = $image->get();
+        $stream = fopen('php://memory', 'r+');
+        fwrite($stream, $bytes);
+        rewind($stream);
+        $organization = new User(['org_logo_data' => $stream, 'org_logo_mime' => 'image/png']);
+        $expected = 'data:image/png;base64,'.base64_encode($bytes);
+
+        $this->assertSame($expected, $organization->orgLogoUrl());
+        $this->assertSame($expected, $organization->orgLogoUrl());
+        $this->assertSame(0, ftell($stream));
+        fclose($stream);
+    }
+
+    public function test_postgres_hex_logo_data_renders_original_image_bytes(): void
+    {
+        $image = $this->fakeImage();
+        $bytes = $image->get();
+        $organization = new User(['org_logo_data' => '\\x'.bin2hex($bytes), 'org_logo_mime' => 'image/png']);
+
+        $this->assertSame('data:image/png;base64,'.base64_encode($bytes), $organization->orgLogoUrl());
+    }
+
     private function createUser(string $role): User
     {
         $id = DB::table('users')->insertGetId([

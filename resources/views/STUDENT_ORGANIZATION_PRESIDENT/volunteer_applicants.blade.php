@@ -74,9 +74,9 @@
                     [$bg, $color] = $statusColors[$application->status] ?? ['#f1f5f9', '#475569'];
                     $canApprove = $enrollmentOpen && $remaining > 0 && (!$nextWaitlistedId || $nextWaitlistedId === $application->id);
                 @endphp
-                <div class="card" style="padding:18px 20px">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
-                        <div>
+                <div class="card volunteer-applicant-card" style="padding:18px 20px">
+                    <div class="volunteer-applicant-header">
+                        <div class="volunteer-applicant-info">
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
                                 <div style="font-weight:700; color:#0f172a">{{ $application->applicant->name ?? 'Unknown' }}</div>
                                 <span style="font-size:0.78rem; font-weight:700; padding:4px 10px; border-radius:999px; background:{{ $bg }}; color:{{ $color }}">{{ ucfirst($application->status) }}</span>
@@ -92,10 +92,10 @@
                             </div>
                         </div>
                         @if($enrollmentOpen && in_array($application->status, ['pending', 'waitlisted'], true))
-                            <div style="display:flex; gap:10px; flex-shrink:0">
+                            <div class="volunteer-applicant-actions">
                                 <form method="post" action="{{ route('student_org.volunteers.approve', $application) }}">
                                     @csrf
-                                    <button type="submit" @disabled(!$canApprove) title="{{ !$enrollmentOpen ? 'Enrollment has closed' : ($remaining < 1 ? 'All slots are filled' : (!$canApprove ? 'Review the next waitlisted applicant first' : 'Approve this applicant')) }}" style="background:#0b6a4a; color:#fff; border:none; padding:9px 16px; border-radius:10px; font-weight:700; cursor:{{ $canApprove ? 'pointer' : 'not-allowed' }}; opacity:{{ $canApprove ? '1' : '.5' }}">Approve</button>
+                                    <button type="submit" class="volunteer-applicant-button is-primary" @disabled(!$canApprove) title="{{ !$enrollmentOpen ? 'Enrollment has closed' : ($remaining < 1 ? 'All slots are filled' : (!$canApprove ? 'Review the next waitlisted applicant first' : 'Approve this applicant')) }}">Approve</button>
                                 </form>
                                 <form method="post" action="{{ route('student_org.volunteers.decline', $application) }}" data-confirm
                                       data-confirm-title="Decline application?"
@@ -105,7 +105,7 @@
                                       data-confirm-ok="Decline"
                                       data-confirm-cancel="Go back">
                                     @csrf
-                                    <button type="submit" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; padding:9px 16px; border-radius:10px; font-weight:700; cursor:pointer;">Decline</button>
+                                    <button type="submit" class="volunteer-applicant-button is-danger">Decline</button>
                                 </form>
                             </div>
                         @endif

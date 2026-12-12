@@ -66,8 +66,8 @@
                     <label class="field-span-2">Title
                         <input type="text" name="title" maxlength="255" required placeholder="Give your post a clear title" value="{{ old('title', $announcement?->title) }}" autocomplete="off">
                     </label>
-                    <label class="field-span-2">Message
-                        <textarea name="description" maxlength="10000" required placeholder="Write your message, including any key dates or next steps...">{{ old('description', $announcement?->description) }}</textarea>
+                    <label class="field-span-2 announcement-message-field">Message
+                        <textarea name="description" rows="5" maxlength="10000" required placeholder="Write your message, including any key dates or next steps...">{{ old('description', $announcement?->description) }}</textarea>
                     </label>
                     <label class="announcement-priority-field"><span>Priority</span>
                         <select name="priority" aria-label="Priority">

@@ -612,7 +612,7 @@
     @php
         $activeSessionCount = $sessions->where('status', 'open')->count();
         $closedSessionCount = $sessions->where('status', 'closed')->count();
-        $availableActivityCount = $approvedProjects->count();
+        $availableActivityCount = $approvedProjects->reject(fn ($project) => $projectsWithSessions->contains($project->id))->count();
     @endphp
 
     <div class="attendance-page">
@@ -652,15 +652,19 @@
                     <div class="attendance-form-section attendance-activity-section">
                         <p class="attendance-form-section-title"><x-ui-icon name="building" :size="16" /> Activity</p>
                         <div class="form-field">
-                            <label for="project_id">Approved activity</label>
+                            <label for="project_id">CSA-cleared activity</label>
                             <select id="project_id" name="project_id" class="@error('project_id') input-error @enderror">
-                                <option value="">Select activity</option>
+                                <option value="">Select a CSA-cleared activity</option>
                                 @foreach($approvedProjects as $project)
-                                    <option value="{{ $project->id }}" @selected(old('project_id') == $project->id)>{{ $project->title }}</option>
+                                    <option value="{{ $project->id }}" @disabled($projectsWithSessions->contains($project->id)) @selected(!$projectsWithSessions->contains($project->id) && old('project_id') == $project->id)>{{ $project->title }}{{ $projectsWithSessions->contains($project->id) ? ' — Attendance session already exists' : '' }}</option>
                                 @endforeach
                             </select>
                             @if($approvedProjects->isEmpty())
-                                <div class="form-note">All approved activities already have sessions, or none are approved yet.</div>
+                                <div class="form-note">No CSA-cleared activities are available for your account yet.</div>
+                            @elseif($availableActivityCount === 0)
+                                <div class="form-note">All your CSA-cleared activities already have attendance sessions. View the existing sessions below.</div>
+                            @else
+                                <div class="form-note">Only your CSA-cleared activities are listed. Activities with an existing attendance session cannot be selected again.</div>
                             @endif
                             @error('project_id')<div class="error-text">{{ $message }}</div>@enderror
                         </div>
@@ -753,7 +757,7 @@
                                         <span>One session per activity</span>
                                     </span>
                                     <div class="attendance-create-actions">
-                                        <button type="submit" class="btn-primary" @disabled($approvedProjects->isEmpty())><x-ui-icon name="qr" :size="16" /><span>Open session</span></button>
+                                        <button type="submit" class="btn-primary" @disabled($availableActivityCount === 0)><x-ui-icon name="qr" :size="16" /><span>Open session</span></button>
                                     </div>
                                 </div>
                             </div>

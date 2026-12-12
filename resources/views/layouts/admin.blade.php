@@ -451,7 +451,7 @@
                     <div id="announcement-dropdown" class="announcement-dropdown" hidden>
                         <div class="announcement-dropdown__header">
                             <strong>Announcements</strong>
-                            <a href="{{ route('announcement_center.index') }}">View all</a>
+                            <a href="{{ route('announcement_center.index') }}">View all Announcements</a>
                         </div>
                         <div class="announcement-dropdown__tabs" role="tablist" aria-label="Announcement views">
                             <button type="button" role="tab" aria-selected="true" data-announcement-tab="received">Received</button>
@@ -504,12 +504,11 @@
                                 </div>
                             </div>
                         @endif
-                        <div class="announcement-dropdown__footer">
-                            <a href="{{ route('announcement_center.index') }}">View all announcements</a>
-                            @if($navCanManageAllAnnouncements || $navCanPublishAnnouncements)
+                        @if($navCanManageAllAnnouncements || $navCanPublishAnnouncements)
+                            <div class="announcement-dropdown__footer">
                                 <a href="{{ route('announcement_center.manage') }}">Manage all announcements</a>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
