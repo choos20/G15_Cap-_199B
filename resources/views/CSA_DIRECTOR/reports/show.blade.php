@@ -93,7 +93,7 @@
         <x-print-options-dialog :report-key="'csa.'.$report" :role="auth()->user()->role" />
 
         <div class="csr-print-heading">
-            <h1 style="margin:0; color:#173e34; font-size:18pt">{{ $definition['title'] }}</h1>
+            @include('reports.partials.branding', ['brandingTitle' => $definition['title']])
             <p style="margin:5px 0; color:#52645e">Student organizations only · AY {{ $filters['ay'] }}</p>
             <p style="margin:0; color:#52645e">Generated {{ now()->format('M j, Y g:i A') }}</p>
         </div>

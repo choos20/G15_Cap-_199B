@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <title>{{ $title }}</title>
     <style>
-        @page { margin: 14mm; }
+        @page { margin: 38mm 14mm 14mm; }
+        .institutional-report-header { position:fixed; top:-26mm; left:0; right:0; }
         body { font-family: DejaVu Sans, sans-serif; color: #172b25; font-size: 9px; }
         h1 { margin: 0 0 4px; color: #07533c; font-size: 18px; }
         .brand { margin-bottom: 3px; color: #52665d; font-size: 8px; font-weight: bold; letter-spacing: .5px; }
@@ -18,8 +19,7 @@
     </style>
 </head>
 <body>
-    <div class="brand">HOLY NAME UNIVERSITY - PROJECTLINK</div>
-    <h1>{{ $title }}</h1>
+    @include('reports.partials.branding', ['brandingTitle' => $title])
     <p class="meta">Generated {{ now()->timezone(config('app.display_timezone', 'Asia/Manila'))->format('F j, Y g:i A') }}</p>
     @if($filterSummary !== '')<p class="meta">Filters: {{ $filterSummary }}</p>@endif
     @if($headings !== [])

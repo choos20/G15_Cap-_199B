@@ -297,6 +297,7 @@ class AttendanceController extends Controller
             'marginTop' => 600,
             'marginBottom' => 600,
         ]);
+        \App\Support\ReportBranding::wordHeader($section, 'Activity Participant Signature Sheet');
         $section->addText('ACTIVITY PARTICIPANT SIGNATURE SHEET', [
             'bold' => true,
             'size' => 16,

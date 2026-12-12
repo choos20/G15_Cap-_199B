@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\ReportBranding;
 use App\Support\ReportColumnRegistry;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -49,8 +50,7 @@ class ReportExportService
             'marginTop' => 600,
             'marginBottom' => 600,
         ]);
-        $section->addText('HOLY NAME UNIVERSITY - ProjectLink', ['bold' => true, 'size' => 14, 'color' => '0B6A4A']);
-        $section->addText($title, ['bold' => true, 'size' => 13, 'color' => '173E34'], ['spaceAfter' => 100]);
+        ReportBranding::wordHeader($section, $title);
         $section->addText('Generated '.now()->timezone(config('app.display_timezone', 'Asia/Manila'))->format('F j, Y g:i A'), ['size' => 8, 'color' => '52665D']);
         if ($filterSummary !== '') {
             $section->addText('Filters: '.$filterSummary, ['size' => 8, 'color' => '52665D'], ['spaceAfter' => 160]);
@@ -159,6 +159,8 @@ class ReportExportService
         $zip->addFromString('xl/worksheets/sheet1.xml', $this->worksheetXml($workbookRows, $headerRow, count($workbookRows), count($headings)));
         $zip->close();
 
+        ReportBranding::brandWorkbook($path, $title);
+
         return response()->download($path, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
@@ -177,6 +179,7 @@ class ReportExportService
                 $reference = $this->columnName($columnIndex + 1).$rowNumber;
                 if (is_int($value) || is_float($value)) {
                     $cells .= '<c r="'.$reference.'"><v>'.$value.'</v></c>';
+
                     continue;
                 }
                 $text = htmlspecialchars($this->cellText($value), ENT_XML1 | ENT_QUOTES, 'UTF-8');

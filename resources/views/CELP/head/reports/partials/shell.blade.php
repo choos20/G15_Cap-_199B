@@ -67,7 +67,7 @@
 </style>
 
 <div class="rp-print-head">
-    <h1>Holy Name University &mdash; ProjectLink</h1>
+    @include('reports.partials.branding', ['brandingTitle' => $reportTitle])
     <div class="rp-sub">
         {{ $reportTitle }} &middot; A.Y. {{ $f['ay'] }}{{ $f['term'] ? ' · ' . \App\Support\AcademicPeriod::termLabel($f['term']) : '' }}
         &middot; Generated {{ now()->format('M j, Y g:i A') }}

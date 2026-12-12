@@ -261,6 +261,9 @@ class AttendanceCsvImportWorkflowTest extends TestCase
         $docx = new \ZipArchive;
         $this->assertTrue($docx->open($docxPath));
         $documentXml = $docx->getFromName('word/document.xml');
+        $headerXml = $docx->getFromName('word/header1.xml');
+        $this->assertStringContainsString('HOLY NAME UNIVERSITY', $headerXml);
+        $this->assertSame(2, substr_count($headerXml, '<v:imagedata '));
         $docx->close();
         if (file_exists($docxPath)) {
             unlink($docxPath);

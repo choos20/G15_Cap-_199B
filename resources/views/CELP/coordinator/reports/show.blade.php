@@ -4,6 +4,10 @@
 @section('subtitle', $reportInfo['description'])
 
 @section('content')
+    <div class="cr-print-branding">
+        @include('reports.partials.branding', ['brandingTitle' => $reportInfo['title']])
+    </div>
+    <style>.cr-print-branding { display:none; } @media print { .cr-print-branding { display:block; } }</style>
     <style>
         .cr-toolbar { display:flex; align-items:flex-end; gap:11px; flex-wrap:wrap; margin-bottom:18px; padding:16px; border:1px solid #e5ebe8; border-radius:14px; background:#fff; }
         .cr-field { display:flex; flex:1 1 150px; min-width:0; max-width:100%; flex-direction:column; gap:5px; }

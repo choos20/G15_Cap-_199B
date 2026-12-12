@@ -398,6 +398,18 @@ class CsaReportsTest extends TestCase
             ->assertSee('Overall benefit gained');
     }
 
+    public function test_staff_report_print_views_include_the_institutional_logos(): void
+    {
+        foreach (['coordinator', 'celp_secretary'] as $role) {
+            $route = $role === 'coordinator' ? 'reports.coordinator.show' : 'reports.secretary.show';
+            $this->actingAs(User::factory()->create(['role' => $role]))
+                ->get(route($route, ['report' => 'activity-progress']))
+                ->assertOk()
+                ->assertSee('Holy Name University logo')
+                ->assertSee('CELP logo');
+        }
+    }
+
     public function test_staff_roles_can_view_shared_volunteer_records(): void
     {
         foreach (['celp_head', 'coordinator', 'celp_secretary', 'csa_director'] as $role) {

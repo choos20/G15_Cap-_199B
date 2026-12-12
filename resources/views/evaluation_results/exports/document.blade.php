@@ -40,7 +40,11 @@
     <meta charset="utf-8">
     <title>{{ $data['title'] }}</title>
     <style>
-        @page { margin:14mm; size:A4 landscape; }
+        @page { margin:38mm 14mm 14mm; size:A4 landscape; }
+        @media print { .institutional-report-header { position:fixed; top:-26mm; left:0; right:0; } }
+        @if(!empty($pdfExport))
+        .institutional-report-header { position:fixed; top:-26mm; left:0; right:0; }
+        @endif
         * { box-sizing:border-box; }
         body { margin:0; color:#152b25; font-family:Arial,Helvetica,sans-serif; font-size:10px; line-height:1.4; }
         .brand { border-bottom:3px solid #0b6a4a; padding-bottom:9px; margin-bottom:12px; }
@@ -68,7 +72,7 @@
 <body>
     <div class="screen-actions"><button type="button" data-print-options-trigger data-print-options-action="print" data-print-options-csv-url="{{ $printCsvUrl }}" data-print-options-print-url="{{ $printUrl }}">Print</button><x-print-options-dialog :report-key="$printReportKey" :role="auth()->user()->role" /></div>
     <header class="brand">
-        <h1>HOLY NAME UNIVERSITY</h1>
+        @include('reports.partials.branding', ['brandingTitle' => $data['title']])
         <div class="meta">Role: {{ role_label(auth()->user()->role) }}</div>
         <h2>ProjectLink · {{ $data['title'] }}</h2>
         <div class="meta">Generated {{ now()->timezone(config('app.display_timezone', 'Asia/Manila'))->format('F j, Y g:i A') }} · {{ $data['filterSummary'] }}</div>

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Announcement;
 use App\Models\Evaluation;
 use App\Support\AcademicPeriod;
+use App\Support\ReportBranding;
 use App\Support\ReportColumnRegistry;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -293,7 +294,7 @@ class EvaluationResultsExportService
 
     private function writeDocxHeader($section, array $data): void
     {
-        $section->addText('HOLY NAME UNIVERSITY', ['bold' => true, 'size' => 15, 'color' => '0B6A4A']);
+        ReportBranding::wordHeader($section, $data['title']);
         $section->addText('ProjectLink · '.$data['title'], ['bold' => true, 'size' => 13, 'color' => '173E34']);
         $section->addText('Generated '.now()->timezone(config('app.display_timezone', 'Asia/Manila'))->format('F j, Y g:i A').' · '.$data['filterSummary'], ['size' => 8, 'color' => '52665D']);
     }
@@ -356,6 +357,7 @@ class EvaluationResultsExportService
         $dompdf->loadHtml(view('evaluation_results.exports.document', [
             'data' => $data,
             'autoPrint' => false,
+            'pdfExport' => true,
         ])->render());
         $dompdf->setPaper('A4', 'landscape');
         $dompdf->render();
@@ -465,6 +467,7 @@ class EvaluationResultsExportService
         } finally {
             $zip->close();
         }
+        ReportBranding::brandWorkbook($path, 'Evaluation Results');
     }
 
     private function xlsxContentTypes(int $count): string

@@ -169,8 +169,7 @@
     </style>
     <div class="or-report{{ $report === 'activity-completion' ? ' or-report--completion' : '' }}">
         <div class="or-print-header">
-            <div class="or-print-kicker">ProjectLink · Performance report</div>
-            <div class="or-print-title">{{ $reportInfo['title'] }}</div>
+            @include('reports.partials.branding', ['brandingTitle' => $reportInfo['title']])
             <div class="or-print-meta">Academic year {{ $filters['ay'] }} · {{ $termLabel }} · Submitted {{ $formatReportDate($filters['from']) }} to {{ $formatReportDate($filters['to']) }}</div>
             @if($report === 'activity-completion')
                 <div class="or-print-meta">Approval status: {{ $filters['approval_status'] ? \App\Models\Project::statusLabel($filters['approval_status']) : 'All' }} · Evaluation status: {{ match($filters['evaluation_status']) { 'submitted' => 'Submitted', 'not_submitted' => 'Not submitted', default => 'All' } }}</div>
