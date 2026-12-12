@@ -78,6 +78,7 @@
                 </span>
                 <h1>Record attendance, your way.</h1>
                 <p>Use the CSV roster when QR check-in is unavailable. Mark your volunteers in Excel, upload the file online, and review every match before saving.</p>
+                <p>In Excel, import the Participant ID column as Text to preserve leading zeros. If Excel removes them, ProjectLink can match a numeric ID only when it identifies one participant on this activity roster. Review the restored ID before confirming.</p>
                 <div class="attendance-import-session">
                     <span>{{ $attendanceSession->project->title }}</span>
                     <span>Session #{{ $attendanceSession->id }}</span>

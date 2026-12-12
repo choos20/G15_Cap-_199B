@@ -63,7 +63,12 @@
                     @foreach($rows as $row)
                         <tr @class(['invalid' => ! $row['valid']])>
                             <td>{{ $row['line'] }}</td>
-                            <td>{{ $row['participant_id'] ?: '—' }}</td>
+                            <td>
+                                {{ $row['matched_participant_id'] ?? ($row['participant_id'] ?: '—') }}
+                                @if(isset($row['matched_participant_id']) && $row['matched_participant_id'] !== $row['participant_id'])
+                                    <div style="font-size:0.82rem;">CSV value: {{ $row['participant_id'] }}</div>
+                                @endif
+                            </td>
                             <td>
                                 <div>{{ $row['matched_name'] ?? $row['submitted_name'] ?: 'Unknown participant' }}</div>
                                 @if($row['matched_name'] && $row['submitted_name'] && mb_strtolower($row['matched_name']) !== mb_strtolower($row['submitted_name']))

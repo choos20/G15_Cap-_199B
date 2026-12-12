@@ -416,6 +416,59 @@ class AttendanceCsvImportWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_excel_stripped_leading_zeros_match_unique_roster_ids_and_save_only_after_confirmation(): void
+    {
+        [$owner, $session, $eventDate, $participants] = $this->numericRoster(['06943678', '06964421', '06969249']);
+        $csv = $this->csv($session->id, $eventDate, [['6943678', 'Present', 'Present'], ['6964421', 'Present', 'Present'], ['6969249', 'Present', 'Present']]);
+        $preview = $this->actingAs($owner)->post(route('student_org.attendance.preview', $session), ['attendance_file' => UploadedFile::fake()->createWithContent('attendance.csv', $csv)]);
+        $preview->assertOk()->assertViewHas('importableCount', 3)->assertSee('Leading zeros were restored')->assertSee('CSV value: 6969249')->assertSee('06969249');
+        $this->assertDatabaseCount('attendance_records', 0);
+        preg_match('/name="preview_token" value="([^"]+)"/', $preview->getContent(), $token);
+        $this->post(route('student_org.attendance.confirm', $session), ['preview_token' => $token[1]])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('attendance_records', 3);
+        foreach ($participants as $participant) {
+            $this->assertDatabaseHas('attendance_records', ['session_id' => $session->id, 'user_id' => $participant->id]);
+            $this->assertSame($participant->id_number, $participant->fresh()->id_number);
+        }
+    }
+
+    public function test_zero_equivalent_csv_duplicates_cannot_save_the_same_participant_twice(): void
+    {
+        [$owner, $session, $eventDate] = $this->numericRoster(['00123']);
+        $csv = $this->csv($session->id, $eventDate, [['00123', 'Present', 'Present'], ['123', 'Absent', 'Absent']]);
+        $this->actingAs($owner)->post(route('student_org.attendance.preview', $session), ['attendance_file' => UploadedFile::fake()->createWithContent('attendance.csv', $csv)])
+            ->assertOk()->assertViewHas('importableCount', 0)->assertViewHas('invalidCount', 2)->assertSee('same participant appears more than once');
+        $this->assertDatabaseCount('attendance_records', 0);
+    }
+
+    public function test_numeric_matching_rejects_ambiguous_roster_ids_scientific_notation_and_unenrolled_ids(): void
+    {
+        [$owner, $session, $eventDate] = $this->numericRoster(['00123', '000123', '123', 'P-001']);
+        User::factory()->create(['role' => 'participant', 'id_number' => '00999']);
+        $csv = $this->csv($session->id, $eventDate, [['123', 'Present', 'Present'], ['0000123', 'Present', 'Present'], ['1.23E+2', 'Present', 'Present'], ['999', 'Present', 'Present'], ['P-1', 'Present', 'Present']]);
+        $this->actingAs($owner)->post(route('student_org.attendance.preview', $session), ['attendance_file' => UploadedFile::fake()->createWithContent('attendance.csv', $csv)])
+            ->assertOk()->assertViewHas('importableCount', 0)->assertViewHas('unmatchedCount', 5)->assertSee('Participant ID is ambiguous');
+        $exactCsv = $this->csv($session->id, $eventDate, [['00123', 'Present', 'Present'], ['P-001', 'Present', 'Present']]);
+        $this->post(route('student_org.attendance.preview', $session), ['attendance_file' => UploadedFile::fake()->createWithContent('attendance.csv', $exactCsv)])
+            ->assertOk()->assertViewHas('importableCount', 2);
+        $this->assertDatabaseCount('attendance_records', 0);
+    }
+
+    private function numericRoster(array $ids): array
+    {
+        $owner = User::factory()->create(['role' => 'student_org', 'must_change_password' => false]);
+        $project = Project::create(['title' => 'Community Outreach', 'created_by' => $owner->id, 'status' => 'csa_cleared']);
+        $eventDate = now()->addWeek()->format('Y-m-d');
+        $announcement = Announcement::create(['project_id' => $project->id, 'created_by' => $owner->id, 'title' => 'Outreach Volunteers', 'status' => 'published', 'slots_needed' => 10, 'event_date' => $eventDate, 'event_location' => 'Community Hall']);
+        $participants = collect($ids)->map(function ($id) use ($announcement) {
+            $participant = User::factory()->create(['role' => 'participant', 'must_change_password' => false, 'id_number' => $id]);
+            \App\Models\VolunteerApplication::create(['announcement_id' => $announcement->id, 'user_id' => $participant->id, 'status' => 'approved']);
+            return $participant;
+        });
+        $session = AttendanceSession::create(['project_id' => $project->id, 'latitude' => 9.6, 'longitude' => 123.8, 'opens_at' => now()->subHours(2), 'closes_at' => now()->subHour(), 'status' => 'closed']);
+        return [$owner, $session, $eventDate, $participants];
+    }
+
     private function csv(int $sessionId, string $eventDate, array $marks): string
     {
         $stream = fopen('php://temp', 'r+');

@@ -410,6 +410,9 @@ class AttendanceController extends Controller
         $participantsById = $this->attendanceParticipants($attendanceSession)
             ->filter(fn ($participant) => filled($participant->id_number))
             ->groupBy(fn ($participant) => $this->normalizeParticipantId($participant->id_number));
+        $participantsByNumericId = $participantsById->flatten(1)
+            ->filter(fn ($participant) => $this->numericParticipantId($participant->id_number) !== null)
+            ->groupBy(fn ($participant) => $this->numericParticipantId($participant->id_number));
 
         $participantIdCounts = collect($parsed)
             ->map(fn ($row) => $this->normalizeParticipantId($row['participant_id']))
@@ -428,11 +431,26 @@ class AttendanceController extends Controller
                 $activityDate,
                 $venue,
                 $participantsById,
+                $participantsByNumericId,
                 $participantIdCounts,
                 $qrAttendance,
             ),
             $parsed,
         );
+
+        // Excel-stripped and original IDs can refer to the same person. Detect
+        // duplicates by the resolved roster identity as well as the CSV text.
+        $identityCounts = collect($rows)->where('matched', true)->countBy(
+            fn ($row) => $row['user_id'] !== null ? 'user:'.$row['user_id'] : 'enrollment:'.$row['enrollment_id']
+        );
+        foreach ($rows as &$row) {
+            $identity = $row['user_id'] !== null ? 'user:'.$row['user_id'] : 'enrollment:'.$row['enrollment_id'];
+            if ($row['matched'] && $identityCounts->get($identity, 0) > 1) {
+                $row['issues'][] = 'The same participant appears more than once in the file, possibly with different leading zeros. Remove duplicate rows before importing.';
+                $row['valid'] = false;
+            }
+        }
+        unset($row);
 
         return $rows;
     }
@@ -456,6 +474,7 @@ class AttendanceController extends Controller
 
     /**
      * @param  Collection<string, Collection<int, object>>  $participantsById
+     * @param  Collection<string, Collection<int, object>>  $participantsByNumericId
      * @param  Collection<string, int>  $participantIdCounts
      * @param  Collection<int, bool>  $qrAttendance
      */
@@ -466,6 +485,7 @@ class AttendanceController extends Controller
         string $activityDate,
         string $venue,
         Collection $participantsById,
+        Collection $participantsByNumericId,
         Collection $participantIdCounts,
         Collection $qrAttendance,
     ): array {
@@ -491,6 +511,12 @@ class AttendanceController extends Controller
 
         $participantId = $this->normalizeParticipantId($row['participant_id']);
         $matches = $participantId === '' ? collect() : $participantsById->get($participantId, collect());
+        $numericId = $this->numericParticipantId($participantId);
+        $numericMatches = $numericId === null ? collect() : $participantsByNumericId->get($numericId, collect());
+        // Never guess among zero-equivalent IDs when Excel has removed padding.
+        if ($numericId !== null && ($matches->isEmpty() || $participantId === $numericId)) {
+            $matches = $numericMatches;
+        }
         $participant = null;
         if ($participantId === '') {
             $issues[] = 'Participant ID is required.';
@@ -500,6 +526,9 @@ class AttendanceController extends Controller
             $issues[] = 'Participant ID was not found on this activity roster.';
         } else {
             $participant = $matches->first();
+            if ($participantId !== $this->normalizeParticipantId($participant->id_number)) {
+                $warnings[] = 'Leading zeros were restored using the unique roster ID '.$participant->id_number.'.';
+            }
             if ($participantIdCounts->get($participantId, 0) > 1) {
                 $issues[] = 'Participant ID appears more than once in the file; remove duplicate rows before importing.';
             }
@@ -524,6 +553,7 @@ class AttendanceController extends Controller
         return [
             'line' => $row['line'],
             'participant_id' => trim($row['participant_id']),
+            'matched_participant_id' => $participant?->id_number,
             'submitted_name' => trim($row['participant_name']),
             'matched_name' => $participant?->name,
             'check_in' => $checkIn ?? trim($row['check_in']),
@@ -868,6 +898,16 @@ class AttendanceController extends Controller
         }
 
         return mb_strtoupper($participantId);
+    }
+
+    private function numericParticipantId(string $participantId): ?string
+    {
+        $participantId = $this->normalizeParticipantId($participantId);
+        if (! preg_match('/^[0-9]+$/D', $participantId)) {
+            return null;
+        }
+
+        return ltrim($participantId, '0') ?: '0';
     }
 
     private function normalizeAttendanceMark(string $mark): ?string
