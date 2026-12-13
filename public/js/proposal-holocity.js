@@ -127,6 +127,7 @@
 
         function theme() { return themes[state.theme] || themes.emerald; }
         function stageColor(stage) { return stage?.color || fallbackColors[stage?.index % fallbackColors.length] || '#078d70'; }
+        function displayCount(value) { return Number(value) > 0 ? number.format(value) : '×'; }
         function resolveStageKey(status, stageList = stages) {
             if (stageList.some(stage => stage.key === status)) return status;
             if (status === 'submitted') return 'secretary';
@@ -458,7 +459,7 @@
             ctx.fillStyle = palette.ink;
             ctx.shadowBlur = state.effects ? 7 + state.glow * 8 : 0;
             ctx.shadowColor = stageColor(stage);
-            const labelText = stage.label + ' · ' + number.format(stage.count);
+            const labelText = stage.label + ' · ' + displayCount(stage.count);
             const labelWidth = ctx.measureText(labelText).width + 16;
             const labelX = clamp(top.x, labelWidth / 2 + 5, state.width - labelWidth / 2 - 5);
             const labelY = clamp(top.y - 4, 50, state.height - 30);
@@ -581,7 +582,7 @@
             const top = project(x, y, Math.max(heightWorld, 12) + 12);
             ctx.save();
             ctx.font = '700 11px system-ui, sans-serif';
-            const text = stage.label + ' · ' + number.format(stage.count);
+            const text = stage.label + ' · ' + displayCount(stage.count);
             const width = ctx.measureText(text).width + 16;
             const labelX = clamp(top.x, width / 2 + 5, state.width - width / 2 - 5);
             const labelY = clamp(top.y - 4, 50, state.height - 30);
@@ -678,7 +679,7 @@
                 ctx.textAlign = 'center';
                 ctx.fillText(stage.label, anchor.x, anchor.y - 9);
                 ctx.fillStyle = palette.muted;
-                ctx.fillText(number.format(stage.count), anchor.x, anchor.y + 5);
+                ctx.fillText(displayCount(stage.count), anchor.x, anchor.y + 5);
                 ctx.restore();
             });
             const selectedStage = stages[state.selectedStatus];
@@ -691,7 +692,7 @@
             ctx.textAlign = 'center';
             ctx.fillText('Selected status', cx, 23);
             ctx.font = '800 26px system-ui, sans-serif';
-            ctx.fillText(number.format(selectedStage?.count || 0), cx, 51);
+            ctx.fillText(displayCount(selectedStage ? selectedStage.count : total), cx, 51);
             ctx.restore();
         }
 

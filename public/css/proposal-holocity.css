@@ -171,10 +171,16 @@
 .pl-holo-stage-row > span,
 .pl-holo-stage-row strong,
 .pl-holo-stage-row small { color:#173c30 !important; }
+.pl-holo-legend-head,
+.pl-holocity-card[data-theme="blue"] .pl-holo-legend-head,
+.pl-holocity-card[data-theme="violet"] .pl-holo-legend-head { color:#173c30 !important; font-weight:850; }
 .pl-holo-stage-row:hover,
 .pl-holo-stage-row.is-active { color:#0b5b42 !important; background:#f0faf5; }
 .pl-holo-stage-row small { color:#5b7469 !important; }
 .pl-holo-stage-row strong { color:#173c30 !important; }
+.pl-holo-readout { left:18px; top:42px; text-align:left; }
+.pl-holo-readout span { position:static; display:inline-block; margin-left:7px; color:inherit; font-size:.7rem; vertical-align:baseline; }
+.pl-holo-readout strong { display:inline-block; }
 .pl-holo-bar-scene { position:relative; min-height:435px; padding:70px 24px 20px; background:#f7fbf9; color:#173c30; }
 .pl-holo-bar-grid { position:relative; display:grid; grid-template-columns:repeat(6,minmax(58px,1fr)); align-items:end; gap:clamp(8px,2vw,24px); height:330px; padding:0 14px 33px; border-bottom:1px solid #cbded5; background:repeating-linear-gradient(to bottom,transparent 0,transparent 81px,#dce9e2 82px); }
 .pl-holo-bar-column { position:relative; display:grid; grid-template-rows:24px 1fr auto auto; align-items:end; gap:6px; height:100%; min-width:0; padding:0 4px; border:0; background:transparent; color:#173c30; font:inherit; cursor:pointer; }

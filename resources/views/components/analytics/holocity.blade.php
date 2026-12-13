@@ -81,7 +81,7 @@
                         @foreach($ringItems as $item)
                             @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; $height = $item['count'] > 0 ? max(5, $item['count'] / $maxStatusCount * 100) : 0; @endphp
                             <button type="button" class="pl-holo-bar-column" data-holo-status="{{ $item['key'] }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }} proposals, {{ round($percent) }} percent">
-                                <strong>{{ $item['count'] }}</strong>
+                                <strong>{{ $item['count'] > 0 ? $item['count'] : '×' }}</strong>
                                 <span class="pl-holo-bar-track"><i style="height:{{ $height }}%;--bar-color:{{ $item['color'] }}"></i></span>
                                 <b>{{ $item['label'] }}</b>
                                 <small>{{ round($percent) }}%</small>
@@ -125,7 +125,7 @@
                 @foreach($ringItems as $item)
                     @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; @endphp
                     <button type="button" class="pl-holo-stage-row" data-holo-status="{{ $item['key'] }}">
-                        <span><i style="--status-color:{{ $item['color'] }}"></i>{{ $item['label'] }}</span><strong>{{ $item['count'] }}</strong><small>{{ round($percent) }}%</small>
+                        <span><i style="--status-color:{{ $item['color'] }}"></i>{{ $item['label'] }}</span><strong>{{ $item['count'] > 0 ? $item['count'] : '×' }}</strong><small>{{ round($percent) }}%</small>
                     </button>
                 @endforeach
             </div>
