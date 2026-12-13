@@ -1,4 +1,4 @@
-@props(['payload'])
+﻿@props(['payload'])
 
 @once
     <link rel="stylesheet" href="@versionedAsset('css/participant-holojourney.css')">
@@ -31,7 +31,7 @@
     <div class="stage ph-holo-stage" id="stage">
         <div class="stagetop"><span><i class="liveDot"></i><span id="viewtitle">HOLOJOURNEY</span></span><span id="angle">EMERALD HOLOGRAM</span></div>
         <div class="canvaswrap"><canvas aria-label="Interactive participation visualization" id="scene" tabindex="0"></canvas><div class="scenelegend" id="sceneLegend"><span><i></i> Verified attendance</span><button id="beaconLegend" type="button"><i></i> Upcoming</button></div></div>
-        <div class="toolbar"><div class="controls"><button aria-pressed="false" id="rotate" type="button">▷ Rotate</button><button aria-pressed="true" id="effects" type="button">✧ Effects on</button><button aria-label="Zoom out" id="minus" type="button">−</button><button aria-label="Zoom in" id="plus" type="button">+</button><button aria-pressed="false" id="explode" type="button">▤ Floors</button><button id="reset" type="button">↺ Reset</button><button id="full" type="button">⛶ Expand</button><button id="export" title="Export current chart as PNG" type="button">↓ PNG</button></div><span class="hint" id="hint">Drag to orbit · click to explore</span></div>
+        <div class="toolbar"><div class="fullscreen-modes" role="group" aria-label="Switch visualization"><button data-mode="2d" type="button">2D</button><button data-mode="journey" type="button">Journey</button><button data-mode="tree" type="button">Tree</button><button data-mode="universe" type="button">Universe</button></div><div class="controls"><button aria-pressed="false" id="rotate" type="button">▷ Rotate</button><button aria-pressed="true" id="effects" type="button">✧ Effects on</button><button aria-label="Zoom out" id="minus" type="button">−</button><button aria-label="Zoom in" id="plus" type="button">+</button><button aria-pressed="false" id="explode" type="button">▤ Floors</button><button id="reset" type="button">↺ Reset</button><button id="full" type="button">⛶ Expand</button><button id="export" title="Export current chart as PNG" type="button">↓ PNG</button></div><span class="hint" id="hint">Drag to orbit · click to explore</span></div>
     </div>
 
     <div aria-label="Select a month" class="months" id="months"></div>
