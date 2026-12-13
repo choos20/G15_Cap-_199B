@@ -19,6 +19,7 @@
         ]
     ))->all();
     $total = array_sum(array_column($ringItems, 'count'));
+    $displayTotal = $total > 0 ? number_format($total) : '×';
     $recordPayload = collect($records)->map(function ($record) {
             $statusKey = $record->holo_stage_key ?? match (true) {
             $record->status === 'submitted' => 'secretary',
@@ -77,7 +78,7 @@
             @if($show2d)<div class="pl-holo-view pl-holo-viewport pl-holo-2d-viewport" data-holo-view="2d" role="tabpanel" aria-label="2D proposal status breakdown">
                 <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">▥ <span>Proposal status chart</span></span><span class="pl-holo-angle">2D view</span></div>
                 <div class="pl-holo-bar-scene">
-                    <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $total }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
+                    <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $displayTotal }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
                     <div class="pl-holo-bar-grid" role="img" aria-label="{{ $title }}: {{ collect($ringItems)->map(fn ($item) => $item['label'].' '.$item['count'])->implode(', ') }}">
                         @foreach($ringItems as $item)
                             @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; $height = $item['count'] > 0 ? max(5, $item['count'] / $maxStatusCount * 100) : 0; @endphp
@@ -97,7 +98,7 @@
                     <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">◇ <span>{{ $visualMeta[1] }}</span></span><span class="pl-holo-viewmeta"><span class="pl-holo-floor-scale" data-holo-floor-scale>1 proposal/floor</span><span class="pl-holo-angle">45° tilt · 100%</span></span></div>
                     <div class="pl-holo-canvaswrap">
                         <div class="pl-holo-scene-badge"><i></i><span>{{ $visualMeta[2] }}</span></div>
-                        <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $total }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
+                        <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $displayTotal }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
                         <canvas class="pl-holo-canvas" data-holo-canvas role="img" aria-label="Interactive {{ $visualMode }} proposal status visualization. Each visible floor represents up to the current proposals-per-floor scale."></canvas>
                         <div class="pl-holo-canvas-hint">Select a status to explore · Drag to rotate · Scroll to zoom</div>
                     </div>
@@ -134,7 +135,7 @@
                 <div class="pl-holo-building-icon">▥</div>
                 <div><b data-holo-selection-title>Explore your proposal city</b><p data-holo-selection-text>Each building represents a review stage. Click a building or its status to explore.</p></div>
             </div>
-            <div class="pl-holo-legend-foot"><span data-holo-selection-note>Select a status to explore.</span><b>{{ $total }} total</b></div>
+            <div class="pl-holo-legend-foot"><span data-holo-selection-note>Select a status to explore.</span><b>{{ $displayTotal }} total</b></div>
         </aside>
         <aside class="pl-holo-inspector" data-holo-inspector hidden aria-live="polite">
             <div class="pl-holo-inspector-heading"><span data-holo-inspector-kicker>Proposal inspection</span><button type="button" data-holo-clear aria-label="Close proposal inspection">×</button></div>

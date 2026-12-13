@@ -948,7 +948,7 @@
             ctx.shadowColor = palette.accent;
             ctx.shadowBlur = 12 * state.glow;
             ctx.font = '800 29px Segoe UI,Arial';
-            ctx.fillText(String(selectedStage ? selectedStage.count : total), center.x, center.y - 3);
+            ctx.fillText(displayCount(selectedStage ? selectedStage.count : total), center.x, center.y - 3);
             ctx.shadowBlur = 0;
             ctx.fillStyle = palette.muted;
             ctx.font = '600 10px Segoe UI,Arial';
