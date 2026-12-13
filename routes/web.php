@@ -304,6 +304,17 @@ Route::get('/login', function () {
     return view('login');
 })->name('login');
 
+Route::get('/downloads/projectlink.apk', function () {
+    $apkPath = public_path('downloads/projectlink.apk');
+
+    abort_unless(is_file($apkPath), 404);
+
+    return response()->download($apkPath, 'ProjectLink.apk', [
+        'Content-Type' => 'application/vnd.android.package-archive',
+        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+    ]);
+})->name('mobile.download');
+
 Route::post('/login', function (Request $request) {
     $request->validate([
         'user' => 'required|string',
