@@ -117,6 +117,13 @@
    the right. */
 .pl-holocity-card { padding:20px; }
 .pl-holo-3d-shell { margin-top:18px; }
+.pl-holo-unified { min-width:0; }
+.pl-holo-unified-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; margin-bottom:12px; padding:3px; border:1px solid #e1e9e3; border-radius:9px; background:#eef3ef; }
+.pl-holo-unified-tabs button { min-height:34px; border:0; border-radius:7px; background:transparent; color:#536b60; font:600 .75rem inherit; cursor:pointer; }
+.pl-holo-unified-tabs button.is-active { background:#fff; color:#08795e; box-shadow:0 1px 5px #173c2520; }
+.pl-holo-unified-view[hidden] { display:none !important; }
+.pl-holo-unified-view[data-unified-view="3d"] > .pl-holocity-card { margin-top:0; }
+.pl-holo-unified-view[data-unified-view="3d"] .pl-holo-modebar { display:none; }
 .pl-holo-cardhead { align-items:center; }
 .pl-holo-head-actions { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
 .pl-holo-head-actions .pl-holo-live-badge { order:3; }

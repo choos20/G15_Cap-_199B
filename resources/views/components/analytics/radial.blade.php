@@ -8,6 +8,15 @@
     $total = array_sum(array_column($ringItems, 'count'));
 @endphp
 <x-analytics.assets />
+@if($holo3d)
+<div class="pl-holo-unified" data-holo-unified>
+    <div class="pl-holo-unified-tabs" role="tablist" aria-label="{{ $title }} visualization mode">
+        <button type="button" data-unified-mode="2d" role="tab" aria-selected="true">2D</button>
+        <button type="button" data-unified-mode="rings" role="tab" aria-selected="false">3D rings</button>
+        <button type="button" data-unified-mode="city" role="tab" aria-selected="false">HoloCity</button>
+    </div>
+    <div class="pl-holo-unified-view" data-unified-view="2d">
+@endif
 <section {{ $attributes->class(['pl-analytics', 'pl-radial-card', 'pl-radial-pipeline' => $pipeline]) }} data-analytics-radial aria-labelledby="{{ $chartId }}-title">
     <header class="pl-analytics-header"><div class="pl-analytics-heading"><span class="pl-analytics-icon" aria-hidden="true"><x-ui-icon name="chart" :size="21" /></span><div><h3 id="{{ $chartId }}-title">{{ $title }}</h3>@if($description)<p>{{ $description }}</p>@endif</div></div></header>
     <div class="pl-radial-layout">
@@ -42,9 +51,29 @@
     @if($total === 0)<p class="pl-chart-empty">No {{ strtolower($totalLabel) }} recorded yet.</p>@else<p class="pl-chart-footnote">Each ring shows its share of {{ $total }} {{ strtolower($totalLabel) }}.</p>@endif
     {{ $slot }}
 </section>
-@endif
 @if($holo3d)
-    <div class="pl-holo-3d-shell">
+    </div>
+    <div class="pl-holo-unified-view" data-unified-view="3d" hidden>
         <x-analytics.holocity :title="$title.' · holographic view'" :description="$description" :items="$items" :total-label="$totalLabel" :records="$records" :preference-key="$preferenceKey" :show-2d="false" />
     </div>
+</div>
+<script>
+document.querySelectorAll('[data-holo-unified]').forEach(wrapper => {
+    const buttons = [...wrapper.querySelectorAll('[data-unified-mode]')];
+    const twoD = wrapper.querySelector('[data-unified-view="2d"]');
+    const threeD = wrapper.querySelector('[data-unified-view="3d"]');
+    const setMode = mode => {
+        buttons.forEach(button => {
+            const active = button.dataset.unifiedMode === mode;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', String(active));
+        });
+        twoD.hidden = mode !== '2d';
+        threeD.hidden = mode === '2d';
+        if (mode !== '2d') threeD.querySelector(`[data-holo-mode="${mode}"]`)?.click();
+    };
+    buttons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.unifiedMode)));
+});
+</script>
+@endif
 @endif
