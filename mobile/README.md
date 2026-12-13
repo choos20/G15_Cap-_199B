@@ -36,3 +36,7 @@ adb install -r android\app\build\outputs\apk\debug\app-debug.apk
 ```
 
 No emulator is required to produce the APK. The current wrapper does not add offline storage or change the Laravel database.
+
+## Android downloads
+
+Authenticated document links are handed to Android's Download Manager by the native shell. Files are saved to the phone's public `Download` folder and retain the ProjectLink session cookie, so protected PDFs, DOCX files, spreadsheets, and similar attachments can be downloaded from the app.
