@@ -32,7 +32,7 @@
         .org-stat-icon svg{width:22px;height:22px}
         .org-stat-label{color:#52665d;font-size:.8rem;font-weight:700;line-height:1.35}
         .org-stat-value{margin-top:4px;color:#102e2a;font-size:1.55rem;font-weight:800;line-height:1.1}
-        .org-chart-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.95fr);gap:18px;align-items:stretch}
+        .org-chart-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:stretch}
         .org-chart-panel{min-width:0;padding:20px;border:1px solid #e8edf0;border-radius:15px;background:#fff;box-shadow:0 5px 16px rgba(11,42,42,.04)}
         .org-chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
         .org-chart-title{display:flex;align-items:center;gap:9px;margin:0;color:#123d33;font-size:1rem}
@@ -114,8 +114,6 @@
         </section>
 
         <div class="org-chart-layout">
-            <x-analytics.columns title="Monthly proposal activity" description="Monitor your organization’s proposal activity" :data="$projectTrend" :series="[['key'=>'approved','label'=>'Approved','color'=>'#078d70'],['key'=>'pending','label'=>'In review','color'=>'#c98208'],['key'=>'returned','label'=>'Returned','color'=>'#d94e74']]" :record-url="route('student_org.proposals')" />
-
             <x-analytics.radial title="Proposal status breakdown" description="Your organization’s current proposal statuses" :items="$workflowStages" total-label="Proposals" :links="$organizationWorkflowLinks" holo :records="$proposalRecords" preference-key="proposal-status-breakdown-{{ auth()->id() }}" />
         </div>
 
