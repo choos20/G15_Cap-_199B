@@ -53,9 +53,6 @@
         .csa-org-name { min-width:0; overflow:hidden; color:#243b36; font-size:0.84rem; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
         .csa-org-meta { margin:3px 0 0 43px; color:#8a9893; font-size:0.75rem; }
         .csa-panel-actions { display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:13px; padding-top:12px; border-top:1px solid #f0f3f2; }
-        .csa-checklist { display:grid; gap:8px; margin:12px 0 0; padding:0; list-style:none; }
-        .csa-checklist li { display:flex; align-items:flex-start; gap:8px; color:#52645e; font-size:0.81rem; line-height:1.45; }
-        .csa-check { color:#0b8a5f; font-weight:800; }
         .csa-empty { padding:18px; border:1px dashed #dbe7e1; border-radius:11px; background:#f8fbf9; color:#64756e; font-size:0.88rem; }
         @media(max-width:1150px) {
             .csa-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -206,21 +203,6 @@
                 </div>
             </section>
 
-            <section class="csa-panel">
-                <div class="csa-panel-head">
-                    <h3>Review checklist</h3>
-                </div>
-                <ul class="csa-checklist">
-                    <li><span class="csa-check" aria-hidden="true">✓</span> Confirm activity dates and venue</li>
-                    <li><span class="csa-check" aria-hidden="true">✓</span> Check required compliance forms</li>
-                    <li><span class="csa-check" aria-hidden="true">✓</span> Verify organization standing</li>
-                    <li><span class="csa-check" aria-hidden="true">✓</span> Check for outstanding reports</li>
-                </ul>
-                <div class="csa-panel-actions">
-                    <a href="{{ route('csa.reports.index') }}" class="csa-panel-link">Generate reports</a>
-                    <a href="{{ route('templates.manage') }}" class="csa-panel-link">Compliance forms</a>
-                </div>
-            </section>
         </aside>
     </div>
     </div>
