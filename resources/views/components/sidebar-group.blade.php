@@ -10,7 +10,7 @@
 
 @if($visibleItems->isNotEmpty())
     <details @class(['nav-group', 'nav-group--initiator', 'nav-group--current' => $isCurrentGroup]) @if($isCurrentGroup) open @endif>
-        <summary aria-controls="{{ $id }}">
+        <summary aria-controls="{{ $id }}" title="{{ $label }}" aria-label="{{ $label }}">
             <x-ui-icon :name="$icon" :size="19" />
             <span>{{ $label }}</span>
         </summary>

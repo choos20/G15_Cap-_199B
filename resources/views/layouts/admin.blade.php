@@ -29,7 +29,7 @@
         body{font-family:var(--font-sans); margin:0; background:#f6f7fb; color:var(--text); font-size:16px; line-height:1.5; min-width:0; overflow-x:hidden}
         body.nav-open{overflow:hidden}
         .app-shell{min-height:100vh}
-        .sidebar{position:fixed; inset:0 auto 0 0; z-index:100; width:var(--sidebar-width); height:auto; overflow:hidden; background:var(--sidebar); color:#e6f7f2; padding:22px 16px 16px; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.06);}
+        .sidebar{position:fixed; inset:0 auto 0 0; z-index:100; width:var(--sidebar-width); height:auto; overflow:hidden; background:var(--sidebar); color:#e6f7f2; padding:22px 16px 16px; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.06); transition:width 250ms ease,transform 250ms ease;}
         .brand{display:flex; align-items:center; gap:12px; margin-bottom:18px; padding:0 4px}
         .brand .logo{width:44px; height:44px; background:#10b981; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#05201f}
         .nav{flex:1 1 auto; margin-top:10px; padding:0 2px 8px; display:flex; flex-direction:column; gap:5px; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgba(148,163,184,0.35) transparent}
@@ -89,7 +89,7 @@
         .profile-photo-viewer__image{display:block; width:min(100%,620px); max-height:76vh; object-fit:contain; border:1px solid rgba(255,255,255,.2); border-radius:16px; background:#fff}
         .profile-photo-viewer__hint{margin:0; color:rgba(255,255,255,.72); font-size:.78rem; line-height:1.45; text-align:center}
         .profile-photo-viewer__sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
-        .main{width:calc(100% - var(--sidebar-width)); min-width:0; min-height:100vh; margin-left:var(--sidebar-width); padding:28px; overflow-x:clip}
+        .main{width:calc(100% - var(--sidebar-width)); min-width:0; min-height:100vh; margin-left:var(--sidebar-width); padding:28px; overflow-x:clip; transition:width 250ms ease,margin-left 250ms ease}
         .main{--page-max-width:1600px;--page-section-gap:20px;--page-card-padding:22px;--page-card-radius:15px}
         .content{width:100%; min-width:0; max-width:var(--page-max-width); margin-inline:auto; color:var(--text); font-size:1rem; overflow-wrap:anywhere}
         .main > .topbar{width:100%;max-width:var(--page-max-width);margin-inline:auto}
@@ -168,9 +168,29 @@
         .notif-wrapper{position:relative}
         #notif-dropdown{right:0; left:auto; width:340px}
         .mobile-menu-toggle,.mobile-nav-backdrop{display:none}
-        @media (max-width:1100px){
+        .sidebar-toggle-wrap{padding:0 2px 12px;margin:0 0 10px;border-bottom:1px solid rgba(255,255,255,.12)}
+        .sidebar-toggle{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#d5e8e2;font:600 .9rem/1.3 inherit;cursor:pointer;transition:background 160ms ease,color 160ms ease,border-color 160ms ease}
+        .sidebar-toggle svg{width:19px;height:19px;flex:0 0 19px;color:#a8c9bd}
+        .sidebar-toggle:hover,.sidebar-toggle:focus-visible{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.06);color:#fff}
+        .sidebar-toggle:hover svg,.sidebar-toggle:focus-visible svg{color:#d1fae5}
+        .app-shell.is-sidebar-collapsed{--sidebar-width:72px}
+        .app-shell.is-sidebar-collapsed .brand{justify-content:center;padding-inline:0}
+        .app-shell.is-sidebar-collapsed .brand>div,.app-shell.is-sidebar-collapsed .sidebar-toggle span,.app-shell.is-sidebar-collapsed .nav a span,.app-shell.is-sidebar-collapsed .nav .nav-group summary span,.app-shell.is-sidebar-collapsed .profile-avatar-menu__copy{display:none}
+        .app-shell.is-sidebar-collapsed .sidebar-toggle{justify-content:center;padding-inline:0}
+        .app-shell.is-sidebar-collapsed .nav a,.app-shell.is-sidebar-collapsed .nav .nav-group summary{justify-content:center;gap:0;padding-inline:0}
+        .app-shell.is-sidebar-collapsed .nav .nav-group summary::after,.app-shell.is-sidebar-collapsed .nav .nav-group-links{display:none}
+        .app-shell.is-sidebar-collapsed .profile-avatar-menu{justify-content:center}
+        @media (min-width:641px) and (max-width:1100px){
+            .sidebar{width:var(--sidebar-width);height:100dvh;min-width:0;overflow:hidden;padding:18px 12px;transform:none;pointer-events:auto;box-shadow:14px 0 34px rgba(2,8,8,.12)}
+            .main{width:calc(100% - var(--sidebar-width));margin-left:var(--sidebar-width);padding:18px 16px}
+            .mobile-menu-toggle{display:none}
+            .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+            .chart-row,.two-col-panel{grid-template-columns:1fr}
+        }
+        @media (max-width:640px){
             .sidebar{width:min(86vw,320px); height:100dvh; min-width:0; overflow-y:auto; padding:18px 16px; transform:translateX(-105%); transition:transform 180ms ease; box-shadow:14px 0 34px rgba(2,8,8,0.22); pointer-events:none}
             .sidebar.is-open{transform:translateX(0); pointer-events:auto}
+            .sidebar-toggle-wrap{display:none}
             .sidebar-footer{order:1; margin:0 0 10px; padding:12px 0; border-top:0; border-bottom:1px solid rgba(255,255,255,0.1)}
             .sidebar-footer .profile-avatar-menu{margin-top:0}
             .profile-avatar-dropdown{top:calc(100% + 10px); bottom:auto; max-height:calc(100dvh - 190px); overflow-y:auto}
@@ -241,6 +261,12 @@
                 <div style="font-size:0.75rem; opacity:0.85">HOLY NAME UNIVERSITY</div>
             </div>
         </div>
+        <div class="sidebar-toggle-wrap">
+            <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="mobile-sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span>Collapse sidebar</span>
+            </button>
+        </div>
 
         <nav class="nav">
             @php
@@ -262,7 +288,7 @@
             @endphp
 
             @unless(in_array($userRole, ['student_org', 'college_department'], true))
-                <a href="{{ $dashboardRoute }}" class="{{ request()->routeIs('*dashboard') ? 'active' : '' }}" @if(request()->routeIs('*dashboard')) aria-current="page" @endif>
+                <a href="{{ $dashboardRoute }}" title="Dashboard" aria-label="Dashboard" class="{{ request()->routeIs('*dashboard') ? 'active' : '' }}" @if(request()->routeIs('*dashboard')) aria-current="page" @endif>
                     @if($userRole === 'participant')
                         <x-ui-icon name="home" :size="19" />
                     @else
@@ -614,6 +640,51 @@
         });
     })();
 
+</script>
+
+<script>
+    (() => {
+        const shell = document.querySelector('.app-shell');
+        const toggle = document.getElementById('sidebar-toggle');
+        if (!shell || !toggle) return;
+        shell.querySelectorAll('.nav a,.nav summary').forEach(item => {
+            const label = item.querySelector('span')?.textContent.trim();
+            if (label && !item.title) {
+                item.title = label;
+                item.setAttribute('aria-label', label);
+            }
+        });
+
+        const preferenceKey = 'projectlink.sidebar.collapsed';
+        const desktopViewport = window.matchMedia('(min-width: 641px)');
+        const tabletViewport = window.matchMedia('(min-width: 641px) and (max-width: 1100px)');
+        const storedPreference = () => {
+            try { return localStorage.getItem(preferenceKey); } catch { return null; }
+        };
+        const savePreference = collapsed => {
+            try { localStorage.setItem(preferenceKey, collapsed ? '1' : '0'); } catch { /* Preference storage is optional. */ }
+        };
+        const apply = collapsed => {
+            const active = desktopViewport.matches && collapsed;
+            shell.classList.toggle('is-sidebar-collapsed', active);
+            toggle.setAttribute('aria-expanded', String(!active));
+            toggle.setAttribute('aria-label', active ? 'Expand sidebar' : 'Collapse sidebar');
+            toggle.title = active ? 'Expand sidebar' : 'Collapse sidebar';
+            window.setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+        };
+        const initial = storedPreference();
+        apply(initial === null ? tabletViewport.matches : initial === '1');
+        toggle.addEventListener('click', () => {
+            const collapsed = !shell.classList.contains('is-sidebar-collapsed');
+            savePreference(collapsed);
+            apply(collapsed);
+        });
+        const onViewportChange = () => {
+            const preference = storedPreference();
+            apply(preference === null ? tabletViewport.matches : preference === '1');
+        };
+        desktopViewport.addEventListener?.('change', onViewportChange);
+    })();
 </script>
 
 <dialog class="profile-photo-viewer" data-profile-photo-viewer aria-labelledby="profile-photo-viewer-title">
