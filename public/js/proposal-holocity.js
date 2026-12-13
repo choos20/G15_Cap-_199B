@@ -85,6 +85,10 @@
             return [stage.key, groups];
         }));
         const floorGroupsFor = stage => floorGroupsByStage.get(stage?.key) || [];
+        const overviewStage = () => stages.reduce((best, stage) => {
+            if (!best || Number(stage.count || 0) > Number(best.count || 0)) return stage;
+            return best;
+        }, null);
 
         const preferenceKey = `projectlink:${root.dataset.preferenceKey || 'proposal-status-breakdown'}`;
         const preferences = safeJson(readStorage(preferenceKey)) || {};
@@ -159,6 +163,7 @@
 
         function floorUnit() { return state.exploded ? 33 : 25; }
         function floorGap() { return state.exploded ? 8 : 0; }
+        function ringsDisplayStage() { return stages[state.selectedStatus] || overviewStage(); }
         function stageHeight(stage) {
             const floors = floorGroupsFor(stage).length;
             return floors ? floors * floorUnit() + Math.max(0, floors - 1) * floorGap() : 0;
@@ -285,7 +290,9 @@
             updateControls();
             state.cityHeights = stages.map(() => 0);
             state.towerHeight = 0;
-            state.towerTarget = state.selectedStatus >= 0 ? stageHeight(stages[state.selectedStatus]) : 0;
+            state.towerTarget = mode === 'rings'
+                ? stageHeight(ringsDisplayStage())
+                : state.selectedStatus >= 0 ? stageHeight(stages[state.selectedStatus]) : 0;
             if (!state.effects || reducedMotion.matches) {
                 state.cityHeights = stages.map(stage => stageHeight(stage));
                 state.towerHeight = state.towerTarget;
@@ -882,7 +889,7 @@
                     const angle = index * Math.PI * 2 / 72;
                     bounds.push(point(179, angle, -14), point(165, angle, 30));
                 }
-                const selectedStage = stages[state.selectedStatus];
+                const selectedStage = ringsDisplayStage();
                 const selectedHeight = selectedStage ? stageHeight(selectedStage) : 0;
                 for (const dx of [-31, 31]) for (const dy of [-31, 31]) {
                     bounds.push(project(dx, dy, 0), project(dx, dy, Math.max(selectedHeight, 12)));
@@ -1019,8 +1026,9 @@
                 }
             });
             drawRingEnergyField(ctx, palette);
-            const selected = stages[state.selectedStatus];
-            if (selected) drawCurtainBuilding(ctx, palette, selected, 0, 0, state.towerHeight, true);
+            const selected = ringsDisplayStage();
+            const displayHeight = state.towerHeight;
+            if (selected && displayHeight > 0) drawCurtainBuilding(ctx, palette, selected, 0, 0, displayHeight, true);
             drawParticles(ctx, palette);
             drawTransfer(ctx, palette);
         }
@@ -1326,7 +1334,9 @@
             root.querySelectorAll('[data-holo-zoom]').forEach(button => button.addEventListener('click', () => changeZoom(button.dataset.holoZoom)));
             root.querySelector('[data-holo-action="explode"]')?.addEventListener('click', () => {
                 state.exploded = !state.exploded;
-                state.towerTarget = state.selectedStatus >= 0 ? stageHeight(stages[state.selectedStatus]) : 0;
+                state.towerTarget = state.mode === 'rings'
+                    ? stageHeight(ringsDisplayStage())
+                    : state.selectedStatus >= 0 ? stageHeight(stages[state.selectedStatus]) : 0;
                 if (!state.effects || reducedMotion.matches) {
                     state.towerHeight = state.towerTarget;
                     state.cityHeights = stages.map(stage => stageHeight(stage));
@@ -1338,11 +1348,11 @@
             root.querySelector('[data-holo-action="export"]')?.addEventListener('click', exportPng);
             root.querySelector('[data-holo-clear]')?.addEventListener('click', () => { state.selectedRecord = null; state.selectedGroup = null; inspector.hidden = true; draw(); });
             root.querySelector('[data-holo-action="reset"]')?.addEventListener('click', () => {
-                state.yaw = -.44; state.pitch = 1.0; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedStatus = -1; state.selectedRecord = null; state.selectedGroup = null; state.towerTarget = 0; state.towerHeight = 0; state.cityHeights = stages.map(() => 0);
+                state.yaw = -.44; state.pitch = 1.0; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedStatus = -1; state.selectedRecord = null; state.selectedGroup = null; state.towerTarget = state.mode === 'rings' ? stageHeight(ringsDisplayStage()) : 0; state.towerHeight = (!state.effects || reducedMotion.matches) ? state.towerTarget : 0; state.cityHeights = stages.map(() => 0);
                 root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode('Explore your proposal city'));
                 root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode('Each building represents a review stage. Click a building or its status to explore.'));
                 root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a status to explore.'));
-                inspector.hidden = true; updateControls(); savePreferences(); resizeCanvas(); announce('Visualization view reset.');
+                inspector.hidden = true; updateControls(); savePreferences(); resizeCanvas(); startAnimation(); announce('Visualization view reset.');
             });
             root.querySelector('[data-holo-action="autorotate"]')?.addEventListener('click', () => { state.autoRotate = !state.autoRotate; updateControls(); startAnimation(); announce(state.autoRotate ? 'Automatic rotation started.' : 'Automatic rotation stopped.'); });
             root.querySelector('[data-holo-action="effects"]')?.addEventListener('click', () => { state.effects = !state.effects && !reducedMotion.matches; updateControls(); savePreferences(); startAnimation(); });
