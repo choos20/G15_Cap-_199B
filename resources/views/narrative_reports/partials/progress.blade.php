@@ -1,4 +1,5 @@
 @php
+    // Narrative review uses the same four-stage progress treatment as proposal endorsement.
     $stageIndex = match ($report->status) {
         'draft', 'submitted', 'returned_by_secretary' => 0,
         'endorsed_by_secretary', 'returned_by_coordinator' => 1,
@@ -7,29 +8,56 @@
         'certificate_issued' => 4,
         default => 0,
     };
-    $returned = in_array($report->status, ['returned_by_secretary', 'returned_by_coordinator'], true);
-    $stages = [
-        ['name' => 'Secretary completeness', 'done' => 'Submitted'],
-        ['name' => 'Coordinator endorsement', 'done' => 'Endorsed'],
-        ['name' => 'CELP Head approval', 'done' => 'Approved'],
-        ['name' => 'Certificate issuance', 'done' => 'Issued'],
+    $isReturned = in_array($report->status, ['returned_by_secretary', 'returned_by_coordinator', 'returned_by_celp_head'], true);
+    $completedSteps = max(0, min($stageIndex, 4));
+    $reviewStages = [
+        ['name' => 'Secretary completeness', 'outcome' => 'Submitted', 'awaiting' => 'Awaiting CELP Secretary completeness review.'],
+        ['name' => 'Coordinator endorsement', 'outcome' => 'Endorsed', 'awaiting' => 'Awaiting CELP Coordinator endorsement.'],
+        ['name' => 'CELP Head approval', 'outcome' => 'Approved', 'awaiting' => 'Awaiting CELP Head approval.'],
+        ['name' => 'Certificate issuance', 'outcome' => 'Issued', 'awaiting' => 'Awaiting annual certificate eligibility.'],
     ];
+    $reviewSubtitle = match (true) {
+        $report->status === 'certificate_issued' => 'Certificate issued by the CELP Head.',
+        $report->status === 'certificate_eligible' => 'Two approved narrative reports found. The CELP Head can issue the certificate.',
+        $report->status === 'approved_by_celp_head' => 'Report approved by the CELP Head. Annual eligibility is being tracked.',
+        $isReturned => $report->statusLabel().' — awaiting initiator revisions.',
+        default => $reviewStages[$stageIndex]['awaiting'],
+    };
 @endphp
 
-<section class="nr-workflow" aria-labelledby="nr-workflow-title">
-    <div class="nr-workflow__header">
-        <div><span class="nr-eyebrow"><x-ui-icon name="clock" :size="15" /> Report progress</span><h2 id="nr-workflow-title">Narrative report workflow</h2><p>{{ $returned ? $report->statusLabel().' — awaiting initiator revisions.' : ($report->statusLabel()) }}</p></div>
-        <div class="nr-workflow__summary"><strong>{{ min($stageIndex, 4) }} of 4 complete</strong><progress max="4" value="{{ min($stageIndex, 4) }}" aria-label="Narrative report workflow progress">{{ min($stageIndex, 4) }} of 4</progress></div>
+@once
+    <link rel="stylesheet" href="@versionedAsset('css/proposal-review-progress.css')">
+@endonce
+
+<section class="pt-card pt-workflow" aria-labelledby="narrative-workflow-title">
+    <div class="pt-progress-header">
+        <div class="pt-progress-heading">
+            <span class="pt-progress-icon"><x-ui-icon name="clipboard" :size="25" /></span>
+            <div><h2 id="narrative-workflow-title">Narrative report progress</h2><p>{{ $reviewSubtitle }}</p></div>
+        </div>
+        <div class="pt-progress-summary">
+            <strong>{{ $completedSteps }} of 4 complete</strong>
+            <progress class="pt-progress-bar" max="4" value="{{ $completedSteps }}" aria-label="Completed narrative report stages" aria-valuetext="{{ $completedSteps }} of 4 complete">{{ $completedSteps }} of 4 complete</progress>
+        </div>
     </div>
-    <ol class="nr-workflow__steps" aria-label="Narrative report workflow stages">
-        @foreach($stages as $stage)
-            @php($isDone = $loop->index < $stageIndex)
-            @php($isCurrent = $loop->index === $stageIndex)
-            <li class="{{ $isDone ? 'is-done' : '' }} {{ $isCurrent ? 'is-current' : '' }} {{ $isCurrent && $returned ? 'is-returned' : '' }}" @if($isCurrent) aria-current="step" @endif>
-                <span class="nr-workflow__number">{{ $isDone ? '✓' : $loop->iteration }}</span>
-                <strong>{{ $stage['name'] }}</strong>
-                <small>{{ $isDone ? $stage['done'] : ($isCurrent ? ($returned ? 'Returned for correction' : 'Current stage') : 'Pending') }}</small>
+
+    <ol class="pt-stages" aria-label="Narrative report review stages">
+        @foreach($reviewStages as $stage)
+            @php
+                $isDone = $loop->index < $stageIndex;
+                $isCurrent = $loop->index === $stageIndex;
+            @endphp
+            <li @class(['pt-stage', 'pt-stage--done' => $isDone, 'pt-stage--current' => $isCurrent, 'pt-stage--returned' => $isCurrent && $isReturned]) @if($isCurrent) aria-current="step" @endif>
+                <span class="pt-stage-number" aria-hidden="true">
+                    @if($isDone)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg>@else{{ $loop->iteration }}@endif
+                </span>
+                <div class="pt-stage-copy">
+                    <strong>{{ $stage['name'] }}</strong>
+                    <span class="pt-stage-status">{{ $isDone ? $stage['outcome'] : ($isCurrent ? ($isReturned ? 'Returned for correction' : ($report->status === 'certificate_eligible' ? 'Certificate eligible' : 'Awaiting review')) : 'Pending') }}</span>
+                </div>
             </li>
         @endforeach
     </ol>
+
+    <div class="pt-progress-note"><x-ui-icon name="restore" :size="17" /><p>Returned reports are revised by the initiator and resubmitted to the CELP Secretary for a fresh completeness check.</p></div>
 </section>
