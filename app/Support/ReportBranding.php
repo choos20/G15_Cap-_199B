@@ -66,9 +66,9 @@ class ReportBranding
         return ['bytes' => $bytes, 'mime' => $mime, 'extension' => $extensions[$mime], 'width' => $info[0], 'height' => $info[1]];
     }
 
-    public static function secondaryLogoDataUri(): ?string
+    public static function secondaryLogoDataUri(?User $user = null): ?string
     {
-        $logo = self::secondaryLogo();
+        $logo = self::secondaryLogo($user);
         return $logo ? 'data:'.$logo['mime'].';base64,'.base64_encode($logo['bytes']) : null;
     }
 

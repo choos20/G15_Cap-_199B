@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property string|null $event_location
  * @property Carbon|null $event_date
+ * @property Carbon|null $completed_at
+ * @property int|null $completed_by
  * @property-read int|null $approved_volunteers
  */
 class Announcement extends Model
@@ -37,12 +39,15 @@ class Announcement extends Model
         'event_location',
         'latitude',
         'longitude',
+        'completed_at',
+        'completed_by',
     ];
 
     protected $casts = [
         'application_deadline' => 'datetime',
         'published_at' => 'datetime',
         'event_date' => 'datetime',
+        'completed_at' => 'datetime',
         'latitude' => 'float',
         'longitude' => 'float',
         'archived_at' => 'datetime',
@@ -52,6 +57,16 @@ class Announcement extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function completedBy()
+    {
+        return $this->belongsTo(User::class, 'completed_by');
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->completed_at !== null;
     }
 
     public function project()
@@ -128,6 +143,11 @@ class Announcement extends Model
     public function evaluation()
     {
         return $this->hasOne(Evaluation::class);
+    }
+
+    public function narrativeReport()
+    {
+        return $this->hasOne(NarrativeReport::class);
     }
 
     public function approvedCount(): int

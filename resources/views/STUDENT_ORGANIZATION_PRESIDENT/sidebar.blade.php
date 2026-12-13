@@ -10,6 +10,7 @@
             ['route' => 'student_org.volunteers', 'patterns' => ['student_org.volunteers*', 'volunteer_applications.documents.*'], 'label' => 'Volunteer Applications', 'icon' => 'users'],
             ['route' => 'student_org.attendance', 'patterns' => ['student_org.attendance*'], 'label' => 'Attendance', 'icon' => 'calendar-check'],
             ['route' => 'student_org.evaluations', 'patterns' => ['student_org.evaluations', 'evaluations.*'], 'label' => 'Evaluations', 'icon' => 'star'],
+            ['route' => 'narrative_reports.index', 'patterns' => ['narrative_reports.*'], 'label' => 'Narrative Reports & Certification', 'icon' => 'file'],
         ];
         $organizationLinks = [
             ['route' => 'org.about.edit', 'patterns' => ['org.about.*'], 'label' => 'My Organization Profile', 'icon' => 'building'],

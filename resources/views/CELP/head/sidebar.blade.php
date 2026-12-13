@@ -9,6 +9,10 @@
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 4h12v16H6zM9 8h6m-6 4h6m-6 4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['celp_head'] }}</span>
         </a>
+        <a href="{{ route('narrative_reports.head') }}" class="{{ request()->routeIs('narrative_reports.head*') ? 'active' : '' }}">
+            <x-ui-icon name="file" :size="19" />
+            <span>Narrative Reports &amp; Certification</span>
+        </a>
     </div>
 </details>
 

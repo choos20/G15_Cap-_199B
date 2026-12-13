@@ -2,6 +2,10 @@
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h7l3 3h6v13H4V4z" fill="currentColor"/></svg>
     <span>{{ \App\Services\ProjectTrackingService::REVIEW_LABELS['celp_secretary'] }}</span>
 </a>
+<a href="{{ route('narrative_reports.secretary') }}" class="{{ request()->routeIs('narrative_reports.secretary*') ? 'active' : '' }}">
+    <x-ui-icon name="file" :size="19" />
+    <span>Narrative Reports &amp; Certification</span>
+</a>
 @include('partials.nav_proposal_tracking')
 
 <details class="nav-group" @if(request()->routeIs('activities.index', 'activities.show', 'organizations.*', 'templates.*', 'volunteer_records.*')) open @endif>

@@ -47,8 +47,10 @@
             @if($announcement->category)
                 <span class="av-tag" style="background:#eef2ff; color:#4338ca">{{ $announcement->category }}</span>
             @endif
-            @if($isPast)
-                <span class="av-tag" style="background:#f1f5f9; color:#475569">Completed</span>
+            @if($announcement->isCompleted())
+                <span class="av-tag" style="background:#dcfce7; color:#166534">Activity completed</span>
+            @elseif($isPast)
+                <span class="av-tag" style="background:#fff7ed; color:#9a3412">Past activity</span>
             @elseif($isRecruiting && $announcement->isFull())
                 <span class="av-tag" style="background:#fef2f2; color:#b91c1c">Full</span>
             @elseif($isRecruiting && $deadlinePassed)
@@ -83,6 +85,8 @@
         @if($announcement->description)
             <p style="margin-top:18px; color:#334155; line-height:1.7; white-space:pre-line;">{{ $announcement->description }}</p>
         @endif
+
+        @include('partials.activity_completion_action')
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-top:22px">
             <div class="av-fact">

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AcademicCatalogController;
+use App\Http\Controllers\ActivityCompletionController;
 use App\Http\Controllers\ActivityDirectoryController;
 use App\Http\Controllers\AnnouncementCenterController;
 use App\Http\Controllers\AnnouncementController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\EvaluationResultsController;
 use App\Http\Controllers\LoginActivityController;
 use App\Http\Controllers\MfaController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NarrativeReportController;
 use App\Http\Controllers\OrganizationDirectoryController;
 use App\Http\Controllers\OrganizationReportController;
 use App\Http\Controllers\OrgProfileController;
@@ -1353,6 +1355,42 @@ Route::middleware('auth')->group(function () {
         ->name('activities.show');
     Route::post('/activities/{announcement}/archive', [ActivityDirectoryController::class, 'archive'])->name('activities.archive');
     Route::post('/activities/{announcement}/restore', [ActivityDirectoryController::class, 'restore'])->name('activities.restore');
+    Route::post('/activities/{announcement}/complete', [ActivityCompletionController::class, 'store'])->name('activities.completion.store');
+    Route::post('/activities/{announcement}/completion/undo', [ActivityCompletionController::class, 'destroy'])->name('activities.completion.undo');
+
+    Route::get('/narrative-reports', [NarrativeReportController::class, 'index'])->name('narrative_reports.index');
+    Route::get('/narrative-reports/{announcement}/create', [NarrativeReportController::class, 'create'])
+        ->whereNumber('announcement')->name('narrative_reports.create');
+    Route::post('/narrative-reports/{announcement}', [NarrativeReportController::class, 'store'])
+        ->whereNumber('announcement')->name('narrative_reports.store');
+    Route::get('/narrative-reports/attachments/{attachment}/preview', [NarrativeReportController::class, 'previewAttachment'])
+        ->whereNumber('attachment')->name('narrative_reports.attachments.preview');
+    Route::get('/narrative-reports/attachments/{attachment}/download', [NarrativeReportController::class, 'downloadAttachment'])
+        ->whereNumber('attachment')->name('narrative_reports.attachments.download');
+    Route::get('/narrative-reports/secretary', [NarrativeReportController::class, 'secretaryIndex'])
+        ->name('narrative_reports.secretary');
+    Route::get('/narrative-reports/secretary/{report}', [NarrativeReportController::class, 'secretaryShow'])
+        ->whereNumber('report')->name('narrative_reports.secretary.show');
+    Route::post('/narrative-reports/secretary/{report}/review', [NarrativeReportController::class, 'secretaryReview'])
+        ->whereNumber('report')->name('narrative_reports.secretary.review');
+    Route::get('/narrative-reports/coordinator', [NarrativeReportController::class, 'coordinatorIndex'])
+        ->name('narrative_reports.coordinator');
+    Route::get('/narrative-reports/coordinator/{report}', [NarrativeReportController::class, 'coordinatorShow'])
+        ->whereNumber('report')->name('narrative_reports.coordinator.show');
+    Route::post('/narrative-reports/coordinator/{report}/review', [NarrativeReportController::class, 'coordinatorReview'])
+        ->whereNumber('report')->name('narrative_reports.coordinator.review');
+    Route::get('/narrative-reports/head', [NarrativeReportController::class, 'headIndex'])
+        ->name('narrative_reports.head');
+    Route::get('/narrative-reports/head/{report}', [NarrativeReportController::class, 'headShow'])
+        ->whereNumber('report')->name('narrative_reports.head.show');
+    Route::post('/narrative-reports/head/{report}/review', [NarrativeReportController::class, 'headReview'])
+        ->whereNumber('report')->name('narrative_reports.head.review');
+    Route::post('/narrative-reports/head/{report}/issue-certificate', [NarrativeReportController::class, 'issueCertificate'])
+        ->whereNumber('report')->name('narrative_reports.head.issue_certificate');
+    Route::get('/narrative-reports/certificates/{certificate}/preview', [NarrativeReportController::class, 'previewCertificate'])
+        ->whereNumber('certificate')->name('narrative_reports.certificates.preview');
+    Route::get('/narrative-reports/certificates/{certificate}/download', [NarrativeReportController::class, 'downloadCertificate'])
+        ->whereNumber('certificate')->name('narrative_reports.certificates.download');
     Route::get('/activities/{announcement}/attachments/{attachment}/preview/content', [ActivityDirectoryController::class, 'attachment'])->name('activities.attachments.preview');
     Route::get('/activities/{announcement}/attachments/{attachment}/download', [ActivityDirectoryController::class, 'attachment'])->name('activities.attachments.download');
 
