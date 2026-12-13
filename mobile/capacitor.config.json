@@ -5,6 +5,10 @@
   "server": {
     "url": "https://projectlink-k8uxz.ondigitalocean.app",
     "cleartext": false,
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": ["projectlink-k8uxz.ondigitalocean.app"]
+  },
+  "android": {
+    "allowMixedContent": false
   }
 }
