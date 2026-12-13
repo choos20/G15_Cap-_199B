@@ -29,6 +29,29 @@
 --}}
 <dialog id="cfm" class="cfm-overlay" aria-labelledby="cfm-title" aria-describedby="cfm-body" hidden>
     <div class="cfm-box">
+        <svg class="cfm-flight-sky" viewBox="0 0 440 300" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
+            <path class="cfm-flight-trail cfm-flight-trail--soft" pathLength="1" d="M58 58 C132 65 220 76 286 42 S414 -66 560 -132" />
+            <path class="cfm-flight-trail cfm-flight-trail--sharp" pathLength="1" d="M58 58 C132 65 220 76 286 42 S414 -66 560 -132" />
+        </svg>
+        <svg width="0" height="0" class="cfm-flight-symbols" aria-hidden="true">
+            <symbol id="cfm-jet" viewBox="165 355 650 270">
+                <g fill="currentColor">
+                    <path d="M172 480 L180 476 L470 487 L482 520 L450 533 L385 518Z"/>
+                    <path d="M640 495 L806 553 L790 558 L585 551 L600 520Z"/>
+                    <path d="M742 372 C735 360 710 366 690 376 C640 400 590 450 530 490 L440 562 C430 572 420 590 400 600 L388 606 C385 612 395 616 410 612 C480 600 540 575 585 548 C640 515 700 460 738 410 C748 395 748 380 742 372Z"/>
+                    <path d="M378 518 L392 520 L412 592 L398 598Z"/>
+                    <path d="M285 592 L400 598 L400 606 L340 600Z"/>
+                    <path d="M440 606 L488 610 L470 616Z"/>
+                    <circle cx="490" cy="500" r="27"/><circle cx="698" cy="526" r="25"/>
+                </g>
+                <g fill="none" stroke="var(--cfm-flight-ring)" stroke-linecap="round">
+                    <path d="M714 376 C650 412 590 462 540 497 L452 562" stroke-width="6"/>
+                    <circle cx="490" cy="500" r="27" stroke-width="4"/><circle cx="698" cy="526" r="25" stroke-width="4"/>
+                    <circle cx="497" cy="496" r="12" stroke-width="3"/><circle cx="705" cy="522" r="11" stroke-width="3"/>
+                </g>
+            </symbol>
+        </svg>
+        <div class="cfm-flight-flyer" aria-hidden="true"><svg><use href="#cfm-jet"></use></svg></div>
         <div class="cfm-heading">
             <div class="cfm-icon" id="cfm-icon" aria-hidden="true">
                 <svg class="cfm-icon-warning" width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 9v4.5m0 3.2v.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -49,6 +72,8 @@
             <button type="button" class="cfm-cancel" id="cfm-cancel"></button>
             <button type="button" class="cfm-ok" id="cfm-ok"></button>
         </div>
+        <div class="cfm-goodbye" id="cfm-goodbye" aria-live="polite" aria-hidden="true"><strong>See you soon!</strong><span>Signing you out safely...</span></div>
+        <div class="cfm-flight-bar" aria-hidden="true"></div>
     </div>
 </dialog>
 
@@ -165,6 +190,37 @@
         outline:3px solid rgba(59,130,246,.35); outline-offset:2px;
     }
     .cfm-cancel:active, .cfm-ok:active { transform:translateY(1px); }
+    /* Branded logout flight. The path is sized for the 440px leave-page card. */
+    .cfm-overlay.is-leave-page .cfm-box { position:relative; overflow:hidden; }
+    .cfm-flight-sky { position:absolute; inset:0; z-index:0; width:100%; height:100%; pointer-events:none; }
+    .cfm-flight-trail { fill:none; stroke:#b91c1c; stroke-linecap:round; opacity:0; }
+    .cfm-flight-trail--soft { stroke-width:9; stroke-dasharray:.2 3; filter:blur(3px); }
+    .cfm-flight-trail--sharp { stroke-width:3; stroke-dasharray:.28 3; }
+    .cfm-flight-symbols { position:absolute; width:0; height:0; }
+    .cfm-flight-flyer { position:absolute; left:0; top:0; z-index:1; width:36px; height:15px; color:#b91c1c; --cfm-flight-ring:#fff; offset-path:path("M58 58 C132 65 220 76 286 42 S414 -66 560 -132"); offset-rotate:auto 30deg; offset-anchor:50% 50%; offset-distance:0%; opacity:0; pointer-events:none; }
+    .cfm-flight-flyer svg { display:block; width:100%; height:100%; filter:drop-shadow(0 0 6px rgba(185,28,28,.45)); }
+    .cfm-goodbye { position:absolute; inset:0; z-index:2; display:grid; place-content:center; gap:6px; text-align:center; opacity:0; pointer-events:none; }
+    .cfm-goodbye strong { color:#111827; font-size:20px; }
+    .cfm-goodbye span { color:#52665d; font-size:14px; }
+    .cfm-flight-bar { position:absolute; right:0; bottom:0; left:0; z-index:3; height:3px; width:0; background:linear-gradient(90deg,#b91c1c,#f87171); }
+    .cfm-overlay.is-logging-out .cfm-heading,
+    .cfm-overlay.is-logging-out .cfm-item,
+    .cfm-overlay.is-logging-out .cfm-body,
+    .cfm-overlay.is-logging-out .cfm-summary,
+    .cfm-overlay.is-logging-out .cfm-note,
+    .cfm-overlay.is-logging-out .cfm-actions { position:relative; z-index:2; animation:cfm-logout-fade .45s .35s ease forwards; }
+    .cfm-overlay.is-logging-out .cfm-flight-flyer { opacity:1; animation:cfm-flight 1.7s .22s cubic-bezier(.65,.02,.85,.45) forwards; }
+    .cfm-overlay.is-logging-out .cfm-flight-trail--sharp { opacity:.9; animation:cfm-comet 1.7s .22s cubic-bezier(.65,.02,.85,.45) forwards; }
+    .cfm-overlay.is-logging-out .cfm-flight-trail--soft { opacity:.25; animation:cfm-comet-soft 1.7s .22s cubic-bezier(.65,.02,.85,.45) forwards; }
+    .cfm-overlay.is-logging-out .cfm-goodbye { animation:cfm-goodbye-in .55s 1.05s ease forwards; }
+    .cfm-overlay.is-logging-out .cfm-flight-bar { animation:cfm-flight-load 2.2s cubic-bezier(.4,0,.2,1) forwards; }
+    .cfm-overlay.is-logging-out .cfm-icon { visibility:hidden; }
+    @keyframes cfm-flight { 0% { offset-distance:0%; scale:1; } 18% { offset-distance:3%; scale:1; } 100% { offset-distance:100%; scale:1.9; } }
+    @keyframes cfm-comet { from { stroke-dashoffset:.28; } to { stroke-dashoffset:-.8; } }
+    @keyframes cfm-comet-soft { from { stroke-dashoffset:.2; } to { stroke-dashoffset:-.8; } }
+    @keyframes cfm-logout-fade { to { opacity:0; transform:translateY(-8px) scale(.98); } }
+    @keyframes cfm-goodbye-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+    @keyframes cfm-flight-load { to { width:100%; } }
     @keyframes cfm-fade-in { from { opacity:0; } to { opacity:1; } }
     @keyframes cfm-rise-in { from { opacity:0; transform:translateY(8px) scale(.985); }
                              to { opacity:1; transform:translateY(0) scale(1); } }
@@ -200,6 +256,16 @@
     @media (prefers-reduced-motion:reduce) {
         .cfm-overlay, .cfm-box { animation:none; }
         .cfm-cancel, .cfm-ok { transition:none; }
+        .cfm-overlay.is-logging-out .cfm-heading,
+        .cfm-overlay.is-logging-out .cfm-item,
+        .cfm-overlay.is-logging-out .cfm-body,
+        .cfm-overlay.is-logging-out .cfm-summary,
+        .cfm-overlay.is-logging-out .cfm-note,
+        .cfm-overlay.is-logging-out .cfm-actions { opacity:0; transform:none; animation:none; }
+        .cfm-overlay.is-logging-out .cfm-flight-flyer,
+        .cfm-overlay.is-logging-out .cfm-flight-sky { display:none; }
+        .cfm-overlay.is-logging-out .cfm-goodbye { opacity:1; animation:none; }
+        .cfm-overlay.is-logging-out .cfm-flight-bar { width:100%; animation:none; }
     }
 </style>
 

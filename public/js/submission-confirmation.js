@@ -14,6 +14,7 @@
     const summaryList = document.getElementById('cfm-summary-list');
     const confirm = document.getElementById('cfm-ok');
     const cancel = document.getElementById('cfm-cancel');
+    const goodbye = dialog.querySelector('.cfm-goodbye');
     const approved = new WeakSet();
     const submitting = new Map();
     let pending = null;
@@ -89,6 +90,8 @@
         dialog.classList.toggle('is-evaluation-completion', config.confirmVariant === 'evaluation-completion');
         dialog.classList.toggle('is-program-reassignment', config.confirmVariant === 'program-reassignment');
         dialog.classList.toggle('is-leave-page', config.confirmVariant === 'leave-page');
+        dialog.classList.remove('is-logging-out');
+        goodbye?.setAttribute('aria-hidden', 'true');
         dialog.setAttribute('role', tone === 'danger' ? 'alertdialog' : 'dialog');
         title.textContent = config.confirmTitle || 'Confirm submission';
         renderBody(config.confirmBody || 'Are you sure you want to submit? Please review your information before confirming.', config.confirmName);
@@ -112,6 +115,31 @@
         // An extra Enter key should not accidentally approve the submission.
         cancel.focus();
         return true;
+    };
+
+    const animateLogout = (request) => {
+        allowUnload = true;
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        if (reducedMotion) {
+            dismiss(true);
+            window.location.assign(request.href);
+            return;
+        }
+
+        request.processing = true;
+        confirm.disabled = true;
+        cancel.disabled = true;
+        confirm.textContent = 'Signing out...';
+        confirm.setAttribute('aria-busy', 'true');
+        dialog.setAttribute('aria-busy', 'true');
+        dialog.setAttribute('aria-describedby', 'cfm-goodbye');
+        dialog.classList.add('is-logging-out');
+        goodbye?.setAttribute('aria-hidden', 'false');
+
+        window.setTimeout(() => {
+            dismiss(true, true);
+            window.location.assign(request.href);
+        }, 2300);
     };
 
     const needsConfirmation = (form, submitter) => {
@@ -360,15 +388,22 @@
 
     confirm.addEventListener('click', () => {
         if (!pending || pending.processing || confirm.disabled) return;
-        const request = dismiss(true);
+        const request = pending;
         if (request.historyBack) {
+            dismiss(true);
             allowUnload = true;
             navigationGuardActive = false;
             window.history.back();
         } else if (request.href) {
-            allowUnload = true;
-            window.location.assign(request.href);
+            if (request.config?.confirmLogout) {
+                animateLogout(request);
+            } else {
+                dismiss(true);
+                allowUnload = true;
+                window.location.assign(request.href);
+            }
         } else if (request.form) {
+            dismiss(true);
             if (submitConfirmed(request.form, request.submitter) && request.form.matches('[data-confirm-processing]')) {
                 open({...request, processing: true}, request.config);
                 confirm.disabled = true;
