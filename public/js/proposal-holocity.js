@@ -708,6 +708,12 @@
             });
             polygon(ctx, platform, rgba(color, selected ? .12 : .06), null);
             stroke(platform, rgba(color, selected ? .95 : .54), selected ? 2.2 : 1.25, selected ? 15 : 7);
+            if (Number(stage.count || 0) <= 0) {
+                const markerSize = selected ? 16 : 13;
+                const markerColor = state.theme === 'light' ? color : '#bdeff0';
+                stroke([project(x - markerSize, y - markerSize, 0), project(x + markerSize, y + markerSize, 0)], rgba(markerColor, selected ? .95 : .78), selected ? 1.8 : 1.35, selected ? 11 : 6);
+                stroke([project(x + markerSize, y - markerSize, 0), project(x - markerSize, y + markerSize, 0)], rgba(markerColor, selected ? .95 : .78), selected ? 1.8 : 1.35, selected ? 11 : 6);
+            }
         }
 
         function drawStageLabel(ctx, palette, stage, x, y, heightWorld, selected) {
