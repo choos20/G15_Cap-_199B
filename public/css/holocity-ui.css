@@ -1,0 +1,139 @@
+/* Shared HoloCity atmosphere for authenticated staff and initiator pages. */
+.pl-holocity-shell {
+    --holo-mint: #16a67b;
+    --holo-teal: #0b6a4a;
+    --holo-ink: #173e34;
+    position: relative;
+    isolation: isolate;
+    background:
+        radial-gradient(circle at var(--holo-pointer-x, 16%) var(--holo-pointer-y, 8%), rgba(93, 220, 181, .12), transparent 28%),
+        linear-gradient(135deg, #f7faf9 0%, #f3f7f5 48%, #eef5f1 100%);
+}
+
+.pl-holocity-shell::before,
+.pl-holocity-shell::after {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    content: '';
+}
+
+.pl-holocity-shell::before {
+    background:
+        radial-gradient(ellipse at 12% 14%, rgba(80, 211, 170, .16), transparent 30%),
+        radial-gradient(ellipse at 88% 82%, rgba(77, 167, 225, .10), transparent 28%);
+    filter: blur(18px);
+    opacity: .8;
+    animation: pl-holocity-breathe 16s ease-in-out infinite alternate;
+}
+
+.pl-holocity-shell::after {
+    background-image:
+        linear-gradient(rgba(61, 133, 108, .055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(61, 133, 108, .055) 1px, transparent 1px),
+        radial-gradient(rgba(83, 159, 132, .18) .7px, transparent .7px);
+    background-size: 56px 56px, 56px 56px, 18px 18px;
+    mask-image: radial-gradient(ellipse at center, #000 8%, transparent 82%);
+    opacity: .36;
+    animation: pl-holocity-grid 28s linear infinite;
+}
+
+.pl-holocity-shell .app-shell,
+.pl-holocity-shell .profile-photo-viewer,
+.pl-holocity-shell .cfm-overlay,
+.pl-holocity-shell .pl-report-preview,
+.pl-holocity-shell .pl-print-options {
+    position: relative;
+    z-index: 1;
+}
+
+.pl-holocity-shell .main {
+    position: relative;
+    background: transparent;
+}
+
+.pl-holocity-shell .main::before {
+    position: absolute;
+    top: 3%;
+    right: 4%;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(83, 210, 171, .10), transparent 68%);
+    pointer-events: none;
+    content: '';
+    filter: blur(8px);
+}
+
+.pl-holocity-shell .content > *:not(style):not(link):not(script) {
+    animation: pl-holocity-rise .42s ease-out both;
+}
+
+.pl-holocity-shell .content > *:nth-child(2) { animation-delay: .035s; }
+.pl-holocity-shell .content > *:nth-child(3) { animation-delay: .07s; }
+.pl-holocity-shell .content > *:nth-child(4) { animation-delay: .105s; }
+
+.pl-holocity-shell .content :is(.card, .pt-card, .nr-section, .nr-form-card, .nr-progress-card, .nr-workflow, .sd-panel, .op-card, .or-card, .cc-card, .wa-stage, .wa-intro) {
+    transition: transform 190ms ease, box-shadow 190ms ease, border-color 190ms ease;
+}
+
+.pl-holocity-shell .content :is(.card, .pt-card, .nr-section, .nr-form-card, .nr-progress-card, .nr-workflow, .sd-panel, .op-card, .or-card, .cc-card, .wa-stage, .wa-intro):hover {
+    border-color: rgba(22, 166, 123, .34);
+    box-shadow: 0 14px 30px rgba(17, 92, 69, .10);
+    transform: translateY(-2px);
+}
+
+.pl-holocity-shell .content :is(.nr-button, .pt-button, .review-button, .cc-button, .rp-btn, .sd-button, .wa-button, .announcement-center-button) {
+    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.pl-holocity-shell .content :is(.nr-button, .pt-button, .review-button, .cc-button, .rp-btn, .sd-button, .wa-button, .announcement-center-button):hover {
+    box-shadow: 0 8px 18px rgba(11, 106, 74, .14);
+    transform: translateY(-1px);
+}
+
+.pl-holocity-shell .sidebar {
+    box-shadow: 10px 0 34px rgba(7, 38, 31, .12);
+}
+
+.pl-holocity-shell .topbar {
+    border-bottom-color: rgba(197, 220, 211, .86);
+    background: rgba(246, 249, 248, .86);
+    backdrop-filter: blur(14px);
+}
+
+@keyframes pl-holocity-breathe {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.06) translate3d(1.5%, -1%, 0); }
+}
+
+@keyframes pl-holocity-grid {
+    from { background-position: 0 0, 0 0, 0 0; }
+    to { background-position: 56px 56px, 56px 56px, 18px 18px; }
+}
+
+@keyframes pl-holocity-rise {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 1100px) {
+    .pl-holocity-shell .main::before { top: 10%; right: -70px; width: 190px; height: 190px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pl-holocity-shell::before,
+    .pl-holocity-shell::after,
+    .pl-holocity-shell .content > *:not(style):not(link):not(script),
+    .pl-holocity-shell .content :is(.card, .pt-card, .nr-section, .nr-form-card, .nr-progress-card, .nr-workflow, .sd-panel, .op-card, .or-card, .cc-card, .wa-stage, .wa-intro),
+    .pl-holocity-shell .content :is(.nr-button, .pt-button, .review-button, .cc-button, .rp-btn, .sd-button, .wa-button, .announcement-center-button) {
+        animation: none;
+        transition: none;
+    }
+
+    .pl-holocity-shell .content :is(.card, .pt-card, .nr-section, .nr-form-card, .nr-progress-card, .nr-workflow, .sd-panel, .op-card, .or-card, .cc-card, .wa-stage, .wa-intro):hover,
+    .pl-holocity-shell .content :is(.nr-button, .pt-button, .review-button, .cc-button, .rp-btn, .sd-button, .wa-button, .announcement-center-button):hover {
+        transform: none;
+    }
+}
