@@ -761,6 +761,92 @@
             state.zoom = savedZoom;
         }
 
+        function drawRingReactorCore(ctx, palette, total, selectedStage) {
+            const center = project(0, 0, 6);
+            const pulse = state.effects ? .92 + .08 * Math.sin(state.time * .0016) : 1;
+            const radius = Math.max(26, Math.min(state.width, state.height) * .052 * state.geometry);
+            const halo = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius * 4.5);
+            halo.addColorStop(0, rgba(palette.accent, .42 * state.glow * pulse));
+            halo.addColorStop(.28, rgba(palette.accent, .18 * state.glow));
+            halo.addColorStop(1, rgba(palette.accent, 0));
+            ctx.save();
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(center.x, center.y, radius * 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.shadowColor = palette.accent;
+            ctx.shadowBlur = 18 * state.glow;
+            ctx.fillStyle = rgba('#eaffff', .25 + .12 * pulse);
+            ctx.beginPath();
+            ctx.arc(center.x, center.y, radius * (.72 + .08 * pulse), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (state.effects) {
+                for (let layer = 0; layer < 3; layer += 1) {
+                    const rotation = state.time * (.0007 + layer * .00018) * (layer % 2 ? -1 : 1);
+                    const inner = radius * (1.25 + layer * .38);
+                    ctx.save();
+                    ctx.strokeStyle = rgba(layer === 1 ? '#eaffff' : palette.accent, .45 - layer * .08);
+                    ctx.lineWidth = 1.2 + layer * .6;
+                    ctx.shadowColor = palette.accent;
+                    ctx.shadowBlur = (9 + layer * 5) * state.glow;
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y, inner, rotation, rotation + 1.2 + layer * .32);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = palette.ink;
+            ctx.shadowColor = palette.accent;
+            ctx.shadowBlur = 12 * state.glow;
+            ctx.font = '800 29px Segoe UI,Arial';
+            ctx.fillText(String(selectedStage ? selectedStage.count : total), center.x, center.y - 3);
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = palette.muted;
+            ctx.font = '600 10px Segoe UI,Arial';
+            ctx.fillText(selectedStage ? selectedStage.label : 'Total proposals', center.x, center.y + 18);
+            ctx.restore();
+        }
+
+        function drawRingEnergyField(ctx, palette) {
+            if (!state.effects) return;
+            const time = state.time;
+            for (let orbit = 0; orbit < 4; orbit += 1) {
+                const radius = 86 + orbit * 23;
+                const direction = orbit % 2 ? -1 : 1;
+                const angle = time * (.00032 + orbit * .00005) * direction + orbit * 1.4;
+                const length = .28 + orbit * .06;
+                glowArc(radius, angle, angle + length, .8 + orbit * .4, orbit % 2 ? '#d2b8ff' : palette.accent, 1.4 + orbit * .25, .72);
+            }
+            for (let wave = 0; wave < 2; wave += 1) {
+                const points = [];
+                for (let index = 0; index <= 180; index += 1) {
+                    const angle = index * Math.PI * 2 / 180;
+                    const ripple = Math.sin(angle * (8 + wave * 3) - time * .0012 * (wave ? -1 : 1)) * (5 + wave * 2);
+                    points.push(point(164 + wave * 12 + ripple, angle, 5 + wave * 5));
+                }
+                stroke(points, rgba(wave ? '#bca5ff' : palette.accent, .34), 1.05, 9);
+            }
+            for (let index = 0; index < 18; index += 1) {
+                const angle = time * .00025 * (index % 2 ? -1 : 1) + index * Math.PI * 2 / 18;
+                const particle = point(72 + (index % 4) * 22, angle, 4 + (index % 3) * 8);
+                ctx.save();
+                ctx.fillStyle = rgba(index % 2 ? '#e8d9ff' : palette.accent, .42 + (index % 3) * .12);
+                ctx.shadowColor = palette.accent;
+                ctx.shadowBlur = 8 * state.glow;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, 1 + (index % 3) * .35, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
         function drawRingsPrototype(ctx, palette) {
             fitScene('rings');
             drawGround(ctx, palette);
@@ -771,6 +857,8 @@
             state.labelBoxes = [];
             const total = stages.reduce((sum, stage) => sum + Number(stage.count || 0), 0);
             const active = state.selectedStatus >= 0 ? state.selectedStatus : -1;
+            const selectedStage = stages[state.selectedStatus];
+            drawRingReactorCore(ctx, palette, total, selectedStage);
             stages.forEach((stage, index) => {
                 const radius = 151 - index * 17;
                 const start = -Math.PI / 2;
@@ -790,6 +878,7 @@
                     }
                 }
             });
+            drawRingEnergyField(ctx, palette);
             const selected = stages[state.selectedStatus];
             if (selected) drawCurtainBuilding(ctx, palette, selected, 0, 0, state.towerHeight, true);
             drawParticles(ctx, palette);
