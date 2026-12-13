@@ -374,10 +374,14 @@
             if (y1 <= y0) return;
             const front = [project(x - width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y1), project(x - width / 2, z - depth / 2, y1)];
             const right = [front[1], project(x + width / 2, z + depth / 2, y0), project(x + width / 2, z + depth / 2, y1), front[2]];
+            const back = [project(x + width / 2, z + depth / 2, y0), project(x - width / 2, z + depth / 2, y0), project(x - width / 2, z + depth / 2, y1), project(x + width / 2, z + depth / 2, y1)];
+            const left = [project(x - width / 2, z - depth / 2, y0), project(x - width / 2, z + depth / 2, y0), project(x - width / 2, z + depth / 2, y1), project(x - width / 2, z - depth / 2, y1)];
             const top = [front[3], front[2], right[2], project(x - width / 2, z + depth / 2, y1)];
             const color = stageColor(stage);
             const selected = state.selectedRecord && Number(state.selectedRecord.id) === Number(record?.id);
             const lightTheme = state.theme === 'light';
+            polygon(ctx, back, rgba(lightTheme ? '#e7f4ef' : '#0b202b', .26), rgba(color, .55), selected ? 1.4 : .65);
+            polygon(ctx, left, rgba(lightTheme ? '#e7f4ef' : '#0d2530', .34), rgba(color, .64), selected ? 1.5 : .7);
             polygon(ctx, right, rgba(lightTheme ? '#e7f4ef' : '#102935', .52), rgba(color, .82), selected ? 1.7 : .85);
             polygon(ctx, front, rgba(color, selected ? .9 : .42), rgba(color, selected ? 1 : .82), selected ? 1.7 : .85);
             polygon(ctx, top, rgba(color, .68), rgba('#d9fff8', .92), 1);
@@ -388,14 +392,6 @@
                 ctx.shadowColor = color;
                 polygon(ctx, front, null, rgba(color, .85), selected ? 1.7 : .9);
                 ctx.restore();
-            }
-            for (let column = 0; column < 3; column += 1) {
-                const fraction = .13 + column * .26;
-                const a = project(x - width / 2 + width * fraction, z - depth / 2 - .5, y0 + 4);
-                const b = project(x - width / 2 + width * (fraction + .12), z - depth / 2 - .5, y0 + 4);
-                const c = project(x - width / 2 + width * (fraction + .12), z - depth / 2 - .5, Math.max(y0 + 5, y1 - 3));
-                const d = project(x - width / 2 + width * fraction, z - depth / 2 - .5, Math.max(y0 + 5, y1 - 3));
-                polygon(ctx, [a, b, c, d], rgba(lightTheme ? '#ffffff' : '#d8fff9', selected ? .96 : state.effects ? .72 + .15 * Math.sin(state.time * .002 + floorIndex) : .65), null);
             }
             const lerpPoint = (a, b, fraction) => ({ x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction });
             const drawSideWindows = (face, opacity) => {
@@ -408,7 +404,11 @@
                     polygon(ctx, [lowLeft, lowRight, highRight, highLeft], rgba(lightTheme ? '#ffffff' : '#c9fff3', opacity), null);
                 }
             };
-            drawSideWindows(right, selected ? .94 : state.effects ? .64 + .16 * Math.sin(state.time * .002 + floorIndex * .8) : .56);
+            const glassOpacity = selected ? .94 : state.effects ? .64 + .16 * Math.sin(state.time * .002 + floorIndex * .8) : .56;
+            drawSideWindows(front, glassOpacity);
+            drawSideWindows(right, glassOpacity * .94);
+            drawSideWindows(back, glassOpacity * .68);
+            drawSideWindows(left, glassOpacity * .78);
             stroke([project(x - width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y0)], rgba(color, .78), .8, selected ? 10 : 4);
             stroke([project(x + width / 2, z - depth / 2, y0), project(x + width / 2, z + depth / 2, y0)], rgba(color, .66), .8, selected ? 9 : 3);
             if (record) hitTarget.push({ polygon: [...front, ...right.slice(1)], record, stage });
@@ -459,7 +459,8 @@
             ctx.stroke();
             ctx.fillStyle = palette.ink;
             ctx.textAlign = 'center';
-            ctx.fillText(`${stage.label} · ${number.format(stage.count)}`, top.x, top.y - 4);
+            stroke([project(x, z, Math.max(size.height, 12) + 4), { x: labelX, y: labelY + 10 }], rgba(stageColor(stage), .48), .7, 4);
+            ctx.fillText(labelText, labelX, labelY);
             ctx.restore();
             const hitBase = [project(x - 31, z - 31, 0), project(x + 31, z - 31, 0), project(x + 31, z + 31, Math.max(size.height, 8)), project(x - 31, z + 31, Math.max(size.height, 8))];
             state.statusHits.push({ polygon: hitBase, stage });
