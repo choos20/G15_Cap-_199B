@@ -50,7 +50,7 @@
 <x-analytics.assets />
 
 <section class="pl-analytics pl-radial-card pl-holocity-card" data-analytics-radial data-proposal-holocity
-    data-preference-key="{{ $preferenceKey }}" aria-labelledby="{{ $chartId }}-title">
+    data-preference-key="{{ $preferenceKey }}" data-holo-records-url="{{ Route::has('student_org.dashboard.proposal_records') ? route('student_org.dashboard.proposal_records') : '' }}" aria-labelledby="{{ $chartId }}-title">
     <header class="pl-analytics-header pl-holo-header pl-holo-cardhead">
         <div class="pl-analytics-heading">
             <span class="pl-analytics-icon" aria-hidden="true"><x-ui-icon name="chart" :size="21" /></span>
@@ -93,11 +93,11 @@
 
             @foreach(['rings' => ['3D rings proposal status breakdown', 'Holographic radial chart', 'RADIAL / 02'], 'city' => ['HoloCity proposal status breakdown', 'Holographic proposal city', 'HOLOCITY / 01']] as $visualMode => $visualMeta)
                 <div class="pl-holo-view pl-holo-viewport pl-holo-canvas-view" data-holo-view="{{ $visualMode }}" role="tabpanel" aria-label="{{ $visualMeta[0] }}" hidden>
-                    <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">◇ <span>{{ $visualMeta[1] }}</span></span><span class="pl-holo-angle">45° tilt · 100%</span></div>
+                    <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">◇ <span>{{ $visualMeta[1] }}</span></span><span class="pl-holo-viewmeta"><span class="pl-holo-floor-scale" data-holo-floor-scale>1 proposal/floor</span><span class="pl-holo-angle">45° tilt · 100%</span></span></div>
                     <div class="pl-holo-canvaswrap">
                         <div class="pl-holo-scene-badge"><i></i><span>{{ $visualMeta[2] }}</span></div>
                         <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $total }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
-                        <canvas class="pl-holo-canvas" data-holo-canvas role="img" aria-label="Interactive {{ $visualMode }} proposal status visualization. Each floor represents one proposal."></canvas>
+                        <canvas class="pl-holo-canvas" data-holo-canvas role="img" aria-label="Interactive {{ $visualMode }} proposal status visualization. Each visible floor represents up to the current proposals-per-floor scale."></canvas>
                         <div class="pl-holo-canvas-hint">Select a status to explore · Drag to rotate · Scroll to zoom</div>
                     </div>
                 </div>

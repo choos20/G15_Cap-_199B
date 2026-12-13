@@ -164,6 +164,53 @@ class StudentOrgController extends Controller
         ]);
     }
 
+    public function dashboardProposalRecords(Request $request)
+    {
+        $this->ensureOrg($request);
+
+        $stageStatuses = [
+            'secretary' => ['submitted'],
+            'coordinator' => ['endorsed_by_secretary'],
+            'celp_head' => ['endorsed_by_coordinator'],
+            'csa' => ['approved'],
+            'approved' => ['csa_cleared'],
+            'returned' => [
+                'returned_by_secretary',
+                'returned_by_coordinator',
+                'returned_by_celp_head',
+                'returned_by_csa',
+            ],
+        ];
+        $stage = strtolower(trim((string) $request->query('stage', '')));
+        abort_unless(array_key_exists($stage, $stageStatuses), 404);
+
+        $offset = max(0, (int) $request->query('offset', 0));
+        $limit = min(100, max(1, (int) $request->query('limit', 100)));
+        $projects = Project::query()
+            ->where('created_by', $request->user()->id)
+            ->whereIn('status', $stageStatuses[$stage])
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->skip($offset)
+            ->take($limit)
+            ->get(['id', 'title', 'status', 'created_at', 'updated_at']);
+
+        return response()->json([
+            'data' => $projects->map(fn (Project $record) => [
+                'id' => (int) $record->id,
+                'reference' => $record->reference(),
+                'title' => $record->title ?: 'Untitled proposal',
+                'status' => (string) $record->status,
+                'statusLabel' => Project::statusLabel((string) $record->status),
+                'createdAt' => $record->created_at?->toIso8601String(),
+                'updatedAt' => $record->updated_at?->toIso8601String(),
+                'url' => route('projects.tracking.show', $record),
+            ])->values(),
+            'offset' => $offset,
+            'limit' => $limit,
+        ]);
+    }
+
     public function proposals(Request $request)
     {
         $this->ensureOrg($request);

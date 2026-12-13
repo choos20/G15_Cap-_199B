@@ -59,6 +59,33 @@
             recordsByStage.get(record.statusKey).push(record);
         });
 
+        // Keep the overview readable as the dataset grows. The visual floor
+        // count is capped while the underlying proposal count remains exact.
+        const floorScaleOptions = [1, 2, 3, 5, 10, 20, 25, 50, 100];
+        const chooseFloorScale = maxCount => {
+            const count = Math.max(0, Number(maxCount) || 0);
+            let scale = floorScaleOptions.find(candidate => Math.ceil(count / candidate) <= 12) || floorScaleOptions[floorScaleOptions.length - 1];
+            while (Math.ceil(count / scale) > 12) scale *= 2;
+            return Math.max(1, scale);
+        };
+        const maxStageCount = Math.max(0, ...stages.map(stage => Number(stage.count || 0)));
+        const floorScale = chooseFloorScale(maxStageCount);
+        const floorGroupsByStage = new Map(stages.map(stage => {
+            const stageRecords = recordsByStage.get(stage.key) || [];
+            const count = Math.max(0, Number(stage.count || stageRecords.length));
+            const groups = [];
+            for (let start = 0; start < count; start += floorScale) {
+                groups.push({
+                    index: groups.length,
+                    proposalCount: Math.min(floorScale, count - start),
+                    capacity: floorScale,
+                    records: stageRecords.slice(start, start + floorScale),
+                });
+            }
+            return [stage.key, groups];
+        }));
+        const floorGroupsFor = stage => floorGroupsByStage.get(stage?.key) || [];
+
         const preferenceKey = `projectlink:${root.dataset.preferenceKey || 'proposal-status-breakdown'}`;
         const preferences = safeJson(readStorage(preferenceKey)) || {};
         const snapshotKey = `${preferenceKey}:snapshot`;
@@ -86,6 +113,7 @@
             autoRotate: false,
             selectedStatus: Number.isInteger(preferences.selectedStatus) ? clamp(preferences.selectedStatus, -1, stages.length - 1) : -1,
             selectedRecord: null,
+            selectedGroup: null,
             canvas: null,
             ctx: null,
             width: 0,
@@ -106,6 +134,7 @@
             cityHeights: stages.map(() => 0),
             towerHeight: 0,
             towerTarget: 0,
+            floorScale,
             visible: true,
         };
 
@@ -124,6 +153,19 @@
         const inspector = root.querySelector('[data-holo-inspector]');
         const inspectorBody = root.querySelector('[data-holo-inspector-body]');
         const announcement = root.querySelector('[data-holo-announcement]');
+        const recordsUrl = root.dataset.holoRecordsUrl || '';
+
+        function floorUnit() { return state.exploded ? 33 : 25; }
+        function floorGap() { return state.exploded ? 8 : 0; }
+        function stageHeight(stage) {
+            const floors = floorGroupsFor(stage).length;
+            return floors ? floors * floorUnit() + Math.max(0, floors - 1) * floorGap() : 0;
+        }
+        function updateFloorScaleReadout() {
+            root.querySelectorAll('[data-holo-floor-scale]').forEach(element => {
+                element.textContent = `${number.format(state.floorScale)} proposal${state.floorScale === 1 ? '' : 's'}/floor`;
+            });
+        }
 
         function savePreferences() {
             writeStorage(preferenceKey, JSON.stringify({ mode: state.mode, theme: state.theme, effects: state.effects, glow: state.glow, zoom: state.zoom, selectedStatus: state.selectedStatus }));
@@ -169,6 +211,7 @@
                 if (spinText) spinText.textContent = state.autoRotate ? 'Stop rotate' : 'Auto rotate';
             }
             root.querySelectorAll('[data-holo-status]').forEach(item => item.classList.toggle('is-active', item.dataset.holoStatus === stages[state.selectedStatus]?.key));
+            updateFloorScaleReadout();
             const isTwoD = state.mode === '2d';
             root.querySelectorAll('[data-holo-rotate],[data-holo-zoom],[data-holo-action="autorotate"],[data-holo-action="explode"]').forEach(control => { control.disabled = isTwoD; });
         }
@@ -240,9 +283,9 @@
             updateControls();
             state.cityHeights = stages.map(() => 0);
             state.towerHeight = 0;
-            state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 33 : 25) : 0;
+            state.towerTarget = state.selectedStatus >= 0 ? stageHeight(stages[state.selectedStatus]) : 0;
             if (!state.effects || reducedMotion.matches) {
-                state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 33 : 25));
+                state.cityHeights = stages.map(stage => stageHeight(stage));
                 state.towerHeight = state.towerTarget;
             }
             if (mode === '2d') {
@@ -408,7 +451,8 @@
 
         function drawParticles(ctx, palette) {
             if (!state.effects) return;
-            const count = Math.min(34, 16 + stages.length * 3);
+            const detail = state.geometry * state.zoom;
+            const count = Math.min(34, detail < .55 ? 8 : 16 + stages.length * 3);
             for (let i = 0; i < count; i += 1) {
                 const phase = state.time * .00025 + i * 1.93;
                 const radius = 120 + (i % 5) * 15;
@@ -563,20 +607,21 @@
 
         // Prototype-matched flush curtain-wall geometry. Windows are coplanar
         // with each facade, so there is no detached inner box or visible gap.
-        function buildCurtainTower(faces, stage, x, y, height, halfWidth, halfDepth, floorUnit, gap = 0) {
+        function buildCurtainTower(faces, stage, x, y, heightWorld, halfWidth, halfDepth, floorUnit, gap = 0) {
             const corners = [[-halfWidth, -halfDepth], [halfWidth, -halfDepth], [halfWidth, halfDepth], [-halfWidth, halfDepth]];
-            const floors = Math.ceil(height);
             const step = floorUnit + gap;
-            const records = recordsByStage.get(stage.key) || [];
+            const groups = floorGroupsFor(stage);
+            const floors = Math.min(groups.length, Math.max(0, Math.ceil((heightWorld + gap) / step)));
             const add = (points, floor, kind, side = -1, windows = []) => {
                 const a = points[0], b = points[1], c = points[2];
                 const winding = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
                 if (winding <= .001) return;
-                faces.push({ points, stage, floor, kind, side, windows, record: records[floor], depth: points.reduce((sum, point) => sum + point.depth, 0) / points.length });
+                const group = groups[floor] || null;
+                faces.push({ points, stage, floor, kind, side, windows, group, depth: points.reduce((sum, point) => sum + point.depth, 0) / points.length });
             };
             for (let floor = 0; floor < floors; floor += 1) {
                 const z0 = floor * step;
-                const z1 = z0 + Math.min(1, height - floor) * floorUnit;
+                const z1 = z0 + Math.min(floorUnit, Math.max(0, heightWorld - z0));
                 if (z1 <= z0 + .01) continue;
                 const low = corners.map(([dx, dy]) => project(x + dx, y + dy, z0));
                 const high = corners.map(([dx, dy]) => project(x + dx, y + dy, z1));
@@ -589,9 +634,12 @@
                     const windows = [];
                     const floorHeight = z1 - z0;
                     if (floorHeight > 3) {
-                        for (let column = 0; column < 3; column += 1) {
-                            const fraction = .095 + column * .29;
-                            const end = fraction + .21;
+                        const columns = state.geometry * state.zoom < .55 ? 1 : state.geometry * state.zoom < .85 ? 2 : 3;
+                        const spacing = .78 / columns;
+                        const windowWidth = Math.min(.21, spacing * .62);
+                        for (let column = 0; column < columns; column += 1) {
+                            const fraction = .11 + column * spacing;
+                            const end = Math.min(.89, fraction + windowWidth);
                             windows.push([get(fraction, z0 + floorHeight * .17), get(end, z0 + floorHeight * .17), get(end, z1 - floorHeight * .13), get(fraction, z1 - floorHeight * .13)]);
                         }
                     }
@@ -608,23 +656,26 @@
             for (const face of faces) {
                 const color = stageColor(face.stage);
                 const active = state.selectedStatus < 0 || state.selectedStatus === face.stage.index;
-                const chosen = state.selectedRecord && face.record && Number(state.selectedRecord.id) === Number(face.record.id);
+                const chosen = (state.selectedGroup && state.selectedGroup === face.group)
+                    || (state.selectedRecord && face.group?.records?.some(record => Number(record.id) === Number(state.selectedRecord.id)));
+                const fillRatio = face.group ? clamp(face.group.proposalCount / Math.max(face.group.capacity, 1), .08, 1) : 1;
                 ctx.save();
                 ctx.globalAlpha = active ? 1 : .64;
                 polygon(ctx, face.points, lightTheme ? '#c7e4db' : '#102c37', null);
                 if (face.kind === 'side') {
                     const gradient = ctx.createLinearGradient(face.points[0].x, face.points[0].y, face.points[2].x, face.points[2].y);
-                    const tint = chosen ? .86 : [.47, .64, .51, .32][face.side] || .42;
+                    const tint = chosen ? .86 : (([.47, .64, .51, .32][face.side] || .42) * (.76 + fillRatio * .24));
                     gradient.addColorStop(0, rgba(color, tint * .8));
                     gradient.addColorStop(.5, rgba(color, tint));
                     gradient.addColorStop(1, rgba(color, Math.min(.94, tint + .12)));
                     ctx.fillStyle = gradient;
                     polygon(ctx, face.points, gradient, null);
                 } else {
-                    polygon(ctx, face.points, rgba(color, chosen ? .84 : face.kind === 'roof' ? .82 : .35), null);
+                    polygon(ctx, face.points, rgba(color, chosen ? .84 : face.kind === 'roof' ? .82 : .35 * fillRatio), null);
                 }
                 for (const window of face.windows) {
-                    polygon(ctx, window, rgba(lightTheme ? '#ffffff' : '#c6fff1', chosen ? .98 : state.effects ? .70 + .09 * Math.sin(state.time * .0017 + face.floor * .5 + face.stage.index) : .76), rgba('#eaffff', .18));
+                    const windowAlpha = chosen ? .98 : state.effects ? .70 + .09 * Math.sin(state.time * .0017 + face.floor * .5 + face.stage.index) : .76;
+                    polygon(ctx, window, rgba(lightTheme ? '#ffffff' : '#c6fff1', windowAlpha * (.72 + fillRatio * .28)), rgba('#eaffff', .18));
                 }
                 if (face.kind === 'side') {
                     stroke([face.points[0], face.points[1]], rgba(color, .87), chosen ? 1.5 : .8, chosen ? 9 : 0);
@@ -636,7 +687,7 @@
                 }
                 if (chosen) stroke([...face.points, face.points[0]], '#e5fff5', 1.6, 0);
                 ctx.restore();
-                if (face.record && face.kind === 'side') state.hits.push({ polygon: face.points, record: face.record, stage: face.stage });
+                if (face.group && face.kind === 'side') state.hits.push({ polygon: face.points, group: face.group, stage: face.stage });
             }
         }
 
@@ -650,37 +701,45 @@
             stroke(platform, rgba(color, selected ? .95 : .54), selected ? 2.2 : 1.25, selected ? 15 : 7);
         }
 
-        function drawStageLabel(ctx, palette, stage, x, y, heightWorld) {
+        function drawStageLabel(ctx, palette, stage, x, y, heightWorld, selected) {
             const top = project(x, y, Math.max(heightWorld, 12) + 12);
             ctx.save();
             ctx.font = '700 11px system-ui, sans-serif';
             const text = stage.label + ' · ' + displayCount(stage.count);
-            const width = ctx.measureText(text).width + 16;
+            const scaleText = `${number.format(state.floorScale)}/floor`;
+            const width = Math.max(ctx.measureText(text).width, ctx.measureText(scaleText).width) + 18;
             const labelX = clamp(top.x, width / 2 + 5, state.width - width / 2 - 5);
-            const labelY = clamp(top.y - 4, 50, state.height - 30);
+            const candidates = [top.y - 4, top.y - 30, top.y + 24, top.y - 56, top.y + 50, top.y - 82, top.y + 76];
+            const labelY = candidates.map(candidate => clamp(candidate, 50, state.height - 42)).find(candidate => {
+                const box = { left: labelX - width / 2, right: labelX + width / 2, top: candidate - 15, bottom: candidate + 16 };
+                return !state.labelBoxes.some(existing => box.left < existing.right && box.right > existing.left && box.top < existing.bottom && box.bottom > existing.top);
+            }) ?? clamp(top.y - 4, 50, state.height - 42);
+            state.labelBoxes.push({ left: labelX - width / 2, right: labelX + width / 2, top: labelY - 15, bottom: labelY + 16, selected: Boolean(selected) });
             ctx.fillStyle = state.theme === 'light' ? '#f8fffc' : '#0a202c';
             ctx.strokeStyle = stageColor(stage);
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.roundRect(labelX - width / 2, labelY - 10, width, 20, 6);
+            ctx.roundRect(labelX - width / 2, labelY - 15, width, 31, 6);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = palette.ink;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            stroke([project(x, y, Math.max(heightWorld, 12) + 4), { x: labelX, y: labelY + 10 }], rgba(stageColor(stage), .48), .7, 4);
-            ctx.fillText(text, labelX, labelY);
+            stroke([project(x, y, Math.max(heightWorld, 12) + 4), { x: labelX, y: labelY + 16 }], rgba(stageColor(stage), .48), .7, 4);
+            ctx.fillText(text, labelX, labelY - 4);
+            ctx.fillStyle = palette.muted;
+            ctx.font = '600 9px system-ui, sans-serif';
+            ctx.fillText(scaleText, labelX, labelY + 9);
             ctx.restore();
         }
 
         function drawCurtainBuilding(ctx, palette, stage, x, y, heightWorld, selected) {
-            const floorUnit = state.exploded ? 33 : 25;
-            const height = Math.max(0, heightWorld / floorUnit);
+            const unit = floorUnit();
             const faces = [];
-            buildCurtainTower(faces, stage, x, y, height, 29, 27, floorUnit, state.exploded ? 8 : 0);
+            buildCurtainTower(faces, stage, x, y, heightWorld, 29, 27, unit, floorGap());
             paintCurtainTowers(faces, palette);
             drawStagePlatform(ctx, stage, x, y, selected);
-            drawStageLabel(ctx, palette, stage, x, y, heightWorld);
+            drawStageLabel(ctx, palette, stage, x, y, heightWorld, selected);
             state.statusHits.push({ polygon: [project(x - 34, y - 34, 0), project(x + 34, y - 34, 0), project(x + 34, y + 34, Math.max(heightWorld, 8)), project(x - 34, y + 34, Math.max(heightWorld, 8))], stage });
         }
 
@@ -696,8 +755,8 @@
             const fromIndex = fromStage.index, toIndex = toStage.index;
             const fromPosition = cityPosition(fromIndex);
             const toPosition = cityPosition(toIndex);
-            const from = state.mode === 'city' ? project(fromPosition.x, fromPosition.y, 25) : ringAnchor(fromIndex);
-            const to = state.mode === 'city' ? project(toPosition.x, toPosition.y, 25) : ringAnchor(toIndex);
+            const from = state.mode === 'city' ? project(fromPosition.x, fromPosition.y, Math.max(stageHeight(fromStage), 12)) : ringAnchor(fromIndex);
+            const to = state.mode === 'city' ? project(toPosition.x, toPosition.y, Math.max(stageHeight(toStage), 12)) : ringAnchor(toIndex);
             const bend = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 55 };
             const point = quadratic(from, bend, to, progress);
             ctx.save();
@@ -773,7 +832,8 @@
             drawEnergyRings(ctx, palette);
             state.statusHits = [];
             state.hits = [];
-            stages.forEach((stage, index) => {
+            [...stages].sort((left, right) => Number(left.index === state.selectedStatus) - Number(right.index === state.selectedStatus)).forEach(stage => {
+                const index = stage.index;
                 const position = cityPosition(index);
                 drawBuilding(ctx, palette, stage, position.x, position.z, { selected: index === state.selectedStatus });
             });
@@ -810,7 +870,7 @@
                 }
                 stages.forEach((stage, index) => {
                     const position = cityPosition(index);
-                    const height = Math.max(0, (recordsByStage.get(stage.key) || []).length) * (state.exploded ? 33 : 25) + 12;
+                    const height = stageHeight(stage) + 12;
                     for (const dx of [-31, 31]) for (const dy of [-31, 31]) {
                         bounds.push(project(position.x + dx, position.y + dy, 0), project(position.x + dx, position.y + dy, height));
                     }
@@ -821,15 +881,15 @@
                     bounds.push(point(179, angle, -14), point(165, angle, 30));
                 }
                 const selectedStage = stages[state.selectedStatus];
-                const selectedCount = selectedStage ? (recordsByStage.get(selectedStage.key) || []).length : 0;
+                const selectedHeight = selectedStage ? stageHeight(selectedStage) : 0;
                 for (const dx of [-31, 31]) for (const dy of [-31, 31]) {
-                    bounds.push(project(dx, dy, 0), project(dx, dy, Math.max(selectedCount * 21, 12)));
+                    bounds.push(project(dx, dy, 0), project(dx, dy, Math.max(selectedHeight, 12)));
                 }
             }
             const minY = Math.min(...bounds.map(item => item.y));
             const maxY = Math.max(...bounds.map(item => item.y));
             const side = Math.max(...bounds.map(item => Math.abs(item.x - state.width / 2)));
-            state.geometry = clamp(Math.min((state.height - 111) / (maxY - minY || 1), (state.width - 52) / (2 * side || 1), 1.36), .35, 1.36);
+            state.geometry = clamp(Math.min((state.height - 74) / (maxY - minY || 1), (state.width - 52) / (2 * side || 1), 1.36), .28, 1.36);
             state.originY = (state.height + 46) / 2 - (minY + maxY) * state.geometry / 2;
             state.zoom = savedZoom;
         }
@@ -890,7 +950,7 @@
         function drawRingEnergyField(ctx, palette) {
             if (!state.effects) return;
             const time = state.time;
-            const samples = 72;
+            const samples = state.geometry * state.zoom < .55 ? 36 : 72;
             const baseRadius = 145;
             const primary = [];
             const echo = [];
@@ -979,7 +1039,8 @@
             state.hits = [];
             state.ringHits = [];
             state.labelBoxes = [];
-            stages.forEach((stage, index) => {
+            [...stages].sort((left, right) => Number(left.index === state.selectedStatus) - Number(right.index === state.selectedStatus)).forEach(stage => {
+                const index = stage.index;
                 const position = cityPosition(index);
                 const active = state.selectedStatus < 0 || state.selectedStatus === index;
                 const color = paletteForStage(stage);
@@ -1019,7 +1080,7 @@
                 if (state.autoRotate) state.yaw += .0022;
                 if (state.mode === 'city') {
                     stages.forEach((stage, index) => {
-                        const target = Number(stage.count || 0) * (state.exploded ? 33 : 25);
+                        const target = stageHeight(stage);
                         const current = state.cityHeights[index] || 0;
                         state.cityHeights[index] = (!state.effects || reducedMotion.matches || Math.abs(current - target) < .3)
                             ? target
@@ -1045,6 +1106,7 @@
         function inspectRecord(record, stage) {
             if (!record || !inspector || !inspectorBody) return;
             state.selectedRecord = record;
+            state.selectedGroup = null;
             root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode(record.title));
             root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(record.reference + ' · ' + record.statusLabel));
             root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Proposal selected. Open tracking for the full review history.'));
@@ -1061,16 +1123,106 @@
             draw();
         }
 
+        function inspectGroup(group, stage) {
+            if (!group || !stage || !inspector || !inspectorBody) return;
+            state.selectedGroup = group;
+            state.selectedRecord = null;
+            let groupRecords = Array.isArray(group.records) ? group.records : [];
+            let page = 1;
+            let query = '';
+            root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode(`${stage.label} · floor ${group.index + 1}`));
+            root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(`${number.format(group.proposalCount)} ${group.proposalCount === 1 ? 'proposal' : 'proposals'} on this floor · ${number.format(state.floorScale)} proposal${state.floorScale === 1 ? '' : 's'}/floor.`));
+            root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a proposal below to open its tracking page.'));
+            root.querySelector('[data-holo-inspector-kicker]').textContent = `${stage.label} · floor inspection`;
+            inspectorBody.replaceChildren();
+
+            const summary = document.createElement('p');
+            summary.className = 'pl-holo-group-summary';
+            const search = document.createElement('input');
+            search.type = 'search';
+            search.className = 'pl-holo-group-search';
+            search.placeholder = 'Search proposals in this floor';
+            search.setAttribute('aria-label', 'Search proposals in this floor');
+            const tableWrap = document.createElement('div');
+            tableWrap.className = 'pl-holo-group-table-wrap';
+            const pager = document.createElement('div');
+            pager.className = 'pl-holo-group-pager';
+            const renderPage = () => {
+                const needle = query.toLowerCase();
+                const filtered = groupRecords.filter(record => [record.title, record.reference, record.statusLabel].some(value => String(value || '').toLowerCase().includes(needle)));
+                const pages = Math.max(1, Math.ceil(filtered.length / 10));
+                page = clamp(page, 1, pages);
+                const visible = filtered.slice((page - 1) * 10, page * 10);
+                summary.textContent = `${number.format(group.proposalCount)} ${group.proposalCount === 1 ? 'proposal' : 'proposals'} · ${number.format(filtered.length)} matching · page ${page} of ${pages}`;
+                const table = document.createElement('table');
+                table.className = 'pl-holo-group-table';
+                table.innerHTML = '<thead><tr><th>Proposal</th><th>Reference</th><th>Submitted</th><th>Status</th><th>Track</th></tr></thead>';
+                const body = document.createElement('tbody');
+                if (!visible.length) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 5;
+                    cell.textContent = groupRecords.length ? 'No proposals match this search.' : 'No proposal records are available for this floor.';
+                    row.append(cell);
+                    body.append(row);
+                } else {
+                    visible.forEach(record => {
+                        const row = document.createElement('tr');
+                        const title = document.createElement('td'); title.textContent = record.title || 'Untitled proposal';
+                        const reference = document.createElement('td'); reference.textContent = record.reference || '—';
+                        const submitted = document.createElement('td'); submitted.textContent = record.createdAt ? new Date(record.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+                        const status = document.createElement('td'); status.textContent = record.statusLabel || record.status || '—';
+                        const trackCell = document.createElement('td');
+                        const link = document.createElement('a'); link.href = record.url; link.textContent = 'Track';
+                        trackCell.append(link);
+                        row.append(title, reference, submitted, status, trackCell);
+                        body.append(row);
+                    });
+                }
+                table.append(body);
+                tableWrap.replaceChildren(table);
+                pager.replaceChildren();
+                const previous = document.createElement('button'); previous.type = 'button'; previous.textContent = 'Previous'; previous.disabled = page <= 1;
+                const next = document.createElement('button'); next.type = 'button'; next.textContent = 'Next'; next.disabled = page >= pages;
+                previous.addEventListener('click', () => { page -= 1; renderPage(); });
+                next.addEventListener('click', () => { page += 1; renderPage(); });
+                pager.append(previous, next);
+            };
+            search.addEventListener('input', () => { query = search.value.trim(); page = 1; renderPage(); });
+            inspectorBody.append(summary, search, tableWrap, pager);
+            renderPage();
+            inspector.hidden = false;
+            announce(`${stage.label}, floor ${group.index + 1}: ${number.format(group.proposalCount)} proposals.`);
+            if (recordsUrl) {
+                const endpoint = new URL(recordsUrl, window.location.href);
+                endpoint.searchParams.set('stage', stage.key);
+                endpoint.searchParams.set('offset', String(group.index * state.floorScale));
+                endpoint.searchParams.set('limit', String(state.floorScale));
+                fetch(endpoint.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                    .then(response => response.ok ? response.json() : null)
+                    .then(payload => {
+                        if (Array.isArray(payload?.data)) {
+                            groupRecords = payload.data;
+                            page = 1;
+                            renderPage();
+                        }
+                    })
+                    .catch(() => { /* The preloaded owner-scoped records remain available as a fallback. */ });
+            }
+            draw();
+        }
+
         function selectStage(stage) {
             if (!stage) return;
             state.selectedStatus = stage.index;
-            state.towerTarget = Number(stage.count || 0) * (state.exploded ? 33 : 25);
+            state.towerTarget = stageHeight(stage);
             if (!state.effects || reducedMotion.matches) state.towerHeight = state.towerTarget;
             state.selectedRecord = null;
+            state.selectedGroup = null;
             if (inspector) inspector.hidden = true;
             root.querySelectorAll('[data-holo-status]').forEach(item => item.classList.toggle('is-active', item.dataset.holoStatus === stage.key));
             root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode('Explore ' + stage.label));
-            root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(number.format(stage.count) + ' ' + (stage.count === 1 ? 'proposal' : 'proposals') + ' in this review stage. Each floor represents one proposal.'));
+            root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(number.format(stage.count) + ' ' + (stage.count === 1 ? 'proposal' : 'proposals') + ` in this review stage. Each floor represents up to ${number.format(state.floorScale)} proposals.`));
             root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a stage to highlight its building.'));
             announce(`${stage.label}: ${number.format(stage.count)} proposals.`);
             draw();
@@ -1119,7 +1271,8 @@
             if (!state.canvas) return;
             if (state.dragging && !state.moved) {
                 const hit = hitTest(pointerPoint(event));
-                if (hit?.record) inspectRecord(hit.record, hit.stage);
+                if (hit?.group) inspectGroup(hit.group, hit.stage);
+                else if (hit?.record) inspectRecord(hit.record, hit.stage);
                 else if (hit?.stage) selectStage(hit.stage);
             }
             state.dragging = false; state.canvas.classList.remove('is-dragging');
@@ -1169,19 +1322,19 @@
             root.querySelectorAll('[data-holo-zoom]').forEach(button => button.addEventListener('click', () => changeZoom(button.dataset.holoZoom)));
             root.querySelector('[data-holo-action="explode"]')?.addEventListener('click', () => {
                 state.exploded = !state.exploded;
-                state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 33 : 25) : 0;
+                state.towerTarget = state.selectedStatus >= 0 ? stageHeight(stages[state.selectedStatus]) : 0;
                 if (!state.effects || reducedMotion.matches) {
                     state.towerHeight = state.towerTarget;
-                    state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 33 : 25));
+                    state.cityHeights = stages.map(stage => stageHeight(stage));
                 }
                 updateControls(); savePreferences(); draw();
                 announce(state.exploded ? 'Proposal floors separated for inspection.' : 'Proposal floors returned to the tower.');
             });
             root.querySelector('[data-holo-action="fullscreen"]')?.addEventListener('click', toggleFullscreen);
             root.querySelector('[data-holo-action="export"]')?.addEventListener('click', exportPng);
-            root.querySelector('[data-holo-clear]')?.addEventListener('click', () => { state.selectedRecord = null; inspector.hidden = true; draw(); });
+            root.querySelector('[data-holo-clear]')?.addEventListener('click', () => { state.selectedRecord = null; state.selectedGroup = null; inspector.hidden = true; draw(); });
             root.querySelector('[data-holo-action="reset"]')?.addEventListener('click', () => {
-                state.yaw = -.44; state.pitch = 1.0; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedStatus = -1; state.selectedRecord = null; state.towerTarget = 0; state.towerHeight = 0; state.cityHeights = stages.map(() => 0);
+                state.yaw = -.44; state.pitch = 1.0; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedStatus = -1; state.selectedRecord = null; state.selectedGroup = null; state.towerTarget = 0; state.towerHeight = 0; state.cityHeights = stages.map(() => 0);
                 root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode('Explore your proposal city'));
                 root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode('Each building represents a review stage. Click a building or its status to explore.'));
                 root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a status to explore.'));
@@ -1225,6 +1378,7 @@
                     cancelBarAnimations();
                     barsAnimated = false;
                     updateControls();
+            updateFloorScaleReadout();
                     stopAnimation();
                     draw();
                     animateBarsWhenVisible();

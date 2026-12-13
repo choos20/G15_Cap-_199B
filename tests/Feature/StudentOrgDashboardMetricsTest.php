@@ -86,6 +86,26 @@ class StudentOrgDashboardMetricsTest extends TestCase
         $this->assertSame(1, $collegeDepartmentSeptember['returned']);
     }
 
+    public function test_dashboard_floor_records_are_owner_scoped_and_bounded(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $otherOwner = User::factory()->create(['role' => 'student_org']);
+
+        for ($index = 0; $index < 14; $index++) {
+            $this->createProject($owner, 'submitted', '2026-09-'.str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT).' 10:00:00');
+        }
+        $this->createProject($otherOwner, 'submitted', '2026-09-20 10:00:00');
+
+        $request = Request::create('/student-org/dashboard/proposal-records?stage=secretary&offset=4&limit=10');
+        $request->setUserResolver(fn () => $owner);
+        $payload = app(StudentOrgController::class)->dashboardProposalRecords($request)->getData(true);
+
+        $this->assertSame(4, $payload['offset']);
+        $this->assertSame(10, $payload['limit']);
+        $this->assertCount(10, $payload['data']);
+        $this->assertNotSame($otherOwner->id, $payload['data'][0]['id']);
+    }
+
     private function dashboardData(User $user): array
     {
         $request = Request::create('/student-org');

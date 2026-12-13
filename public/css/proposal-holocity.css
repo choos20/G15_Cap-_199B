@@ -52,6 +52,23 @@
 .pl-holo-inspector-body span { color:var(--holo-muted); font-size:.73rem; }
 .pl-holo-inspector-body a { display:inline-flex; align-items:center; min-height:30px; margin-left:auto; padding:6px 10px; border-radius:8px; background:#087c5b; color:#fff; font-size:.72rem; font-weight:750; text-decoration:none; }
 .pl-holo-inspector-body a:hover { background:#056247; }
+.pl-holo-group-summary { margin:0; color:inherit; font-size:.72rem; line-height:1.35; }
+.pl-holo-group-search { width:100%; min-height:31px; padding:6px 9px; border:1px solid #c8ded3; border-radius:8px; background:#fff; color:#173c30; font:inherit; font-size:.72rem; }
+.pl-holo-group-search::placeholder { color:#81968c; }
+.pl-holo-group-table-wrap { overflow:auto; max-width:100%; border:1px solid #d6e6de; border-radius:8px; background:#fff; }
+.pl-holo-group-table { width:100%; min-width:540px; border-collapse:collapse; text-align:left; }
+.pl-holo-group-table th,.pl-holo-group-table td { padding:7px 8px; border-bottom:1px solid #e4eee9; font-size:.66rem; vertical-align:top; }
+.pl-holo-group-table th { color:#426756; font-size:.6rem; letter-spacing:.04em; text-transform:uppercase; }
+.pl-holo-group-table td { color:#345548; }
+.pl-holo-group-table tr:last-child td { border-bottom:0; }
+.pl-holo-group-table a { min-height:0; margin:0; padding:0; background:transparent; color:#087c5b; font-size:.66rem; }
+.pl-holo-group-pager { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
+.pl-holo-group-pager button { min-height:27px; padding:5px 8px; border:1px solid #c8ded3; border-radius:7px; background:#fff; color:#24563c; font:inherit; font-size:.66rem; cursor:pointer; }
+.pl-holo-group-pager button:disabled { opacity:.45; cursor:not-allowed; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-group-search,.pl-holocity-card[data-theme="violet"] .pl-holo-group-search { border-color:var(--holo-edge); background:#102f40; color:var(--holo-ink); }
+.pl-holocity-card[data-theme="blue"] .pl-holo-group-table-wrap,.pl-holocity-card[data-theme="violet"] .pl-holo-group-table-wrap { border-color:var(--holo-edge); background:#0b2635; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-group-table th,.pl-holocity-card[data-theme="violet"] .pl-holo-group-table th { color:var(--holo-muted); }
+.pl-holocity-card[data-theme="blue"] .pl-holo-group-table td,.pl-holocity-card[data-theme="violet"] .pl-holo-group-table td { border-color:var(--holo-edge); color:var(--holo-ink); }
 .pl-holo-legend-strip { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
 .pl-holo-legend-item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px; min-width:0; padding:8px 7px; border:1px solid transparent; border-radius:9px; background:transparent; color:#526a5c; font:inherit; font-size:.67rem; text-align:left; cursor:pointer; }
 .pl-holo-legend-item:hover,.pl-holo-legend-item.is-active { border-color:#cfe5d9; background:#f2f9f5; color:#176b50; }
@@ -101,6 +118,8 @@
 .pl-holo-viewport { min-width:0; overflow:hidden; border:1px solid #d4e4dc; border-radius:13px; background:#071f1a; color:#e0f7ff; }
 .pl-holo-viewtop { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:38px; padding:10px 14px 5px; color:#a9d5c6; font-size:.68rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
 .pl-holo-viewtag { display:inline-flex; align-items:center; gap:7px; }
+.pl-holo-viewmeta { display:inline-flex; align-items:center; justify-content:flex-end; gap:7px; }
+.pl-holo-floor-scale { color:var(--holo-muted); font-size:.61rem; font-weight:700; letter-spacing:.02em; text-transform:none; white-space:nowrap; }
 .pl-holo-angle { padding:5px 8px; border:1px solid #1c5360; border-radius:6px; color:#a9d5c6; font-size:.64rem; letter-spacing:.02em; text-transform:none; }
 .pl-holo-canvas-view { position:relative; min-height:0; border:1px solid #164b47; border-radius:13px; background:#071f1a; isolation:isolate; }
 .pl-holo-canvas-view::before { opacity:.58; background-size:28px 28px,28px 28px,100% 100%; }

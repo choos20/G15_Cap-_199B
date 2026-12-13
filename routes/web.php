@@ -488,6 +488,10 @@ Route::get('/student-org', [StudentOrgController::class, 'index'])
     ->middleware('auth')
     ->name('student_org.dashboard');
 
+Route::get('/student-org/dashboard/proposal-records', [StudentOrgController::class, 'dashboardProposalRecords'])
+    ->middleware('auth')
+    ->name('student_org.dashboard.proposal_records');
+
 Route::get('/student-org/proposals', [StudentOrgController::class, 'proposals'])
     ->middleware('auth')
     ->name('student_org.proposals');
