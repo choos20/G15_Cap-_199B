@@ -488,6 +488,129 @@
             }
         }
 
+        // Prototype-matched flush curtain-wall geometry. Windows are coplanar
+        // with each facade, so there is no detached inner box or visible gap.
+        function buildCurtainTower(faces, stage, x, y, height, halfWidth, halfDepth, floorUnit, gap = 0) {
+            const corners = [[-halfWidth, -halfDepth], [halfWidth, -halfDepth], [halfWidth, halfDepth], [-halfWidth, halfDepth]];
+            const floors = Math.ceil(height);
+            const step = floorUnit + gap;
+            const records = recordsByStage.get(stage.key) || [];
+            const add = (points, floor, kind, side = -1, windows = []) => {
+                const a = points[0], b = points[1], c = points[2];
+                const winding = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                if (winding <= .001) return;
+                faces.push({ points, stage, floor, kind, side, windows, record: records[floor], depth: points.reduce((sum, point) => sum + point.depth, 0) / points.length });
+            };
+            for (let floor = 0; floor < floors; floor += 1) {
+                const z0 = floor * step;
+                const z1 = z0 + Math.min(1, height - floor) * floorUnit;
+                if (z1 <= z0 + .01) continue;
+                const low = corners.map(([dx, dy]) => project(x + dx, y + dy, z0));
+                const high = corners.map(([dx, dy]) => project(x + dx, y + dy, z1));
+                if (floor === 0 || gap) add(low.slice().reverse(), floor, 'bottom');
+                if (floor === floors - 1 || gap) add(high, floor, 'roof');
+                for (let side = 0; side < 4; side += 1) {
+                    const next = (side + 1) % 4;
+                    const a = corners[side], b = corners[next];
+                    const get = (fraction, z) => project(x + a[0] + (b[0] - a[0]) * fraction, y + a[1] + (b[1] - a[1]) * fraction, z);
+                    const windows = [];
+                    const floorHeight = z1 - z0;
+                    if (floorHeight > 3) {
+                        for (let column = 0; column < 3; column += 1) {
+                            const fraction = .095 + column * .29;
+                            const end = fraction + .21;
+                            windows.push([get(fraction, z0 + floorHeight * .17), get(end, z0 + floorHeight * .17), get(end, z1 - floorHeight * .13), get(fraction, z1 - floorHeight * .13)]);
+                        }
+                    }
+                    add([low[side], low[next], high[next], high[side]], floor, 'side', side, windows);
+                }
+            }
+        }
+
+        function paintCurtainTowers(faces, palette) {
+            const ctx = state.ctx;
+            if (!ctx) return;
+            const lightTheme = state.theme === 'light';
+            faces.sort((a, b) => a.depth - b.depth);
+            for (const face of faces) {
+                const color = stageColor(face.stage);
+                const active = state.selectedStatus < 0 || state.selectedStatus === face.stage.index;
+                const chosen = state.selectedRecord && face.record && Number(state.selectedRecord.id) === Number(face.record.id);
+                ctx.save();
+                ctx.globalAlpha = active ? 1 : .64;
+                polygon(ctx, face.points, lightTheme ? '#c7e4db' : '#102c37', null);
+                if (face.kind === 'side') {
+                    const gradient = ctx.createLinearGradient(face.points[0].x, face.points[0].y, face.points[2].x, face.points[2].y);
+                    const tint = chosen ? .86 : [.47, .64, .51, .32][face.side] || .42;
+                    gradient.addColorStop(0, rgba(color, tint * .8));
+                    gradient.addColorStop(.5, rgba(color, tint));
+                    gradient.addColorStop(1, rgba(color, Math.min(.94, tint + .12)));
+                    ctx.fillStyle = gradient;
+                    polygon(ctx, face.points, gradient, null);
+                } else {
+                    polygon(ctx, face.points, rgba(color, chosen ? .84 : face.kind === 'roof' ? .82 : .35), null);
+                }
+                for (const window of face.windows) {
+                    polygon(ctx, window, rgba(lightTheme ? '#ffffff' : '#c6fff1', chosen ? .98 : state.effects ? .70 + .09 * Math.sin(state.time * .0017 + face.floor * .5 + face.stage.index) : .76), rgba('#eaffff', .18));
+                }
+                if (face.kind === 'side') {
+                    stroke([face.points[0], face.points[1]], rgba(color, .87), chosen ? 1.5 : .8, chosen ? 9 : 0);
+                    stroke([face.points[0], face.points[3]], rgba(color, .9), 1.05, 5);
+                    stroke([face.points[1], face.points[2]], rgba(color, .9), 1.05, 5);
+                    stroke([face.points[3], face.points[2]], rgba('#c9fff5', .32), .65);
+                } else {
+                    stroke([...face.points, face.points[0]], rgba(color, .95), 1.2, state.effects ? 8 * state.glow : 0);
+                }
+                if (chosen) stroke([...face.points, face.points[0]], '#e5fff5', 1.6, 0);
+                ctx.restore();
+                if (face.record && face.kind === 'side') state.hits.push({ polygon: face.points, record: face.record, stage: face.stage });
+            }
+        }
+
+        function drawStagePlatform(ctx, stage, x, y, selected) {
+            const color = stageColor(stage);
+            const platform = Array.from({ length: 61 }, (_, index) => {
+                const angle = index * Math.PI * 2 / 60;
+                return project(x + 32 * Math.cos(angle), y + 32 * Math.sin(angle), -2);
+            });
+            polygon(ctx, platform, rgba(color, selected ? .12 : .06), null);
+            stroke(platform, rgba(color, selected ? .95 : .54), selected ? 2.2 : 1.25, selected ? 15 : 7);
+        }
+
+        function drawStageLabel(ctx, palette, stage, x, y, heightWorld) {
+            const top = project(x, y, Math.max(heightWorld, 12) + 12);
+            ctx.save();
+            ctx.font = '700 11px system-ui, sans-serif';
+            const text = stage.label + ' · ' + number.format(stage.count);
+            const width = ctx.measureText(text).width + 16;
+            const labelX = clamp(top.x, width / 2 + 5, state.width - width / 2 - 5);
+            const labelY = clamp(top.y - 4, 50, state.height - 30);
+            ctx.fillStyle = state.theme === 'light' ? '#f8fffc' : '#0a202c';
+            ctx.strokeStyle = stageColor(stage);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(labelX - width / 2, labelY - 10, width, 20, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = palette.ink;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            stroke([project(x, y, Math.max(heightWorld, 12) + 4), { x: labelX, y: labelY + 10 }], rgba(stageColor(stage), .48), .7, 4);
+            ctx.fillText(text, labelX, labelY);
+            ctx.restore();
+        }
+
+        function drawCurtainBuilding(ctx, palette, stage, x, y, heightWorld, selected) {
+            const floorUnit = state.exploded ? 33 : 25;
+            const height = Math.max(0, heightWorld / floorUnit);
+            const faces = [];
+            buildCurtainTower(faces, stage, x, y, height, 29, 27, floorUnit, state.exploded ? 8 : 0);
+            paintCurtainTowers(faces, palette);
+            drawStagePlatform(ctx, stage, x, y, selected);
+            drawStageLabel(ctx, palette, stage, x, y, heightWorld);
+            state.statusHits.push({ polygon: [project(x - 34, y - 34, 0), project(x + 34, y - 34, 0), project(x + 34, y + 34, Math.max(heightWorld, 8)), project(x - 34, y + 34, Math.max(heightWorld, 8))], stage });
+        }
+
         function drawTransfer(ctx, palette) {
             if (!state.transfer || !state.effects) return;
             const elapsed = performance.now() - state.transfer.started;
@@ -668,7 +791,7 @@
                 }
             });
             const selected = stages[state.selectedStatus];
-            if (selected) drawBuilding(ctx, palette, selected, 0, 0, { selected: true, height: state.towerHeight });
+            if (selected) drawCurtainBuilding(ctx, palette, selected, 0, 0, state.towerHeight, true);
             drawParticles(ctx, palette);
             drawTransfer(ctx, palette);
         }
@@ -695,7 +818,7 @@
                 const color = paletteForStage(stage);
                 stroke([project(position.x, position.y, -4), project(0, 0, -4)], rgba(palette.accent, .22), 1);
                 stroke(arcPoints(32, 0, Math.PI * 2, -2).map(item => ({ x: item.x + project(position.x, position.y, -2).x - state.width / 2, y: item.y + project(position.x, position.y, -2).y - state.originY })), rgba(color, active ? .6 : .25), 1.8, 10);
-                drawBuilding(ctx, palette, stage, position.x, position.y, { selected: state.selectedStatus === index, height: state.cityHeights[index] });
+                drawCurtainBuilding(ctx, palette, stage, position.x, position.y, state.cityHeights[index], state.selectedStatus === index);
             });
             if (state.effects) {
                 const wave = (state.time * .00015) % 1;
