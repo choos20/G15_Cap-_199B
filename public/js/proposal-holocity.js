@@ -1234,7 +1234,7 @@
             if (inspector) inspector.hidden = true;
             root.querySelectorAll('[data-holo-status]').forEach(item => item.classList.toggle('is-active', item.dataset.holoStatus === stage.key));
             root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode('Explore ' + stage.label));
-            root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(number.format(stage.count) + ' ' + (stage.count === 1 ? 'proposal' : 'proposals') + ` in this review stage. Each floor represents up to ${number.format(state.floorScale)} proposals.`));
+            root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(displayCount(stage.count) + ' ' + (stage.count === 1 ? 'proposal' : 'proposals') + ` in this review stage. Each floor represents up to ${number.format(state.floorScale)} proposals.`));
             root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a stage to highlight its building.'));
             announce(`${stage.label}: ${number.format(stage.count)} proposals.`);
             draw();
