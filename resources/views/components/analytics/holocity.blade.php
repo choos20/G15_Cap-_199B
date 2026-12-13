@@ -20,7 +20,7 @@
     ))->all();
     $total = array_sum(array_column($ringItems, 'count'));
     $recordPayload = collect($records)->map(function ($record) {
-        $statusKey = match (true) {
+            $statusKey = $record->holo_stage_key ?? match (true) {
             $record->status === 'submitted' => 'secretary',
             $record->status === 'endorsed_by_secretary' => 'coordinator',
             $record->status === 'endorsed_by_coordinator' => 'celp_head',

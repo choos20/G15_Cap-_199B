@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\ProposalHologramRecords;
 use Illuminate\Http\Request;
 
 class CsaDirectorController extends Controller
@@ -29,6 +30,11 @@ class CsaDirectorController extends Controller
             ['key' => 'cleared', 'label' => 'Cleared by CSA', 'count' => $approvedActivities, 'color' => '#078d70'],
             ['key' => 'returned', 'label' => 'Returned to applicants', 'count' => $returnedCompliance, 'color' => '#d94e74'],
         ];
+        $holoRecords = app(ProposalHologramRecords::class)->for([
+            'pending' => ['approved'],
+            'cleared' => ['csa_cleared'],
+            'returned' => ['returned_by_csa'],
+        ]);
         $workflowTotal = array_sum(array_column($workflowStages, 'count'));
         foreach ($workflowStages as $index => $stage) {
             $workflowStages[$index]['percent'] = $workflowTotal > 0
@@ -86,6 +92,7 @@ class CsaDirectorController extends Controller
             'reviewTrend' => $reviewTrend,
             'queue' => $queue,
             'recentOrgs' => $recentOrgs,
+            'holoRecords' => $holoRecords,
         ]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\User;
+use App\Services\ProposalHologramRecords;
 use Illuminate\Http\Request;
 
 class CelpHeadController extends Controller
@@ -35,6 +36,11 @@ class CelpHeadController extends Controller
         $pendingCount = Project::whereIn('status', ['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator'])->count();
         $returnedCount = Project::where('status', 'like', 'returned_by_%')->count();
         $statusTotal = max($approvedCount + $pendingCount + $returnedCount, 1);
+        $holoRecords = app(ProposalHologramRecords::class)->for([
+            'approved' => ['approved', 'csa_cleared'],
+            'pending' => ['submitted', 'endorsed_by_secretary', 'endorsed_by_coordinator'],
+            'returned' => ['returned_by_secretary', 'returned_by_coordinator', 'returned_by_celp_head', 'returned_by_csa'],
+        ]);
 
         $queue = Project::where('status', 'endorsed_by_coordinator')
             ->with('creator')
@@ -126,6 +132,7 @@ class CelpHeadController extends Controller
             'projectTrend' => $projectTrend,
             'projectSubmissionTrend' => $summarizeMonthlyTrend($completedMonthProjectCounts),
             'accountCreationTrend' => $summarizeMonthlyTrend($completedMonthAccountCounts),
+            'holoRecords' => $holoRecords,
         ]);
     }
 }

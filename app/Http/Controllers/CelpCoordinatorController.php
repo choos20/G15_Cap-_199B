@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Announcement;
 use App\Models\AuditLog;
 use App\Models\Project;
+use App\Services\ProposalHologramRecords;
 use Illuminate\Http\Request;
 
 class CelpCoordinatorController extends Controller
@@ -29,6 +30,11 @@ class CelpCoordinatorController extends Controller
             ['key' => 'forwarded', 'label' => 'Sent to CELP Head', 'count' => $forwarded, 'color' => '#078d70'],
             ['key' => 'returned', 'label' => 'Returned to applicants', 'count' => $returned, 'color' => '#d94e74'],
         ];
+        $holoRecords = app(ProposalHologramRecords::class)->for([
+            'pending' => ['endorsed_by_secretary'],
+            'forwarded' => ['endorsed_by_coordinator'],
+            'returned' => ['returned_by_coordinator'],
+        ]);
         $workflowTotal = array_sum(array_column($workflowStages, 'count'));
         foreach ($workflowStages as $index => $stage) {
             $workflowStages[$index]['percent'] = $workflowTotal > 0
@@ -89,6 +95,7 @@ class CelpCoordinatorController extends Controller
             'oldestPending' => $oldestPending,
             'announcements' => $announcements,
             'reviewTrend' => $reviewTrend,
+            'holoRecords' => $holoRecords,
         ]);
     }
 }
