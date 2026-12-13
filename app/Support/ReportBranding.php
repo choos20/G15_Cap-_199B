@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\User;
+use App\Services\DocumentPreviewService;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpWord\Element\Section;
 use ZipArchive;
 
@@ -13,7 +16,7 @@ class ReportBranding
 
     public static function logoPath(string $name): string
     {
-        if (! in_array($name, ['hnu', 'celp'], true)) {
+        if (! in_array($name, ['hnu', 'celp', 'csa'], true)) {
             throw new \InvalidArgumentException('Unknown report logo.');
         }
 
@@ -23,6 +26,50 @@ class ReportBranding
     public static function logoDataUri(string $name): string
     {
         return 'data:image/jpeg;base64,'.base64_encode(file_get_contents(self::logoPath($name)));
+    }
+
+    /** Resolve the generating account's report logo as locally embedded image data. */
+    public static function secondaryLogo(?User $user = null): ?array
+    {
+        $user ??= auth()->user();
+        if (! $user || in_array($user->role, ['celp_head', 'celp_secretary', 'coordinator', 'participant'], true)) {
+            $bytes = file_get_contents(self::logoPath('celp'));
+        } elseif ($user->role === 'csa_director') {
+            $bytes = file_get_contents(self::logoPath('csa'));
+        } elseif (in_array($user->role, ['student_org', 'college_department'], true)) {
+            $bytes = DocumentPreviewService::normalizeBinary($user->org_logo_data);
+            if (! $bytes && $user->org_logo && ! preg_match('#^https?://#i', $user->org_logo)) {
+                $disk = Storage::disk('public');
+                $bytes = $disk->exists($user->org_logo) ? $disk->get($user->org_logo) : null;
+            }
+        } else {
+            return null;
+        }
+
+        if (! $bytes || ! ($info = @getimagesizefromstring($bytes))) {
+            return null;
+        }
+        $mime = $info['mime'] ?? '';
+        // Word and PDF libraries require WebP to be converted to a supported format.
+        if ($mime === 'image/webp' && function_exists('imagecreatefromstring')) {
+            $image = @imagecreatefromstring($bytes);
+            if (! $image) return null;
+            ob_start();
+            imagepng($image);
+            $bytes = ob_get_clean();
+            imagedestroy($image);
+            $mime = 'image/png';
+        }
+        $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif'];
+        if (! isset($extensions[$mime])) return null;
+
+        return ['bytes' => $bytes, 'mime' => $mime, 'extension' => $extensions[$mime], 'width' => $info[0], 'height' => $info[1]];
+    }
+
+    public static function secondaryLogoDataUri(): ?string
+    {
+        $logo = self::secondaryLogo();
+        return $logo ? 'data:'.$logo['mime'].';base64,'.base64_encode($logo['bytes']) : null;
     }
 
     public static function wordHeader(Section $section, string $title): void
@@ -39,7 +86,10 @@ class ReportBranding
             $center->addText($text, ['bold' => true, 'size' => $size, 'color' => '173E34'], ['alignment' => 'center', 'spaceAfter' => 50]);
         }
         $right = $table->addCell(1300, ['valign' => 'center']);
-        $right->addImage(self::logoPath('celp'), ['width' => 76, 'height' => 57, 'alignment' => 'right']);
+        if ($logo = self::secondaryLogo()) {
+            $scale = min(76 / $logo['width'], 57 / $logo['height']);
+            $right->addImage($logo['bytes'], ['width' => $logo['width'] * $scale, 'height' => $logo['height'] * $scale, 'alignment' => 'right']);
+        }
     }
 
     /** Embed drawings in every sheet, keeping existing report cells and filters intact. */
@@ -65,7 +115,13 @@ class ReportBranding
             $styles = str_replace('</cellXfs>', '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs>', $styles);
             $zip->addFromString('xl/styles.xml', $styles);
             $zip->addFile(self::logoPath('hnu'), 'xl/media/report-hnu.jpg');
-            $zip->addFile(self::logoPath('celp'), 'xl/media/report-celp.jpg');
+            $logo = self::secondaryLogo();
+            if ($logo) {
+                $zip->addFromString('xl/media/report-secondary.'.$logo['extension'], $logo['bytes']);
+                if (! str_contains($types, 'Extension="'.$logo['extension'].'"')) {
+                    $types = str_replace('</Types>', '<Default Extension="'.$logo['extension'].'" ContentType="'.$logo['mime'].'"/></Types>', $types);
+                }
+            }
             for ($sheet = 1; ($xml = $zip->getFromName('xl/worksheets/sheet'.$sheet.'.xml')) !== false; $sheet++) {
                 // These exporters write literal values, so only cell/range references need shifting.
                 $xml = preg_replace_callback('/\b(r|ref)="([A-Z]+\d+(?::[A-Z]+\d+)?)"/', static function ($match) {
@@ -87,10 +143,10 @@ class ReportBranding
                 $zip->addFromString('xl/worksheets/_rels/sheet'.$sheet.'.xml.rels', self::relationships([
                     ['reportBranding', 'drawing', '../drawings/report'.$sheet.'.xml'],
                 ]));
-                $zip->addFromString('xl/drawings/report'.$sheet.'.xml', self::drawingXml());
-                $zip->addFromString('xl/drawings/_rels/report'.$sheet.'.xml.rels', self::relationships([
-                    ['hnu', 'image', '../media/report-hnu.jpg'], ['celp', 'image', '../media/report-celp.jpg'],
-                ]));
+                $zip->addFromString('xl/drawings/report'.$sheet.'.xml', self::drawingXml($logo));
+                $images = [['hnu', 'image', '../media/report-hnu.jpg']];
+                if ($logo) $images[] = ['secondary', 'image', '../media/report-secondary.'.$logo['extension']];
+                $zip->addFromString('xl/drawings/_rels/report'.$sheet.'.xml.rels', self::relationships($images));
                 $types = str_replace('</Types>', '<Override PartName="/xl/drawings/report'.$sheet.'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>', $types);
             }
             $zip->addFromString('[Content_Types].xml', $types);
@@ -109,12 +165,17 @@ class ReportBranding
         return $xml.'</Relationships>';
     }
 
-    private static function drawingXml(): string
+    private static function drawingXml(?array $logo): string
     {
         $xml = '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
-        foreach ([['hnu', 0, 55, 67], ['celp', 8, 76, 57]] as $index => [$name, $column, $width, $height]) {
-            $cx = $width * 12700;
-            $cy = $height * 12700;
+        $images = [['hnu', 0, 55, 67]];
+        if ($logo) {
+            $scale = min(76 / $logo['width'], 57 / $logo['height']);
+            $images[] = ['secondary', 8, $logo['width'] * $scale, $logo['height'] * $scale];
+        }
+        foreach ($images as $index => [$name, $column, $width, $height]) {
+            $cx = (int) round($width * 12700);
+            $cy = (int) round($height * 12700);
             $xml .= '<xdr:oneCellAnchor><xdr:from><xdr:col>'.$column.'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="'.$cx.'" cy="'.$cy.'"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'.($index + 1).'" name="'.$name.' logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="'.$name.'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'.$cx.'" cy="'.$cy.'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
         }
 

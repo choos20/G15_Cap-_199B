@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Services\EvaluationResultsExportService;
+use App\Models\User;
 use App\Services\ReportExportService;
 use App\Support\ReportBranding;
 use Dompdf\Dompdf;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -44,12 +46,83 @@ class ReportBrandingTest extends TestCase
             $this->assertStringContainsString('<row r="11"><c r="A11"', $sheet);
             $this->assertStringContainsString('fitToPage="1"', $sheet);
             $this->assertSame(file_get_contents(ReportBranding::logoPath('hnu')), $zip->getFromName('xl/media/report-hnu.jpg'));
-            $this->assertSame(file_get_contents(ReportBranding::logoPath('celp')), $zip->getFromName('xl/media/report-celp.jpg'));
+            $this->assertSame(file_get_contents(ReportBranding::logoPath('celp')), $zip->getFromName('xl/media/report-secondary.jpg'));
             $this->assertStringContainsString('drawing r:id="reportBranding"', $sheet);
             $this->assertArchiveXmlIsValid($zip);
         } finally {
             $zip->close();
             @unlink($path);
+        }
+    }
+
+    public function test_secondary_logo_is_selected_for_each_report_owner(): void
+    {
+        foreach (['celp_head', 'celp_secretary', 'coordinator'] as $role) {
+            $this->assertSame(file_get_contents(ReportBranding::logoPath('celp')), ReportBranding::secondaryLogo(new User(['role' => $role]))['bytes']);
+        }
+        $this->assertSame(file_get_contents(ReportBranding::logoPath('csa')), ReportBranding::secondaryLogo(new User(['role' => 'csa_director']))['bytes']);
+        $bytes = file_get_contents(ReportBranding::logoPath('hnu'));
+        foreach (['student_org', 'college_department'] as $role) {
+            $user = new User(['role' => $role]);
+            $this->assertNull(ReportBranding::secondaryLogo($user));
+            $user->org_logo_data = $bytes;
+            $this->assertSame($bytes, ReportBranding::secondaryLogo($user)['bytes']);
+        }
+        Storage::fake('public');
+        Storage::disk('public')->put('org_logos/test.jpg', $bytes);
+        $user = new User(['role' => 'student_org', 'org_logo' => 'org_logos/test.jpg']);
+        $this->assertSame($bytes, ReportBranding::secondaryLogo($user)['bytes']);
+    }
+
+    public function test_reports_without_an_organization_logo_only_embed_hnu(): void
+    {
+        $this->actingAs(new User(['role' => 'student_org']));
+        $html = view('reports.exports.document', ['title' => 'Report', 'headings' => ['Title'], 'rows' => [], 'filterSummary' => ''])->render();
+        $this->assertSame(1, substr_count($html, 'data:image/'));
+        foreach (['docx', 'xlsx'] as $format) {
+            $response = app(ReportExportService::class)->download($format, 'celp-head.project-status', ['Title'], [['Example']]);
+            $path = $response->getFile()->getPathname();
+            $zip = new ZipArchive;
+            try {
+                $this->assertTrue($zip->open($path));
+                if ($format === 'docx') {
+                    $this->assertSame(1, substr_count($zip->getFromName('word/header1.xml'), '<v:imagedata '));
+                } else {
+                    $this->assertStringNotContainsString('secondary', $zip->getFromName('xl/drawings/_rels/report1.xml.rels'));
+                }
+                $this->assertArchiveXmlIsValid($zip);
+            } finally {
+                $zip->close();
+                @unlink($path);
+            }
+        }
+    }
+
+    public function test_organization_logo_is_embedded_in_report_exports(): void
+    {
+        $bytes = file_get_contents(ReportBranding::logoPath('hnu'));
+        $user = new User(['role' => 'student_org']);
+        $user->org_logo_data = $bytes;
+        $this->actingAs($user);
+        $this->assertStringContainsString(base64_encode($bytes), view('reports.exports.document', [
+            'title' => 'Report', 'headings' => ['Title'], 'rows' => [], 'filterSummary' => '',
+        ])->render());
+        foreach (['docx', 'xlsx'] as $format) {
+            $response = app(ReportExportService::class)->download($format, 'celp-head.project-status', ['Title'], [['Example']]);
+            $path = $response->getFile()->getPathname();
+            $zip = new ZipArchive;
+            try {
+                $this->assertTrue($zip->open($path));
+                if ($format === 'docx') {
+                    $this->assertSame(2, substr_count($zip->getFromName('word/header1.xml'), '<v:imagedata '));
+                } else {
+                    $this->assertSame($bytes, $zip->getFromName('xl/media/report-secondary.jpg'));
+                }
+                $this->assertArchiveXmlIsValid($zip);
+            } finally {
+                $zip->close();
+                @unlink($path);
+            }
         }
     }
 

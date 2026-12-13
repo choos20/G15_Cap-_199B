@@ -13,7 +13,7 @@
                 <div style="font-size:11px">{{ \App\Support\ReportBranding::OFFICE }}</div>
                 <div style="font-size:12px;font-weight:bold;margin-top:4px">ProjectLink · {{ $brandingTitle }}</div>
             </td>
-            <td style="width:90px;border:0;padding:0;text-align:right;vertical-align:middle"><img src="{{ \App\Support\ReportBranding::logoDataUri('celp') }}" alt="CELP logo" style="display:block;width:86px;height:auto;max-width:100%;margin-left:auto"></td>
+            <td style="width:90px;border:0;padding:0;text-align:right;vertical-align:middle">@if($secondaryLogo = \App\Support\ReportBranding::secondaryLogoDataUri())<img src="{{ $secondaryLogo }}" alt="Report owner's logo" style="display:block;max-width:86px;max-height:67px;width:auto;height:auto;margin-left:auto">@endif</td>
         </tr>
     </table>
 </div>
