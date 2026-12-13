@@ -394,21 +394,29 @@
                 ctx.restore();
             }
             const lerpPoint = (a, b, fraction) => ({ x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction });
-            const drawSideWindows = (face, opacity) => {
+            const insetQuad = (face, margin) => {
+                const center = face.reduce((point, item) => ({ x: point.x + item.x / face.length, y: point.y + item.y / face.length }), { x: 0, y: 0 });
+                return face.map(point => ({ x: point.x + (center.x - point.x) * margin, y: point.y + (center.y - point.y) * margin }));
+            };
+            const drawGlassFace = (face, glassOpacity, windowOpacity) => {
+                const panel = insetQuad(face, .08);
+                polygon(ctx, panel, rgba(color, glassOpacity), rgba('#cffff5', selected ? .95 : .7), selected ? 1.4 : .75);
                 for (let column = 0; column < 3; column += 1) {
-                    const fraction = .13 + column * .26;
-                    const lowLeft = lerpPoint(face[0], face[1], fraction);
-                    const lowRight = lerpPoint(face[0], face[1], fraction + .12);
-                    const highRight = lerpPoint(face[3], face[2], fraction + .12);
-                    const highLeft = lerpPoint(face[3], face[2], fraction);
-                    polygon(ctx, [lowLeft, lowRight, highRight, highLeft], rgba(lightTheme ? '#ffffff' : '#c9fff3', opacity), null);
+                    const fraction = .17 + column * .26;
+                    const lowLeft = lerpPoint(panel[0], panel[1], fraction);
+                    const lowRight = lerpPoint(panel[0], panel[1], fraction + .14);
+                    const highRight = lerpPoint(panel[3], panel[2], fraction + .14);
+                    const highLeft = lerpPoint(panel[3], panel[2], fraction);
+                    polygon(ctx, [lowLeft, lowRight, highRight, highLeft], rgba(lightTheme ? '#ffffff' : '#c9fff3', windowOpacity), rgba('#eaffff', .22));
                 }
             };
-            const glassOpacity = selected ? .94 : state.effects ? .64 + .16 * Math.sin(state.time * .002 + floorIndex * .8) : .56;
-            drawSideWindows(front, glassOpacity);
-            drawSideWindows(right, glassOpacity * .94);
-            drawSideWindows(back, glassOpacity * .68);
-            drawSideWindows(left, glassOpacity * .78);
+            const pulse = state.effects ? .92 + .08 * Math.sin(state.time * .002 + floorIndex * .8) : 1;
+            drawGlassFace(front, (selected ? .48 : .34) * pulse, selected ? .96 : .82);
+            drawGlassFace(right, (selected ? .44 : .30) * pulse, selected ? .92 : .78);
+            drawGlassFace(back, (selected ? .34 : .24) * pulse, selected ? .84 : .64);
+            drawGlassFace(left, (selected ? .40 : .27) * pulse, selected ? .88 : .72);
+            const topPanel = insetQuad(top, .09);
+            polygon(ctx, topPanel, rgba(color, selected ? .42 : .28), rgba('#cffff5', .85), 1);
             stroke([project(x - width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y0)], rgba(color, .78), .8, selected ? 10 : 4);
             stroke([project(x + width / 2, z - depth / 2, y0), project(x + width / 2, z + depth / 2, y0)], rgba(color, .66), .8, selected ? 9 : 3);
             if (record) hitTarget.push({ polygon: [...front, ...right.slice(1)], record, stage });
