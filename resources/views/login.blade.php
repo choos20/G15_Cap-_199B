@@ -209,6 +209,21 @@
             text-underline-offset: 3px;
         }
         .forgot-password a:hover { color: #0b5137; text-decoration: underline; }
+        .app-download-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            margin-top: 10px;
+            padding: 9px 14px;
+            border: 1px solid #b9dec8;
+            border-radius: 10px;
+            background: #f3fbf6;
+            color: #0f7650 !important;
+            font-weight: 700 !important;
+            text-decoration: none !important;
+        }
+        .app-download-link:hover { border-color: #78c69a; background: #e8f8ee; }
         .login-submit {
             position: relative;
             overflow: hidden;
@@ -412,6 +427,7 @@
 
         <div class="links">
             <p>Need an account? Contact the CELP Office.</p>
+            <p><a class="app-download-link" href="{{ asset('downloads/projectlink.apk') }}" download="ProjectLink.apk">Download ProjectLink for Android</a></p>
         </div>
     </div>
 
