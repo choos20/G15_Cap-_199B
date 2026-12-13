@@ -21,3 +21,22 @@
 .ph-holojourney .fullscreen-modes button{min-width:56px}
 .ph-holojourney .fullscreen-modes button.active{border-color:#55cda6;background:#17634f;color:#eafff7}
 .ph-holo-stage:fullscreen .fullscreen-modes,.ph-holo-stage.is-fullscreen .fullscreen-modes,.ph-holo-stage:-webkit-full-screen .fullscreen-modes{display:flex}
+
+@media(max-width:640px){
+    .ph-holojourney-head{flex-direction:column;align-items:stretch}
+    .ph-holojourney-plain{width:100%;white-space:normal;line-height:1.35}
+    .ph-holojourney .modebar{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+    .ph-holojourney .modebar button{min-height:40px;padding:8px 6px;white-space:normal;line-height:1.25}
+    .ph-holojourney-stats{flex-wrap:wrap;gap:10px;padding-inline:12px}
+    .ph-holojourney-period{width:100%;margin-left:0;text-align:center;white-space:normal;line-height:1.35}
+    .ph-holojourney .toolbar{align-items:stretch}
+    .ph-holojourney .controls{width:100%;gap:6px}
+    .ph-holojourney .toolbar button{flex:1 1 auto;min-width:0;min-height:40px;padding:7px 8px;white-space:normal;line-height:1.2}
+    .ph-holojourney .toolbar .hint{width:100%;text-align:center;line-height:1.35}
+    .ph-holojourney .months{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .ph-holojourney .month{min-width:0;min-height:52px;padding:7px 3px;line-height:1.25}
+    .ph-holojourney .detail{align-items:flex-start;flex-wrap:wrap}
+    .ph-holojourney .detail button{width:100%;margin-left:0;white-space:normal}
+    .ph-holojourney .fullscreen-modes{width:100%;margin:0;gap:5px}
+    .ph-holojourney .fullscreen-modes button{flex:1 1 0;min-width:0}
+}

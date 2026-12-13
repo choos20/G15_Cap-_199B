@@ -1,0 +1,41 @@
+/* Shared mobile guardrails. Keep desktop layouts unchanged while preventing
+   controls and labels from being clipped inside narrow WebView screens. */
+@media (max-width: 640px) {
+    .content,
+    .content > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .content :where(button, a, [role="button"]) {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+
+    .content :where(button, [role="button"]) {
+        white-space: normal;
+    }
+
+    .content :where(.toolbar, .controls, .actions, .action-row, .button-row,
+        .filter-actions, .form-actions, .header-actions, .section-heading,
+        .panel-heading, .card-header) {
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    .content :where(.toolbar, .controls, .actions, .action-row, .button-row) >
+        :where(button, a, [role="button"]) {
+        min-width: 0;
+    }
+
+    .content :where(img, video, canvas, iframe, svg) {
+        max-width: 100%;
+    }
+
+    .content :where(.table-wrap, .table-responsive, .data-table-wrap) {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}

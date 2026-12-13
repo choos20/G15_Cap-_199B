@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="@versionedAsset('css/proposal-upload-preview.css')">
     <link rel="stylesheet" href="@versionedAsset('css/rating-stars.css')">
     <link rel="stylesheet" href="@versionedAsset('css/holocity-ui.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/mobile-responsive.css')">
     <script src="@versionedAsset('js/holocity-ui.js')" defer></script>
     @if(session()->has('proposal_success'))
         <link rel="stylesheet" href="@versionedAsset('css/proposal-success-modal.css')">
