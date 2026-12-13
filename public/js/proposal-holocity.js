@@ -101,8 +101,10 @@
             .filter(transfer => stageByKey.has(resolveStageKey(transfer.from, stages)) && stageByKey.has(transfer.to));
         writeStorage(snapshotKey, JSON.stringify(currentSnapshot));
 
+        const availableModes = (root.dataset.holoModes || '2d,rings,city').split(',').map(mode => mode.trim()).filter(Boolean);
+
         const state = {
-            mode: ['2d', 'rings', 'city'].includes(preferences.mode) ? preferences.mode : 'city',
+            mode: availableModes.includes(preferences.mode) ? preferences.mode : (availableModes.includes('city') ? 'city' : availableModes[0]),
             theme: themes[preferences.theme] ? preferences.theme : 'emerald',
             effects: preferences.effects !== false && !reducedMotion.matches,
             glow: Number.isFinite(Number(preferences.glow)) ? clamp(Number(preferences.glow), 0, 1) : .75,
@@ -272,7 +274,7 @@
         }
 
         function setMode(mode) {
-            if (!['2d', 'rings', 'city'].includes(mode)) return;
+            if (!availableModes.includes(mode)) return;
             state.mode = mode;
             modeButtons.forEach(button => {
                 const active = button.dataset.holoMode === mode;

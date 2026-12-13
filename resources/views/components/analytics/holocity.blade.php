@@ -6,6 +6,7 @@
     'links' => [],
     'records' => [],
     'preferenceKey' => 'default',
+    'show2d' => true,
 ])
 
 @php
@@ -49,7 +50,7 @@
 @endonce
 <x-analytics.assets />
 
-<section class="pl-analytics pl-radial-card pl-holocity-card" data-analytics-radial data-proposal-holocity
+<section class="pl-analytics pl-radial-card pl-holocity-card" data-analytics-radial data-proposal-holocity data-holo-modes="{{ $show2d ? '2d,rings,city' : 'rings,city' }}"
     data-preference-key="{{ $preferenceKey }}" data-holo-records-url="{{ Route::has('student_org.dashboard.proposal_records') ? route('student_org.dashboard.proposal_records') : '' }}" aria-labelledby="{{ $chartId }}-title">
     <header class="pl-analytics-header pl-holo-header pl-holo-cardhead">
         <div class="pl-analytics-heading">
@@ -62,7 +63,7 @@
         <div class="pl-holo-head-actions">
             <span class="pl-holo-live-badge"><i aria-hidden="true"></i> Live proposal data</span>
             <div class="pl-holo-modebar" role="tablist" aria-label="Proposal visualization mode">
-                <button type="button" class="pl-holo-mode is-active" data-holo-mode="2d" role="tab" aria-selected="true">2D</button>
+                @if($show2d)<button type="button" class="pl-holo-mode is-active" data-holo-mode="2d" role="tab" aria-selected="true">2D</button>@endif
                 <button type="button" class="pl-holo-mode" data-holo-mode="rings" role="tab" aria-selected="false">3D rings</button>
                 <button type="button" class="pl-holo-mode" data-holo-mode="city" role="tab" aria-selected="false">HoloCity</button>
             </div>
@@ -73,7 +74,7 @@
     <div class="pl-holo-chartbody">
         <div class="pl-holo-views">
             @php $maxStatusCount = max(1, (int) collect($ringItems)->max('count')); @endphp
-            <div class="pl-holo-view pl-holo-viewport pl-holo-2d-viewport" data-holo-view="2d" role="tabpanel" aria-label="2D proposal status breakdown">
+            @if($show2d)<div class="pl-holo-view pl-holo-viewport pl-holo-2d-viewport" data-holo-view="2d" role="tabpanel" aria-label="2D proposal status breakdown">
                 <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">▥ <span>Proposal status chart</span></span><span class="pl-holo-angle">2D view</span></div>
                 <div class="pl-holo-bar-scene">
                     <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $total }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
@@ -89,7 +90,7 @@
                         @endforeach
                     </div>
                 </div>
-            </div>
+            </div>@endif
 
             @foreach(['rings' => ['3D rings proposal status breakdown', 'Holographic radial chart', 'RADIAL / 02'], 'city' => ['HoloCity proposal status breakdown', 'Holographic proposal city', 'HOLOCITY / 01']] as $visualMode => $visualMeta)
                 <div class="pl-holo-view pl-holo-viewport pl-holo-canvas-view" data-holo-view="{{ $visualMode }}" role="tabpanel" aria-label="{{ $visualMeta[0] }}" hidden>

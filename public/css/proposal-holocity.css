@@ -116,6 +116,7 @@
    gets the wide left stage while the live review-stage list stays visible on
    the right. */
 .pl-holocity-card { padding:20px; }
+.pl-holo-3d-shell { margin-top:18px; }
 .pl-holo-cardhead { align-items:center; }
 .pl-holo-head-actions { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
 .pl-holo-head-actions .pl-holo-live-badge { order:3; }

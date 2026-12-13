@@ -34,7 +34,7 @@
             :all-url="route('projects.celp_head_review')" />
         <div class="sd-grid sd-grid--charts">
             <x-analytics.columns title="Monthly project submissions" description="Organization-initiated projects · last 6 months" :data="$projectTrend" :series="[['key'=>'approved','label'=>'Approved','color'=>'#078d70'],['key'=>'pending','label'=>'Pending','color'=>'#c98208'],['key'=>'returned','label'=>'Returned','color'=>'#d94e74']]" :record-url="route('projects.all', ['initiators'=>1])" />
-            <x-analytics.radial title="Projects overview" description="Current institution-wide project statuses" :items="$statusMeta" total-label="Projects" :links="['approved'=>route('projects.all',['status_group'=>'approved']),'pending'=>route('projects.all',['status_group'=>'pending']),'returned'=>route('projects.all',['status_group'=>'returned'])]">
+            <x-analytics.radial title="Projects overview" description="Current institution-wide project statuses" :items="$statusMeta" total-label="Projects" :links="['approved'=>route('projects.all',['status_group'=>'approved']),'pending'=>route('projects.all',['status_group'=>'pending']),'returned'=>route('projects.all',['status_group'=>'returned'])]" holo3d preference-key="celp-head-hologram-{{ auth()->id() }}">
                 <a class="sd-text-link" href="{{ route('projects.all') }}">View all projects <x-ui-icon name="arrow-right" :size="16" /></a>
                 <button type="button" class="sd-button" id="chd-projects-toggle" aria-expanded="false" aria-controls="chd-projects-table">Show status counts</button>
                 <table class="sd-status-table" id="chd-projects-table" hidden>

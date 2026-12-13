@@ -140,7 +140,7 @@
         <div class="csd-chart-grid">
             <x-analytics.columns title="Secretary review decisions" description="Recorded decisions · last 6 months" :data="$reviewTrend" :series="[['key'=>'advanced','label'=>'Endorsed to CELP Coordinator','color'=>'#078d70'],['key'=>'returned','label'=>'Returned to applicants','color'=>'#d94e74']]" unit="decisions" breakdown-label="By decision" mode="grouped" />
 
-            <x-analytics.radial title="Secretary pipeline" description="Current workflow status" :items="$workflowStages" total-label="In workflow" :pipeline="true" :links="['pending'=>route('projects.secretary_review')]" />
+            <x-analytics.radial title="Secretary pipeline" description="Current workflow status" :items="$workflowStages" total-label="In workflow" :pipeline="true" :links="['pending'=>route('projects.secretary_review')]" holo3d preference-key="celp-secretary-hologram-{{ auth()->id() }}" />
         </div>
 
         <div class="csd-main-grid">

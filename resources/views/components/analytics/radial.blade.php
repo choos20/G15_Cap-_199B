@@ -1,4 +1,4 @@
-@props(['title', 'description' => '', 'items', 'totalLabel' => 'Proposals', 'links' => [], 'pipeline' => false, 'holo' => false, 'records' => [], 'preferenceKey' => 'default'])
+@props(['title', 'description' => '', 'items', 'totalLabel' => 'Proposals', 'links' => [], 'pipeline' => false, 'holo' => false, 'holo3d' => false, 'records' => [], 'preferenceKey' => 'default'])
 @if($holo)
     @include('components.analytics.holocity', compact('title', 'description', 'items', 'totalLabel', 'links', 'records', 'preferenceKey'))
 @else
@@ -42,4 +42,9 @@
     @if($total === 0)<p class="pl-chart-empty">No {{ strtolower($totalLabel) }} recorded yet.</p>@else<p class="pl-chart-footnote">Each ring shows its share of {{ $total }} {{ strtolower($totalLabel) }}.</p>@endif
     {{ $slot }}
 </section>
+@endif
+@if($holo3d)
+    <div class="pl-holo-3d-shell">
+        <x-analytics.holocity :title="$title.' · holographic view'" :description="$description" :items="$items" :total-label="$totalLabel" :records="$records" :preference-key="$preferenceKey" :show-2d="false" />
+    </div>
 @endif
