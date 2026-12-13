@@ -58,7 +58,7 @@
         <section class="nr-section" aria-labelledby="nr-activities-title">
             <div class="nr-section__heading">
                 <div><h2 id="nr-activities-title">Completed activities</h2><p>Each completed activity receives its own narrative report.</p></div>
-                <span class="nr-count">{{ $completedCount }} {{ IlluminateSupportStr::plural('activity', $completedCount) }}</span>
+                <span class="nr-count">{{ $completedCount }} {{ \Illuminate\Support\Str::plural('activity', $completedCount) }}</span>
             </div>
 
             @if($activities->isEmpty())
@@ -75,7 +75,7 @@
                         <article class="nr-activity-card">
                             <div class="nr-activity-card__icon"><x-ui-icon name="file" :size="22" /></div>
                             <div class="nr-activity-card__copy">
-                                <span class="nr-activity-card__meta">{{ $activity->event_date?->format('M j, Y') }} · {{ AppSupportAcademicPeriod::termLabel(AppSupportAcademicPeriod::termFor($activity->event_date)) }}</span>
+                                <span class="nr-activity-card__meta">{{ $activity->event_date?->format('M j, Y') }} · {{ \App\Support\AcademicPeriod::termLabel(\App\Support\AcademicPeriod::termFor($activity->event_date)) }}</span>
                                 <h3>{{ $activity->title }}</h3>
                                 <p>{{ $report?->statusLabel() ?? 'Narrative report not started' }}</p>
                             </div>

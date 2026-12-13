@@ -11,7 +11,7 @@
             <div>
                 <span class="nr-eyebrow"><x-ui-icon name="file" :size="16" /> {{ $reviewRole === 'coordinator' ? 'CELP Coordinator review' : 'CELP Secretary review' }}</span>
                 <h1>{{ $report->announcement?->title ?? 'Activity unavailable' }}</h1>
-                <p>{{ $report->initiator?->organization_name ?: ($report->initiator?->name ?? 'Unknown initiator') }} · {{ $report->academic_year }} · {{ AppSupportAcademicPeriod::termLabel($report->term) }}</p>
+                <p>{{ $report->initiator?->organization_name ?: ($report->initiator?->name ?? 'Unknown initiator') }} · {{ $report->academic_year }} · {{ \App\Support\AcademicPeriod::termLabel($report->term) }}</p>
             </div>
             <span class="nr-status nr-status--submitted"><x-ui-icon name="clock" :size="15" /> {{ $report->statusLabel() }}</span>
         </header>

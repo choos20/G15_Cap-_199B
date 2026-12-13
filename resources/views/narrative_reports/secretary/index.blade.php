@@ -37,7 +37,7 @@
                             <tr>
                                 <td><strong>{{ $report->announcement?->title ?? 'Activity unavailable' }}</strong><small>{{ $report->announcement?->event_date?->format('M j, Y') }}</small></td>
                                 <td>{{ $report->initiator?->organization_name ?: ($report->initiator?->name ?? 'Unknown initiator') }}</td>
-                                <td>{{ $report->academic_year }}<small>{{ AppSupportAcademicPeriod::termLabel($report->term) }}</small></td>
+                                <td>{{ $report->academic_year }}<small>{{ \App\Support\AcademicPeriod::termLabel($report->term) }}</small></td>
                                 <td>{{ $report->submitted_at?->diffForHumans() ?? 'Not recorded' }}</td>
                                 <td><a class="nr-button nr-button--primary" href="{{ route($showRoute, $report) }}"><x-ui-icon name="eye" :size="16" /> {{ $showAll ? 'Track' : 'Review' }}</a></td>
                             </tr>
