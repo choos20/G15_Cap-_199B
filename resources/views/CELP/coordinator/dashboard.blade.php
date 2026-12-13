@@ -24,8 +24,7 @@
             title="Awaiting second review" description="Proposals endorsed by the CELP Secretary."
             :all-url="route('projects.coordinator_review')" />
         <div class="sd-grid sd-grid--charts">
-            <x-analytics.columns title="CELP Coordinator review decisions" description="Recorded decisions · last 6 months" :data="$reviewTrend" :series="[['key'=>'advanced','label'=>'Endorsed to CELP Head','color'=>'#078d70'],['key'=>'returned','label'=>'Returned to applicants','color'=>'#d94e74']]" unit="decisions" breakdown-label="By decision" mode="grouped" />
-            <x-analytics.radial title="CELP Coordinator pipeline" description="Current workflow status" :items="$workflowStages" total-label="In workflow" :pipeline="true" :links="['pending'=>route('projects.coordinator_review')]" holo3d :records="$holoRecords" preference-key="celp-coordinator-hologram-{{ auth()->id() }}" />
+            <x-analytics.columns title="CELP Coordinator review decisions" description="Recorded decisions · last 6 months" :data="$reviewTrend" :series="[['key'=>'advanced','label'=>'Endorsed to CELP Head','color'=>'#078d70'],['key'=>'returned','label'=>'Returned to applicants','color'=>'#d94e74']]" unit="decisions" breakdown-label="By decision" mode="grouped" holo3d :holo-items="$workflowStages" :holo-records="$holoRecords" holo-preference-key="celp-coordinator-hologram-{{ auth()->id() }}" />
         </div>
         <div class="sd-grid">
             <section class="sd-panel" aria-labelledby="coordinator-announcements-title">

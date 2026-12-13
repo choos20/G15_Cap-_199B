@@ -1,4 +1,18 @@
-@props(['title', 'description' => '', 'data', 'series', 'unit' => 'proposals', 'breakdownLabel' => 'By status', 'mode' => 'stacked', 'recordUrl' => null])
+@props([
+    'title',
+    'description' => '',
+    'data',
+    'series',
+    'unit' => 'proposals',
+    'breakdownLabel' => 'By status',
+    'mode' => 'stacked',
+    'recordUrl' => null,
+    'holo3d' => false,
+    'holoItems' => [],
+    'holoRecords' => [],
+    'holoPreferenceKey' => 'default',
+    'holoTotalLabel' => 'Proposals',
+])
 @php
     $chartId = 'analytics-'.\Illuminate\Support\Str::uuid();
     $months = collect($data)->values()->map(function ($month, $index) use ($data) {
@@ -10,6 +24,15 @@
     $config = compact('months', 'series', 'unit', 'singularUnit', 'mode', 'recordUrl');
 @endphp
 <x-analytics.assets />
+@if($holo3d)
+<div class="pl-holo-unified" data-holo-unified>
+    <div class="pl-holo-unified-tabs" role="tablist" aria-label="{{ $title }} visualization mode">
+        <button type="button" data-unified-mode="2d" role="tab" aria-selected="true" class="is-active">2D</button>
+        <button type="button" data-unified-mode="rings" role="tab" aria-selected="false">3D rings</button>
+        <button type="button" data-unified-mode="city" role="tab" aria-selected="false">HoloCity</button>
+    </div>
+    <div class="pl-holo-unified-view" data-unified-view="2d">
+@endif
 <section {{ $attributes->class(['pl-analytics', 'pl-columns-card']) }} data-analytics-columns data-analytics-state="loading" aria-busy="true" aria-labelledby="{{ $chartId }}-title">
     <header class="pl-analytics-header">
         <div class="pl-analytics-heading"><span class="pl-analytics-icon" aria-hidden="true"><x-ui-icon name="chart" :size="21" /></span><div><h3 id="{{ $chartId }}-title">{{ $title }}</h3>@if($description)<p>{{ $description }}</p>@endif</div></div>
@@ -37,3 +60,30 @@
     <noscript><p class="pl-chart-empty">Enable JavaScript for interactive charts, or expand the data table above.</p><style>.pl-chart-skeleton{display:none!important}</style></noscript>
     <script type="application/json" data-analytics-config>{!! json_encode($config, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) !!}</script>
 </section>
+@if($holo3d)
+    </div>
+    <div class="pl-holo-unified-view" data-unified-view="3d" hidden>
+        <x-analytics.holocity :title="$title.' · holographic view'" :description="$description" :items="$holoItems" :total-label="$holoTotalLabel" :records="$holoRecords" :preference-key="$holoPreferenceKey" :show-2d="false" />
+    </div>
+</div>
+<script>
+document.querySelectorAll('[data-holo-unified]').forEach(wrapper => {
+    if (wrapper.dataset.holoUnifiedBound === 'true') return;
+    wrapper.dataset.holoUnifiedBound = 'true';
+    const buttons = [...wrapper.querySelectorAll('[data-unified-mode]')];
+    const twoD = wrapper.querySelector('[data-unified-view="2d"]');
+    const threeD = wrapper.querySelector('[data-unified-view="3d"]');
+    const setMode = mode => {
+        buttons.forEach(button => {
+            const active = button.dataset.unifiedMode === mode;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', String(active));
+        });
+        twoD.hidden = mode !== '2d';
+        threeD.hidden = mode === '2d';
+        if (mode !== '2d') threeD.querySelector(`[data-holo-mode="${mode}"]`)?.click();
+    };
+    buttons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.unifiedMode)));
+});
+</script>
+@endif

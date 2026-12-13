@@ -140,9 +140,7 @@
     </div>
 
     <div class="csa-chart-layout">
-        <x-analytics.columns title="CSA compliance decisions" description="Recorded decisions · last 6 months" :data="$reviewTrend" :series="[['key'=>'cleared','label'=>'Cleared by CSA','color'=>'#078d70'],['key'=>'returned','label'=>'Returned to applicants','color'=>'#d94e74']]" unit="decisions" breakdown-label="By decision" mode="grouped" />
-
-        <x-analytics.radial title="Compliance pipeline" description="Current workflow status" :items="$workflowStages" total-label="In workflow" :pipeline="true" :links="['pending'=>route('projects.csa_review')]" holo3d :records="$holoRecords" preference-key="csa-director-hologram-{{ auth()->id() }}" />
+        <x-analytics.columns title="CSA compliance decisions" description="Recorded decisions · last 6 months" :data="$reviewTrend" :series="[['key'=>'cleared','label'=>'Cleared by CSA','color'=>'#078d70'],['key'=>'returned','label'=>'Returned to applicants','color'=>'#d94e74']]" unit="decisions" breakdown-label="By decision" mode="grouped" holo3d :holo-items="$workflowStages" :holo-records="$holoRecords" holo-preference-key="csa-director-hologram-{{ auth()->id() }}" />
     </div>
 
     <div class="csa-layout">
