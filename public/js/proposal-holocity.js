@@ -316,6 +316,22 @@
         function drawOrbit(palette) {
             const context = state.ctx;
             const angle = state.effects ? state.time * .00053 : .8;
+            if (state.mode === 'rings') {
+                stroke(arcPoints(176, 0, Math.PI * 2, -4), '#31545e', .8);
+                if (state.effects) {
+                    glowArc(176, angle, angle + 1.05, -3, palette.accent, 2.2);
+                    const particle = point(176, angle, -3);
+                    context.save();
+                    context.shadowColor = palette.accent;
+                    context.shadowBlur = 14 * state.glow;
+                    context.fillStyle = '#eaffff';
+                    context.beginPath();
+                    context.arc(particle.x, particle.y, 2.1, 0, Math.PI * 2);
+                    context.fill();
+                    context.restore();
+                }
+                return;
+            }
             stroke(arcPoints(176, 0, Math.PI * 2, -4), '#31545e', .8);
             stroke(arcPoints(166, 0, Math.PI * 2, -1), '#37616c', .8);
             if (!state.effects) return;
@@ -818,31 +834,35 @@
         function drawRingEnergyField(ctx, palette) {
             if (!state.effects) return;
             const time = state.time;
-            for (let orbit = 0; orbit < 4; orbit += 1) {
-                const radius = 86 + orbit * 23;
-                const direction = orbit % 2 ? -1 : 1;
-                const angle = time * (.00032 + orbit * .00005) * direction + orbit * 1.4;
-                const length = .28 + orbit * .06;
-                glowArc(radius, angle, angle + length, .8 + orbit * .4, orbit % 2 ? '#d2b8ff' : palette.accent, 1.4 + orbit * .25, .72);
+            const primary = [];
+            const echo = [];
+            const samples = 240;
+            for (let index = 0; index <= samples; index += 1) {
+                const angle = index * Math.PI * 2 / samples;
+                const signal = Math.sin(angle * 7 - time * .0011) * Math.sin(angle * 13 + time * .00072);
+                const detail = Math.sin(angle * 23 - time * .0017) * .22;
+                const amplitude = signal * 23 + detail * 8;
+                const height = Math.max(2, 12 + amplitude);
+                primary.push(point(174, angle, height));
+                echo.push(point(178, angle, Math.max(3, height * .68 + 4)));
             }
-            for (let wave = 0; wave < 2; wave += 1) {
-                const points = [];
-                for (let index = 0; index <= 180; index += 1) {
-                    const angle = index * Math.PI * 2 / 180;
-                    const ripple = Math.sin(angle * (8 + wave * 3) - time * .0012 * (wave ? -1 : 1)) * (5 + wave * 2);
-                    points.push(point(164 + wave * 12 + ripple, angle, 5 + wave * 5));
-                }
-                stroke(points, rgba(wave ? '#bca5ff' : palette.accent, .34), 1.05, 9);
-            }
-            for (let index = 0; index < 18; index += 1) {
-                const angle = time * .00025 * (index % 2 ? -1 : 1) + index * Math.PI * 2 / 18;
-                const particle = point(72 + (index % 4) * 22, angle, 4 + (index % 3) * 8);
+            // One primary audio-spectrum waveform plus a restrained echo.
+            stroke(primary, rgba(palette.accent, .22), 5.4, 16);
+            stroke(primary, rgba(palette.accent, .9), 1.8, 13);
+            stroke(primary, rgba('#eaffff', .82), .55, 0);
+            stroke(echo, rgba(palette.accent, .18), .75, 7);
+            for (let index = 0; index < samples; index += 1) {
+                if (index % 18 !== 0) continue;
+                const angle = index * Math.PI * 2 / samples;
+                const signal = Math.sin(angle * 7 - time * .0011) * Math.sin(angle * 13 + time * .00072);
+                if (signal < .62) continue;
+                const peak = primary[index];
                 ctx.save();
-                ctx.fillStyle = rgba(index % 2 ? '#e8d9ff' : palette.accent, .42 + (index % 3) * .12);
+                ctx.fillStyle = '#efffff';
                 ctx.shadowColor = palette.accent;
-                ctx.shadowBlur = 8 * state.glow;
+                ctx.shadowBlur = 12 * state.glow;
                 ctx.beginPath();
-                ctx.arc(particle.x, particle.y, 1 + (index % 3) * .35, 0, Math.PI * 2);
+                ctx.arc(peak.x, peak.y, 1.5, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
             }
