@@ -1,0 +1,10 @@
+{
+  "appId": "com.projectlink.app",
+  "appName": "ProjectLink",
+  "webDir": "www",
+  "server": {
+    "url": "https://projectlink-k8uxz.ondigitalocean.app",
+    "cleartext": false,
+    "androidScheme": "https"
+  }
+}

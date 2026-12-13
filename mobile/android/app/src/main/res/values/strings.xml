@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ProjectLink</string>
+    <string name="title_activity_main">ProjectLink</string>
+    <string name="package_name">com.projectlink.app</string>
+    <string name="custom_url_scheme">com.projectlink.app</string>
+</resources>
