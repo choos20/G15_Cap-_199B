@@ -112,6 +112,10 @@
         const modeButtons = [...root.querySelectorAll('[data-holo-mode]')];
         const views = new Map([...root.querySelectorAll('[data-holo-view]')].map(view => [view.dataset.holoView, view]));
         const canvases = new Map([...root.querySelectorAll('[data-holo-canvas]')].map(canvas => [canvas.closest('[data-holo-view]')?.dataset.holoView, canvas]));
+        const barView = views.get('2d');
+        const barColumns = [...root.querySelectorAll('[data-holo-view="2d"] .pl-holo-bar-column')];
+        let barsAnimated = false;
+        let barAnimations = [];
         const themeSelect = root.querySelector('[data-holo-theme]');
         const glowInput = root.querySelector('[data-holo-glow]');
         const glowValue = root.querySelector('[data-holo-glow-value]');
@@ -173,6 +177,57 @@
             if (announcement) announcement.textContent = message;
         }
 
+        function cancelBarAnimations() {
+            barAnimations.forEach(animation => animation.cancel?.());
+            barAnimations = [];
+        }
+
+        function animateBars(force = false) {
+            if (!barColumns.length || state.mode !== '2d' || !state.visible) return;
+            if (barsAnimated && !force) return;
+            barsAnimated = true;
+            cancelBarAnimations();
+
+            const shouldAnimate = state.effects && !reducedMotion.matches && typeof Element.prototype.animate === 'function';
+            barColumns.forEach((column, index) => {
+                const bar = column.querySelector('[data-holo-bar-height]');
+                if (!bar) return;
+                const target = clamp(Number(bar.dataset.holoBarHeight) || 0, 0, 100);
+                const labels = [...column.querySelectorAll(':scope > strong, :scope > b, :scope > small')];
+                if (!shouldAnimate) {
+                    bar.style.height = `${target}%`;
+                    labels.forEach(label => { label.style.opacity = '1'; label.style.transform = 'translateY(0)'; });
+                    return;
+                }
+
+                const delay = index * 85;
+                bar.style.height = '0%';
+                labels.forEach(label => { label.style.opacity = '0'; label.style.transform = 'translateY(8px)'; });
+                const barAnimation = bar.animate(
+                    [{ height: '0%' }, { height: `${target}%` }],
+                    { duration: 700, delay, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'forwards' },
+                );
+                barAnimation.onfinish = () => { bar.style.height = `${target}%`; };
+                barAnimations.push(barAnimation);
+                labels.forEach((label, labelIndex) => {
+                    const labelAnimation = label.animate(
+                        [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+                        { duration: 360, delay: delay + 280 + labelIndex * 35, easing: 'ease-out', fill: 'forwards' },
+                    );
+                    labelAnimation.onfinish = () => { label.style.opacity = '1'; label.style.transform = 'translateY(0)'; };
+                    barAnimations.push(labelAnimation);
+                });
+            });
+        }
+
+        function animateBarsWhenVisible() {
+            if (state.mode !== '2d' || !barView || !state.visible) return;
+            const bounds = barView.getBoundingClientRect();
+            if (bounds.bottom > 0 && bounds.top < window.innerHeight) {
+                window.requestAnimationFrame(() => animateBars());
+            }
+        }
+
         function setMode(mode) {
             if (!['2d', 'rings', 'city'].includes(mode)) return;
             state.mode = mode;
@@ -192,6 +247,7 @@
             }
             if (mode === '2d') {
                 stopAnimation();
+                animateBarsWhenVisible();
             } else {
                 state.canvas = canvases.get(mode);
                 state.ctx = state.canvas?.getContext('2d');
@@ -1153,14 +1209,27 @@
             canvases.forEach(canvas => resizeObserver.observe(canvas));
             const visibilityObserver = new IntersectionObserver(entries => {
                 state.visible = entries[0]?.isIntersecting !== false;
-                if (state.visible) startAnimation(); else stopAnimation();
+                if (state.visible) {
+                    startAnimation();
+                    animateBarsWhenVisible();
+                } else stopAnimation();
             }, { threshold: .05 });
             visibilityObserver.observe(root);
             document.addEventListener('visibilitychange', () => {
                 state.visible = !document.hidden;
                 if (state.visible) startAnimation(); else stopAnimation();
             });
-            reducedMotion.addEventListener?.('change', event => { if (event.matches) { state.effects = false; updateControls(); stopAnimation(); draw(); } });
+            reducedMotion.addEventListener?.('change', event => {
+                if (event.matches) {
+                    state.effects = false;
+                    cancelBarAnimations();
+                    barsAnimated = false;
+                    updateControls();
+                    stopAnimation();
+                    draw();
+                    animateBarsWhenVisible();
+                }
+            });
         }
 
         updateControls();

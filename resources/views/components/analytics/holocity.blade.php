@@ -82,7 +82,7 @@
                             @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; $height = $item['count'] > 0 ? max(5, $item['count'] / $maxStatusCount * 100) : 0; @endphp
                             <button type="button" class="pl-holo-bar-column" data-holo-status="{{ $item['key'] }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }} proposals, {{ round($percent) }} percent">
                                 <strong>{{ $item['count'] > 0 ? $item['count'] : '×' }}</strong>
-                                <span class="pl-holo-bar-track"><i style="height:{{ $height }}%;--bar-color:{{ $item['color'] }}"></i></span>
+                                <span class="pl-holo-bar-track"><i data-holo-bar-height="{{ $height }}" style="height:0%;--bar-color:{{ $item['color'] }}"></i></span>
                                 <b>{{ $item['label'] }}</b>
                                 <small>{{ round($percent) }}%</small>
                             </button>
