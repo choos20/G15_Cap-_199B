@@ -412,6 +412,12 @@
                 confirm.setAttribute('aria-busy', 'true');
                 dialog.setAttribute('aria-busy', 'true');
             }
+        } else {
+            // Feature-level confirmations opened with ProjectLinkConfirm.ask()
+            // resolve a promise instead of submitting a form. Without this
+            // branch, Save theme and Save schedule dialogs remain open and
+            // their actions never continue.
+            dismiss(true);
         }
     });
     const cancelPending = () => {
