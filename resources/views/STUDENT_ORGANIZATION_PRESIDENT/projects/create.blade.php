@@ -242,7 +242,9 @@
         /* Compact proposal form: keep the primary submission workflow visible at a glance. */
         .main:has(.upload-page) { min-height:auto; }
         .upload-page { min-height:auto; padding:0 0 12px; }
-        .upload-card { max-width:900px; padding:20px 24px 16px; border-radius:16px; box-shadow:0 8px 28px rgba(15,23,42,.05); }
+        .upload-card { max-width:900px; padding:14px 24px 16px; border-radius:16px; box-shadow:0 8px 28px rgba(15,23,42,.05); }
+        .proposal-form-header { margin-bottom:6px; }
+        .proposal-form-header .pl-back-button { min-height:34px; margin-bottom:0; padding:6px 6px; font-size:.82rem; }
         .upload-card h3 { margin-bottom:5px; font-family:inherit; font-size:1.55rem; letter-spacing:-.025em; color:#102e2a; }
         .upload-card .intro { margin-bottom:14px; font-size:.86rem; line-height:1.5; }
         .upload-field { margin-bottom:14px; }
