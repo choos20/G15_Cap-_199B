@@ -36,6 +36,14 @@ class StudentOrgController extends Controller
             ->pluck('total', 'status')
             ->all();
 
+        // The status breakdown visualization uses the same owner-scoped query
+        // as the dashboard metrics, but keeps each real proposal so a floor in
+        // HoloCity can open the existing tracking page.
+        $proposalRecords = Project::where('created_by', $user->id)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get(['id', 'title', 'status', 'created_at', 'updated_at']);
+
         $projectsAwaitingSecretary = $proposalCounts['submitted'] ?? 0;
         $projectsAwaitingCoordinator = $proposalCounts['endorsed_by_secretary'] ?? 0;
         $projectsAwaitingCelpHead = $proposalCounts['endorsed_by_coordinator'] ?? 0;
@@ -147,6 +155,7 @@ class StudentOrgController extends Controller
             'approvedActivities' => $approvedActivities,
             'workflowStages' => $workflowStages,
             'workflowTotal' => $workflowTotal,
+            'proposalRecords' => $proposalRecords,
             'projectTrend' => $projectTrend,
             'templates' => $templates,
             'latestProject' => $latestProject,

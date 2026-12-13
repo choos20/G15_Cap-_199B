@@ -116,7 +116,7 @@
         <div class="org-chart-layout">
             <x-analytics.columns title="Monthly proposal activity" description="Monitor your organization’s proposal activity" :data="$projectTrend" :series="[['key'=>'approved','label'=>'Approved','color'=>'#078d70'],['key'=>'pending','label'=>'In review','color'=>'#c98208'],['key'=>'returned','label'=>'Returned','color'=>'#d94e74']]" :record-url="route('student_org.proposals')" />
 
-            <x-analytics.radial title="Proposal status breakdown" description="Your organization’s current proposal statuses" :items="$workflowStages" total-label="Proposals" :links="$organizationWorkflowLinks" />
+            <x-analytics.radial title="Proposal status breakdown" description="Your organization’s current proposal statuses" :items="$workflowStages" total-label="Proposals" :links="$organizationWorkflowLinks" holo :records="$proposalRecords" preference-key="proposal-status-breakdown-{{ auth()->id() }}" />
         </div>
 
         <div class="org-content-grid">

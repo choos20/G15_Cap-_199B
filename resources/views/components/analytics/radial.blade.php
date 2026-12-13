@@ -1,4 +1,7 @@
-@props(['title', 'description' => '', 'items', 'totalLabel' => 'Proposals', 'links' => [], 'pipeline' => false])
+@props(['title', 'description' => '', 'items', 'totalLabel' => 'Proposals', 'links' => [], 'pipeline' => false, 'holo' => false, 'records' => [], 'preferenceKey' => 'default'])
+@if($holo)
+    @include('components.analytics.holocity', compact('title', 'description', 'items', 'totalLabel', 'links', 'records', 'preferenceKey'))
+@else
 @php
     $chartId = 'radial-'.\Illuminate\Support\Str::uuid();
     $ringItems = collect($items)->values()->map(fn ($item, $index) => array_merge($item, ['key' => $item['key'] ?? (string) $index, 'color' => $item['color'] ?? $item['fill'] ?? '#087c5b']))->all();
@@ -39,3 +42,4 @@
     @if($total === 0)<p class="pl-chart-empty">No {{ strtolower($totalLabel) }} recorded yet.</p>@else<p class="pl-chart-footnote">Each ring shows its share of {{ $total }} {{ strtolower($totalLabel) }}.</p>@endif
     {{ $slot }}
 </section>
+@endif

@@ -15,10 +15,6 @@
     <link rel="stylesheet" href="@versionedAsset('css/password-policy.css')">
     <link rel="stylesheet" href="@versionedAsset('css/proposal-upload-preview.css')">
     <link rel="stylesheet" href="@versionedAsset('css/rating-stars.css')">
-    @if(auth()->user()?->role !== 'participant')
-        <link rel="stylesheet" href="@versionedAsset('css/holocity-ui.css')">
-        <script src="@versionedAsset('js/holocity-ui.js')" defer></script>
-    @endif
     @if(session()->has('proposal_success'))
         <link rel="stylesheet" href="@versionedAsset('css/proposal-success-modal.css')">
     @endif
@@ -233,7 +229,7 @@
     </style>
     <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
 </head>
-<body data-confirm-submissions @class(['announcement-center-page' => request()->routeIs('announcement_center.*'), 'personal-calendar-page' => request()->routeIs('calendar.index'), 'pl-holocity-shell' => auth()->user()?->role !== 'participant'])>
+<body data-confirm-submissions @class(['announcement-center-page' => request()->routeIs('announcement_center.*'), 'personal-calendar-page' => request()->routeIs('calendar.index')])>
 <div class="app-shell">
     <aside class="sidebar" id="mobile-sidebar">
         <div class="brand">
