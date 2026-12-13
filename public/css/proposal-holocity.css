@@ -157,5 +157,14 @@
 .pl-holo-settings-note { flex-basis:100%; color:#9a6b25; font-size:.68rem; }
 .pl-holocity-card[data-theme="blue"] .pl-holo-legend-panel,.pl-holocity-card[data-theme="violet"] .pl-holo-legend-panel { color:var(--holo-ink); }
 .pl-holocity-card[data-theme="blue"] .pl-holo-stage-row,.pl-holocity-card[data-theme="violet"] .pl-holo-stage-row { color:var(--holo-ink); }
+.pl-holocity-card[data-theme="blue"] .pl-holo-legend-head,.pl-holocity-card[data-theme="violet"] .pl-holo-legend-head { color:var(--holo-muted); border-color:var(--holo-edge); }
+.pl-holocity-card[data-theme="blue"] .pl-holo-stage-row,.pl-holocity-card[data-theme="violet"] .pl-holo-stage-row { border-color:var(--holo-edge); }
+.pl-holocity-card[data-theme="light"] .pl-holo-canvas-view { background:#f7fbf9; color:#173c30; }
+.pl-holocity-card[data-theme="light"] .pl-holo-canvas-view::before { background-image:linear-gradient(#087c5b12 1px,transparent 1px),linear-gradient(90deg,#087c5b12 1px,transparent 1px),radial-gradient(circle at 50% 48%,#d6f2e4,transparent 52%); }
+.pl-holocity-card[data-theme="light"] .pl-holo-viewtop { color:#5c8975; }
+.pl-holocity-card[data-theme="light"] .pl-holo-angle { border-color:#d7e8de; color:#5c8975; background:#fff; }
+.pl-holocity-card[data-theme="light"] .pl-holo-controls { border-color:#d5e6dd; background:#eef7f2; color:#527366; }
+.pl-holocity-card[data-theme="light"] .pl-holo-controls .pl-holo-tool { border-color:#cfe1d7; background:#fff; color:#265c48; }
+.pl-holo-tool:disabled { opacity:.42; cursor:not-allowed; transform:none !important; box-shadow:none !important; }
 @media(max-width:900px) { .pl-holo-chartbody { grid-template-columns:minmax(0,1fr); } .pl-holo-legend-panel { order:2; } .pl-holo-legend-foot { margin-top:15px; } }
 @media(max-width:620px) { .pl-holocity-card { padding:15px; } .pl-holo-cardhead { align-items:flex-start; flex-direction:column; } .pl-holo-head-actions { width:100%; justify-content:space-between; } .pl-holo-live-badge { display:none; } .pl-holo-modebar { flex:1 1 auto; } .pl-holo-mode { padding-inline:9px; } .pl-holo-canvaswrap,.pl-holo-radial-scene,.pl-holo-canvas { min-height:365px; height:365px; } .pl-holo-readout { top:45px; } .pl-holo-effects-button { margin-left:0; } .pl-holo-controls-hint { display:none; } .pl-holo-settings-title { flex-basis:100%; } }

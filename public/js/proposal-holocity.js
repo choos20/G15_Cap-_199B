@@ -50,9 +50,9 @@
 
         const stageScript = root.querySelector('[data-holo-stages]');
         const recordScript = root.querySelector('[data-holo-records]');
-        const stages = safeJson(stageScript?.textContent) || [];
+        const stages = (safeJson(stageScript?.textContent) || []).map((stage, index) => ({ ...stage, index, color: stage.color || fallbackColors[index % fallbackColors.length] }));
         const records = safeJson(recordScript?.textContent) || [];
-        const stageByKey = new Map(stages.map((stage, index) => [stage.key, { ...stage, index, color: stage.color || fallbackColors[index % fallbackColors.length] }]));
+        const stageByKey = new Map(stages.map(stage => [stage.key, stage]));
         const recordsByStage = new Map(stages.map(stage => [stage.key, []]));
         records.forEach(record => {
             if (!recordsByStage.has(record.statusKey)) recordsByStage.set(record.statusKey, []);
@@ -81,10 +81,10 @@
             glow: Number.isFinite(Number(preferences.glow)) ? clamp(Number(preferences.glow), 0, 1) : .75,
             zoom: clamp(Number(preferences.zoom) || 1, .65, 1.7),
             yaw: -.35,
-            pitch: -.18,
+            pitch: .91,
             exploded: false,
             autoRotate: false,
-            selectedStatus: stages.findIndex(stage => stage.count > 0) >= 0 ? stages.findIndex(stage => stage.count > 0) : 0,
+            selectedStatus: Number.isInteger(preferences.selectedStatus) ? clamp(preferences.selectedStatus, -1, stages.length - 1) : -1,
             selectedRecord: null,
             canvas: null,
             ctx: null,
@@ -98,7 +98,15 @@
             pointer: { x: 0, y: 0 },
             hits: [],
             statusHits: [],
+            ringHits: [],
+            labelBoxes: [],
             transfer: transfers[0] ? { ...transfers[0], started: performance.now() } : null,
+            geometry: 1,
+            originY: 0,
+            cityHeights: stages.map(() => 0),
+            towerHeight: 0,
+            towerTarget: 0,
+            visible: true,
         };
 
         const modeButtons = [...root.querySelectorAll('[data-holo-mode]')];
@@ -114,7 +122,7 @@
         const announcement = root.querySelector('[data-holo-announcement]');
 
         function savePreferences() {
-            writeStorage(preferenceKey, JSON.stringify({ mode: state.mode, theme: state.theme, effects: state.effects, glow: state.glow, zoom: state.zoom }));
+            writeStorage(preferenceKey, JSON.stringify({ mode: state.mode, theme: state.theme, effects: state.effects, glow: state.glow, zoom: state.zoom, selectedStatus: state.selectedStatus }));
         }
 
         function theme() { return themes[state.theme] || themes.emerald; }
@@ -136,6 +144,9 @@
             glowInput.value = String(Math.round(state.glow * 100));
             glowValue.textContent = `${Math.round(state.glow * 100)}%`;
             effectsInput.checked = state.effects;
+            root.querySelectorAll('.pl-holo-angle').forEach(angle => {
+                angle.textContent = state.mode === '2d' ? 'Top view' : (Math.round((state.pitch * 180 / Math.PI + 360) % 360) + '° tilt · ' + Math.round(state.zoom * 100) + '%');
+            });
             zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
             root.querySelector('[data-holo-action="explode"]')?.classList.toggle('is-active', state.exploded);
             root.querySelector('[data-holo-action="explode"]')?.setAttribute('aria-pressed', String(state.exploded));
@@ -153,6 +164,8 @@
                 if (spinText) spinText.textContent = state.autoRotate ? 'Stop rotate' : 'Auto rotate';
             }
             root.querySelectorAll('[data-holo-status]').forEach(item => item.classList.toggle('is-active', item.dataset.holoStatus === stages[state.selectedStatus]?.key));
+            const isTwoD = state.mode === '2d';
+            root.querySelectorAll('[data-holo-rotate],[data-holo-zoom],[data-holo-action="autorotate"],[data-holo-action="explode"]').forEach(control => { control.disabled = isTwoD; });
         }
 
         function announce(message) {
@@ -168,6 +181,14 @@
                 button.setAttribute('aria-selected', String(active));
             });
             views.forEach((view, viewMode) => { view.hidden = viewMode !== mode; });
+            updateControls();
+            state.cityHeights = stages.map(() => 0);
+            state.towerHeight = 0;
+            state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 29 : 21) : 0;
+            if (!state.effects || reducedMotion.matches) {
+                state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 29 : 21));
+                state.towerHeight = state.towerTarget;
+            }
             if (mode === '2d') {
                 stopAnimation();
             } else {
@@ -192,27 +213,74 @@
             draw();
         }
 
-        function project(x, y, z) {
-            const yawCos = Math.cos(state.yaw), yawSin = Math.sin(state.yaw);
-            const pitchCos = Math.cos(state.pitch), pitchSin = Math.sin(state.pitch);
-            const rotatedX = x * yawCos - z * yawSin;
-            const rotatedZ = x * yawSin + z * yawCos;
-            const tiltedY = y * pitchCos - rotatedZ * pitchSin;
-            const depth = 1 + (y * pitchSin + rotatedZ * pitchCos) * .035;
-            const unit = Math.min(state.width, state.height) * .16 * state.zoom;
-            return { x: state.width / 2 + rotatedX * unit * depth, y: state.height * .61 - tiltedY * unit * depth, depth };
+        function baseProject(x, y, z = 0) {
+            const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+            const a = x * c - y * s, b = x * s + y * c;
+            const yy = b * Math.cos(state.pitch) - z * Math.sin(state.pitch);
+            const depth = b * Math.sin(state.pitch) + z * Math.cos(state.pitch);
+            const perspective = 680 / (680 - depth);
+            return {
+                x: state.width / 2 + a * perspective * state.geometry,
+                y: state.originY + yy * perspective * state.geometry,
+                depth,
+            };
         }
 
-        function cityPosition(index, count = stages.length) {
-            const radius = count <= 3 ? 1.6 : 2.35;
-            const angle = -Math.PI / 2 + index * (Math.PI * 2 / Math.max(count, 1));
-            return { x: Math.cos(angle) * radius, z: Math.sin(angle) * radius };
+        function project(x, y, z = 0) {
+            const point = baseProject(x, y, z);
+            return {
+                x: state.width / 2 + (point.x - state.width / 2) * state.zoom,
+                y: state.originY + (point.y - state.originY) * state.zoom,
+                depth: point.depth,
+            };
         }
 
-        function buildingSize(count, exploded = state.exploded) {
-            const floorHeight = Math.max(.055, Math.min(.24, 2.25 / Math.max(count, 1)));
-            const gap = exploded ? Math.min(.085, floorHeight * .65) : .018;
-            return { floorHeight, gap, total: count * (floorHeight + gap) };
+        function point(radius, angle, z = 0) {
+            return project(radius * Math.cos(angle), radius * Math.sin(angle), z);
+        }
+
+        function arcPoints(radius, start, end, z = 0) {
+            const steps = Math.max(2, Math.ceil(Math.abs(end - start) * 30));
+            return Array.from({ length: steps + 1 }, (_, index) => point(radius, start + (end - start) * index / steps, z));
+        }
+
+        function stroke(points, color, width = 1, glow = 0) {
+            if (points.length < 2) return;
+            const context = state.ctx;
+            if (!context) return;
+            const drawPath = () => {
+                context.beginPath();
+                context.moveTo(points[0].x, points[0].y);
+                points.slice(1).forEach(point => context.lineTo(point.x, point.y));
+                context.strokeStyle = color;
+                context.lineWidth = width;
+                context.stroke();
+            };
+            context.save();
+            context.lineCap = 'round';
+            context.lineJoin = 'round';
+            if (glow && state.effects) {
+                context.shadowColor = color;
+                context.shadowBlur = glow * state.glow;
+                drawPath();
+            }
+            context.shadowBlur = 0;
+            drawPath();
+            context.restore();
+        }
+
+        function glowArc(radius, start, end, z, color, width, alpha = 1) {
+            const points = arcPoints(radius, start, end, z);
+            stroke(points, rgba(color, .24 * alpha), width + 5 * state.geometry, 18);
+            stroke(points, rgba(color, .96 * alpha), width, 13);
+            stroke(points, rgba('#e8ffff', .56 * alpha), Math.max(.7, width * .22), 0);
+            return points;
+        }
+
+        function cityPosition(index) {
+            const order = [3, 1, 2, 0, 4, 5];
+            const angle = -Math.PI / 2 + order[index] * Math.PI * 2 / 6;
+            return { x: 103 * Math.cos(angle), y: 103 * Math.sin(angle) };
         }
 
         function polygon(ctx, points, fill, stroke = null, width = 1) {
@@ -234,17 +302,34 @@
             glow.addColorStop(1, rgba(palette.background, 0));
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, width, height);
-            if (!state.effects) return;
             ctx.save();
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = rgba(palette.grid, .08 + state.glow * .08);
-            for (let i = -6; i <= 6; i += 1) {
-                const a = project(-4, 0, i * .5), b = project(4, 0, i * .5);
-                const c = project(i * .5, 0, -3), d = project(i * .5, 0, 3);
-                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+            for (let i = -160; i <= 160; i += 20) {
+                stroke([project(-174, i, -14), project(174, i, -14)], rgba(palette.grid, .1), .7);
+                stroke([project(i, -174, -14), project(i, 174, -14)], rgba(palette.grid, .1), .7);
             }
+            stroke([project(-174, -174, -14), project(174, -174, -14), project(174, 174, -14), project(-174, 174, -14)], rgba(palette.grid, .65), .8);
             ctx.restore();
+        }
+
+        function drawOrbit(palette) {
+            const context = state.ctx;
+            const angle = state.effects ? state.time * .00053 : .8;
+            stroke(arcPoints(176, 0, Math.PI * 2, -4), '#31545e', .8);
+            stroke(arcPoints(166, 0, Math.PI * 2, -1), '#37616c', .8);
+            if (!state.effects) return;
+            glowArc(176, angle, angle + .98, -4, palette.accent, 2.1);
+            glowArc(169, -angle + 2, -angle + 3, 0, state.theme === 'violet' ? '#72baff' : '#bca5ff', 1.6);
+            for (let index = 0; index < 3; index += 1) {
+                const particle = point(176, angle - index * .28, -4);
+                context.save();
+                context.shadowColor = palette.accent;
+                context.shadowBlur = 14 * state.glow;
+                context.fillStyle = '#adfff3';
+                context.beginPath();
+                context.arc(particle.x, particle.y, 2 - index * .3, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+            }
         }
 
         function drawParticles(ctx, palette) {
@@ -252,16 +337,13 @@
             const count = Math.min(34, 16 + stages.length * 3);
             for (let i = 0; i < count; i += 1) {
                 const phase = state.time * .00025 + i * 1.93;
-                const x = Math.sin(phase * .8 + i) * 3.5;
-                const z = Math.cos(phase * .62 + i * .7) * 2.7;
-                const y = .25 + (Math.sin(phase * 1.3 + i * .2) + 1) * .55;
-                const point = project(x, y, z);
-                const radius = 1.1 + (i % 3) * .5;
+                const radius = 120 + (i % 5) * 15;
+                const particle = point(radius, phase * (.55 + i * .01), 3 + (Math.sin(phase * 1.3 + i * .2) + 1) * 18);
                 ctx.beginPath();
                 ctx.fillStyle = rgba(palette.accent, .18 + state.glow * .45);
                 ctx.shadowBlur = 9 + state.glow * 12;
                 ctx.shadowColor = palette.accent;
-                ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+                ctx.arc(particle.x, particle.y, 1.1 + (i % 3) * .5, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.shadowBlur = 0;
             }
@@ -286,52 +368,85 @@
         }
 
         function drawFloor(ctx, palette, stage, x, z, floorIndex, record, size, hitTarget) {
-            const width = .56, depth = .5;
-            const y0 = floorIndex * (size.floorHeight + size.gap);
-            const y1 = y0 + size.floorHeight;
-            const front = [project(x - width / 2, y1, z - depth / 2), project(x + width / 2, y1, z - depth / 2), project(x + width / 2, y0, z - depth / 2), project(x - width / 2, y0, z - depth / 2)];
-            const right = [front[1], project(x + width / 2, y1, z + depth / 2), project(x + width / 2, y0, z + depth / 2), front[2]];
-            const top = [front[0], front[1], right[1], project(x - width / 2, y1, z + depth / 2)];
+            const width = 42, depth = 42;
+            const y0 = floorIndex * size.step;
+            const y1 = y0 + Math.min(size.floorHeight, size.height - floorIndex * size.step);
+            if (y1 <= y0) return;
+            const front = [project(x - width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y1), project(x - width / 2, z - depth / 2, y1)];
+            const right = [front[1], project(x + width / 2, z + depth / 2, y0), project(x + width / 2, z + depth / 2, y1), front[2]];
+            const top = [front[3], front[2], right[2], project(x - width / 2, z + depth / 2, y1)];
             const color = stageColor(stage);
             const selected = state.selectedRecord && Number(state.selectedRecord.id) === Number(record?.id);
-            polygon(ctx, right, shade(color, -.28), rgba(color, .9), selected ? 2 : 1);
-            polygon(ctx, front, selected ? shade(color, .2) : shade(color, -.08), rgba(color, .85), selected ? 2 : 1);
-            polygon(ctx, top, shade(color, .22), rgba(color, .9), 1);
+            const lightTheme = state.theme === 'light';
+            polygon(ctx, right, rgba(lightTheme ? '#e7f4ef' : '#102935', .52), rgba(color, .82), selected ? 1.7 : .85);
+            polygon(ctx, front, rgba(color, selected ? .9 : .42), rgba(color, selected ? 1 : .82), selected ? 1.7 : .85);
+            polygon(ctx, top, rgba(color, .68), rgba('#d9fff8', .92), 1);
             if (state.effects) {
                 ctx.save();
-                ctx.shadowBlur = selected ? 20 + state.glow * 20 : 7 + state.glow * 9;
+                ctx.shadowBlur = (selected ? 17 : 8 + 3 * Math.sin(state.time * .002 + floorIndex * .7)) * state.glow;
                 ctx.shadowColor = color;
-                ctx.strokeStyle = rgba(color, selected ? .9 : .45);
-                ctx.lineWidth = selected ? 2 : 1;
-                polygon(ctx, front, null, ctx.strokeStyle, ctx.lineWidth);
+                polygon(ctx, front, null, rgba(color, .85), selected ? 1.7 : .9);
                 ctx.restore();
             }
-            if (selected) polygon(ctx, [...front].reverse(), rgba('#ffffff', .1), null);
+            for (let column = 0; column < 3; column += 1) {
+                const fraction = .13 + column * .26;
+                const a = project(x - width / 2 + width * fraction, z - depth / 2 - .5, y0 + 4);
+                const b = project(x - width / 2 + width * (fraction + .12), z - depth / 2 - .5, y0 + 4);
+                const c = project(x - width / 2 + width * (fraction + .12), z - depth / 2 - .5, Math.max(y0 + 5, y1 - 3));
+                const d = project(x - width / 2 + width * fraction, z - depth / 2 - .5, Math.max(y0 + 5, y1 - 3));
+                polygon(ctx, [a, b, c, d], rgba(lightTheme ? '#ffffff' : '#d8fff9', selected ? .96 : state.effects ? .72 + .15 * Math.sin(state.time * .002 + floorIndex) : .65), null);
+            }
+            stroke([project(x - width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y0)], rgba(color, .78), .8, selected ? 10 : 4);
             if (record) hitTarget.push({ polygon: [...front, ...right.slice(1)], record, stage });
         }
 
         function drawBuilding(ctx, palette, stage, x, z, options = {}) {
             const stageRecords = recordsByStage.get(stage.key) || [];
             const count = stageRecords.length;
-            const size = buildingSize(count || 1, state.exploded);
+            const size = { step: state.exploded ? 29 : 21, floorHeight: 19, height: options.height ?? count * (state.exploded ? 29 : 21) };
             const floorHits = [];
             if (count) {
                 stageRecords.forEach((record, index) => drawFloor(ctx, palette, stage, x, z, index, record, size, floorHits));
             } else {
-                const base = [project(x - .4, 0, z - .35), project(x + .4, 0, z - .35), project(x + .4, 0, z + .35), project(x - .4, 0, z + .35)];
+                const base = [project(x - 27, z - 27, 0), project(x + 27, z - 27, 0), project(x + 27, z + 27, 0), project(x - 27, z + 27, 0)];
                 polygon(ctx, base, rgba(stageColor(stage), .25), rgba(stageColor(stage), .8), 1);
             }
             state.hits.push(...floorHits);
-            const top = project(x, Math.max(size.total, .18) + .15, z);
+            const platform = Array.from({ length: 61 }, (_, index) => {
+                const angle = index * Math.PI * 2 / 60;
+                return project(x + 32 * Math.cos(angle), z + 32 * Math.sin(angle), -2);
+            });
+            stroke(platform, rgba(stageColor(stage), options.selected ? .95 : .54), options.selected ? 2.2 : 1.25, options.selected ? 15 : 7);
+            if (state.effects) {
+                const pulse = .85 + .15 * Math.sin(state.time * .002 + stage.index);
+                stroke(platform, rgba('#eaffff', .18 * pulse), .7, 6);
+                for (const [dx, dy] of [[-21, -21], [21, -21], [21, 21], [-21, 21]]) {
+                    stroke([project(x + dx, z + dy, 0), project(x + dx, z + dy, Math.max(8, size.height))], rgba(stageColor(stage), .32), 1, 8);
+                }
+            }
+            const top = project(x, z, Math.max(size.height, 12) + 12);
             ctx.save();
             ctx.font = '700 11px system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.fillStyle = palette.ink;
             ctx.shadowBlur = state.effects ? 7 + state.glow * 8 : 0;
             ctx.shadowColor = stageColor(stage);
+            const labelText = stage.label + ' · ' + number.format(stage.count);
+            const labelWidth = ctx.measureText(labelText).width + 16;
+            const labelX = clamp(top.x, labelWidth / 2 + 5, state.width - labelWidth / 2 - 5);
+            const labelY = clamp(top.y - 4, 50, state.height - 30);
+            ctx.fillStyle = state.theme === 'light' ? '#f8fffc' : '#0a202c';
+            ctx.strokeStyle = stageColor(stage);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(labelX - labelWidth / 2, labelY - 10, labelWidth, 20, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = palette.ink;
+            ctx.textAlign = 'center';
             ctx.fillText(`${stage.label} · ${number.format(stage.count)}`, top.x, top.y - 4);
             ctx.restore();
-            const hitBase = [project(x - .52, 0, z - .48), project(x + .52, 0, z - .48), project(x + .52, Math.max(size.total, .18), z + .48), project(x - .52, Math.max(size.total, .18), z + .48)];
+            const hitBase = [project(x - 31, z - 31, 0), project(x + 31, z - 31, 0), project(x + 31, z + 31, Math.max(size.height, 8)), project(x - 31, z + 31, Math.max(size.height, 8))];
             state.statusHits.push({ polygon: hitBase, stage });
             if (options.selected) {
                 ctx.save();
@@ -339,7 +454,7 @@
                 ctx.lineWidth = 2;
                 ctx.shadowBlur = 15 + state.glow * 15;
                 ctx.shadowColor = stageColor(stage);
-                const platform = [project(x - .75, -.02, z - .62), project(x + .75, -.02, z - .62), project(x + .75, -.02, z + .62), project(x - .75, -.02, z + .62)];
+                const platform = [project(x - 34, z - 34, -2), project(x + 34, z - 34, -2), project(x + 34, z + 34, -2), project(x - 34, z + 34, -2)];
                 polygon(ctx, platform, rgba(stageColor(stage), .08), ctx.strokeStyle, 2);
                 ctx.restore();
             }
@@ -355,8 +470,10 @@
             const fromStage = stageByKey.get(fromKey), toStage = stageByKey.get(toKey);
             if (!fromStage || !toStage) return;
             const fromIndex = fromStage.index, toIndex = toStage.index;
-            const from = state.mode === 'city' ? project(cityPosition(fromIndex).x, 1.05, cityPosition(fromIndex).z) : ringAnchor(fromIndex);
-            const to = state.mode === 'city' ? project(cityPosition(toIndex).x, 1.05, cityPosition(toIndex).z) : ringAnchor(toIndex);
+            const fromPosition = cityPosition(fromIndex);
+            const toPosition = cityPosition(toIndex);
+            const from = state.mode === 'city' ? project(fromPosition.x, fromPosition.y, 25) : ringAnchor(fromIndex);
+            const to = state.mode === 'city' ? project(toPosition.x, toPosition.y, 25) : ringAnchor(toIndex);
             const bend = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 55 };
             const point = quadratic(from, bend, to, progress);
             ctx.save();
@@ -379,10 +496,9 @@
         }
 
         function ringAnchor(index) {
-            const cx = state.width / 2, cy = state.height * .62;
-            const radius = Math.min(state.width, state.height) * (.16 + index * .045);
-            const angle = -Math.PI / 2 + index * (Math.PI * 2 / Math.max(stages.length, 1));
-            return { x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius * .34 };
+            const radius = 151 - index * 17;
+            const angle = -Math.PI / 2 + index * Math.PI * 2 / Math.max(stages.length, 1);
+            return point(radius, angle, 0);
         }
 
         function drawRings(ctx, palette) {
@@ -457,21 +573,146 @@
             ctx.restore();
         }
 
+        function fitScene(mode) {
+            state.geometry = 1;
+            state.originY = 0;
+            const savedZoom = state.zoom;
+            state.zoom = 1;
+            const bounds = [];
+            if (mode === 'city') {
+                for (let index = 0; index < 60; index += 1) {
+                    const angle = index * Math.PI * 2 / 60;
+                    bounds.push(point(185, angle, -14), point(172, angle, 23));
+                }
+                stages.forEach((stage, index) => {
+                    const position = cityPosition(index);
+                    const height = Math.max(0, (recordsByStage.get(stage.key) || []).length) * (state.exploded ? 29 : 21) + 12;
+                    for (const dx of [-31, 31]) for (const dy of [-31, 31]) {
+                        bounds.push(project(position.x + dx, position.y + dy, 0), project(position.x + dx, position.y + dy, height));
+                    }
+                });
+            } else {
+                for (let index = 0; index < 72; index += 1) {
+                    const angle = index * Math.PI * 2 / 72;
+                    bounds.push(point(179, angle, -14), point(165, angle, 30));
+                }
+                const selectedStage = stages[state.selectedStatus];
+                const selectedCount = selectedStage ? (recordsByStage.get(selectedStage.key) || []).length : 0;
+                for (const dx of [-31, 31]) for (const dy of [-31, 31]) {
+                    bounds.push(project(dx, dy, 0), project(dx, dy, Math.max(selectedCount * 21, 12)));
+                }
+            }
+            const minY = Math.min(...bounds.map(item => item.y));
+            const maxY = Math.max(...bounds.map(item => item.y));
+            const side = Math.max(...bounds.map(item => Math.abs(item.x - state.width / 2)));
+            state.geometry = clamp(Math.min((state.height - 111) / (maxY - minY || 1), (state.width - 52) / (2 * side || 1), 1.36), .35, 1.36);
+            state.originY = (state.height + 46) / 2 - (minY + maxY) * state.geometry / 2;
+            state.zoom = savedZoom;
+        }
+
+        function drawRingsPrototype(ctx, palette) {
+            fitScene('rings');
+            drawGround(ctx, palette);
+            drawOrbit(palette);
+            state.hits = [];
+            state.statusHits = [];
+            state.ringHits = [];
+            state.labelBoxes = [];
+            const total = stages.reduce((sum, stage) => sum + Number(stage.count || 0), 0);
+            const active = state.selectedStatus >= 0 ? state.selectedStatus : -1;
+            stages.forEach((stage, index) => {
+                const radius = 151 - index * 17;
+                const start = -Math.PI / 2;
+                const end = start + (total ? Math.PI * 2 * stage.count / total : 0);
+                const alpha = active < 0 || active === index ? 1 : .39;
+                const track = arcPoints(radius, 0, Math.PI * 2, 0);
+                stroke(arcPoints(radius, 0, Math.PI * 2, -4), 'rgba(0,7,15,.78)', 9 * state.geometry + 2);
+                stroke(track, state.theme === 'light' ? 'rgba(47,91,80,.22)' : 'rgba(122,179,190,.2)', 7 * state.geometry);
+                state.ringHits.push({ points: track, width: Math.max(10, 7 * state.geometry + 8), stage });
+                if (stage.count) {
+                    const pulse = state.effects ? .88 + .12 * Math.sin(state.time * .002 + index * .8) : 1;
+                    glowArc(radius, start, end, 0, state.theme === 'light' ? stage.color : paletteForStage(stage), 7 * state.geometry, alpha * pulse);
+                    if (state.effects) {
+                        const moving = (state.time * .0002 + index * .18) % 1;
+                        const position = start + (end - start) * moving;
+                        glowArc(radius, Math.max(start, position - .16), Math.min(end, position + .1), .4, '#e9ffff', Math.max(1, 3 * state.geometry), alpha);
+                    }
+                }
+            });
+            const selected = stages[state.selectedStatus];
+            if (selected) drawBuilding(ctx, palette, selected, 0, 0, { selected: true, height: state.towerHeight });
+            drawParticles(ctx, palette);
+            drawTransfer(ctx, palette);
+        }
+
+        function paletteForStage(stage) {
+            return stage.neon || stage.color || paletteForTheme().accent;
+        }
+
+        function paletteForTheme() {
+            return themes[state.theme] || themes.emerald;
+        }
+
+        function drawCityPrototype(ctx, palette) {
+            fitScene('city');
+            drawGround(ctx, palette);
+            drawOrbit(palette);
+            state.statusHits = [];
+            state.hits = [];
+            state.ringHits = [];
+            state.labelBoxes = [];
+            stages.forEach((stage, index) => {
+                const position = cityPosition(index);
+                const active = state.selectedStatus < 0 || state.selectedStatus === index;
+                const color = paletteForStage(stage);
+                stroke([project(position.x, position.y, -4), project(0, 0, -4)], rgba(palette.accent, .22), 1);
+                stroke(arcPoints(32, 0, Math.PI * 2, -2).map(item => ({ x: item.x + project(position.x, position.y, -2).x - state.width / 2, y: item.y + project(position.x, position.y, -2).y - state.originY })), rgba(color, active ? .6 : .25), 1.8, 10);
+                drawBuilding(ctx, palette, stage, position.x, position.y, { selected: state.selectedStatus === index, height: state.cityHeights[index] });
+            });
+            if (state.effects) {
+                const wave = (state.time * .00015) % 1;
+                ctx.save();
+                ctx.strokeStyle = rgba(palette.accent, (.34 - wave * .3) * state.glow);
+                ctx.lineWidth = 1.5;
+                const center = project(0, 0, -2);
+                ctx.beginPath();
+                ctx.arc(center.x, center.y, Math.min(state.width, state.height) * (.1 + wave * .55), 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            drawParticles(ctx, palette);
+            drawTransfer(ctx, palette);
+        }
+
         function draw() {
             if (!state.ctx || !state.canvas || state.mode === '2d') return;
             const ctx = state.ctx;
             ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
             ctx.clearRect(0, 0, state.width, state.height);
             const palette = theme();
-            if (state.mode === 'rings') drawRings(ctx, palette); else drawCity(ctx, palette);
+            if (state.mode === 'rings') drawRingsPrototype(ctx, palette); else drawCityPrototype(ctx, palette);
         }
 
         function startAnimation() {
             stopAnimation();
-            if (!state.effects || state.mode === '2d') { draw(); return; }
+            if (!state.visible || !state.effects || state.mode === '2d') { draw(); return; }
             const tick = time => {
                 state.time = time;
                 if (state.autoRotate) state.yaw += .0022;
+                if (state.mode === 'city') {
+                    stages.forEach((stage, index) => {
+                        const target = Number(stage.count || 0) * (state.exploded ? 29 : 21);
+                        const current = state.cityHeights[index] || 0;
+                        state.cityHeights[index] = (!state.effects || reducedMotion.matches || Math.abs(current - target) < .3)
+                            ? target
+                            : current + (target - current) * .12;
+                    });
+                } else if (state.mode === 'rings') {
+                    const current = state.towerHeight || 0;
+                    state.towerHeight = (!state.effects || reducedMotion.matches || Math.abs(current - state.towerTarget) < .3)
+                        ? state.towerTarget
+                        : current + (state.towerTarget - current) * .14;
+                }
                 draw();
                 state.animationFrame = requestAnimationFrame(tick);
             };
@@ -492,10 +733,11 @@
             root.querySelector('[data-holo-inspector-kicker]').textContent = `${stage.label} · proposal inspection`;
             inspectorBody.replaceChildren();
             const title = document.createElement('strong'); title.textContent = record.title;
+            const submitted = document.createElement('span'); submitted.textContent = record.createdAt ? 'Submitted ' + new Date(record.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Submission date unavailable';
             const meta = document.createElement('span'); meta.textContent = `${record.reference} · ${record.statusLabel}`;
             const date = document.createElement('span'); date.textContent = record.updatedAt ? `Updated ${new Date(record.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'No update date';
             const link = document.createElement('a'); link.href = record.url; link.textContent = 'Track proposal';
-            inspectorBody.append(title, meta, date, link);
+            inspectorBody.append(title, meta, submitted, date, link);
             inspector.hidden = false;
             announce(`${record.title} selected. ${record.statusLabel}.`);
             draw();
@@ -504,6 +746,8 @@
         function selectStage(stage) {
             if (!stage) return;
             state.selectedStatus = stage.index;
+            state.towerTarget = Number(stage.count || 0) * (state.exploded ? 29 : 21);
+            if (!state.effects || reducedMotion.matches) state.towerHeight = state.towerTarget;
             state.selectedRecord = null;
             if (inspector) inspector.hidden = true;
             root.querySelectorAll('[data-holo-status]').forEach(item => item.classList.toggle('is-active', item.dataset.holoStatus === stage.key));
@@ -522,14 +766,16 @@
         function hitTest(point) {
             for (let i = state.hits.length - 1; i >= 0; i -= 1) if (pointInPolygon(point, state.hits[i].polygon)) return state.hits[i];
             if (state.mode === 'rings') {
-                const center = { x: state.width / 2, y: state.height * .62 };
-                const dx = point.x - center.x, dy = (point.y - center.y) / .34;
-                const distance = Math.hypot(dx, dy);
-                let best = null, difference = Infinity;
-                stages.forEach((stage, index) => {
-                    const radius = Math.min(state.width, state.height) * (.16 + index * .045);
-                    const delta = Math.abs(distance - radius);
-                    if (delta < difference && delta < 20) { difference = delta; best = { stage }; }
+                let best = null;
+                let closest = Infinity;
+                state.ringHits.forEach(ring => {
+                    for (let index = 1; index < ring.points.length; index += 1) {
+                        const a = ring.points[index - 1], b = ring.points[index];
+                        const dx = b.x - a.x, dy = b.y - a.y;
+                        const factor = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+                        const distance = Math.hypot(point.x - (a.x + factor * dx), point.y - (a.y + factor * dy));
+                        if (distance < ring.width / 2 && distance < closest) { closest = distance; best = { stage: ring.stage }; }
+                    }
                 });
                 return best;
             }
@@ -548,8 +794,8 @@
             const next = pointerPoint(event);
             const dx = next.x - state.pointer.x, dy = next.y - state.pointer.y;
             if (Math.abs(dx) + Math.abs(dy) > 2) state.moved = true;
-            state.yaw += dx * .009; state.pitch = clamp(state.pitch + dy * .006, -.95, .85);
-            state.pointer = next; draw();
+            state.yaw += dx * .009; state.pitch = clamp(state.pitch + dy * .006, -.75, 1.35);
+            state.pointer = next; updateControls(); draw();
         }
         function onPointerUp(event) {
             if (!state.canvas) return;
@@ -566,9 +812,9 @@
             const amount = .18;
             if (direction === 'left') state.yaw -= amount;
             if (direction === 'right') state.yaw += amount;
-            if (direction === 'up') state.pitch = clamp(state.pitch - amount, -.95, .85);
-            if (direction === 'down') state.pitch = clamp(state.pitch + amount, -.95, .85);
-            draw();
+            if (direction === 'up') state.pitch = clamp(state.pitch - amount, -.75, 1.35);
+            if (direction === 'down') state.pitch = clamp(state.pitch + amount, -.75, 1.35);
+            updateControls(); draw();
         }
 
         function changeZoom(direction) {
@@ -603,12 +849,24 @@
             effectsInput.addEventListener('change', () => { state.effects = effectsInput.checked && !reducedMotion.matches; updateControls(); savePreferences(); startAnimation(); });
             root.querySelectorAll('[data-holo-rotate]').forEach(button => button.addEventListener('click', () => rotate(button.dataset.holoRotate)));
             root.querySelectorAll('[data-holo-zoom]').forEach(button => button.addEventListener('click', () => changeZoom(button.dataset.holoZoom)));
-            root.querySelector('[data-holo-action="explode"]')?.addEventListener('click', () => { state.exploded = !state.exploded; updateControls(); draw(); announce(state.exploded ? 'Proposal floors separated for inspection.' : 'Proposal floors returned to the tower.'); });
+            root.querySelector('[data-holo-action="explode"]')?.addEventListener('click', () => {
+                state.exploded = !state.exploded;
+                state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 29 : 21) : 0;
+                if (!state.effects || reducedMotion.matches) {
+                    state.towerHeight = state.towerTarget;
+                    state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 29 : 21));
+                }
+                updateControls(); savePreferences(); draw();
+                announce(state.exploded ? 'Proposal floors separated for inspection.' : 'Proposal floors returned to the tower.');
+            });
             root.querySelector('[data-holo-action="fullscreen"]')?.addEventListener('click', toggleFullscreen);
             root.querySelector('[data-holo-action="export"]')?.addEventListener('click', exportPng);
             root.querySelector('[data-holo-clear]')?.addEventListener('click', () => { state.selectedRecord = null; inspector.hidden = true; draw(); });
             root.querySelector('[data-holo-action="reset"]')?.addEventListener('click', () => {
-                state.yaw = -.35; state.pitch = -.18; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedRecord = null;
+                state.yaw = -.32; state.pitch = .91; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedStatus = -1; state.selectedRecord = null; state.towerTarget = 0; state.towerHeight = 0; state.cityHeights = stages.map(() => 0);
+                root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode('Explore your proposal city'));
+                root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode('Each building represents a review stage. Click a building or its status to explore.'));
+                root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a status to explore.'));
                 inspector.hidden = true; updateControls(); savePreferences(); resizeCanvas(); announce('Visualization view reset.');
             });
             root.querySelector('[data-holo-action="autorotate"]')?.addEventListener('click', () => { state.autoRotate = !state.autoRotate; updateControls(); startAnimation(); announce(state.autoRotate ? 'Automatic rotation started.' : 'Automatic rotation stopped.'); });
@@ -631,6 +889,15 @@
             });
             const resizeObserver = new ResizeObserver(() => resizeCanvas());
             canvases.forEach(canvas => resizeObserver.observe(canvas));
+            const visibilityObserver = new IntersectionObserver(entries => {
+                state.visible = entries[0]?.isIntersecting !== false;
+                if (state.visible) startAnimation(); else stopAnimation();
+            }, { threshold: .05 });
+            visibilityObserver.observe(root);
+            document.addEventListener('visibilitychange', () => {
+                state.visible = !document.hidden;
+                if (state.visible) startAnimation(); else stopAnimation();
+            });
             reducedMotion.addEventListener?.('change', event => { if (event.matches) { state.effects = false; updateControls(); stopAnimation(); draw(); } });
         }
 
