@@ -28,7 +28,7 @@
         <span class="ph-holojourney-period">{{ collect($payload['months'])->first()['label'] ?? 'Last' }} – {{ collect($payload['months'])->last()['label'] ?? '6 months' }} {{ now()->year }}</span>
     </div>
 
-    <div class="stage" id="stage">
+    <div class="stage ph-holo-stage" id="stage">
         <div class="stagetop"><span><i class="liveDot"></i><span id="viewtitle">HOLOJOURNEY</span></span><span id="angle">EMERALD HOLOGRAM</span></div>
         <div class="canvaswrap"><canvas aria-label="Interactive participation visualization" id="scene" tabindex="0"></canvas><div class="scenelegend" id="sceneLegend"><span><i></i> Verified attendance</span><button id="beaconLegend" type="button"><i></i> Upcoming</button></div></div>
         <div class="toolbar"><div class="controls"><button aria-pressed="false" id="rotate" type="button">▷ Rotate</button><button aria-pressed="true" id="effects" type="button">✧ Effects on</button><button aria-label="Zoom out" id="minus" type="button">−</button><button aria-label="Zoom in" id="plus" type="button">+</button><button aria-pressed="false" id="explode" type="button">▤ Floors</button><button id="reset" type="button">↺ Reset</button><button id="full" type="button">⛶ Expand</button><button id="export" title="Export current chart as PNG" type="button">↓ PNG</button></div><span class="hint" id="hint">Drag to orbit · click to explore</span></div>
