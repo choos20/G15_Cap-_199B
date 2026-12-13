@@ -81,6 +81,7 @@
 
             <x-participant.holojourney :payload="$holoJourney" />
 
+            <div class="ph-lower-panels">
             <section class="ph-panel" aria-labelledby="ph-updates-title">
                 <div class="ph-panel-heading"><h3 id="ph-updates-title">Recent updates</h3><a class="ph-link" href="{{ route('notifications.index') }}">View all <x-ui-icon name="arrow-right" :size="16" /></a></div>
                 @if($dashboardNotifications->isEmpty())
@@ -106,8 +107,6 @@
                 @endif
             </section>
 
-        </div>
-
         <section class="ph-panel ph-opportunities-panel {{ $feedPreview->isEmpty() ? 'is-empty' : '' }}" aria-labelledby="ph-opportunities-title">
             <div class="ph-panel-heading"><h3 id="ph-opportunities-title">Open opportunities</h3><a class="ph-link" href="{{ route('participant.activities') }}">Browse all <x-ui-icon name="arrow-right" :size="16" /></a></div>
             @if($feedPreview->isEmpty())
@@ -120,6 +119,7 @@
                 </ul>
             @endif
         </section>
+            </div>
 
     </div>
 @endsection
