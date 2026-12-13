@@ -51,98 +51,113 @@
 
 <section class="pl-analytics pl-radial-card pl-holocity-card" data-analytics-radial data-proposal-holocity
     data-preference-key="{{ $preferenceKey }}" aria-labelledby="{{ $chartId }}-title">
-    <header class="pl-analytics-header pl-holo-header">
+    <header class="pl-analytics-header pl-holo-header pl-holo-cardhead">
         <div class="pl-analytics-heading">
             <span class="pl-analytics-icon" aria-hidden="true"><x-ui-icon name="chart" :size="21" /></span>
             <div>
                 <h3 id="{{ $chartId }}-title">{{ $title }}</h3>
-                @if($description)<p>{{ $description }}</p>@endif
+                <p>Explore the distribution of proposals across each review stage.</p>
             </div>
         </div>
-        <span class="pl-holo-live-badge"><i aria-hidden="true"></i> Live proposal data</span>
+        <div class="pl-holo-head-actions">
+            <span class="pl-holo-live-badge"><i aria-hidden="true"></i> Live proposal data</span>
+            <div class="pl-holo-modebar" role="tablist" aria-label="Proposal visualization mode">
+                <button type="button" class="pl-holo-mode is-active" data-holo-mode="2d" role="tab" aria-selected="true">2D</button>
+                <button type="button" class="pl-holo-mode" data-holo-mode="rings" role="tab" aria-selected="false">3D rings</button>
+                <button type="button" class="pl-holo-mode" data-holo-mode="city" role="tab" aria-selected="false">HoloCity</button>
+            </div>
+            <button type="button" class="pl-holo-expand" data-holo-action="fullscreen" title="Expand chart" aria-label="Expand chart">⛶</button>
+        </div>
     </header>
 
-    <div class="pl-holo-modebar" role="tablist" aria-label="Proposal visualization mode">
-        <button type="button" class="pl-holo-mode is-active" data-holo-mode="2d" role="tab" aria-selected="true">2D View</button>
-        <button type="button" class="pl-holo-mode" data-holo-mode="rings" role="tab" aria-selected="false">3D Rings</button>
-        <button type="button" class="pl-holo-mode" data-holo-mode="city" role="tab" aria-selected="false">HoloCity</button>
-    </div>
-
-    <div class="pl-holo-toolbar" aria-label="Visualization controls">
-        <label class="pl-holo-select-label">Theme
-            <select data-holo-theme aria-label="Choose visualization theme">
-                <option value="emerald">Emerald Hologram</option>
-                <option value="blue">Cyber Blue</option>
-                <option value="violet">Cosmic Violet</option>
-                <option value="light">Professional Light</option>
-            </select>
-        </label>
-        <label class="pl-holo-range-label">Glow <input type="range" min="0" max="100" value="75" data-holo-glow aria-label="Adjust glow intensity"><output data-holo-glow-value>75%</output></label>
-        <label class="pl-holo-toggle"><input type="checkbox" data-holo-effects checked><span>Effects</span></label>
-        <span class="pl-holo-toolbar-divider" aria-hidden="true"></span>
-        <button type="button" class="pl-holo-tool" data-holo-rotate="left" title="Rotate left" aria-label="Rotate left">↺</button>
-        <button type="button" class="pl-holo-tool" data-holo-rotate="right" title="Rotate right" aria-label="Rotate right">↻</button>
-        <button type="button" class="pl-holo-tool" data-holo-rotate="up" title="Tilt upward" aria-label="Tilt upward">↑</button>
-        <button type="button" class="pl-holo-tool" data-holo-rotate="down" title="Tilt downward" aria-label="Tilt downward">↓</button>
-        <button type="button" class="pl-holo-tool" data-holo-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>
-        <span class="pl-holo-zoom-value" data-holo-zoom-value>100%</span>
-        <button type="button" class="pl-holo-tool" data-holo-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>
-        <button type="button" class="pl-holo-tool" data-holo-action="explode" title="Explode floors" aria-label="Separate proposal floors">▦</button>
-        <button type="button" class="pl-holo-tool" data-holo-action="fullscreen" title="Fullscreen" aria-label="Open visualization fullscreen">⛶</button>
-        <button type="button" class="pl-holo-tool" data-holo-action="export" title="Export PNG" aria-label="Export visualization as PNG">⇩</button>
-    </div>
-
-    <div class="pl-holo-view" data-holo-view="2d" role="tabpanel" aria-label="2D proposal status breakdown">
-        <div class="pl-radial-layout pl-holo-2d-layout">
-            <div class="pl-radial-visual">
-                <svg viewBox="0 0 250 250" class="pl-radial-svg" role="img" aria-label="{{ $title }}: {{ collect($ringItems)->map(fn ($item) => $item['label'].' '.$item['count'])->implode(', ') }}">
-                    @foreach($ringItems as $item)
-                        @php
-                            $radius = 105 - ($loop->index * min(17, 65 / max(count($ringItems) - 1, 1)));
-                            $circumference = 2 * M_PI * $radius;
-                            $percent = $total > 0 ? $item['count'] / $total * 100 : 0;
-                            $href = $links[$item['key']] ?? null;
-                        @endphp
-                        <circle class="pl-ring-track" cx="125" cy="125" r="{{ $radius }}" stroke-width="{{ count($ringItems) > 4 ? 9 : 12 }}" />
-                        @if($href)<a href="{{ $href }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }} ({{ round($percent) }}%). View records">@endif
-                        <g data-radial-item="{{ $loop->index }}" tabindex="{{ $href ? '-1' : '0' }}" data-tooltip-title="{{ $item['label'] }}" data-tooltip-value="{{ $item['count'] }}" data-tooltip-percent="{{ round($percent, 1) }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }}, {{ round($percent, 1) }} percent">
-                            @if($item['count'] > 0)<circle class="pl-ring-value" cx="125" cy="125" r="{{ $radius }}" stroke="{{ $item['color'] }}" stroke-width="{{ count($ringItems) > 4 ? 9 : 12 }}" stroke-dasharray="{{ $circumference }}" stroke-dashoffset="{{ $circumference * (1 - $percent / 100) }}" transform="rotate(-90 125 125)" />@endif
-                            <title>{{ $item['label'] }}: {{ $item['count'] }} ({{ round($percent, 1) }}%)</title>
-                        </g>
-                        @if($href)</a>@endif
-                    @endforeach
-                    <text class="pl-ring-total" x="125" y="124">{{ $total }}</text><text class="pl-ring-caption" x="125" y="145">{{ $totalLabel }}</text>
-                </svg>
+    <div class="pl-holo-chartbody">
+        <div class="pl-holo-views">
+            <div class="pl-holo-view pl-holo-viewport pl-holo-2d-viewport" data-holo-view="2d" role="tabpanel" aria-label="2D proposal status breakdown">
+                <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">▥ <span>Standard radial chart</span></span><span class="pl-holo-angle">Top view</span></div>
+                <div class="pl-holo-radial-scene">
+                    <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $total }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
+                    <div class="pl-radial-layout pl-holo-2d-layout">
+                        <div class="pl-radial-visual">
+                            <svg viewBox="0 0 250 250" class="pl-radial-svg" role="img" aria-label="{{ $title }}: {{ collect($ringItems)->map(fn ($item) => $item['label'].' '.$item['count'])->implode(', ') }}">
+                                @foreach($ringItems as $item)
+                                    @php
+                                        $radius = 105 - ($loop->index * min(17, 65 / max(count($ringItems) - 1, 1)));
+                                        $circumference = 2 * M_PI * $radius;
+                                        $percent = $total > 0 ? $item['count'] / $total * 100 : 0;
+                                        $href = $links[$item['key']] ?? null;
+                                    @endphp
+                                    <circle class="pl-ring-track" cx="125" cy="125" r="{{ $radius }}" stroke-width="{{ count($ringItems) > 4 ? 9 : 12 }}" />
+                                    @if($href)<a href="{{ $href }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }} ({{ round($percent) }}%). View records">@endif
+                                    <g data-radial-item="{{ $loop->index }}" tabindex="{{ $href ? '-1' : '0' }}" data-tooltip-title="{{ $item['label'] }}" data-tooltip-value="{{ $item['count'] }}" data-tooltip-percent="{{ round($percent, 1) }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }}, {{ round($percent, 1) }} percent">
+                                        @if($item['count'] > 0)<circle class="pl-ring-value" cx="125" cy="125" r="{{ $radius }}" stroke="{{ $item['color'] }}" stroke-width="{{ count($ringItems) > 4 ? 9 : 12 }}" stroke-dasharray="{{ $circumference }}" stroke-dashoffset="{{ $circumference * (1 - $percent / 100) }}" transform="rotate(-90 125 125)" />@endif
+                                        <title>{{ $item['label'] }}: {{ $item['count'] }} ({{ round($percent, 1) }}%)</title>
+                                    </g>
+                                    @if($href)</a>@endif
+                                @endforeach
+                                <text class="pl-ring-total" x="125" y="124">{{ $total }}</text><text class="pl-ring-caption" x="125" y="145">{{ $totalLabel }}</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="pl-radial-legend" aria-label="{{ $title }} legend">
-                @foreach($ringItems as $item)
-                    @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; $href = $links[$item['key']] ?? null; @endphp
-                    <{{ $href ? 'a' : 'div' }} @if($href) href="{{ $href }}" @endif class="pl-radial-row" data-radial-legend="{{ $loop->index }}" style="--item-color:{{ $item['color'] }}">
-                        <span class="pl-legend-dot" aria-hidden="true"></span><span class="pl-radial-name">{{ $item['label'] }}</span><strong>{{ $item['count'] }}</strong><small>{{ round($percent) }}%</small>
-                    </{{ $href ? 'a' : 'div' }}>
-                @endforeach
+
+            @foreach(['rings' => ['3D rings proposal status breakdown', 'Holographic radial chart', 'RADIAL / 02'], 'city' => ['HoloCity proposal status breakdown', 'Holographic proposal city', 'HOLOCITY / 01']] as $visualMode => $visualMeta)
+                <div class="pl-holo-view pl-holo-viewport pl-holo-canvas-view" data-holo-view="{{ $visualMode }}" role="tabpanel" aria-label="{{ $visualMeta[0] }}" hidden>
+                    <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">◇ <span>{{ $visualMeta[1] }}</span></span><span class="pl-holo-angle">45° tilt · 100%</span></div>
+                    <div class="pl-holo-canvaswrap">
+                        <div class="pl-holo-scene-badge"><i></i><span>{{ $visualMeta[2] }}</span></div>
+                        <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $total }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
+                        <canvas class="pl-holo-canvas" data-holo-canvas role="img" aria-label="Interactive {{ $visualMode }} proposal status visualization. Each floor represents one proposal."></canvas>
+                        <div class="pl-holo-canvas-hint">Select a status to explore · Drag to rotate · Scroll to zoom</div>
+                    </div>
+                </div>
+            @endforeach
+
+            <div class="pl-holo-controls" aria-label="Visualization controls">
+                <div class="pl-holo-controlgroup">
+                    <button type="button" class="pl-holo-tool" data-holo-rotate="left" title="Rotate left" aria-label="Rotate left">↺</button>
+                    <button type="button" class="pl-holo-tool" data-holo-rotate="right" title="Rotate right" aria-label="Rotate right">↻</button>
+                    <button type="button" class="pl-holo-tool pl-holo-reset" data-holo-action="reset" title="Reset view">⌗ <span>Reset</span></button>
+                    <button type="button" class="pl-holo-tool" data-holo-action="autorotate" aria-pressed="false">▷ <span>Auto rotate</span></button>
+                </div>
+                <button type="button" class="pl-holo-tool pl-holo-effects-button" data-holo-action="effects" aria-pressed="true">✧ <span>Effects on</span></button>
+                <button type="button" class="pl-holo-tool" data-holo-action="explode" aria-pressed="false">▤ Floors</button>
+                <button type="button" class="pl-holo-tool" data-holo-zoom="out" aria-label="Zoom out">−</button>
+                <span class="pl-holo-zoom-value" data-holo-zoom-value>100%</span>
+                <button type="button" class="pl-holo-tool" data-holo-zoom="in" aria-label="Zoom in">+</button>
+                <span class="pl-holo-controls-hint">Drag · Arrow keys · Scroll zoom</span>
             </div>
         </div>
+
+        <aside class="pl-holo-legend-panel" aria-label="Proposal review stages">
+            <div class="pl-holo-legend-head"><span>Review stage</span><span>Count</span><span>Share</span></div>
+            <div class="pl-holo-stage-list">
+                @foreach($ringItems as $item)
+                    @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; @endphp
+                    <button type="button" class="pl-holo-stage-row" data-holo-status="{{ $item['key'] }}">
+                        <span><i style="--status-color:{{ $item['color'] }}"></i>{{ $item['label'] }}</span><strong>{{ $item['count'] }}</strong><small>{{ round($percent) }}%</small>
+                    </button>
+                @endforeach
+            </div>
+            <div class="pl-holo-selection-detail">
+                <div class="pl-holo-building-icon">▥</div>
+                <div><b data-holo-selection-title>Explore your proposal city</b><p data-holo-selection-text>Each building represents a review stage. Click a building or its status to explore.</p></div>
+            </div>
+            <aside class="pl-holo-inspector" data-holo-inspector hidden aria-live="polite">
+                <div class="pl-holo-inspector-heading"><span data-holo-inspector-kicker>Proposal inspection</span><button type="button" data-holo-clear aria-label="Close proposal inspection">×</button></div>
+                <div data-holo-inspector-body></div>
+            </aside>
+            <div class="pl-holo-legend-foot"><span data-holo-selection-note>Select a status to explore.</span><b>{{ $total }} total</b></div>
+        </aside>
     </div>
 
-    <div class="pl-holo-view pl-holo-canvas-view" data-holo-view="rings" role="tabpanel" aria-label="3D rings proposal status breakdown" hidden>
-        <canvas class="pl-holo-canvas" data-holo-canvas role="img" aria-label="Interactive proposal status visualization. Use the controls or select a building to inspect proposals."></canvas>
-        <div class="pl-holo-canvas-hint">Drag to rotate · Scroll to zoom · Select a building or floor</div>
-    </div>
-    <div class="pl-holo-view pl-holo-canvas-view" data-holo-view="city" role="tabpanel" aria-label="HoloCity proposal status breakdown" hidden>
-        <canvas class="pl-holo-canvas" data-holo-canvas role="img" aria-label="Interactive HoloCity of proposal statuses. Each floor represents one proposal."></canvas>
-        <div class="pl-holo-canvas-hint">Each tower is a proposal status · each floor is a real proposal</div>
-    </div>
-
-    <aside class="pl-holo-inspector" data-holo-inspector hidden aria-live="polite">
-        <div class="pl-holo-inspector-heading"><span data-holo-inspector-kicker>Proposal inspection</span><button type="button" data-holo-clear aria-label="Close proposal inspection">×</button></div>
-        <div data-holo-inspector-body></div>
-    </aside>
-
-    <div class="pl-holo-legend-strip" aria-label="Status legend">
-        @foreach($ringItems as $item)
-            <button type="button" class="pl-holo-legend-item" data-holo-status="{{ $item['key'] }}"><i style="--status-color:{{ $item['color'] }}"></i><span>{{ $item['label'] }}</span><strong>{{ $item['count'] }}</strong></button>
-        @endforeach
+    <div class="pl-holo-settings">
+        <div class="pl-holo-settings-title"><b>Display settings</b><span>Personalize this chart only</span></div>
+        <label>Theme <select data-holo-theme aria-label="Choose visualization theme"><option value="emerald">Emerald hologram</option><option value="blue">Cyber blue</option><option value="violet">Cosmic violet</option><option value="light">Professional light</option></select></label>
+        <label class="pl-holo-range-label">Glow <input type="range" min="0" max="100" value="75" data-holo-glow aria-label="Adjust glow intensity"><output data-holo-glow-value>75%</output></label>
+        <label class="pl-holo-toggle"><input type="checkbox" data-holo-effects checked><span>Effects on</span></label>
+        <button type="button" class="pl-holo-tool" data-holo-action="export">↓ Save image</button>
+        <span class="pl-holo-settings-note" data-holo-settings-note>Live proposal data · no sample records</span>
     </div>
 
     <details class="pl-holo-data">

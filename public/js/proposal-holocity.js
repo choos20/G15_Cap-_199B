@@ -75,7 +75,7 @@
         writeStorage(snapshotKey, JSON.stringify(currentSnapshot));
 
         const state = {
-            mode: ['2d', 'rings', 'city'].includes(preferences.mode) ? preferences.mode : '2d',
+            mode: ['2d', 'rings', 'city'].includes(preferences.mode) ? preferences.mode : 'city',
             theme: themes[preferences.theme] ? preferences.theme : 'emerald',
             effects: preferences.effects !== false && !reducedMotion.matches,
             glow: Number.isFinite(Number(preferences.glow)) ? clamp(Number(preferences.glow), 0, 1) : .75,
@@ -83,6 +83,7 @@
             yaw: -.35,
             pitch: -.18,
             exploded: false,
+            autoRotate: false,
             selectedStatus: stages.findIndex(stage => stage.count > 0) >= 0 ? stages.findIndex(stage => stage.count > 0) : 0,
             selectedRecord: null,
             canvas: null,
@@ -137,6 +138,20 @@
             effectsInput.checked = state.effects;
             zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
             root.querySelector('[data-holo-action="explode"]')?.classList.toggle('is-active', state.exploded);
+            root.querySelector('[data-holo-action="explode"]')?.setAttribute('aria-pressed', String(state.exploded));
+            const effectsButton = root.querySelector('[data-holo-action="effects"]');
+            if (effectsButton) {
+                effectsButton.setAttribute('aria-pressed', String(state.effects));
+                const effectText = effectsButton.querySelector('span');
+                if (effectText) effectText.textContent = state.effects ? 'Effects on' : 'Effects off';
+                effectsButton.classList.toggle('is-active', state.effects);
+            }
+            const spinButton = root.querySelector('[data-holo-action="autorotate"]');
+            if (spinButton) {
+                spinButton.setAttribute('aria-pressed', String(state.autoRotate));
+                const spinText = spinButton.querySelector('span');
+                if (spinText) spinText.textContent = state.autoRotate ? 'Stop rotate' : 'Auto rotate';
+            }
             root.querySelectorAll('[data-holo-status]').forEach(item => item.classList.toggle('is-active', item.dataset.holoStatus === stages[state.selectedStatus]?.key));
         }
 
@@ -456,6 +471,7 @@
             if (!state.effects || state.mode === '2d') { draw(); return; }
             const tick = time => {
                 state.time = time;
+                if (state.autoRotate) state.yaw += .0022;
                 draw();
                 state.animationFrame = requestAnimationFrame(tick);
             };
@@ -470,6 +486,9 @@
         function inspectRecord(record, stage) {
             if (!record || !inspector || !inspectorBody) return;
             state.selectedRecord = record;
+            root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode(record.title));
+            root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(record.reference + ' · ' + record.statusLabel));
+            root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Proposal selected. Open tracking for the full review history.'));
             root.querySelector('[data-holo-inspector-kicker]').textContent = `${stage.label} · proposal inspection`;
             inspectorBody.replaceChildren();
             const title = document.createElement('strong'); title.textContent = record.title;
@@ -486,7 +505,11 @@
             if (!stage) return;
             state.selectedStatus = stage.index;
             state.selectedRecord = null;
+            if (inspector) inspector.hidden = true;
             root.querySelectorAll('[data-holo-status]').forEach(item => item.classList.toggle('is-active', item.dataset.holoStatus === stage.key));
+            root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode('Explore ' + stage.label));
+            root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode(number.format(stage.count) + ' ' + (stage.count === 1 ? 'proposal' : 'proposals') + ' in this review stage. Each floor represents one proposal.'));
+            root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a stage to highlight its building.'));
             announce(`${stage.label}: ${number.format(stage.count)} proposals.`);
             draw();
         }
@@ -584,6 +607,12 @@
             root.querySelector('[data-holo-action="fullscreen"]')?.addEventListener('click', toggleFullscreen);
             root.querySelector('[data-holo-action="export"]')?.addEventListener('click', exportPng);
             root.querySelector('[data-holo-clear]')?.addEventListener('click', () => { state.selectedRecord = null; inspector.hidden = true; draw(); });
+            root.querySelector('[data-holo-action="reset"]')?.addEventListener('click', () => {
+                state.yaw = -.35; state.pitch = -.18; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedRecord = null;
+                inspector.hidden = true; updateControls(); savePreferences(); resizeCanvas(); announce('Visualization view reset.');
+            });
+            root.querySelector('[data-holo-action="autorotate"]')?.addEventListener('click', () => { state.autoRotate = !state.autoRotate; updateControls(); startAnimation(); announce(state.autoRotate ? 'Automatic rotation started.' : 'Automatic rotation stopped.'); });
+            root.querySelector('[data-holo-action="effects"]')?.addEventListener('click', () => { state.effects = !state.effects && !reducedMotion.matches; updateControls(); savePreferences(); startAnimation(); });
             root.querySelectorAll('[data-holo-status]').forEach(button => button.addEventListener('click', () => selectStage(stageByKey.get(button.dataset.holoStatus))));
             canvases.forEach(canvas => {
                 canvas.addEventListener('pointerdown', onPointerDown);
@@ -591,6 +620,14 @@
                 canvas.addEventListener('pointerup', onPointerUp);
                 canvas.addEventListener('pointercancel', onPointerUp);
                 canvas.addEventListener('wheel', event => { event.preventDefault(); state.zoom = clamp(state.zoom + (event.deltaY < 0 ? .08 : -.08), .65, 1.7); updateControls(); savePreferences(); resizeCanvas(); }, { passive: false });
+                canvas.addEventListener('keydown', event => {
+                    if (event.key === 'ArrowLeft') { event.preventDefault(); rotate('left'); }
+                    if (event.key === 'ArrowRight') { event.preventDefault(); rotate('right'); }
+                    if (event.key === 'ArrowUp') { event.preventDefault(); rotate('up'); }
+                    if (event.key === 'ArrowDown') { event.preventDefault(); rotate('down'); }
+                    if (event.key === '+' || event.key === '=') { event.preventDefault(); changeZoom('in'); }
+                    if (event.key === '-' || event.key === '_') { event.preventDefault(); changeZoom('out'); }
+                });
             });
             const resizeObserver = new ResizeObserver(() => resizeCanvas());
             canvases.forEach(canvas => resizeObserver.observe(canvas));
