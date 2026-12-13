@@ -79,11 +79,7 @@
                 </div>
             </section>
 
-            <x-analytics.columns title="Your participation" description="Activities attended per month · last 6 months" :data="$participationMonths" :series="[['key'=>'count','label'=>'Activities attended','color'=>'#078d70']]" unit="activities" mode="total" class="ph-participation" aria-describedby="ph-chart-summary">
-                    <p class="pl-sr-only" id="ph-chart-summary">{{ $totalAttendedActivities }} {{ \Illuminate\Support\Str::plural('activity', $totalAttendedActivities) }} attended over the last six months.</p>
-                    <div class="ph-summary"><span><strong data-count-up="{{ $totalApplications }}" aria-label="{{ $totalApplications }}">{{ $totalApplications }}</strong> {{ \Illuminate\Support\Str::plural('application', $totalApplications) }}</span><span><strong data-count-up="{{ $organizationsSupported }}" aria-label="{{ $organizationsSupported }}">{{ $organizationsSupported }}</strong> {{ \Illuminate\Support\Str::plural('organization', $organizationsSupported) }} supported</span></div>
-                    @if($totalAttendedActivities === 0)<p class="ph-muted">Your journey starts here. Attend your first activity to build your participation history.</p>@endif
-                </x-analytics.columns>
+            <x-participant.holojourney :payload="$holoJourney" />
 
             <section class="ph-panel" aria-labelledby="ph-updates-title">
                 <div class="ph-panel-heading"><h3 id="ph-updates-title">Recent updates</h3><a class="ph-link" href="{{ route('notifications.index') }}">View all <x-ui-icon name="arrow-right" :size="16" /></a></div>

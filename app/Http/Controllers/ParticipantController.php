@@ -8,6 +8,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\VolunteerApplication;
 use App\Models\VolunteerApplicationAttachment;
+use App\Services\AttendanceRecordsService;
 use App\Services\DocumentPreviewService;
 use App\Services\VolunteerWaitlistService;
 use App\Support\NotificationSourceResolver;
@@ -15,6 +16,7 @@ use App\Support\NotificationVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -165,6 +167,64 @@ class ParticipantController extends Controller
             ]);
         $organizationsSupported = $attendanceRecords->pluck('organization_id')->filter()->unique()->count();
 
+        // The HoloJourney renderer receives only the participant's verified,
+        // latest attendance decisions. Keep this payload separate from the
+        // existing summary query so the rest of the dashboard remains stable.
+        $verifiedAttendance = Schema::hasTable('project_participant_enrollments')
+            ? app(AttendanceRecordsService::class)
+                ->entries(['participant_kind' => 'account', 'participant_id' => $user->id])
+                ->where('has_attended', 1)
+                ->whereBetween('session_date', [$monthStart, now()])
+                ->orderBy('session_date')
+                ->get(['project_id', 'activity', 'initiator', 'session_date', 'status', 'source', 'record_id'])
+                ->sortByDesc('session_date')
+                ->unique('project_id')
+                ->sortBy('session_date')
+                ->values()
+            : $attendanceRecords->map(fn ($record) => (object) [
+                'project_id' => $record->project_id,
+                'activity' => 'Activity',
+                'initiator' => 'Community organization',
+                'session_date' => $record->opens_at,
+                'status' => 'attended',
+                'source' => 'verified',
+                'record_id' => null,
+            ])->sortByDesc('session_date')->unique('project_id')->sortBy('session_date')->values();
+
+        $holoJourneyMonths = collect(range(0, 5))->map(function (int $offset) use ($monthStart, $verifiedAttendance) {
+            $month = $monthStart->copy()->addMonths($offset);
+            $monthKey = $month->format('Y-m');
+
+            return [
+                'key' => $monthKey,
+                'short' => $month->format('M'),
+                'label' => $month->format('F'),
+                'count' => $verifiedAttendance->filter(fn ($record) => Carbon::parse($record->session_date)->format('Y-m') === $monthKey)->count(),
+            ];
+        })->values();
+
+        $holoJourneyRecords = $verifiedAttendance->map(fn ($record) => [
+            'id' => (int) $record->record_id,
+            'project_id' => (int) $record->project_id,
+            'title' => $record->activity ?: 'Activity',
+            'organization' => $record->initiator ?: 'Community organization',
+            'date' => Carbon::parse($record->session_date)->toIso8601String(),
+            'month' => Carbon::parse($record->session_date)->format('Y-m'),
+            'status' => ucfirst((string) ($record->status ?: 'attended')),
+            'source' => ucfirst((string) ($record->source ?: 'verified')),
+            'url' => route('participant.attendance'),
+        ])->values()->all();
+
+        $holoUpcoming = $nextEnrolled?->announcement ? [
+            'title' => $nextEnrolled->announcement->title,
+            'date' => $nextEnrolled->announcement->event_date?->toIso8601String(),
+            'organization' => $nextEnrolled->announcement->creator?->organization_name
+                ?: $nextEnrolled->announcement->creator?->name
+                ?: 'Community organization',
+            'location' => $nextEnrolled->announcement->event_location,
+            'url' => route('participant.activities.show', $nextEnrolled->announcement),
+        ] : null;
+
         $participationMonths = collect(range(0, 5))
             ->map(function (int $offset) use ($monthStart) {
                 $month = $monthStart->copy()->addMonths($offset);
@@ -220,6 +280,12 @@ class ParticipantController extends Controller
             'timelineActivities' => collect(),
             'dashboardNotifications' => $dashboardNotifications,
             'notificationSources' => NotificationSourceResolver::for($dashboardNotifications),
+            'holoJourney' => [
+                'months' => $holoJourneyMonths->all(),
+                'records' => $holoJourneyRecords,
+                'upcoming' => $holoUpcoming,
+                'preferenceKey' => 'projectlink:participant-holojourney-'.$user->id,
+            ],
         ]);
     }
 
