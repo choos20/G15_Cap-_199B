@@ -1,0 +1,74 @@
+/* Global HoloCity atmosphere. This layer stays light and sits behind the
+   existing ProjectLink dashboard; it does not recolor headers or text. */
+body.pl-holocity-shell {
+    --holo-pointer-x: 50%;
+    --holo-pointer-y: 18%;
+    position: relative;
+    isolation: isolate;
+    background: #f6f7fb;
+}
+
+body.pl-holocity-shell::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .44;
+    background:
+        radial-gradient(circle at var(--holo-pointer-x) var(--holo-pointer-y), rgba(16, 185, 129, .11), transparent 27rem),
+        linear-gradient(rgba(8, 124, 91, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(8, 124, 91, .035) 1px, transparent 1px);
+    background-size: auto, 38px 38px, 38px 38px;
+    background-position: center, center, center;
+}
+
+body.pl-holocity-shell::after {
+    content: "";
+    position: fixed;
+    top: -18rem;
+    right: -14rem;
+    z-index: 0;
+    width: 42rem;
+    height: 42rem;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(110, 231, 183, .1), rgba(110, 231, 183, 0) 68%);
+    filter: blur(12px);
+}
+
+body.pl-holocity-shell .app-shell {
+    position: relative;
+    z-index: 1;
+}
+
+body.pl-holocity-shell .content > * {
+    animation: pl-holo-content-rise 420ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+body.pl-holocity-shell .content > *:nth-child(2) { animation-delay: 35ms; }
+body.pl-holocity-shell .content > *:nth-child(3) { animation-delay: 70ms; }
+body.pl-holocity-shell .content > *:nth-child(4) { animation-delay: 105ms; }
+
+body.pl-holocity-shell .content :where(.card, .org-panel, .org-chart-panel, .csd-chart-panel, .csa-chart-panel) {
+    transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+body.pl-holocity-shell .content :where(.card, .org-panel, .org-chart-panel, .csd-chart-panel, .csa-chart-panel):hover {
+    border-color: color-mix(in srgb, #0b7656 22%, #e5eaf0);
+    box-shadow: 0 12px 30px rgba(11, 42, 42, .08);
+}
+
+@keyframes pl-holo-content-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.pl-holocity-shell::before,
+    body.pl-holocity-shell::after { background-image: none; filter: none; }
+    body.pl-holocity-shell .content > * { animation: none; }
+    body.pl-holocity-shell .content :where(.card, .org-panel, .org-chart-panel, .csd-chart-panel, .csa-chart-panel) {
+        transition: none;
+    }
+}
