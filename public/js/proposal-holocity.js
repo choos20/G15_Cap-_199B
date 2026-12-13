@@ -80,8 +80,8 @@
             effects: preferences.effects !== false && !reducedMotion.matches,
             glow: Number.isFinite(Number(preferences.glow)) ? clamp(Number(preferences.glow), 0, 1) : .75,
             zoom: clamp(Number(preferences.zoom) || 1, .65, 1.7),
-            yaw: -.35,
-            pitch: .91,
+            yaw: -.44,
+            pitch: 1.0,
             exploded: false,
             autoRotate: false,
             selectedStatus: Number.isInteger(preferences.selectedStatus) ? clamp(preferences.selectedStatus, -1, stages.length - 1) : -1,
@@ -184,9 +184,9 @@
             updateControls();
             state.cityHeights = stages.map(() => 0);
             state.towerHeight = 0;
-            state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 29 : 21) : 0;
+            state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 33 : 25) : 0;
             if (!state.effects || reducedMotion.matches) {
-                state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 29 : 21));
+                state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 33 : 25));
                 state.towerHeight = state.towerTarget;
             }
             if (mode === '2d') {
@@ -368,7 +368,7 @@
         }
 
         function drawFloor(ctx, palette, stage, x, z, floorIndex, record, size, hitTarget) {
-            const width = 42, depth = 42;
+            const width = 54, depth = 54;
             const y0 = floorIndex * size.step;
             const y1 = y0 + Math.min(size.floorHeight, size.height - floorIndex * size.step);
             if (y1 <= y0) return;
@@ -381,6 +381,7 @@
             polygon(ctx, right, rgba(lightTheme ? '#e7f4ef' : '#102935', .52), rgba(color, .82), selected ? 1.7 : .85);
             polygon(ctx, front, rgba(color, selected ? .9 : .42), rgba(color, selected ? 1 : .82), selected ? 1.7 : .85);
             polygon(ctx, top, rgba(color, .68), rgba('#d9fff8', .92), 1);
+            if (state.effects) polygon(ctx, top, rgba('#eaffff', selected ? .28 : .14), rgba('#eaffff', .7), selected ? 1.4 : .7);
             if (state.effects) {
                 ctx.save();
                 ctx.shadowBlur = (selected ? 17 : 8 + 3 * Math.sin(state.time * .002 + floorIndex * .7)) * state.glow;
@@ -396,14 +397,27 @@
                 const d = project(x - width / 2 + width * fraction, z - depth / 2 - .5, Math.max(y0 + 5, y1 - 3));
                 polygon(ctx, [a, b, c, d], rgba(lightTheme ? '#ffffff' : '#d8fff9', selected ? .96 : state.effects ? .72 + .15 * Math.sin(state.time * .002 + floorIndex) : .65), null);
             }
+            const lerpPoint = (a, b, fraction) => ({ x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction });
+            const drawSideWindows = (face, opacity) => {
+                for (let column = 0; column < 3; column += 1) {
+                    const fraction = .13 + column * .26;
+                    const lowLeft = lerpPoint(face[0], face[1], fraction);
+                    const lowRight = lerpPoint(face[0], face[1], fraction + .12);
+                    const highRight = lerpPoint(face[3], face[2], fraction + .12);
+                    const highLeft = lerpPoint(face[3], face[2], fraction);
+                    polygon(ctx, [lowLeft, lowRight, highRight, highLeft], rgba(lightTheme ? '#ffffff' : '#c9fff3', opacity), null);
+                }
+            };
+            drawSideWindows(right, selected ? .94 : state.effects ? .64 + .16 * Math.sin(state.time * .002 + floorIndex * .8) : .56);
             stroke([project(x - width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y0)], rgba(color, .78), .8, selected ? 10 : 4);
+            stroke([project(x + width / 2, z - depth / 2, y0), project(x + width / 2, z + depth / 2, y0)], rgba(color, .66), .8, selected ? 9 : 3);
             if (record) hitTarget.push({ polygon: [...front, ...right.slice(1)], record, stage });
         }
 
         function drawBuilding(ctx, palette, stage, x, z, options = {}) {
             const stageRecords = recordsByStage.get(stage.key) || [];
             const count = stageRecords.length;
-            const size = { step: state.exploded ? 29 : 21, floorHeight: 19, height: options.height ?? count * (state.exploded ? 29 : 21) };
+            const size = { step: state.exploded ? 33 : 25, floorHeight: 21, height: options.height ?? count * (state.exploded ? 33 : 25) };
             const floorHits = [];
             if (count) {
                 stageRecords.forEach((record, index) => drawFloor(ctx, palette, stage, x, z, index, record, size, floorHits));
@@ -416,6 +430,7 @@
                 const angle = index * Math.PI * 2 / 60;
                 return project(x + 32 * Math.cos(angle), z + 32 * Math.sin(angle), -2);
             });
+            polygon(ctx, platform, rgba(stageColor(stage), options.selected ? .12 : .06), null);
             stroke(platform, rgba(stageColor(stage), options.selected ? .95 : .54), options.selected ? 2.2 : 1.25, options.selected ? 15 : 7);
             if (state.effects) {
                 const pulse = .85 + .15 * Math.sin(state.time * .002 + stage.index);
@@ -586,7 +601,7 @@
                 }
                 stages.forEach((stage, index) => {
                     const position = cityPosition(index);
-                    const height = Math.max(0, (recordsByStage.get(stage.key) || []).length) * (state.exploded ? 29 : 21) + 12;
+                    const height = Math.max(0, (recordsByStage.get(stage.key) || []).length) * (state.exploded ? 33 : 25) + 12;
                     for (const dx of [-31, 31]) for (const dy of [-31, 31]) {
                         bounds.push(project(position.x + dx, position.y + dy, 0), project(position.x + dx, position.y + dy, height));
                     }
@@ -701,7 +716,7 @@
                 if (state.autoRotate) state.yaw += .0022;
                 if (state.mode === 'city') {
                     stages.forEach((stage, index) => {
-                        const target = Number(stage.count || 0) * (state.exploded ? 29 : 21);
+                        const target = Number(stage.count || 0) * (state.exploded ? 33 : 25);
                         const current = state.cityHeights[index] || 0;
                         state.cityHeights[index] = (!state.effects || reducedMotion.matches || Math.abs(current - target) < .3)
                             ? target
@@ -746,7 +761,7 @@
         function selectStage(stage) {
             if (!stage) return;
             state.selectedStatus = stage.index;
-            state.towerTarget = Number(stage.count || 0) * (state.exploded ? 29 : 21);
+            state.towerTarget = Number(stage.count || 0) * (state.exploded ? 33 : 25);
             if (!state.effects || reducedMotion.matches) state.towerHeight = state.towerTarget;
             state.selectedRecord = null;
             if (inspector) inspector.hidden = true;
@@ -851,10 +866,10 @@
             root.querySelectorAll('[data-holo-zoom]').forEach(button => button.addEventListener('click', () => changeZoom(button.dataset.holoZoom)));
             root.querySelector('[data-holo-action="explode"]')?.addEventListener('click', () => {
                 state.exploded = !state.exploded;
-                state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 29 : 21) : 0;
+                state.towerTarget = state.selectedStatus >= 0 ? Number(stages[state.selectedStatus]?.count || 0) * (state.exploded ? 33 : 25) : 0;
                 if (!state.effects || reducedMotion.matches) {
                     state.towerHeight = state.towerTarget;
-                    state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 29 : 21));
+                    state.cityHeights = stages.map(stage => Number(stage.count || 0) * (state.exploded ? 33 : 25));
                 }
                 updateControls(); savePreferences(); draw();
                 announce(state.exploded ? 'Proposal floors separated for inspection.' : 'Proposal floors returned to the tower.');
@@ -863,7 +878,7 @@
             root.querySelector('[data-holo-action="export"]')?.addEventListener('click', exportPng);
             root.querySelector('[data-holo-clear]')?.addEventListener('click', () => { state.selectedRecord = null; inspector.hidden = true; draw(); });
             root.querySelector('[data-holo-action="reset"]')?.addEventListener('click', () => {
-                state.yaw = -.32; state.pitch = .91; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedStatus = -1; state.selectedRecord = null; state.towerTarget = 0; state.towerHeight = 0; state.cityHeights = stages.map(() => 0);
+                state.yaw = -.44; state.pitch = 1.0; state.zoom = 1; state.exploded = false; state.autoRotate = false; state.selectedStatus = -1; state.selectedRecord = null; state.towerTarget = 0; state.towerHeight = 0; state.cityHeights = stages.map(() => 0);
                 root.querySelector('[data-holo-selection-title]')?.replaceChildren(document.createTextNode('Explore your proposal city'));
                 root.querySelector('[data-holo-selection-text]')?.replaceChildren(document.createTextNode('Each building represents a review stage. Click a building or its status to explore.'));
                 root.querySelector('[data-holo-selection-note]')?.replaceChildren(document.createTextNode('Select a status to explore.'));
