@@ -79,6 +79,26 @@
 .pl-holocity-card[data-theme="blue"] .pl-holo-group-table td,.pl-holocity-card[data-theme="violet"] .pl-holo-group-table td { border-color:#245d75; color:#e0f7ff; }
 .pl-holocity-card[data-theme="blue"] .pl-holo-group-table a,.pl-holocity-card[data-theme="violet"] .pl-holo-group-table a { color:#7ee7ff; }
 .pl-holocity-card[data-theme="blue"] .pl-holo-group-pager button,.pl-holocity-card[data-theme="violet"] .pl-holo-group-pager button { border-color:#35708b; background:#102f40; color:#e0f7ff; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-summary { color:#e0f7ff !important; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-summary { color:#f4edff !important; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-inspector-body strong { color:#e0f7ff !important; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-inspector-body strong { color:#f4edff !important; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-inspector-body span { color:#b8dce7 !important; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-inspector-body span { color:#d9cdf0 !important; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-search { border-color:#35708b; background:#102f40; color:#e0f7ff; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-search { border-color:#69489a; background:#2a1945; color:#f4edff; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-search::placeholder { color:#b8dce7 !important; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-search::placeholder { color:#d9cdf0 !important; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-table-wrap { border-color:#35708b; background:#0b2635; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-table-wrap { border-color:#69489a; background:#2a1945; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-table th { color:#dff7ff !important; border-color:#245d75; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-table th { color:#f4edff !important; border-color:#69489a; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-table td { color:#e0f7ff !important; border-color:#245d75; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-table td { color:#f4edff !important; border-color:#69489a; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-table a { color:#8eeaff !important; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-table a { color:#d7c1ff !important; }
+.pl-holocity-card[data-theme="blue"] .pl-holo-inspector .pl-holo-group-pager button { border-color:#35708b; background:#102f40; color:#e0f7ff !important; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-inspector .pl-holo-group-pager button { border-color:#69489a; background:#2a1945; color:#f4edff !important; }
 .pl-holo-legend-strip { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
 .pl-holo-legend-item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px; min-width:0; padding:8px 7px; border:1px solid transparent; border-radius:9px; background:transparent; color:#526a5c; font:inherit; font-size:.67rem; text-align:left; cursor:pointer; }
 .pl-holo-legend-item:hover,.pl-holo-legend-item.is-active { border-color:#cfe5d9; background:#f2f9f5; color:#176b50; }
@@ -275,3 +295,5 @@
     .pl-holocity-card[data-theme="blue"] .pl-holo-chartbody > .pl-holo-inspector .pl-holo-group-table tr,.pl-holocity-card[data-theme="violet"] .pl-holo-chartbody > .pl-holo-inspector .pl-holo-group-table tr { border-color:#35708b; background:#0b2635; }
     .pl-holocity-card[data-theme="blue"] .pl-holo-chartbody > .pl-holo-inspector .pl-holo-group-table td::before,.pl-holocity-card[data-theme="violet"] .pl-holo-chartbody > .pl-holo-inspector .pl-holo-group-table td::before { color:#bfe8f3; }
 }
+.pl-holocity-card[data-theme="blue"] .pl-holo-group-table td::before { color:#b8e7f5 !important; }
+.pl-holocity-card[data-theme="violet"] .pl-holo-group-table td::before { color:#d9cdf0 !important; }
