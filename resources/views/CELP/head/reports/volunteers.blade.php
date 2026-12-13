@@ -26,6 +26,15 @@
             : (($pageTitle ?? null) === 'Volunteer Records' ? 'Volunteer Records' : 'Activity Participation Record (Consolidated)'),
     ])
 
+    <style>
+        .rp-volunteer-table { table-layout:fixed; min-width:760px; }
+        .rp-volunteer-table th, .rp-volunteer-table td { overflow-wrap:anywhere; }
+        @media print {
+            .rp-volunteer-table { min-width:0; }
+            .rp-volunteer-table th { white-space:normal; }
+        }
+    </style>
+
     <form method="GET" class="rp-bar rp-bar--volunteers" data-print-options-filter-form>
         <div class="rp-field">
             <label for="volunteer">Participant</label>
@@ -148,10 +157,17 @@
                             &middot; {{ $items->count() }} {{ \Illuminate\Support\Str::plural('activity', $items->count()) }}
                         </span>
                     </div>
-                    <table class="rp-table">
+                    <table class="rp-table rp-volunteer-table">
+                        <colgroup>
+                            <col style="width:4%">
+                            <col style="width:17%">
+                            <col style="width:14%">
+                            <col style="width:43%">
+                            <col style="width:22%">
+                        </colgroup>
                         <thead>
                             <tr>
-                                <th style="width:26px">#</th>
+                                <th>#</th>
                                 <th>Activity</th><th>Date</th><th>Initiator</th><th>Participation type</th>
                             </tr>
                         </thead>
