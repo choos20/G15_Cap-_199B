@@ -133,11 +133,11 @@
                 <div class="pl-holo-building-icon">▥</div>
                 <div><b data-holo-selection-title>Explore your proposal city</b><p data-holo-selection-text>Each building represents a review stage. Click a building or its status to explore.</p></div>
             </div>
-            <aside class="pl-holo-inspector" data-holo-inspector hidden aria-live="polite">
-                <div class="pl-holo-inspector-heading"><span data-holo-inspector-kicker>Proposal inspection</span><button type="button" data-holo-clear aria-label="Close proposal inspection">×</button></div>
-                <div data-holo-inspector-body></div>
-            </aside>
             <div class="pl-holo-legend-foot"><span data-holo-selection-note>Select a status to explore.</span><b>{{ $total }} total</b></div>
+        </aside>
+        <aside class="pl-holo-inspector" data-holo-inspector hidden aria-live="polite">
+            <div class="pl-holo-inspector-heading"><span data-holo-inspector-kicker>Proposal inspection</span><button type="button" data-holo-clear aria-label="Close proposal inspection">×</button></div>
+            <div data-holo-inspector-body></div>
         </aside>
     </div>
 

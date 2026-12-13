@@ -1119,6 +1119,7 @@
             const link = document.createElement('a'); link.href = record.url; link.textContent = 'Track proposal';
             inspectorBody.append(title, meta, submitted, date, link);
             inspector.hidden = false;
+            window.requestAnimationFrame(() => inspector.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' }));
             announce(`${record.title} selected. ${record.statusLabel}.`);
             draw();
         }
@@ -1192,6 +1193,7 @@
             inspectorBody.append(summary, search, tableWrap, pager);
             renderPage();
             inspector.hidden = false;
+            window.requestAnimationFrame(() => inspector.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' }));
             announce(`${stage.label}, floor ${group.index + 1}: ${number.format(group.proposalCount)} proposals.`);
             if (recordsUrl) {
                 const endpoint = new URL(recordsUrl, window.location.href);
