@@ -72,31 +72,21 @@
 
     <div class="pl-holo-chartbody">
         <div class="pl-holo-views">
+            @php $maxStatusCount = max(1, (int) collect($ringItems)->max('count')); @endphp
             <div class="pl-holo-view pl-holo-viewport pl-holo-2d-viewport" data-holo-view="2d" role="tabpanel" aria-label="2D proposal status breakdown">
-                <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">▥ <span>Standard radial chart</span></span><span class="pl-holo-angle">Top view</span></div>
-                <div class="pl-holo-radial-scene">
+                <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">▥ <span>Proposal status chart</span></span><span class="pl-holo-angle">2D view</span></div>
+                <div class="pl-holo-bar-scene">
                     <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $total }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
-                    <div class="pl-radial-layout pl-holo-2d-layout">
-                        <div class="pl-radial-visual">
-                            <svg viewBox="0 0 250 250" class="pl-radial-svg" role="img" aria-label="{{ $title }}: {{ collect($ringItems)->map(fn ($item) => $item['label'].' '.$item['count'])->implode(', ') }}">
-                                @foreach($ringItems as $item)
-                                    @php
-                                        $radius = 105 - ($loop->index * min(17, 65 / max(count($ringItems) - 1, 1)));
-                                        $circumference = 2 * M_PI * $radius;
-                                        $percent = $total > 0 ? $item['count'] / $total * 100 : 0;
-                                        $href = $links[$item['key']] ?? null;
-                                    @endphp
-                                    <circle class="pl-ring-track" cx="125" cy="125" r="{{ $radius }}" stroke-width="{{ count($ringItems) > 4 ? 9 : 12 }}" />
-                                    @if($href)<a href="{{ $href }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }} ({{ round($percent) }}%). View records">@endif
-                                    <g data-radial-item="{{ $loop->index }}" tabindex="{{ $href ? '-1' : '0' }}" data-tooltip-title="{{ $item['label'] }}" data-tooltip-value="{{ $item['count'] }}" data-tooltip-percent="{{ round($percent, 1) }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }}, {{ round($percent, 1) }} percent">
-                                        @if($item['count'] > 0)<circle class="pl-ring-value" cx="125" cy="125" r="{{ $radius }}" stroke="{{ $item['color'] }}" stroke-width="{{ count($ringItems) > 4 ? 9 : 12 }}" stroke-dasharray="{{ $circumference }}" stroke-dashoffset="{{ $circumference * (1 - $percent / 100) }}" transform="rotate(-90 125 125)" />@endif
-                                        <title>{{ $item['label'] }}: {{ $item['count'] }} ({{ round($percent, 1) }}%)</title>
-                                    </g>
-                                    @if($href)</a>@endif
-                                @endforeach
-                                <text class="pl-ring-total" x="125" y="124">{{ $total }}</text><text class="pl-ring-caption" x="125" y="145">{{ $totalLabel }}</text>
-                            </svg>
-                        </div>
+                    <div class="pl-holo-bar-grid" role="img" aria-label="{{ $title }}: {{ collect($ringItems)->map(fn ($item) => $item['label'].' '.$item['count'])->implode(', ') }}">
+                        @foreach($ringItems as $item)
+                            @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; $height = $item['count'] > 0 ? max(5, $item['count'] / $maxStatusCount * 100) : 0; @endphp
+                            <button type="button" class="pl-holo-bar-column" data-holo-status="{{ $item['key'] }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }} proposals, {{ round($percent) }} percent">
+                                <strong>{{ $item['count'] }}</strong>
+                                <span class="pl-holo-bar-track"><i style="height:{{ $height }}%;--bar-color:{{ $item['color'] }}"></i></span>
+                                <b>{{ $item['label'] }}</b>
+                                <small>{{ round($percent) }}%</small>
+                            </button>
+                        @endforeach
                     </div>
                 </div>
             </div>

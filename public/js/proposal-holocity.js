@@ -307,7 +307,8 @@
                 stroke([project(-174, i, -14), project(174, i, -14)], rgba(palette.grid, .1), .7);
                 stroke([project(i, -174, -14), project(i, 174, -14)], rgba(palette.grid, .1), .7);
             }
-            stroke([project(-174, -174, -14), project(174, -174, -14), project(174, 174, -14), project(-174, 174, -14)], rgba(palette.grid, .65), .8);
+            const boundary = [project(-174, -174, -14), project(174, -174, -14), project(174, 174, -14), project(-174, 174, -14)];
+            stroke([...boundary, boundary[0]], rgba(palette.grid, .65), .8);
             ctx.restore();
         }
 
@@ -417,6 +418,9 @@
             drawGlassFace(left, (selected ? .40 : .27) * pulse, selected ? .88 : .72);
             const topPanel = insetQuad(top, .09);
             polygon(ctx, topPanel, rgba(color, selected ? .42 : .28), rgba('#cffff5', .85), 1);
+            for (const face of [front, right, back, left, top]) {
+                stroke([...face, face[0]], rgba(color, selected ? .98 : .72), selected ? 1.15 : .72, selected ? 8 : 3);
+            }
             stroke([project(x - width / 2, z - depth / 2, y0), project(x + width / 2, z - depth / 2, y0)], rgba(color, .78), .8, selected ? 10 : 4);
             stroke([project(x + width / 2, z - depth / 2, y0), project(x + width / 2, z + depth / 2, y0)], rgba(color, .66), .8, selected ? 9 : 3);
             if (record) hitTarget.push({ polygon: [...front, ...right.slice(1)], record, stage });
