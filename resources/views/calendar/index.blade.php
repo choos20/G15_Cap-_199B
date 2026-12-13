@@ -10,7 +10,7 @@
     <label class="pl-cal-theme-select">Theme <select data-cal-theme aria-label="Calendar theme"><option value="auto">Follow month</option><option value="christmas">Christmas</option><option value="newyear">New Year</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="rainy">Rainy season</option><option value="autumn">Autumn</option><option value="standard">Standard</option><option value="custom" @if(empty($themePreference->photo_path)) hidden @endif>My theme</option><option value="edit">Customize theme…</option></select></label>
     <header class="pl-cal-heading">
         <div class="pl-cal-hero-copy"><span class="pl-cal-private"><x-ui-icon name="lock" :size="17" /> Private calendar · Philippine Time</span><h1>My calendar</h1>
-        <button type="button" class="pl-cal-button pl-cal-button-primary" data-cal-add><x-ui-icon name="plus" :size="18" /> Add schedule</button>
+        <button type="button" class="pl-cal-button pl-cal-heading-add" data-cal-add><x-ui-icon name="plus" :size="18" /> Add schedule</button>
         </div>
     </header>
     <dialog class="pl-cal-dialog" data-cal-theme-dialog aria-labelledby="cal-theme-title">
