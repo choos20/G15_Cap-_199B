@@ -317,10 +317,10 @@
             const context = state.ctx;
             const angle = state.effects ? state.time * .00053 : .8;
             if (state.mode === 'rings') {
-                stroke(arcPoints(176, 0, Math.PI * 2, -4), '#31545e', .8);
+                stroke(arcPoints(156, 0, Math.PI * 2, -4), '#31545e', .8);
                 if (state.effects) {
-                    glowArc(176, angle, angle + 1.05, -3, palette.accent, 2.2);
-                    const particle = point(176, angle, -3);
+                    glowArc(156, angle, angle + 1.05, -3, palette.accent, 2.2);
+                    const particle = point(156, angle, -3);
                     context.save();
                     context.shadowColor = palette.accent;
                     context.shadowBlur = 14 * state.glow;
@@ -834,38 +834,39 @@
         function drawRingEnergyField(ctx, palette) {
             if (!state.effects) return;
             const time = state.time;
+            const samples = 72;
+            const baseRadius = 145;
             const primary = [];
             const echo = [];
-            const samples = 240;
-            for (let index = 0; index <= samples; index += 1) {
-                const angle = index * Math.PI * 2 / samples;
-                const signal = Math.sin(angle * 7 - time * .0011) * Math.sin(angle * 13 + time * .00072);
-                const detail = Math.sin(angle * 23 - time * .0017) * .22;
-                const amplitude = signal * 23 + detail * 8;
-                const height = Math.max(2, 12 + amplitude);
-                primary.push(point(174, angle, height));
-                echo.push(point(178, angle, Math.max(3, height * .68 + 4)));
-            }
-            // One primary audio-spectrum waveform plus a restrained echo.
-            stroke(primary, rgba(palette.accent, .22), 5.4, 16);
-            stroke(primary, rgba(palette.accent, .9), 1.8, 13);
-            stroke(primary, rgba('#eaffff', .82), .55, 0);
-            stroke(echo, rgba(palette.accent, .18), .75, 7);
             for (let index = 0; index < samples; index += 1) {
-                if (index % 18 !== 0) continue;
                 const angle = index * Math.PI * 2 / samples;
                 const signal = Math.sin(angle * 7 - time * .0011) * Math.sin(angle * 13 + time * .00072);
-                if (signal < .62) continue;
-                const peak = primary[index];
-                ctx.save();
-                ctx.fillStyle = '#efffff';
-                ctx.shadowColor = palette.accent;
-                ctx.shadowBlur = 12 * state.glow;
-                ctx.beginPath();
-                ctx.arc(peak.x, peak.y, 1.5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
+                const detail = Math.sin(angle * 21 - time * .0017) * .2;
+                const height = Math.max(4, 8 + Math.max(0, signal) ** 2.4 * 24 + detail * 5);
+                const bottom = point(baseRadius, angle, 2);
+                const peak = point(baseRadius, angle, height);
+                const depth = clamp(.34 + (peak.depth + 150) / 280, .24, 1);
+                const color = index % 9 < 3 ? '#eaffff' : palette.accent;
+                stroke([bottom, peak], rgba(color, .22 + depth * .52), 1.1 + depth * .7, 8 * depth);
+                if (index % 3 === 0) {
+                    ctx.save();
+                    ctx.fillStyle = rgba('#eaffff', .38 + depth * .4);
+                    ctx.shadowColor = palette.accent;
+                    ctx.shadowBlur = 8 * state.glow;
+                    ctx.beginPath();
+                    ctx.arc(peak.x, peak.y, 1.2 + depth * .8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+                primary.push(peak);
+                echo.push(point(baseRadius + 4, angle, Math.max(3, height * .48)));
             }
+            // A close circular spectrum plus a faint depth echo, integrated with the rings.
+            stroke([...primary, primary[0]], rgba(palette.accent, .5), 1.15, 10);
+            stroke([...primary, primary[0]], rgba('#eaffff', .45), .45, 0);
+            stroke([...echo, echo[0]], rgba(palette.accent, .16), .7, 5);
+            const sweep = (time * .00032) % 1;
+            glowArc(baseRadius + 2, sweep * Math.PI * 2, sweep * Math.PI * 2 + .24, 8, '#eaffff', 1.8, .85);
         }
 
         function drawRingsPrototype(ctx, palette) {
