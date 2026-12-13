@@ -40,3 +40,5 @@ No emulator is required to produce the APK. The current wrapper does not add off
 ## Android downloads
 
 Authenticated document links are handed to Android's Download Manager by the native shell. Files are saved to the phone's public `Download` folder and retain the ProjectLink session cookie, so protected PDFs, DOCX files, spreadsheets, and similar attachments can be downloaded from the app.
+
+The native shell also declares camera access for the existing attendance scanner. Android requests that permission only when the scanner is opened.
