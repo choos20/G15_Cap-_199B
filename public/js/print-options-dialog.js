@@ -47,9 +47,17 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
     const error = dialog.querySelector('[data-print-options-error]');
     const primary = dialog.querySelector('[data-print-options-confirm]');
     const csvButton = dialog.querySelector('[data-print-options-csv]');
+    const previewButton = dialog.querySelector('[data-print-options-preview]');
     const downloadButton = dialog.querySelector('[data-print-options-download]');
     const sameCsv = dialog.querySelector('[data-print-options-same-csv]');
     const sameCsvChoice = dialog.querySelector('[data-print-options-csv-choice]');
+    const previewDialog = document.querySelector('[data-report-preview-dialog]');
+    const previewFrame = previewDialog?.querySelector('[data-report-preview-frame]');
+    previewFrame?.addEventListener('load', () => {
+        const previewDocument = previewFrame.contentDocument;
+        if (!previewDocument) return;
+        previewFrame.style.height = `${Math.max(previewDocument.documentElement.scrollHeight, window.innerHeight * 0.7)}px`;
+    });
     const columnSelection = window.ProjectLinkReportColumns.useColumnSelection(
         config.reportKey,
         config.role,
@@ -112,6 +120,7 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
         count.textContent = `${chosen} of ${total} columns selected`;
         primary.disabled = chosen === 0;
         csvButton.disabled = chosen === 0;
+        previewButton.disabled = chosen === 0;
         downloadButton.disabled = chosen === 0;
         error.hidden = chosen !== 0;
     };
@@ -141,6 +150,7 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
         downloadButton.textContent = `Download ${label}`;
         primary.hidden = directDownload;
         csvButton.hidden = directDownload;
+        previewButton.hidden = directDownload;
         sameCsvChoice.hidden = directDownload;
         trigger.closest('details')?.removeAttribute('open');
         if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -183,6 +193,106 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
         window.location.assign(url.toString());
     };
 
+    const extractPrintRules = () => {
+        let printCss = '';
+        const flatten = rules => {
+            let css = '';
+            [...rules].forEach(rule => {
+                if (rule.type === window.CSSRule.MEDIA_RULE || rule.type === window.CSSRule.SUPPORTS_RULE) {
+                    css += flatten(rule.cssRules);
+                } else if (rule.type !== window.CSSRule.PAGE_RULE && rule.cssText) {
+                    css += `${rule.cssText}\n`;
+                }
+            });
+            return css;
+        };
+
+        [...document.styleSheets].forEach(sheet => {
+            try {
+                [...sheet.cssRules].forEach(rule => {
+                    if (rule.type === window.CSSRule.MEDIA_RULE && /\bprint\b/i.test(rule.conditionText)) {
+                        printCss += flatten(rule.cssRules);
+                    } else if (rule.type === window.CSSRule.SUPPORTS_RULE) {
+                        printCss += extractNestedPrintRules(rule.cssRules, flatten);
+                    }
+                });
+            } catch {
+                // Cross-origin stylesheets cannot be inspected; the report's same-origin print styles are still copied.
+            }
+        });
+        return printCss;
+    };
+
+    const extractNestedPrintRules = (rules, flatten) => {
+        let css = '';
+        [...rules].forEach(rule => {
+            if (rule.type === window.CSSRule.MEDIA_RULE && /\bprint\b/i.test(rule.conditionText)) {
+                css += flatten(rule.cssRules);
+            } else if (rule.type === window.CSSRule.SUPPORTS_RULE) {
+                css += extractNestedPrintRules(rule.cssRules, flatten);
+            }
+        });
+        return css;
+    };
+
+    const buildPreviewDocument = root => {
+        const stylesheets = [...document.querySelectorAll('link[rel~="stylesheet"]')].map(link => {
+            const media = link.media && link.media !== 'print' ? ` media="${escapeHtml(link.media)}"` : '';
+            return `<link rel="stylesheet" href="${escapeHtml(link.href)}"${media}>`;
+        }).join('');
+        const inlineStyles = [...document.querySelectorAll('style')].map(style =>
+            `<style>${style.textContent.replace(/<\/style/gi, '<\\/style')}</style>`
+        ).join('');
+        const previewStyles = `
+            html,body{margin:0!important;padding:0!important;background:#eaf0ec!important;color:#1b2722}
+            body{min-width:0!important}
+            .main{position:relative!important;width:210mm!important;min-width:210mm!important;max-width:210mm!important;min-height:297mm!important;margin:16px auto!important;padding:38mm 14mm 14mm!important;box-sizing:border-box!important;overflow:visible!important;background:#fff!important;box-shadow:0 8px 30px rgba(15,45,32,.18)}
+            .content{width:100%!important;max-width:none!important;margin:0!important}
+            .sidebar,.topbar,.rp-bar,.rp-noprint,.pl-report-export-menu,[data-print-options-dialog]{display:none!important}
+            .card{box-shadow:none!important;border:1px solid #cbd5e1!important;border-radius:0!important}
+            .rp-print-head{display:block!important;margin-bottom:14px!important}
+            .rp-sign{display:block!important;margin-top:34px!important;page-break-inside:avoid}
+            .rp-table{font-size:.76rem!important}
+            .rp-table th{color:#000!important;border-bottom:1px solid #000!important}
+            .rp-table td{border-bottom:1px solid #ddd!important}
+            .institutional-report-header{position:absolute!important;top:12mm!important;left:14mm!important;right:14mm!important}
+            .pl-print-options__generated-header{display:block!important}
+            .pl-print-column-hidden{display:none!important}
+            tr,.rp-group{break-inside:avoid;page-break-inside:avoid}
+            thead{display:table-header-group}
+        `;
+        return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${stylesheets}${inlineStyles}<style>${extractPrintRules()}${previewStyles}</style></head><body>${root.outerHTML}</body></html>`;
+    };
+
+    const previewReport = () => {
+        if (!ensureSelection() || !previewDialog || !previewFrame) return;
+        saveSelection();
+        annotateTables();
+        const liveRoot = document.querySelector('.main') || document.querySelector('main') || document.body;
+        const previewRoot = liveRoot.cloneNode(true);
+        previewRoot.querySelectorAll('script').forEach(script => script.remove());
+        previewRoot.querySelectorAll('[data-print-column]').forEach(element => {
+            const elementColumns = element.dataset.printColumn.split(/\s+/).filter(Boolean);
+            if (!elementColumns.some(id => selected.has(id))) element.classList.add('pl-print-column-hidden');
+        });
+        previewRoot.querySelectorAll('[data-print-column-always-hidden]').forEach(element => {
+            element.classList.add('pl-print-column-hidden');
+        });
+        previewRoot.prepend(buildPrintHeader());
+        previewFrame.srcdoc = buildPreviewDocument(previewRoot);
+        close();
+        if (typeof previewDialog.showModal === 'function') previewDialog.showModal();
+        else previewDialog.setAttribute('open', '');
+    };
+
+    const returnToOptions = () => {
+        if (!previewDialog) return;
+        if (typeof previewDialog.close === 'function' && previewDialog.open) previewDialog.close();
+        else previewDialog.removeAttribute('open');
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+    };
+
     const printReport = () => {
         if (!ensureSelection()) return;
         saveSelection();
@@ -219,7 +329,6 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
             window.removeEventListener('afterprint', restore);
         };
         window.addEventListener('afterprint', restore, {once: true});
-        window.setTimeout(restore, 1200);
         window.print();
     };
 
@@ -307,10 +416,18 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
             return;
         }
         if (event.target.closest?.('[data-print-options-close],[data-print-options-cancel]')) close();
+        if (event.target.closest?.('[data-print-options-preview]')) previewReport();
         if (event.target.closest?.('[data-print-options-confirm]')) printReport();
         if (event.target.closest?.('[data-print-options-csv]')) exportCsv();
         if (event.target.closest?.('[data-print-options-download]')) downloadReport();
+        if (event.target.closest?.('[data-report-preview-back]')) returnToOptions();
+        if (event.target.closest?.('[data-report-preview-print]')) {
+            if (typeof previewDialog?.close === 'function' && previewDialog.open) previewDialog.close();
+            else previewDialog?.removeAttribute('open');
+            printReport();
+        }
         if (event.target === dialog) close();
+        if (event.target === previewDialog) returnToOptions();
     });
 
     dialog.addEventListener('change', event => {
@@ -321,5 +438,6 @@ window.ProjectLinkReportColumns.useColumnSelection = function useColumnSelection
         updateCount();
     });
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+    previewDialog?.addEventListener('cancel', event => { event.preventDefault(); returnToOptions(); });
     annotateTables();
 })();

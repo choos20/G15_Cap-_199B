@@ -52,8 +52,32 @@
         <footer class="pl-print-options__footer">
             <button type="button" class="pl-print-options__secondary" data-print-options-cancel>Cancel</button>
             <button type="button" class="pl-print-options__secondary" data-print-options-csv>Export CSV</button>
+            <button type="button" class="pl-print-options__secondary pl-print-options__preview" data-print-options-preview>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                <span>Preview report</span>
+            </button>
             <button type="button" class="pl-print-options__primary" data-print-options-confirm>Print report</button>
             <button type="button" class="pl-print-options__primary" data-print-options-download hidden>Download report</button>
         </footer>
     </form>
+</dialog>
+
+<dialog class="pl-report-preview" data-report-preview-dialog aria-labelledby="pl-report-preview-title">
+    <div class="pl-report-preview__panel">
+        <header class="pl-report-preview__header">
+            <div>
+                <span class="pl-print-options__eyebrow">Print preview</span>
+                <h2 id="pl-report-preview-title">Preview report</h2>
+                <p>Review the selected columns, filters, and report logos before printing.</p>
+            </div>
+            <button type="button" class="pl-print-options__close" data-report-preview-back aria-label="Back to print options">&times;</button>
+        </header>
+        <div class="pl-report-preview__viewport">
+            <iframe title="Print-ready report preview" data-report-preview-frame></iframe>
+        </div>
+        <footer class="pl-report-preview__footer">
+            <button type="button" class="pl-print-options__secondary" data-report-preview-back>Back to options</button>
+            <button type="button" class="pl-print-options__primary" data-report-preview-print>Print report</button>
+        </footer>
+    </div>
 </dialog>
