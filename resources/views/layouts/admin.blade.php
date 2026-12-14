@@ -501,7 +501,7 @@
                     </div>
                 </div>
 
-                <details class="topbar-overflow" open>
+                <details class="topbar-overflow">
                     <summary aria-label="More actions" title="More actions">
                         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
                     </summary>
@@ -647,6 +647,16 @@
             document.addEventListener('click', (event) => {
                 if (compactActions.matches && overflowMenu.open && !overflowMenu.contains(event.target)) overflowMenu.open = false;
             });
+            const closeOverflowOnPageChange = () => {
+                if (compactActions.matches) overflowMenu.open = false;
+            };
+            document.addEventListener('click', (event) => {
+                if (compactActions.matches && overflowMenu.open && event.target.closest?.('a[href]')) {
+                    overflowMenu.open = false;
+                }
+            });
+            window.addEventListener('pagehide', closeOverflowOnPageChange);
+            window.addEventListener('pageshow', closeOverflowOnPageChange);
             document.addEventListener('keydown', (event) => {
                 if (event.key === 'Escape' && compactActions.matches && overflowMenu.open) {
                     overflowMenu.open = false;
