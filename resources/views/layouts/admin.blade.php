@@ -277,7 +277,7 @@
     </style>
     <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
 </head>
-<body data-confirm-submissions @class(['announcement-center-page' => request()->routeIs('announcement_center.*'), 'personal-calendar-page' => request()->routeIs('calendar.index'), 'pl-holocity-shell' => auth()->check()])>
+<body data-confirm-submissions @class(['announcement-center-page' => \Illuminate\Support\Facades\Route::is('announcement_center.*'), 'personal-calendar-page' => \Illuminate\Support\Facades\Route::is('calendar.index'), 'pl-holocity-shell' => auth()->check()])>
 <div class="app-shell">
     <aside class="sidebar" id="mobile-sidebar">
         <div class="brand">
@@ -314,7 +314,7 @@
             @endphp
 
             @unless(in_array($userRole, ['student_org', 'college_department'], true))
-                <a href="{{ $dashboardRoute }}" title="Dashboard" aria-label="Dashboard" class="{{ request()->routeIs('*dashboard') ? 'active' : '' }}" @if(request()->routeIs('*dashboard')) aria-current="page" @endif>
+                <a href="{{ $dashboardRoute }}" title="Dashboard" aria-label="Dashboard" class="{{ \Illuminate\Support\Facades\Route::is('*dashboard') ? 'active' : '' }}" @if(\Illuminate\Support\Facades\Route::is('*dashboard')) aria-current="page" @endif>
                     @if($userRole === 'participant')
                         <x-ui-icon name="home" :size="19" />
                     @else
@@ -337,7 +337,7 @@
                 @elseif($userRole === 'csa_director')
                     @include('CSA_DIRECTOR.sidebar')
                 @else
-                    <a href="{{ route('activities.index') }}" class="{{ request()->routeIs('activities.index') || request()->routeIs('activities.show') ? 'active' : '' }}">
+                    <a href="{{ route('activities.index') }}" class="{{ \Illuminate\Support\Facades\Route::is('activities.index') || \Illuminate\Support\Facades\Route::is('activities.show') ? 'active' : '' }}">
                         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 0 0 5z" fill="currentColor"/></svg>
                         <span>Browse Activities</span>
                     </a>
