@@ -57,6 +57,23 @@
 .staff-dashboard .sd-empty { display:flex; align-items:flex-start; gap:12px; padding:22px; border-top:1px solid #e8ede9; color:#547161; }
 .staff-dashboard .sd-empty strong { display:block; color:#304b3b; font-size:.9375rem; font-weight:600; }
 .staff-dashboard .sd-empty p { margin:5px 0 0; color:var(--sd-muted); font-size:.875rem; line-height:1.55; }
+.staff-dashboard .sd-review-panel .sd-panel-heading h2 { color:#142e24; font-size:1.125rem; font-weight:750; line-height:1.4; }
+.staff-dashboard .sd-review-panel .sd-panel-heading h2 > svg { color:#087c5b; }
+.staff-dashboard .sd-review-panel .sd-panel-heading p { color:#40594d !important; font-size:1rem !important; line-height:1.55; }
+.staff-dashboard .sd-review-panel .sd-count { border-color:#acd5bf; background:#edf8f1; color:#14532d; font-size:.875rem; font-weight:700; }
+.staff-dashboard .sd-review-panel .sd-text-link { color:#066547; font-size:.9375rem !important; font-weight:700; }
+.staff-dashboard .sd-review-panel .sd-review-table { font-size:1rem; }
+.staff-dashboard .sd-review-panel .sd-review-table th { background:#f3f8f5; color:#344e40 !important; font-size:.9375rem !important; font-weight:700 !important; }
+.staff-dashboard .sd-review-panel .sd-review-table td { font-size:1rem !important; line-height:1.55; }
+.staff-dashboard .sd-review-panel .sd-record-title { color:#142e24; font-size:1.025rem; font-weight:700; }
+.staff-dashboard .sd-review-panel .sd-record-reference,
+.staff-dashboard .sd-review-panel .sd-record-meta { color:#4b6256; font-size:.9rem; font-weight:500; }
+.staff-dashboard .sd-review-panel .sd-record-organization { color:#2d473a; font-size:.975rem; font-weight:600; }
+.staff-dashboard .sd-review-panel .sd-date-cell time { color:#2d473a !important; font-size:.975rem !important; font-weight:650; }
+.staff-dashboard .sd-review-panel .sd-button { font-size:.9375rem !important; font-weight:700; }
+.staff-dashboard .pl-holo-unified-tabs { border-color:#bfd5c8; background:#e9f2ed; }
+.staff-dashboard .pl-holo-unified-tabs button { min-height:40px; color:#344f42; font-size:.9375rem; font-weight:700; }
+.staff-dashboard .pl-holo-unified-tabs button.is-active { color:#075c43; box-shadow:0 1px 5px rgba(23,60,37,.16); }
 .staff-dashboard .sd-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:22px; align-items:stretch; }
 .staff-dashboard .sd-grid > .sd-panel { height:100%; box-sizing:border-box; }
 .staff-dashboard .sd-grid--charts { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); }
