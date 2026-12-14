@@ -31,6 +31,7 @@ public class MainActivity extends BridgeActivity {
 
     private static final int WRITE_STORAGE_REQUEST = 4101;
     private static final long REFRESH_TIMEOUT_MS = 25000;
+    private static final long MIN_REFRESH_VISIBLE_MS = 500;
     private static final String REFRESH_ERROR_MESSAGE = "Unable to refresh. Please check your internet connection.";
     private PendingDownload pendingDownload;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
@@ -38,6 +39,7 @@ public class MainActivity extends BridgeActivity {
     private boolean refreshInProgress;
     private boolean refreshGestureReady;
     private boolean refreshAllowedAtTouch;
+    private long refreshStartedAt;
     private final Runnable refreshTimeout = () -> finishRefresh(true);
 
     @Override
@@ -88,7 +90,8 @@ public class MainActivity extends BridgeActivity {
         swipeRefreshLayout.setLayoutParams(webViewLayoutParams);
         swipeRefreshLayout.setColorSchemeColors(Color.rgb(8, 124, 91));
         swipeRefreshLayout.setProgressBackgroundColorSchemeColor(Color.WHITE);
-        swipeRefreshLayout.setDistanceToTriggerSync(dp(88));
+        swipeRefreshLayout.setProgressViewOffset(false, dp(32), dp(104));
+        swipeRefreshLayout.setDistanceToTriggerSync(dp(64));
         swipeRefreshLayout.setOnChildScrollUpCallback((layout, child) ->
                 webView.canScrollVertically(-1) || !refreshGestureReady || !refreshAllowedAtTouch);
         swipeRefreshLayout.setOnRefreshListener(() -> checkUnsavedChanges(webView));
@@ -178,6 +181,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         refreshInProgress = true;
+        refreshStartedAt = android.os.SystemClock.elapsedRealtime();
         swipeRefreshLayout.setRefreshing(true);
         refreshHandler.removeCallbacks(refreshTimeout);
         refreshHandler.postDelayed(refreshTimeout, REFRESH_TIMEOUT_MS);
@@ -189,8 +193,14 @@ public class MainActivity extends BridgeActivity {
             return;
         }
 
-        refreshInProgress = false;
         refreshHandler.removeCallbacks(refreshTimeout);
+        long visibleFor = android.os.SystemClock.elapsedRealtime() - refreshStartedAt;
+        if (!showError && visibleFor < MIN_REFRESH_VISIBLE_MS) {
+            refreshHandler.postDelayed(() -> finishRefresh(false), MIN_REFRESH_VISIBLE_MS - visibleFor);
+            return;
+        }
+
+        refreshInProgress = false;
         if (swipeRefreshLayout != null) {
             swipeRefreshLayout.setRefreshing(false);
         }
