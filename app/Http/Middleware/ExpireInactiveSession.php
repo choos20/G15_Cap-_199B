@@ -19,7 +19,15 @@ class ExpireInactiveSession
         }
 
         $lastActivity = (int) $request->session()->get(self::SESSION_KEY, now()->timestamp);
-        if (now()->timestamp - $lastActivity >= self::TIMEOUT_SECONDS) {
+        // Returning to the Android app is a foreground user action. It refreshes
+        // the inactivity clock only while the underlying Laravel session exists.
+        $isAndroidAppResume = $request->routeIs('session.activity')
+            && $request->header('X-ProjectLink-App-Resume') === '1';
+        $isAndroidAppDocument = $request->header('Sec-Fetch-Dest') === 'document'
+            && strpos((string) $request->userAgent(), 'ProjectLinkAndroid') !== false;
+
+        if (! $isAndroidAppResume && ! $isAndroidAppDocument
+            && now()->timestamp - $lastActivity >= self::TIMEOUT_SECONDS) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

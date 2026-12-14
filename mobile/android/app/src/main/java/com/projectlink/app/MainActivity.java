@@ -2,30 +2,212 @@ package com.projectlink.app;
 
 import android.Manifest;
 import android.app.DownloadManager;
+import android.graphics.Color;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Environment;
+import android.view.MotionEvent;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.WebView;
+import android.webkit.WebSettings;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.activity.EdgeToEdge;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
 
     private static final int WRITE_STORAGE_REQUEST = 4101;
+    private static final long REFRESH_TIMEOUT_MS = 25000;
+    private static final String REFRESH_ERROR_MESSAGE = "Unable to refresh. Please check your internet connection.";
     private PendingDownload pendingDownload;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private SwipeRefreshLayout swipeRefreshLayout;
+    private boolean refreshInProgress;
+    private boolean refreshGestureReady;
+    private boolean refreshAllowedAtTouch;
+    private final Runnable refreshTimeout = () -> finishRefresh(true);
+
+    @Override
+    protected void load() {
+        WebView webView = findViewById(com.getcapacitor.android.R.id.webview);
+        if (webView != null) {
+            WebSettings settings = webView.getSettings();
+            String userAgent = settings.getUserAgentString();
+            if (userAgent != null && !userAgent.contains("ProjectLinkAndroid")) {
+                settings.setUserAgentString(userAgent + " ProjectLinkAndroid");
+            }
+        }
+        super.load();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        configurePullToRefresh();
         configureDownloads();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (bridge == null || bridge.getWebView() == null) {
+            return;
+        }
+
+        WebView webView = bridge.getWebView();
+        webView.postDelayed(() -> webView.evaluateJavascript(
+                "window.dispatchEvent(new Event('projectlink:app-resume'));", null), 250);
+    }
+
+    private void configurePullToRefresh() {
+        WebView webView = getBridge().getWebView();
+        if (!(webView.getParent() instanceof ViewGroup)) {
+            return;
+        }
+
+        ViewGroup parent = (ViewGroup) webView.getParent();
+        int index = parent.indexOfChild(webView);
+        ViewGroup.LayoutParams webViewLayoutParams = webView.getLayoutParams();
+        parent.removeView(webView);
+
+        swipeRefreshLayout = new SwipeRefreshLayout(this);
+        swipeRefreshLayout.setLayoutParams(webViewLayoutParams);
+        swipeRefreshLayout.setColorSchemeColors(Color.rgb(8, 124, 91));
+        swipeRefreshLayout.setProgressBackgroundColorSchemeColor(Color.WHITE);
+        swipeRefreshLayout.setDistanceToTriggerSync(dp(88));
+        swipeRefreshLayout.setOnChildScrollUpCallback((layout, child) ->
+                webView.canScrollVertically(-1) || !refreshGestureReady || !refreshAllowedAtTouch);
+        swipeRefreshLayout.setOnRefreshListener(() -> checkUnsavedChanges(webView));
+        swipeRefreshLayout.addView(webView, new SwipeRefreshLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        parent.addView(swipeRefreshLayout, index, webViewLayoutParams);
+
+        webView.addJavascriptInterface(new AndroidAppBridge(), "ProjectLinkAndroidApp");
+        webView.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                inspectRefreshTarget(webView, event);
+            } else if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                refreshGestureReady = false;
+            }
+            return false;
+        });
+
+        bridge.addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageLoaded(WebView view) {
+                finishRefresh(false);
+            }
+
+            @Override
+            public void onReceivedError(WebView view) {
+                if (refreshInProgress && view.getProgress() == 0) {
+                    finishRefresh(true);
+                }
+            }
+        });
+    }
+
+    private void inspectRefreshTarget(WebView webView, MotionEvent event) {
+        refreshGestureReady = false;
+        float density = getResources().getDisplayMetrics().density * webView.getScale();
+        float x = event.getX() / density;
+        float y = event.getY() / density;
+        String script = "(function(x,y){"
+                + "var active=document.activeElement;"
+                + "if(active&&active.matches('input,textarea,select,[contenteditable=\\\"true\\\"]'))return false;"
+                + "if(document.querySelector('dialog[open],[role=dialog][aria-modal=true],.modal.show,.dropdown-menu.show'))return false;"
+                + "var selection=window.getSelection();if(selection&&String(selection).length)return false;"
+                + "var node=document.elementFromPoint(x,y);if(!node)return true;"
+                + "if(node.closest('input,textarea,select,[contenteditable=\\\"true\\\"],dialog[open],[role=dialog]'))return false;"
+                + "for(;node&&node!==document.body;node=node.parentElement){"
+                + "var style=getComputedStyle(node);"
+                + "if((style.overflowY==='auto'||style.overflowY==='scroll')&&node.scrollHeight>node.clientHeight+1)return false;"
+                + "}return true;}) (" + x + "," + y + ")";
+
+        webView.evaluateJavascript(script, result -> {
+            refreshAllowedAtTouch = "true".equals(result);
+            refreshGestureReady = true;
+        });
+    }
+
+    private void checkUnsavedChanges(WebView webView) {
+        if (refreshInProgress) {
+            swipeRefreshLayout.setRefreshing(false);
+            return;
+        }
+
+        String script = "(function(){return Array.from(document.querySelectorAll('input,textarea,select')).some(function(el){"
+                + "if(el.type==='file')return el.files&&el.files.length>0;"
+                + "if(el.type==='checkbox'||el.type==='radio')return el.checked!==el.defaultChecked;"
+                + "if(el.tagName==='SELECT')return Array.from(el.options).some(function(option){return option.selected!==option.defaultSelected;});"
+                + "return el.value!==el.defaultValue;});})()";
+        webView.evaluateJavascript(script, result -> {
+            if (!"false".equals(result)) {
+                swipeRefreshLayout.setRefreshing(false);
+                new AlertDialog.Builder(this)
+                        .setTitle("Unsaved changes")
+                        .setMessage("Refreshing may discard your form changes. Refresh anyway?")
+                        .setNegativeButton("Keep editing", (dialog, which) -> dialog.dismiss())
+                        .setPositiveButton("Refresh", (dialog, which) -> startRefresh(webView))
+                        .setOnCancelListener(dialog -> swipeRefreshLayout.setRefreshing(false))
+                        .show();
+            } else {
+                startRefresh(webView);
+            }
+        });
+    }
+
+    private void startRefresh(WebView webView) {
+        if (refreshInProgress) {
+            return;
+        }
+
+        refreshInProgress = true;
+        swipeRefreshLayout.setRefreshing(true);
+        refreshHandler.removeCallbacks(refreshTimeout);
+        refreshHandler.postDelayed(refreshTimeout, REFRESH_TIMEOUT_MS);
+        webView.reload();
+    }
+
+    private void finishRefresh(boolean showError) {
+        if (!refreshInProgress) {
+            return;
+        }
+
+        refreshInProgress = false;
+        refreshHandler.removeCallbacks(refreshTimeout);
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setRefreshing(false);
+        }
+        if (showError) {
+            Toast.makeText(this, REFRESH_ERROR_MESSAGE, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    public static final class AndroidAppBridge {
+        @JavascriptInterface
+        public boolean isAndroidApp() {
+            return true;
+        }
     }
 
     private void configureDownloads() {

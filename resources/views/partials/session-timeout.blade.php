@@ -32,6 +32,12 @@
     const loginUrl = @json(route('login'));
     const logoutUrl = @json(route('logout'));
     const token = @json(csrf_token());
+    let isAndroidApp = (() => {
+        try {
+            return typeof window.ProjectLinkAndroidApp?.isAndroidApp === 'function'
+                && window.ProjectLinkAndroidApp.isAndroidApp() === true;
+        } catch (_) { return false; }
+    })();
     const dialog = document.getElementById('idle-dialog');
     const countdown = document.getElementById('idle-countdown');
     const stay = document.getElementById('idle-stay');
@@ -41,6 +47,11 @@
     let redirecting = false;
     let checking = false;
     let lastCheck = 0;
+    let appResumePending = false;
+    let appResumeFailed = false;
+    let appResumeRequested = false;
+    let lastAppResumeSent = 0;
+    let appResumeRetryTimer = null;
 
     const expire = () => {
         if (redirecting) return;
@@ -61,6 +72,7 @@
         } catch (_) { return null; }
     };
     const tick = () => {
+        if (redirecting || (isAndroidApp && (document.hidden || appResumePending || appResumeFailed))) return;
         const remaining = Math.max(0, timeout - (Date.now() - lastActivity));
         if (!remaining) { checkSession().finally(expire); return; }
         if (remaining <= warning) {
@@ -77,25 +89,61 @@
             dialog.close();
         }
     };
-    const recordActivity = async (force = false) => {
-        if (Date.now() - lastActivity >= timeout) { expire(); return; }
-        if (pending || (!force && (dialog.open || Date.now() - lastSent < 20000))) return;
+    const recordActivity = async (force = false, appResume = false) => {
+        if (!appResume && Date.now() - lastActivity >= timeout) { expire(); return; }
+        if (pending) {
+            if (appResume) appResumeRequested = true;
+            return;
+        }
+        if (!force && (dialog.open || Date.now() - lastSent < 20000)) return;
         pending = true;
+        if (appResume) appResumePending = true;
         lastSent = Date.now();
         try {
+            const headers = { 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' };
+            if (appResume) headers['X-ProjectLink-App-Resume'] = '1';
             const response = await fetch(activityUrl, {
                 method: 'POST', credentials: 'same-origin',
-                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+                headers,
             });
-            if (response.status === 401 || response.status === 419) { expire(); return; }
-            if (!response.ok) return;
+            if (response.status === 401 || response.status === 419 || response.redirected) { expire(); return; }
+            if (!response.ok) {
+                if (appResume) appResumeFailed = true;
+                return;
+            }
             await response.json();
             lastActivity = Date.now();
+            appResumeFailed = false;
             try { localStorage.setItem(storageKey, String(lastActivity)); } catch (_) {}
             tick();
         } catch (_) {
-            // The existing deadline remains in effect if the server cannot be reached.
-        } finally { pending = false; }
+            if (appResume) appResumeFailed = true;
+            // Keep the page in place and retry when the connection returns.
+        } finally {
+            pending = false;
+            if (!appResume && appResumeRequested) {
+                appResumeRequested = false;
+                resumeAppSession();
+            }
+            if (appResume) {
+                appResumePending = false;
+                if (appResumeFailed && !redirecting) {
+                    appResumeRetryTimer = window.setTimeout(() => {
+                        if (!document.hidden) resumeAppSession();
+                    }, 5000);
+                } else {
+                    tick();
+                }
+            }
+        }
+    };
+    const resumeAppSession = () => {
+        if (!isAndroidApp || document.hidden || redirecting) return;
+        if (pending) { appResumeRequested = true; return; }
+        if (Date.now() - lastAppResumeSent < 3000 && !appResumeFailed) return;
+        lastAppResumeSent = Date.now();
+        if (appResumeRetryTimer) window.clearTimeout(appResumeRetryTimer);
+        recordActivity(true, true);
     };
     dialog.addEventListener('cancel', event => event.preventDefault());
     stay.addEventListener('click', () => recordActivity(true));
@@ -115,7 +163,16 @@
             try { localStorage.setItem(logoutKey, String(Date.now())); } catch (_) {}
         }
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        if (isAndroidApp) resumeAppSession();
+        else tick();
+    });
+    window.addEventListener('projectlink:app-resume', () => {
+        isAndroidApp = true;
+        resumeAppSession();
+    });
+    window.addEventListener('online', () => { if (isAndroidApp && appResumeFailed) resumeAppSession(); });
     try { localStorage.setItem(storageKey, String(lastActivity)); } catch (_) {}
     setInterval(tick, 1000);
     tick();
