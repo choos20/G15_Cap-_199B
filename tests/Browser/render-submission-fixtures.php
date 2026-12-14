@@ -71,6 +71,7 @@ class SubmissionConfirmationFixture extends ProposalTrackingTest
             'canCheckIn' => true, 'canCheckOut' => false, 'scanChallenge' => 'fixture-challenge', 'attendanceRecord' => null,
         ]));
         $fixtures['attendance'] = $this->actingAs($users['participant'])->get('/__confirmation-scan')->assertOk()->getContent();
+        $fixtures['scanner'] = $this->actingAs($users['participant'])->get(route('participant.scanner'))->assertOk()->getContent();
         if (! is_dir($directory)) mkdir($directory, 0700, true);
         file_put_contents($directory.'/submission-fixtures.json', json_encode($fixtures, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
         $this->app['db']->disconnect();

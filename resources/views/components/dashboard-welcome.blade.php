@@ -16,6 +16,7 @@
     $welcomeOrganization = in_array($welcomeUser?->role, ['student_org', 'college_department'], true)
         ? ($welcomeUser?->organization_name ?: 'Holy Name University')
         : 'Holy Name University';
+    $welcomeDate = now(config('app.display_timezone', 'Asia/Manila'));
 @endphp
 
 @once
@@ -31,7 +32,7 @@
         @keyframes dw-typewriter-caret{0%,100%{border-right-color:#087c5b}50%{border-right-color:transparent}}
         @media (prefers-reduced-motion:reduce){.dw-title--typewriter .dw-typewriter{border-right:0;animation:none}}
         @media(max-width:1000px){.dw-banner{padding:20px 22px;gap:18px}.dw-meta{max-width:180px;font-size:.68rem}.dw-message{font-size:.8rem}}
-        @media(max-width:700px){.dw-banner{min-height:116px;padding:19px 20px;gap:0}.dw-copy{max-width:100%}.dw-meta{display:none}.dw-workspace{font-size:.63rem}.dw-title{font-size:1.22rem}.dw-message{font-size:.79rem}}
+        @media(max-width:700px){.dw-banner{min-height:116px;padding:19px 20px;gap:14px;flex-direction:column;align-items:stretch}.dw-copy{max-width:100%}.dw-meta{max-width:none;padding:10px 0 0;border-left:0;border-top:1px solid #cce2d4;text-align:left;font-size:.875rem}.dw-workspace{font-size:.63rem}.dw-title{font-size:1.22rem}.dw-message{font-size:.79rem}}
         @media(max-width:380px){.dw-banner{padding:17px;border-radius:14px}.dw-title{font-size:1.12rem}.dw-message{font-size:.76rem}}
     </style>
 @endonce
@@ -49,7 +50,7 @@
         <p class="dw-message">{{ $welcomeMessage }}</p>
     </div>
     <div class="dw-meta">
-        <time datetime="{{ now()->toDateString() }}">{{ now()->format('D, M j, Y') }}</time>
+        <time datetime="{{ $welcomeDate->toDateString() }}">{{ $welcomeDate->format('D, M j, Y') }}</time>
         <span>{{ $welcomeOrganization }}</span>
     </div>
 </section>

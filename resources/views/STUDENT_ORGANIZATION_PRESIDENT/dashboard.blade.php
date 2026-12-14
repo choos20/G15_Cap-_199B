@@ -73,7 +73,9 @@
         .org-latest-action:hover{background:#086247}
         @media(max-width:1050px){.org-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.org-chart-layout,.org-content-grid{grid-template-columns:minmax(0,1fr)}}
         @media(max-width:620px){.org-stats,.org-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}.org-panel,.org-chart-panel{padding:16px}.org-status-overview{grid-template-columns:115px minmax(0,1fr);gap:8px}.org-donut{width:115px;height:115px}.org-status-legend-row{grid-template-columns:minmax(0,1fr) auto}.org-status-percent{display:none}.org-latest{grid-template-columns:minmax(0,1fr)}.org-latest-action{justify-self:start}}
-        @media(max-width:380px){.org-stats,.org-actions,.org-pipeline{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:620px){.org-stat{flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:136px;padding:14px}.org-stat > div:last-child{min-width:0;overflow-wrap:anywhere}}
+        @media(max-width:380px){.org-actions,.org-pipeline{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:340px){.org-stats{grid-template-columns:minmax(0,1fr)}}
     </style>
 
     <div class="org-dashboard">

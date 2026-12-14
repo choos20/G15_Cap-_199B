@@ -285,7 +285,7 @@
             .topbar .title-group h2{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
             .topbar-actions{max-width:none}
         }
-        @media (max-width:385px){
+        @media (max-width:640px){
             .topbar .title-group{gap:6px!important}
             .topbar-actions{gap:6px}
             .topbar-overflow{position:relative;display:block;flex:0 0 44px;width:44px;height:44px}

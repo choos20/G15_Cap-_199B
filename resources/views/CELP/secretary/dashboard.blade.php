@@ -75,12 +75,16 @@
             .csd-aside { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
         }
         @media(max-width:640px) {
-        .csd-stats, .csd-aside { grid-template-columns:minmax(0,1fr); }
+            .csd-aside { grid-template-columns:minmax(0,1fr); }
+            .csd-stats { gap:10px; }
+            .csd-stat { flex-direction:column; align-items:flex-start; justify-content:flex-start; min-height:136px; padding:14px; }
+            .csd-stat > div:last-child { min-width:0; overflow-wrap:anywhere; }
             .csd-panel { padding:16px; }
             .csd-chart-panel { padding:15px; }
             .csd-queue-item, .csd-oldest { align-items:flex-start; flex-direction:column; }
             .csd-review-link { align-self:flex-start; }
         }
+        @media(max-width:340px) { .csd-stats { grid-template-columns:minmax(0,1fr); } }
         @media(prefers-reduced-motion:reduce) {
             .csd-quick-link { transition:none; }
         }

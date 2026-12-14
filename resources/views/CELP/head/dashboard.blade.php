@@ -2,9 +2,6 @@
 
 @section('title', 'CELP Head Dashboard')
 @section('topbar-class', 'staff-topbar')
-@section('topbar-meta')
-    <time class="sd-header-date" datetime="{{ now()->toDateString() }}">{{ now()->timezone('Asia/Manila')->format('l, M j, Y') }}</time>
-@endsection
 
 @section('content')
     <link rel="stylesheet" href="@versionedAsset('css/staff-dashboard.css')">

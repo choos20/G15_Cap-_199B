@@ -61,12 +61,16 @@
             .csa-aside { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
         }
         @media(max-width:600px) {
-            .csa-stats, .csa-aside { grid-template-columns:minmax(0,1fr); }
+            .csa-aside { grid-template-columns:minmax(0,1fr); }
+            .csa-stats { gap:10px; }
+            .csa-stat { flex-direction:column; align-items:flex-start; justify-content:flex-start; min-height:136px; padding:14px; }
+            .csa-stat > div:last-child { min-width:0; overflow-wrap:anywhere; }
             .csa-panel, .csa-chart-panel { padding:16px; }
             .csa-status-percent { display:none; }
             .csa-queue-item { align-items:flex-start; }
             .csa-review-link { align-self:center; }
         }
+        @media(max-width:340px) { .csa-stats { grid-template-columns:minmax(0,1fr); } }
     </style>
 
     <div class="csa-dashboard">

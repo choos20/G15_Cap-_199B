@@ -4,7 +4,18 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $directory = getenv('PROJECTLINK_ANALYTICS_FIXTURES') ?: sys_get_temp_dir().'/projectlink-analytics';
 $version = $_COOKIE['analytics_version'] ?? 'before';
 $role = $_COOKIE['analytics_role'] ?? 'student_org';
-if (preg_match('~^/fixtures/submission/(proposal|edit|compliance|account|profile|calendar|attendance|review-(celp_secretary|coordinator|celp_head))$~', $path, $fixtureMatch)) {
+if (preg_match('~^/fixtures/participant/(browse|saved|detail|applications)$~', $path, $participantMatch)) {
+    $file = sys_get_temp_dir().'/projectlink-participant/'.$participantMatch[1].'.html';
+    if (! is_file($file)) {
+        http_response_code(404);
+        echo 'Participant fixture unavailable.';
+        return;
+    }
+    header('Content-Type: text/html; charset=UTF-8');
+    readfile($file);
+    return;
+}
+if (preg_match('~^/fixtures/submission/(proposal|edit|compliance|account|profile|calendar|attendance|scanner|review-(celp_secretary|coordinator|celp_head))$~', $path, $fixtureMatch)) {
     $fixtureFile = sys_get_temp_dir().'/projectlink-confirmation/submission-fixtures.json';
     $fixtures = is_file($fixtureFile) ? json_decode(file_get_contents($fixtureFile), true) : [];
     $name = $fixtureMatch[1];
