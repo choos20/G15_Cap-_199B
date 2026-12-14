@@ -39,6 +39,7 @@ public class MainActivity extends BridgeActivity {
     private boolean refreshInProgress;
     private boolean refreshGestureReady;
     private boolean refreshAllowedAtTouch;
+    private int refreshGestureSequence;
     private long refreshStartedAt;
     private final Runnable refreshTimeout = () -> finishRefresh(true);
 
@@ -103,9 +104,6 @@ public class MainActivity extends BridgeActivity {
         webView.setOnTouchListener((view, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 inspectRefreshTarget(webView, event);
-            } else if (event.getActionMasked() == MotionEvent.ACTION_UP
-                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                refreshGestureReady = false;
             }
             return false;
         });
@@ -127,9 +125,13 @@ public class MainActivity extends BridgeActivity {
 
     private void inspectRefreshTarget(WebView webView, MotionEvent event) {
         refreshGestureReady = false;
-        float density = getResources().getDisplayMetrics().density * webView.getScale();
-        float x = event.getX() / density;
-        float y = event.getY() / density;
+        int gestureSequence = ++refreshGestureSequence;
+        float scale = webView.getScale();
+        if (scale <= 0) {
+            scale = getResources().getDisplayMetrics().density;
+        }
+        float x = event.getX() / scale;
+        float y = event.getY() / scale;
         String script = "(function(x,y){"
                 + "var active=document.activeElement;"
                 + "if(active&&active.matches('input,textarea,select,[contenteditable=\\\"true\\\"]'))return false;"
@@ -139,10 +141,13 @@ public class MainActivity extends BridgeActivity {
                 + "if(node.closest('input,textarea,select,[contenteditable=\\\"true\\\"],dialog[open],[role=dialog]'))return false;"
                 + "for(;node&&node!==document.body;node=node.parentElement){"
                 + "var style=getComputedStyle(node);"
-                + "if((style.overflowY==='auto'||style.overflowY==='scroll')&&node.scrollHeight>node.clientHeight+1)return false;"
+                + "if((style.overflowY==='auto'||style.overflowY==='scroll')&&node.scrollTop>1)return false;"
                 + "}return true;}) (" + x + "," + y + ")";
 
         webView.evaluateJavascript(script, result -> {
+            if (gestureSequence != refreshGestureSequence) {
+                return;
+            }
             refreshAllowedAtTouch = "true".equals(result);
             refreshGestureReady = true;
         });
