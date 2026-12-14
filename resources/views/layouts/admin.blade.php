@@ -116,7 +116,19 @@
         .content :where(p,li,dd,dt,small,time,figcaption){line-height:1.55}
         .content :where(input,select,textarea)::placeholder{color:var(--text-secondary);opacity:1}
         .content :where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid rgba(4,120,87,.34);outline-offset:3px}
-        .sidebar :where(a,summary,small,.profile-avatar-menu__role,.profile-avatar-dropdown label,.profile-avatar-dropdown input,.profile-avatar-action,.profile-avatar-error){font-size:max(14px,1em)!important;opacity:1}
+        /* Keep navigation and account guidance comfortable to read. */
+        .sidebar :where(.nav a,.nav .nav-group summary,.sidebar-toggle){font-size:1rem!important;line-height:1.4}
+        .sidebar .nav .nav-group-links a{min-height:44px;color:#e2f2ec;font-size:.9375rem!important}
+        .sidebar :where(.profile-avatar-menu__role,.profile-avatar-dropdown label,.profile-avatar-dropdown input,.profile-avatar-action,.profile-avatar-error,.profile-avatar-view-button){font-size:.9375rem!important;opacity:1;line-height:1.45}
+        .sidebar .profile-avatar-dropdown :where(p,.profile-avatar-status){color:#374151;font-size:.9375rem;line-height:1.5}
+        .sidebar .profile-avatar-dropdown .profile-avatar-status{color:#065f46}
+        .sidebar :where(a,button,summary,input):focus-visible,.topbar :where(a,button,input,summary):focus-visible{outline:3px solid #6ee7b7;outline-offset:3px}
+        .profile-photo-viewer__hint{color:#fff;font-size:1rem}
+        .topbar .search-hint{color:#374151;font-size:.9375rem;opacity:1}
+        #notif-dropdown :where(.notification-preview-source,.notification-preview-time){color:#374151;font-size:.9375rem;line-height:1.45}
+        #notif-dropdown .notification-preview-title{font-size:1rem;line-height:1.45;white-space:normal}
+        #notif-dropdown .notification-preview-body{color:#374151;font-size:.9375rem;line-height:1.5}
+        #notif-dropdown .notification-preview-source{white-space:normal}
         @media (prefers-contrast: more){
             body{color:#0f2b23}
             .content :where(p,li,dd,dt,small,time,figcaption){color:#304b40 !important}
@@ -303,7 +315,7 @@
             <img src="{{ asset('images/Logo_nobg.png') }}" alt="ProjectLink logo" style="width:44px; height:44px; border-radius:10px; object-fit:contain; background:#ffffff; padding:6px" />
             <div>
                 <div style="font-weight:700">ProjectLink</div>
-                <div style="font-size:0.75rem; opacity:0.85">HOLY NAME UNIVERSITY</div>
+                <div style="font-size:0.875rem; color:#e6f7f2">HOLY NAME UNIVERSITY</div>
             </div>
         </div>
         <div class="sidebar-toggle-wrap">
@@ -384,10 +396,10 @@
                     </summary>
                     <div class="profile-avatar-dropdown">
                         @if(session('status'))
-                            <div style="margin-top:8px; color:#08734e; font-size:.78rem">{{ session('status') }}</div>
+                            <div class="profile-avatar-status" style="margin-top:8px">{{ session('status') }}</div>
                         @endif
                         @if(auth()->user()->must_change_password)
-                            <p style="margin:8px 0 0; color:#52665d; font-size:.78rem; line-height:1.45">Change your temporary password before updating your image.</p>
+                            <p style="margin:8px 0 0">Change your temporary password before updating your image.</p>
                         @else
                             <form method="POST" action="{{ route('account.profile-photo.update') }}" enctype="multipart/form-data">
                                 @csrf
@@ -415,7 +427,7 @@
                                     <button class="profile-avatar-action is-remove" type="submit">Remove photo</button>
                                 </form>
                             @endif
-                            <p style="margin:8px 0 0; color:#52665d; font-size:.73rem; line-height:1.4">JPG, PNG, or WebP; maximum 2 MB. Square images work best.</p>
+                            <p style="margin:8px 0 0">JPG, PNG, or WebP; maximum 2 MB. Square images work best.</p>
                         @endif
                     </div>
                 </details>
