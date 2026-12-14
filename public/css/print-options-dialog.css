@@ -84,6 +84,13 @@
     .pl-report-preview__footer { flex-wrap:wrap; padding:12px 16px; }
 }
 
+@media(max-width:700px) {
+    .pl-report-export-menu { display:block; min-width:0; }
+    .pl-report-export-menu[open] { flex-basis:100%; }
+    .pl-report-export-trigger { display:flex; justify-content:center; width:100%; }
+    .pl-report-export-popover { position:static; width:100%; max-width:none; margin-top:8px; }
+}
+
 @media print {
     .pl-print-options,[data-print-options-dialog] { display:none!important; }
     .pl-report-export-menu { display:none!important; }

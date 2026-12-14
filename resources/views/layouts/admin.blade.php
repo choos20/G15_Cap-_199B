@@ -3,6 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        try {
+            if (sessionStorage.getItem('projectlink.mobile-navigation-pending') === '1') {
+                sessionStorage.removeItem('projectlink.mobile-navigation-pending');
+                if (window.matchMedia('(max-width:640px)').matches) {
+                    document.documentElement.classList.add('app-navigation-pending');
+                }
+            }
+        } catch { /* Navigation feedback is optional when storage is restricted. */ }
+    </script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
@@ -94,6 +104,12 @@
         .main{--page-section-gap:20px;--page-card-padding:22px;--page-card-radius:15px}
         .content{width:100%; min-width:0; max-width:none; margin-inline:0; color:var(--text); font-size:1rem; overflow-wrap:break-word}
         .main > .topbar{width:100%;max-width:none;margin-inline:0}
+        .app-navigation-loading{position:fixed;inset:0;z-index:2000;display:none;place-items:center;padding:24px;background:rgba(246,247,251,.9);color:#123b33}
+        .app-navigation-loading__card{display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid #dce8e1;border-radius:14px;background:#fff;box-shadow:0 12px 30px rgba(15,42,34,.12);font-weight:700}
+        .app-navigation-loading__spinner{width:24px;height:24px;flex:0 0 24px;border:3px solid #d5eee3;border-top-color:#087c5b;border-radius:50%;animation:app-navigation-spin .8s linear infinite}
+        @keyframes app-navigation-spin{to{transform:rotate(360deg)}}
+        @media(max-width:640px){html.app-navigation-pending .app-navigation-loading{display:grid}}
+        @media(prefers-reduced-motion:reduce){.app-navigation-loading__spinner{animation:none;border-top-color:#087c5b}}
         .content :where(input,select,textarea){min-width:0; max-width:100%}
         .content fieldset{min-inline-size:0}
         .content :where(img,video,canvas,iframe){max-width:100%}
@@ -278,6 +294,9 @@
     <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
 </head>
 <body data-confirm-submissions @class(['announcement-center-page' => \Illuminate\Support\Facades\Route::is('announcement_center.*'), 'personal-calendar-page' => \Illuminate\Support\Facades\Route::is('calendar.index'), 'pl-holocity-shell' => auth()->check()])>
+<div class="app-navigation-loading" data-app-navigation-loading role="status" aria-live="polite" aria-hidden="true">
+    <div class="app-navigation-loading__card"><span class="app-navigation-loading__spinner" aria-hidden="true"></span><span>Opening page…</span></div>
+</div>
 <div class="app-shell">
     <aside class="sidebar" id="mobile-sidebar">
         <div class="brand">
@@ -669,6 +688,26 @@
         const backdrop = document.getElementById('mobile-nav-backdrop');
         if (!menuButton || !sidebar || !backdrop) return;
         const mobileViewport = window.matchMedia('(max-width:1100px)');
+        const phoneViewport = window.matchMedia('(max-width:640px)');
+        const navigationOverlay = document.querySelector('[data-app-navigation-loading]');
+        const navigationPendingClass = 'app-navigation-pending';
+        const navigationStorageKey = 'projectlink.mobile-navigation-pending';
+        const clearNavigationFeedback = () => {
+            document.documentElement.classList.remove(navigationPendingClass);
+            navigationOverlay?.setAttribute('aria-hidden', 'true');
+        };
+
+        if (document.documentElement.classList.contains(navigationPendingClass)) {
+            navigationOverlay?.setAttribute('aria-hidden', 'false');
+            const clearAfterReady = () => window.setTimeout(clearNavigationFeedback, 180);
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', clearAfterReady, { once: true });
+            } else {
+                clearAfterReady();
+            }
+            window.setTimeout(clearNavigationFeedback, 12000);
+        }
+
         sidebar.inert = mobileViewport.matches;
 
         const closeMenu = (restoreFocus = false) => {
@@ -694,6 +733,23 @@
         });
         backdrop.addEventListener('click', () => closeMenu(true));
         sidebar.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => closeMenu()));
+        sidebar.querySelectorAll('.nav a').forEach((link) => link.addEventListener('click', (event) => {
+            if (!phoneViewport.matches || event.defaultPrevented || event.button !== 0
+                || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+                || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+
+            const destination = new URL(link.href, window.location.href);
+            if (destination.origin !== window.location.origin
+                || (destination.pathname === window.location.pathname
+                    && destination.search === window.location.search)) return;
+
+            event.preventDefault();
+            try { window.sessionStorage.setItem(navigationStorageKey, '1'); } catch { /* Navigation still works without storage. */ }
+            document.documentElement.classList.add(navigationPendingClass);
+            navigationOverlay?.setAttribute('aria-hidden', 'false');
+            closeMenu();
+            window.setTimeout(() => window.location.assign(destination.href), 80);
+        }));
         mobileViewport.addEventListener('change', () => closeMenu());
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeMenu(true);
