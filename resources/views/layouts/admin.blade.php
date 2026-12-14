@@ -113,6 +113,11 @@
         .topbar .title-group > div{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
         .topbar input{padding:10px 12px; border-radius:10px; border:1px solid #e6e9ef; min-width:180px; transition:border-color 180ms ease, box-shadow 180ms ease}
         .topbar-actions{display:flex; align-items:center; gap:12px; flex:0 0 auto; flex-wrap:nowrap; min-width:0; margin-left:auto}
+        .topbar .header-icon-button{position:relative;width:48px;height:48px}
+        .topbar-overflow{display:flex;align-items:center;gap:12px;flex:0 0 auto;order:3}
+        .topbar-overflow > summary{display:none}
+        .topbar-overflow-menu{display:flex;align-items:center;gap:12px}
+        .topbar-overflow-label{display:none}
         .search-wrapper{position:relative; max-width:360px; width:100%; min-width:0}
         .topbar a.logout{display:inline-flex; align-items:center; gap:8px; color:#0b2a2a; background:#fff; padding:9px 13px; border:1px solid #dce5e2; border-radius:11px; text-decoration:none; font-size:.86rem; font-weight:700; line-height:1; transition:background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease}
         .topbar a.logout svg{width:18px; height:18px; flex:0 0 18px; color:#087c5b; transition:transform 180ms ease}
@@ -184,11 +189,13 @@
         @media (min-width:641px) and (max-width:1100px){
             .sidebar{width:var(--sidebar-width);height:100dvh;min-width:0;overflow:hidden;padding:18px 12px;transform:none;pointer-events:auto;box-shadow:14px 0 34px rgba(2,8,8,.12)}
             .main{width:calc(100% - var(--sidebar-width));margin-left:var(--sidebar-width);padding:18px 16px}
+            .topbar a.logout{min-height:44px}
             .mobile-menu-toggle{display:none}
             .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
             .chart-row,.two-col-panel{grid-template-columns:1fr}
         }
         @media (max-width:640px){
+            html{scrollbar-gutter:auto}
             .sidebar{width:min(86vw,320px); height:100dvh; min-width:0; overflow-y:auto; padding:18px 16px; transform:translateX(-105%); transition:transform 180ms ease; box-shadow:14px 0 34px rgba(2,8,8,0.22); pointer-events:none}
             .sidebar.is-open{transform:translateX(0); pointer-events:auto}
             .sidebar-toggle-wrap{display:none}
@@ -198,7 +205,7 @@
             .nav{order:2; overflow:visible}
             .nav .nav-group-links a{min-height:44px}
             .main{width:100%; margin-left:0; padding:18px 16px; overflow-x:clip}
-            .mobile-menu-toggle{display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:42px; height:42px; padding:0; border:1px solid #dce5e2; border-radius:11px; background:#fff; color:#0b2a2a; cursor:pointer}
+            .mobile-menu-toggle{display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:44px; height:44px; padding:0; border:1px solid #dce5e2; border-radius:11px; background:#fff; color:#0b2a2a; cursor:pointer}
             .mobile-menu-toggle svg{width:21px; height:21px}
             .mobile-nav-backdrop{position:fixed; inset:0; z-index:90; background:rgba(2,8,8,0.42)}
             .mobile-nav-backdrop.is-visible{display:block}
@@ -207,6 +214,8 @@
             .topbar .title-group h2{min-width:0; flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(1.05rem,4vw,1.35rem)}
             .topbar .title-group > div{display:none}
             .topbar-actions{margin-left:auto; flex:0 0 auto; gap:8px}
+            .topbar-overflow{gap:8px}
+            .topbar-overflow-menu{gap:8px}
             .topbar-actions .notif-wrapper,.topbar-actions .logout{flex:0 0 auto}
             .topbar a.logout{padding:8px 10px; font-size:.82rem}
             .topbar > div{min-width:0}
@@ -222,7 +231,7 @@
             .sidebar{padding:14px 12px}
             .card{padding:14px}
             .button-row a{min-width:0; width:100%}
-            .topbar-actions a.logout{font-size:0; width:42px; height:42px; padding:0; display:inline-flex; align-items:center; justify-content:center}
+            .topbar-actions a.logout{font-size:0; width:44px; height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center}
             .topbar-actions .logout span{display:none}
             .topbar-actions .logout svg{width:20px; height:20px; flex-basis:20px}
             .responsive-grid-2{grid-template-columns:1fr}
@@ -231,23 +240,39 @@
             .content table{display:block; max-width:100%; overflow-x:auto; white-space:nowrap}
         }
         @media (max-width:420px){
-            .topbar{gap:8px}
-            .topbar .title-group{gap:9px}
+            .topbar{gap:6px}
+            .topbar .title-group{gap:6px!important}
             .topbar-actions{gap:6px}
+            .topbar-overflow,.topbar-overflow-menu{gap:6px}
             .topbar-actions > *{flex:0 0 auto}
-            .mobile-menu-toggle,.topbar-actions a.logout{width:44px; height:44px}
-            .topbar-actions button[aria-label="Notifications"]{width:44px !important; height:44px !important}
+            .mobile-menu-toggle,.topbar-actions .header-icon-button{width:44px; height:44px}
+            .topbar-actions button[aria-label="Notifications"]{width:44px!important;height:44px!important}
         }
         @media (max-width:520px){
-            .topbar{flex-wrap:wrap; row-gap:8px}
-            .topbar .title-group{flex-basis:100%}
             .topbar .announcement-dropdown{position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-height:calc(100dvh - 150px)}
         }
         @media (max-width:640px){
-            .topbar{flex-wrap:wrap; row-gap:10px}
-            .topbar .title-group{flex:1 1 100%; overflow:visible}
-            .topbar .title-group h2{overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere}
-            .topbar-actions{max-width:100%}
+            .topbar{flex-wrap:nowrap; gap:8px}
+            .topbar .title-group{flex:1 1 auto; overflow:hidden}
+            .topbar .title-group h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+            .topbar-actions{max-width:none}
+        }
+        @media (max-width:385px){
+            .topbar .title-group{gap:6px!important}
+            .topbar-actions{gap:6px}
+            .topbar-overflow{position:relative;display:block;flex:0 0 44px;width:44px;height:44px}
+            .topbar-overflow > summary{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid #dce5e2;border-radius:12px;background:#fff;color:#123b3a;box-shadow:0 2px 8px rgba(18,59,58,.06);cursor:pointer;list-style:none}
+            .topbar-overflow > summary::-webkit-details-marker{display:none}
+            .topbar-overflow > summary:focus-visible{outline:3px solid rgba(4,120,87,.34);outline-offset:3px}
+            .topbar-overflow > summary svg{width:21px;height:21px}
+            .topbar-overflow[open] > .topbar-overflow-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:75;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:min(230px,calc(100vw - 24px));padding:8px;border:1px solid #dce8e1;border-radius:14px;background:#fff;box-shadow:0 14px 34px rgba(15,42,34,.16)}
+            .topbar-overflow:not([open]) > .topbar-overflow-menu{display:none}
+            .topbar-overflow-menu .announcement-wrapper{width:100%}
+            .topbar-overflow-menu #announcement-trigger{display:flex;justify-content:flex-start;gap:10px;width:100%;height:44px;padding:0 12px;border-color:transparent;border-radius:10px;box-shadow:none}
+            .topbar-overflow-label{display:inline;font-size:.9rem;font-weight:650}
+            .topbar-overflow-menu a.logout{display:flex;width:100%;height:44px;align-items:center;justify-content:flex-start;gap:10px;padding:0 12px;border-radius:10px;font-size:.9rem}
+            .topbar-overflow-menu .logout span{display:inline}
+            .topbar .topbar-overflow-menu .announcement-dropdown{top:calc(100% + 8px);right:-8px;left:auto;width:min(390px,calc(100vw - 24px));max-height:min(620px,calc(100dvh - 110px))}
         }
     </style>
     <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
@@ -476,9 +501,15 @@
                     </div>
                 </div>
 
+                <details class="topbar-overflow" open>
+                    <summary aria-label="More actions" title="More actions">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                    </summary>
+                    <div class="topbar-overflow-menu">
                 <div class="announcement-wrapper" data-announcement-summary-url="{{ route('announcement_center.summary') }}">
                     <button type="button" id="announcement-trigger" class="header-icon-button" aria-label="Announcements{{ $navAnnouncementUnreadCount > 0 ? ', '.$navAnnouncementUnreadCount.' unread' : '' }}" title="Announcements" aria-controls="announcement-dropdown" aria-expanded="false">
                         <x-ui-icon name="megaphone" :size="20" />
+                        <span class="topbar-overflow-label" aria-hidden="true">Announcements</span>
                         @if($navAnnouncementUnreadCount > 0)
                             <span class="announcement-badge header-unread-badge" data-announcement-badge>{{ $navAnnouncementUnreadCount > 99 ? '99+' : $navAnnouncementUnreadCount }}</span>
                         @endif
@@ -554,6 +585,8 @@
                     </svg>
                     <span>Logout</span>
                 </x-logout-link>
+                    </div>
+                </details>
             </div>
         </div>
 
@@ -605,6 +638,22 @@
 </style>
 <script>
     (() => {
+        const overflowMenu = document.querySelector('.topbar-overflow');
+        if (overflowMenu) {
+            const compactActions = window.matchMedia('(max-width:385px)');
+            const syncOverflowMenu = () => overflowMenu.toggleAttribute('open', !compactActions.matches);
+            syncOverflowMenu();
+            compactActions.addEventListener('change', syncOverflowMenu);
+            document.addEventListener('click', (event) => {
+                if (compactActions.matches && overflowMenu.open && !overflowMenu.contains(event.target)) overflowMenu.open = false;
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && compactActions.matches && overflowMenu.open) {
+                    overflowMenu.open = false;
+                    overflowMenu.querySelector('summary')?.focus();
+                }
+            });
+        }
         const menuButton = document.getElementById('mobile-menu-toggle');
         const sidebar = document.getElementById('mobile-sidebar');
         const backdrop = document.getElementById('mobile-nav-backdrop');

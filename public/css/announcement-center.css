@@ -40,9 +40,11 @@
     flex: 0 0 auto;
 }
 
-.topbar-actions > .announcement-wrapper { order: 1; }
+.topbar-actions > .announcement-wrapper,
+.topbar-actions .topbar-overflow .announcement-wrapper { order: 1; }
 .topbar-actions > .notif-wrapper { order: 2; }
-.topbar-actions > .logout { order: 3; }
+.topbar-actions > .logout,
+.topbar-actions .topbar-overflow .logout { order: 3; }
 
 .header-unread-badge,
 .announcement-badge {
