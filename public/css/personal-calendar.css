@@ -84,13 +84,13 @@
 .pl-cal-period-field select:hover{border-color:#9ebba4;background-color:#f1f7f1}
 .pl-cal-period-field option{background:#fff;color:#214d39;font-family:var(--font-sans);font-size:17px;font-weight:600;letter-spacing:normal}
 .pl-cal-navigation{display:flex;align-items:center;gap:6px}
-.pl-cal-navigation .pl-cal-button{min-height:35px;padding:7px 10px;font-size:12px}
+.pl-cal-navigation .pl-cal-button{min-height:44px;min-width:44px;padding:7px 10px;font-size:14px}
 .pl-cal-today-button{background:#e8f5eb;border-color:#c8e6d0;color:#1a6036}
 .pl-cal-view{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #e0e5dd;border-radius:10px;background:#f7f8f5}
-.pl-cal-view button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#5e6d62;font:inherit;font-size:12px;font-weight:600;line-height:1.4;cursor:pointer}
+.pl-cal-view button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#5e6d62;font:inherit;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer}
 .pl-cal-view button[aria-pressed=true]{background:#dff0e3;box-shadow:0 1px 3px #153d300a;color:#184e2c}
 .pl-cal-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 20px}
-.pl-cal-search{display:flex;align-items:center;gap:8px;flex:1 1 175px;min-width:150px;max-width:225px;min-height:37px;padding:8px 10px;border:1px solid #dce1da;border-radius:9px;background:#fafbf9;color:#3e5a47}
+.pl-cal-search{display:flex;align-items:center;gap:8px;flex:1 1 175px;min-width:150px;max-width:225px;min-height:44px;padding:8px 10px;border:1px solid #dce1da;border-radius:9px;background:#fafbf9;color:#3e5a47}
 .pl-cal-search input{width:100%;min-width:0;padding:0;border:0;background:transparent;outline:0;font:inherit;font-size:13px;line-height:1.4;color:#234b33}
 .pl-cal-search input::placeholder{color:#7a847c}
 .pl-cal-search:focus-within{outline:2px solid #78b98c;outline-offset:2px}
@@ -248,16 +248,16 @@
     .pl-cal-year-field{flex:0 0 110px}
     .pl-cal-toolbar{justify-content:space-between;gap:13px}
     .pl-cal-navigation{gap:5px}
-    .pl-cal-navigation .pl-cal-button{min-height:36px;font-size:12px}
+    .pl-cal-navigation .pl-cal-button{min-height:44px;min-width:44px;font-size:14px}
     .pl-cal-view{margin-left:auto}
-    .pl-cal-view button{min-height:30px;padding:5px 8px;font-size:12px}
+    .pl-cal-view button{min-height:44px;padding:5px 8px;font-size:14px}
     .pl-cal-tools{margin:16px 0;gap:10px}
-    .pl-cal-search{flex-basis:100%;max-width:none;min-height:40px}
+    .pl-cal-search{flex-basis:100%;max-width:none;min-height:44px}
     .pl-cal-search input{font-size:16px}
     .pl-cal-filters{width:100%;gap:5px}
     .pl-cal-filters button{flex:0 0 auto;padding:7px 9px;font-size:12px;gap:5px;white-space:nowrap}
     .pl-cal-filters .pl-cal-dot{flex-basis:6px;width:6px;height:6px}
-    .pl-cal .pl-cal-tools>.pl-cal-checkbox{margin-left:0}
+    .pl-cal .pl-cal-tools>.pl-cal-checkbox{margin-left:0;min-height:44px}
     .pl-cal-rail{grid-template-columns:1fr}
     .pl-cal-panel{padding:18px}
     .pl-cal-main-panel{padding:15px 12px 7px}
@@ -274,10 +274,11 @@
     .pl-cal-agenda-item>.pl-cal-tag{margin-left:55px;margin-top:-3px}
     .pl-cal-dialog{padding:22px}
     .pl-cal-status{right:16px;bottom:16px}
+    .pl-cal-status button{flex-basis:44px;width:44px;height:44px}
 }
 @media(max-width:460px){
     .pl-cal-navigation [data-cal-prev]>span,.pl-cal-navigation [data-cal-next]>span{display:none}
-    .pl-cal-navigation [data-cal-prev],.pl-cal-navigation [data-cal-next]{min-width:32px;padding:7px}
+    .pl-cal-navigation [data-cal-prev],.pl-cal-navigation [data-cal-next]{min-width:44px;padding:7px}
 }
 @media(max-width:380px){
     .pl-cal .pl-cal-heading h1{font-size:27px}
@@ -287,8 +288,8 @@
     .pl-cal .pl-cal-heading-meta time{font-size:11px}
     .pl-cal-private svg{width:15px;height:15px}
     .pl-cal-navigation{gap:3px}
-    .pl-cal-navigation .pl-cal-button{padding:7px 6px;font-size:11px;gap:3px}
-    .pl-cal-view button{padding:5px 7px;font-size:11px}
+    .pl-cal-navigation .pl-cal-button{padding:7px 6px;font-size:14px;gap:3px}
+    .pl-cal-view button{padding:5px 7px;font-size:14px}
     .pl-cal-view button>svg{display:none}
     .pl-cal-fields{grid-template-columns:1fr;gap:0}
     .pl-cal-dialog-actions .pl-cal-button{flex:1}
