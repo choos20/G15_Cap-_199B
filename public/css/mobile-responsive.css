@@ -9,7 +9,7 @@
 
     .content :where(button, a, [role="button"]) {
         max-width: 100%;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
         line-height: 1.35;
     }
 

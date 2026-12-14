@@ -165,7 +165,7 @@
 .pl-cal-agenda-item{display:flex;align-items:flex-start;gap:12px;width:100%;padding:16px 3px;border:0;border-bottom:1px solid #e7ece3;background:transparent;text-align:left;font:inherit;cursor:pointer;color:#284c32}
 .pl-cal-agenda-item:hover{background:#f7faf4}
 .pl-cal-stamp{display:grid;place-items:center;flex:0 0 45px;padding:7px;background:#eef5e9;border:1px solid #dee9d8;border-radius:9px;font-weight:650;font-size:22px;color:#347345;line-height:1.2}
-.pl-cal-stamp small{font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.pl-cal-stamp small{font-size:10px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow-wrap:normal}
 .pl-cal-agenda-copy{min-width:0;flex:1}
 .pl-cal-agenda-copy strong{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .pl-cal .pl-cal-agenda-copy small{display:block;margin-top:5px;color:#65765f;font-size:12px;line-height:1.6}

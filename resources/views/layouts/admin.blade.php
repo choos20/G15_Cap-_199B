@@ -92,7 +92,7 @@
         .profile-photo-viewer__sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
         .main{width:calc(100% - var(--sidebar-width)); min-width:0; min-height:100vh; margin-left:var(--sidebar-width); padding:28px; overflow-x:clip; transition:width 250ms ease,margin-left 250ms ease}
         .main{--page-max-width:1600px;--page-section-gap:20px;--page-card-padding:22px;--page-card-radius:15px}
-        .content{width:100%; min-width:0; max-width:var(--page-max-width); margin-inline:auto; color:var(--text); font-size:1rem; overflow-wrap:anywhere}
+        .content{width:100%; min-width:0; max-width:var(--page-max-width); margin-inline:auto; color:var(--text); font-size:1rem; overflow-wrap:break-word}
         .main > .topbar{width:100%;max-width:var(--page-max-width);margin-inline:auto}
         .content :where(input,select,textarea){min-width:0; max-width:100%}
         .content fieldset{min-inline-size:0}
