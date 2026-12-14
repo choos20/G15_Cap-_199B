@@ -4,7 +4,7 @@
     clean document with a header and signature block.
 --}}
 <style>
-    .rp-bar { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:16px 18px; background:#fff;
+    .rp-bar { position:relative; z-index:30; overflow:visible; display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:16px 18px; background:#fff;
               border-radius:14px; box-shadow:0 6px 18px rgba(11,42,42,0.06); margin-bottom:18px; }
     .rp-bar--volunteers { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); align-items:end; gap:16px 12px; overflow:visible; }
     .rp-bar--volunteers .rp-field label { min-height:1.15em; white-space:normal; line-height:1.35; }
