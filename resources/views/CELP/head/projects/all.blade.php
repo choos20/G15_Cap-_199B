@@ -67,7 +67,8 @@
         .ap-view:hover { border-color:#08734e; background:#f0fdf4; }
         .ap-empty { padding:48px; text-align:center; color:#52665d; }
         .ap-note { margin-top:8px; padding:10px 14px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:0.84rem; }
-        @media(max-width:700px) { .ap-search { flex-basis:100%; min-width:0; }.ap-filter { margin-left:auto; }.ap-results-head { align-items:flex-start; flex-direction:column; }.ap-table-card { border-radius:12px; }.ap-table { min-width:760px; } }
+        .ap-scroll-hint { display:none; }
+        @media(max-width:700px) { .ap-search { flex-basis:100%; min-width:0; }.ap-filter { margin-left:auto; }.ap-results-head { align-items:flex-start; flex-direction:column; }.ap-scroll-hint { display:block; margin:0 0 8px; color:#374151; font-size:.9375rem; }.ap-table-card { border-radius:12px; }.content .ap-table { display:table; min-width:760px; max-width:none; overflow:visible; } }
     </style>
 
     <form method="GET" action="{{ route('projects.all') }}">
@@ -122,7 +123,10 @@
         <span class="ap-result-note">{{ $activeStatuses ? count($activeStatuses).' status filters applied' : 'All project statuses' }}</span>
     </div>
 
-    <div class="ap-table-card">
+    @if($projects->isNotEmpty())
+        <p class="ap-scroll-hint" id="ap-scroll-hint">Scroll sideways to see all columns and actions.</p>
+    @endif
+    <div class="ap-table-card" @if($projects->isNotEmpty()) role="region" aria-label="Projects table" aria-describedby="ap-scroll-hint" tabindex="0" @endif>
         @if($projects->isEmpty())
             <div class="ap-empty">
                 <div style="font-size:2rem; margin-bottom:10px">🔍</div>

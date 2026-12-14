@@ -29,6 +29,7 @@ class AccountEmailChangeTest extends TestCase
             $table->string('suffix')->nullable();
             $table->foreignId('created_by')->nullable();
             $table->string('organization_name')->nullable();
+            $table->string('org_acronym')->nullable();
             $table->string('org_logo')->nullable();
             $table->text('org_description')->nullable();
             $table->timestamps();
@@ -70,6 +71,7 @@ class AccountEmailChangeTest extends TestCase
             'last_name' => 'President',
             'suffix' => null,
             'name' => 'Outgoing President',
+            'org_acronym' => 'TESTORG',
         ]);
 
         $this->actingAs($director)
@@ -80,6 +82,7 @@ class AccountEmailChangeTest extends TestCase
                 'suffix' => 'Jr.',
                 'email' => 'incoming.president@gmail.com',
                 'email_confirmation' => 'incoming.president@gmail.com',
+                'org_acronym' => 'TESTORG',
             ])
             ->assertRedirect(route('users.edit', $organization))
             ->assertSessionHas('status', 'Account name and email updated. The account holder must verify the new address at their next sign-in.');
@@ -179,6 +182,7 @@ class AccountEmailChangeTest extends TestCase
             'last_name' => 'President',
             'name' => 'Organization President',
             'organization_name' => 'Green Campus Society',
+            'org_acronym' => 'GCS',
             'org_description' => 'A student organization',
         ]);
         $savedAt = now()->subDay()->startOfSecond();
@@ -193,6 +197,7 @@ class AccountEmailChangeTest extends TestCase
                 'email' => ' '.$organization->email.' ',
                 'email_confirmation' => ' '.$organization->email.' ',
                 'organization_name' => ' Green Campus Society ',
+                'org_acronym' => ' GCS ',
                 'org_description' => ' A student organization ',
                 'remove_org_logo' => '0',
             ])

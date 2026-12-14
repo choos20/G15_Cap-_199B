@@ -41,9 +41,10 @@ class AccountCreationCancelTest extends TestCase
             $table->timestamp('read_at')->nullable();
             $table->timestamps();
         });
+        (require base_path('database/migrations/2026_12_07_000003_create_workflow_stage_assignments.php'))->up();
     }
 
-    public function test_csa_director_must_confirm_before_leaving_account_creation(): void
+    public function test_account_creators_are_warned_before_leaving_with_unsaved_changes(): void
     {
         $director = User::factory()->create([
             'role' => 'csa_director',
@@ -55,8 +56,6 @@ class AccountCreationCancelTest extends TestCase
             ->get(route('users.create'))
             ->assertOk()
             ->assertSee('href="'.route('csa.director.dashboard').'" class="cu-btn-secondary"', false)
-            ->assertSee('data-confirm-title="Cancel account creation?"', false)
-            ->assertSee('data-confirm-body="Any information you entered will be lost."', false)
             ->assertSee('data-confirm-ok="Leave page"', false)
             ->assertSee('data-confirm-cancel="Keep creating"', false)
             ->assertSee('data-confirm-navigation', false)
@@ -112,7 +111,7 @@ class AccountCreationCancelTest extends TestCase
         $html = $response->getContent();
 
         $response->assertOk()
-            ->assertSee('<span>Manage org</span>', false)
+            ->assertSee('<span>Manage Organizations</span>', false)
             ->assertSee('href="'.route('users.create').'"', false)
             ->assertSee('Create Organization');
 

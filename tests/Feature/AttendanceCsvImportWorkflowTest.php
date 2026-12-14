@@ -23,6 +23,7 @@ class AttendanceCsvImportWorkflowTest extends TestCase
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('organization_name')->nullable();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
@@ -30,6 +31,8 @@ class AttendanceCsvImportWorkflowTest extends TestCase
             $table->string('role')->default('participant');
             $table->string('id_number')->nullable();
             $table->string('participant_type')->nullable();
+            $table->string('program')->nullable();
+            $table->string('affiliation')->nullable();
             $table->boolean('is_active')->default(true);
             $table->boolean('must_change_password')->default(false);
             $table->timestamps();
@@ -234,7 +237,7 @@ class AttendanceCsvImportWorkflowTest extends TestCase
             ->get(route('participant.dashboard'))
             ->assertOk()
             ->assertViewHas('totalAttendedActivities', 0)
-            ->assertSee('Your journey starts here');
+            ->assertSee('Your participation');
 
         $csvResponse = $this->actingAs($organizer)
             ->get(route('student_org.attendance.csv-template', $session));
@@ -263,7 +266,8 @@ class AttendanceCsvImportWorkflowTest extends TestCase
         $documentXml = $docx->getFromName('word/document.xml');
         $headerXml = $docx->getFromName('word/header1.xml');
         $this->assertStringContainsString('HOLY NAME UNIVERSITY', $headerXml);
-        $this->assertSame(2, substr_count($headerXml, '<v:imagedata '));
+        // This organization has no uploaded logo, so only the university logo is embedded.
+        $this->assertSame(1, substr_count($headerXml, '<v:imagedata '));
         $docx->close();
         if (file_exists($docxPath)) {
             unlink($docxPath);
@@ -356,7 +360,7 @@ class AttendanceCsvImportWorkflowTest extends TestCase
             ->get(route('participant.dashboard'))
             ->assertOk()
             ->assertViewHas('totalAttendedActivities', 1)
-            ->assertSee('1 activity attended over the last six months.');
+            ->assertSee('data-count-up="1" aria-label="1"', false);
         $this->actingAs($organizer);
         preg_match('/name="preview_token" value="([^"]+)"/', $firstPreview->getContent(), $tokenMatch);
         $this->assertNotEmpty($tokenMatch[1] ?? null);

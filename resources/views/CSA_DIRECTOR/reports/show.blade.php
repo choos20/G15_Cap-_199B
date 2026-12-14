@@ -23,13 +23,15 @@
         .csr-table tr:nth-child(even) td { background:#fcfdfc; }
         .csr-count { color:#64756e; font-size:0.83rem; }
         .csr-empty { padding:38px 20px; color:#52665d; text-align:center; }
+        .csr-scroll-hint { display:none; }
         .csr-print-heading { display:none; }
         .csr-filter > div { min-width:0; }
         @media(max-width:1200px) { .csr-filter { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:640px) { .content .csr-table { display:table; max-width:none; overflow:visible; white-space:normal; } .csr-scroll-hint { display:block; margin:0; color:#374151; font-size:.9375rem; } }
         @media(max-width:520px) { .csr-filter { grid-template-columns:1fr; } .csr-actions, .csr-actions .csr-button { width:100%; } }
         @media print {
             body { background:#fff !important; }
-            .sidebar, .topbar, .csr-filter, .csr-actions, .csr-back { display:none !important; }
+            .sidebar, .topbar, .csr-filter, .csr-actions, .csr-back, .csr-scroll-hint { display:none !important; }
             .main { padding:0 !important; }
             .csa-report-shell, .csr-table-wrap { border:0 !important; box-shadow:none !important; }
             .csr-print-heading { display:block; margin-bottom:14px; }
@@ -103,7 +105,10 @@
             <span class="csr-count">{{ $definition['description'] }}</span>
         </div>
 
-        <div class="csr-table-wrap">
+        @if($rows !== [])
+            <p class="csr-scroll-hint" id="csr-scroll-hint">Scroll sideways to see all report columns.</p>
+        @endif
+        <div class="csr-table-wrap" @if($rows !== []) role="region" aria-label="Report table" aria-describedby="csr-scroll-hint" tabindex="0" @endif>
             @if($rows === [])
                 <div class="csr-empty">No records match the selected organization and reporting period.</div>
             @else

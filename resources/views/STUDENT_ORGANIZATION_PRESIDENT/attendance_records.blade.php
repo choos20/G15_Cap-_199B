@@ -31,7 +31,7 @@
         .records-hero h1 { margin:0; color:#0b2a2a; font-size:clamp(1.25rem,2vw,1.7rem); line-height:1.2; }
         .records-hero p { margin:6px 0 0; color:#668076; font-size:.82rem; line-height:1.45; }
         .records-hero-stats { display:grid; grid-template-columns:repeat(3,minmax(80px,1fr)); gap:9px; min-width:270px; }
-        .records-hero-stat { padding:11px 13px; border:1px solid rgba(166,220,197,.8); border-radius:14px; background:rgba(255,255,255,.75); }
+        .records-hero-stat { min-width:0; overflow-wrap:anywhere; padding:11px 13px; border:1px solid rgba(166,220,197,.8); border-radius:14px; background:rgba(255,255,255,.75); }
         .records-hero-stat span { display:block; color:#6a8178; font-size:.7rem; font-weight:700; }
         .records-hero-stat strong { display:block; margin-top:3px; color:#0b2a2a; font-size:1.25rem; }
         .records-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border:1px solid #dce9e3; border-radius:16px; background:#fff; }
@@ -65,7 +65,7 @@
         .records-empty strong { color:#214a3e; font-size:.92rem; }
         @media (max-width:760px) {
             .records-hero { align-items:flex-start; flex-direction:column; padding:20px; }
-            .records-hero-stats { width:100%; min-width:0; }
+            .records-hero-stats { width:100%; min-width:0; grid-template-columns:repeat(3,minmax(0,1fr)); }
             .records-toolbar { align-items:stretch; flex-direction:column; }
             .records-filter { flex-basis:auto; }
             .records-filter-note { white-space:normal; }

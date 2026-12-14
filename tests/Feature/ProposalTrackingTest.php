@@ -95,13 +95,19 @@ class ProposalTrackingTest extends TestCase
             $table->timestamps();
         });
         $this->createCsaComplianceSchema();
+        Schema::table('csa_requirements', function (Blueprint $table): void {
+            $table->string('location_scope')->default('all');
+            $table->string('condition_key')->default('always');
+        });
         (require base_path('database/migrations/2026_12_07_000002_create_csa_signed_loi_reviews.php'))->up();
         (require base_path('database/migrations/2026_12_11_000003_make_csa_signed_loi_instructions_nullable.php'))->up();
+        (require base_path('database/migrations/2026_12_07_000003_create_workflow_stage_assignments.php'))->up();
     }
 
     public function test_review_queues_keep_six_columns_real_workflow_statuses_and_proposal_specific_actions(): void
     {
         $owner = User::factory()->create(['role' => 'student_org', 'organization_name' => 'Community Learning Organization']);
+        $reviewers = $this->reviewers();
         foreach ([
             ['celp_secretary', 'secretary', 'submitted'],
             ['coordinator', 'coordinator', 'endorsed_by_secretary'],
@@ -110,13 +116,17 @@ class ProposalTrackingTest extends TestCase
         ] as [$role, $queue, $status]) {
             $selected = $this->project($owner, $status, 'Selected activity for '.$role);
             $second = $this->project($owner, $status, 'Another activity for '.$role);
+            if ($role === 'csa_director') {
+                $selected->forceFill(['csa_state' => 'submitted'])->save();
+                $second->forceFill(['csa_state' => 'submitted'])->save();
+            }
             $archived = $this->project($owner, $status, 'Archived activity for '.$role);
             $archived->delete();
             foreach ([$selected, $second] as $project) {
                 ProjectAttachment::create(['project_id' => $project->id, 'file_name' => 'proposal.pdf', 'file_path' => 'proposals/'.$project->id.'.pdf',
                     'file_data' => '%PDF-1.4 proposal', 'file_mime' => 'application/pdf', 'file_size' => 17]);
             }
-            $response = $this->actingAs(User::factory()->create(['role' => $role]))
+            $response = $this->actingAs($reviewers[$role])
                 ->get(route('projects.'.$queue.'_review'))->assertOk()->assertDontSee($archived->title);
             $xpath = $this->trackingDocument($response->getContent());
             $table = $xpath->query('//table[@id="proposal-review-table"]')->item(0);
@@ -144,21 +154,24 @@ class ProposalTrackingTest extends TestCase
         }
     }
 
-    public function test_csa_queue_displays_each_checklists_status_and_always_opens_the_selected_checklist(): void
+    public function test_csa_queue_displays_submitted_checklists_and_opens_the_selected_checklist(): void
     {
         $owner = User::factory()->create(['role' => 'college_department']);
         $expected = [];
-        foreach (['awaiting_submission', 'changes_requested', 'submitted'] as $state) {
+        foreach (['awaiting_submission', 'changes_requested', 'submitted', 'signed_loi_submitted'] as $state) {
             $project = $this->project($owner, 'approved', 'Checklist '.$state);
             $project->forceFill(['csa_state' => $state])->save();
-            $expected[$project->id] = $project->csaStatusLabel();
+            if (in_array($state, ['submitted', 'signed_loi_submitted'], true)) {
+                $expected[$project->id] = $project->csaStatusLabel();
+            }
         }
         $cleared = $this->project($owner, 'csa_cleared', 'Completed clearance');
-        $response = $this->actingAs(User::factory()->create(['role' => 'csa_director']))
+        $reviewers = $this->reviewers();
+        $response = $this->actingAs($reviewers['csa_director'])
             ->get(route('projects.csa_review'))->assertOk()->assertDontSee($cleared->title);
         $xpath = $this->trackingDocument($response->getContent());
         $rows = $xpath->query('//table[@id="proposal-review-table"]/tbody/tr[@data-proposal-row]');
-        $this->assertSame(3, $rows->length);
+        $this->assertSame(2, $rows->length);
         foreach ($expected as $id => $label) {
             $action = $xpath->query('//table[@id="proposal-review-table"]/tbody/tr/td[6]/a[@href="'.route('projects.csa_compliance.show', $id).'"]')->item(0);
             $this->assertNotNull($action);
@@ -401,7 +414,7 @@ class ProposalTrackingTest extends TestCase
             ->assertViewHas('projects', fn ($page) => $page->pluck('id')->all() === [$target->id]);
         $this->get(route('projects.tracking.index', ['to' => '2026-11-30', 'status' => 'approved']))->assertOk();
         $this->get(route('projects.tracking.index', ['q' => 'Completed outreach', 'status' => 'csa_cleared']))->assertOk()
-            ->assertViewHas('projects', fn ($page) => $page->total() === 18 && $page->count() === 15 && str_contains($page->nextPageUrl(), 'status=csa_cleared') && str_contains($page->nextPageUrl(), 'q=Completed'));
+            ->assertViewHas('projects', fn ($page) => $page->total() === 18 && $page->count() === 10 && str_contains($page->nextPageUrl(), 'status=csa_cleared') && str_contains($page->nextPageUrl(), 'q=Completed'));
         $this->getJson(route('projects.tracking.index', ['status' => 'unrecognized']))->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->getJson(route('projects.tracking.index', ['from' => '2026-12-02', 'to' => '2026-11-01']))->assertUnprocessable()->assertJsonValidationErrors('to');
     }
@@ -416,7 +429,12 @@ class ProposalTrackingTest extends TestCase
                 $project->forceFill(['csa_state' => 'submitted'])->save();
             }
             $expectedAction = $role === 'csa_director' ? 'projects.csa_compliance.show' : 'projects.show_review';
-            $this->actingAs($users[$role])->get(route('projects.tracking.show', $project))->assertOk()->assertSee('href="'.route($expectedAction, $project).'"', false);
+            $unassigned = User::factory()->create(['role' => $role, 'is_active' => true]);
+            $unassignedView = $this->actingAs($unassigned)->get(route('projects.tracking.show', $project))->assertOk()->assertViewHas('canAct', false);
+            if ($role !== 'csa_director') {
+                $unassignedView->assertDontSee('href="'.route($expectedAction, $project).'"', false);
+            }
+            $this->actingAs($users[$role])->get(route('projects.tracking.show', $project))->assertOk()->assertViewHas('canAct', true)->assertSee('href="'.route($expectedAction, $project).'"', false);
             $project->update(['status' => 'csa_cleared']);
             $this->get(route('projects.tracking.show', $project))->assertOk()->assertSee('CSA cleared — fully approved')->assertDontSee('href="'.route('projects.show_review', $project).'"', false);
             $routeKey = ['celp_secretary' => 'secretary', 'coordinator' => 'coordinator', 'celp_head' => 'celp_head', 'csa_director' => 'csa'][$role];
@@ -439,7 +457,7 @@ class ProposalTrackingTest extends TestCase
         $this->assertDatabaseCount('notifications', 0);
     }
 
-    public function test_head_and_csa_decisions_notify_previous_offices_with_accessible_tracking_links(): void
+    public function test_head_and_csa_decisions_notify_the_owner_with_accessible_tracking_links(): void
     {
         $users = $this->reviewers();
         $inactive = User::factory()->create(['role' => 'coordinator', 'is_active' => false]);
@@ -471,20 +489,15 @@ class ProposalTrackingTest extends TestCase
                 $this->actingAs($users[$actorRole])->post(route('projects.'.$routeKey.'_review.update', $project), ['action' => $action, 'comments' => 'Decision details.'] + $extra)->assertSessionHasNoErrors();
             }
             $this->assertSame($expected, $project->fresh()->status);
-            $recipients = [$users['celp_secretary'], $users['coordinator'], $owner];
-            if ($expected === 'approved') {
-                $recipients[] = $users['csa_director'];
-            }
-            if ($actorRole === 'csa_director') {
-                $recipients[] = $users['celp_head'];
-            }
-            foreach ($recipients as $recipient) {
+            foreach ([$owner] as $recipient) {
                 $notification = $recipient->notifications()->sole();
                 $this->assertSame('/proposal-tracking/'.$project->id, $notification->data['url']);
                 $this->assertSame($project->id, $notification->data['project_id']);
                 $this->actingAs($recipient)->get($notification->data['url'])->assertOk();
             }
             $this->assertSame(0, $users[$actorRole]->notifications()->count());
+            $this->assertSame(0, $users['celp_secretary']->notifications()->count());
+            $this->assertSame(0, $users['coordinator']->notifications()->count());
             $this->assertSame(0, $inactive->notifications()->count());
             $this->assertSame(0, $outsider->notifications()->count());
             if ($expected === 'returned_by_celp_head') {
@@ -503,8 +516,9 @@ class ProposalTrackingTest extends TestCase
         });
         $this->actingAs($users['celp_head'])->post(route('projects.celp_head_review.update', $project), ['action' => 'approve'])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('approved', $project->fresh()->status);
-        foreach ([$users['celp_secretary'], $users['coordinator'], $users['csa_director'], $owner] as $recipient) {
-            $this->assertSame(1, $recipient->notifications()->count());
+        $this->assertSame(1, $owner->notifications()->count());
+        foreach ([$users['celp_secretary'], $users['coordinator'], $users['csa_director']] as $recipient) {
+            $this->assertSame(0, $recipient->notifications()->count());
         }
     }
 
@@ -571,7 +585,8 @@ class ProposalTrackingTest extends TestCase
     {
         $users = [];
         foreach (ProjectTrackingService::STAFF_ROLES as $role) {
-            $users[$role] = User::factory()->create(['role' => $role]);
+            $users[$role] = User::factory()->create(['role' => $role, 'is_active' => true]);
+            DB::table('workflow_stage_assignments')->where('stage', $role)->update(['user_id' => $users[$role]->id]);
         }
 
         return $users;

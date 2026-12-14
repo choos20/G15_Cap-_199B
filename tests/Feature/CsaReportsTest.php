@@ -406,7 +406,8 @@ class CsaReportsTest extends TestCase
                 ->get(route($route, ['report' => 'activity-progress']))
                 ->assertOk()
                 ->assertSee('Holy Name University logo')
-                ->assertSee('CELP logo');
+                ->assertSee("Report owner's logo", false)
+                ->assertSee(\App\Support\ReportBranding::logoDataUri('celp'), false);
         }
     }
 

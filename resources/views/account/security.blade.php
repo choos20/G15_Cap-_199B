@@ -147,7 +147,7 @@
             .sec-stats { grid-template-columns:1fr; }
             .sec-settings-grid { grid-template-columns:1fr; }
             .sec-setting-summary { flex-direction:column; }
-            .sec-table { min-width:1080px; }
+            .content .sec-table { display:table; min-width:1080px; max-width:none; overflow:visible; white-space:normal; }
             .sec-table th,.sec-table td { padding-left:12px; padding-right:12px; }
             .sec-review-modal { padding:12px; }
             .sec-review-dialog { max-height:calc(100vh - 24px); padding:18px; }

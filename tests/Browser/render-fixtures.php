@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
 use Tests\Feature\DashboardAnalyticsTest;
 
 // Always use a disposable in-memory database, even when application config is cached.
@@ -26,6 +28,14 @@ class AnalyticsBrowserFixture extends DashboardAnalyticsTest
     {
         $this->setUp();
         $users = $this->seedDashboardFixtures();
+        Schema::table('projects', function (Blueprint $table): void {
+            $table->string('csa_state')->nullable();
+        });
+        (require base_path('database/migrations/2026_12_07_000003_create_workflow_stage_assignments.php'))->up();
+        foreach (['celp_secretary', 'coordinator', 'celp_head', 'csa_director'] as $role) {
+            $users[$role] = $users[$role]->fresh();
+        }
+        DB::table('projects')->where('status', 'approved')->update(['csa_state' => 'submitted']);
         URL::forceRootUrl('http://127.0.0.1:8021');
         $metrics = [];
         foreach ($this->dashboardRoutes() as $role => $routeName) {
@@ -41,6 +51,12 @@ class AnalyticsBrowserFixture extends DashboardAnalyticsTest
             }
             if (in_array($role, ['student_org', 'college_department'])) {
                 file_put_contents($directory.'/'.$version.'-'.$role.'-proposals.html', $this->get(route('student_org.proposals'))->getContent());
+            }
+            if ($role !== 'participant') {
+                $tracking = $this->get(route('projects.tracking.index'));
+                if ($tracking->status() === 200) {
+                    file_put_contents($directory.'/'.$version.'-'.$role.'-tracking.html', $tracking->getContent());
+                }
             }
             $queue = ['celp_secretary' => 'projects.secretary_review', 'coordinator' => 'projects.coordinator_review', 'celp_head' => 'projects.celp_head_review', 'csa_director' => 'projects.csa_review'][$role] ?? null;
             if ($queue) {

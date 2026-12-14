@@ -437,7 +437,7 @@
         .attendance-hero h1 { margin:0; color:#0b2a2a; font-size:clamp(1.3rem,2.2vw,1.85rem); line-height:1.15; }
         .attendance-hero p { margin:7px 0 0; max-width:650px; color:#58736b; font-size:.9rem; line-height:1.5; }
         .attendance-hero-stats { position:relative; z-index:1; display:grid; grid-template-columns:repeat(3,minmax(78px,1fr)); gap:10px; min-width:280px; }
-        .attendance-hero-stat { padding:12px 14px; border:1px solid rgba(166,220,197,.8); border-radius:15px; background:rgba(255,255,255,.72); }
+        .attendance-hero-stat { min-width:0; overflow-wrap:anywhere; padding:12px 14px; border:1px solid rgba(166,220,197,.8); border-radius:15px; background:rgba(255,255,255,.72); }
         .attendance-hero-stat span { display:block; color:#6a8178; font-size:.72rem; font-weight:700; }
         .attendance-hero-stat strong { display:block; margin-top:3px; color:#0b2a2a; font-size:1.35rem; }
         .attendance-grid { gap:18px; }
@@ -589,7 +589,7 @@
         }
         @media (max-width:760px) {
             .attendance-hero { align-items:flex-start; flex-direction:column; padding:20px; }
-            .attendance-hero-stats { width:100%; min-width:0; }
+            .attendance-hero-stats { width:100%; min-width:0; grid-template-columns:repeat(3,minmax(0,1fr)); }
             .attendance-card { padding:20px; }
             .attendance-step-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
             .attendance-location-settings { grid-template-columns:minmax(0,1fr); }

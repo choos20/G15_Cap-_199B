@@ -79,7 +79,9 @@
                 <div class="pl-holo-viewtop"><span class="pl-holo-viewtag">▥ <span>Proposal status chart</span></span><span class="pl-holo-angle">2D view</span></div>
                 <div class="pl-holo-bar-scene">
                     <div class="pl-holo-readout"><small>Total proposals</small><strong>{{ $displayTotal }}</strong><span>{{ $total > 0 ? '100%' : '0%' }}</span><b>All review stages</b></div>
-                    <div class="pl-holo-bar-grid" role="img" aria-label="{{ $title }}: {{ collect($ringItems)->map(fn ($item) => $item['label'].' '.$item['count'])->implode(', ') }}">
+                    <p class="pl-holo-scroll-hint">Scroll sideways to see all proposal statuses.</p>
+                    <div class="pl-holo-bar-scroll" role="region" aria-label="Scrollable proposal status chart" tabindex="0">
+                    <div class="pl-holo-bar-grid" role="group" aria-label="{{ $title }}: {{ collect($ringItems)->map(fn ($item) => $item['label'].' '.$item['count'])->implode(', ') }}">
                         @foreach($ringItems as $item)
                             @php $percent = $total > 0 ? $item['count'] / $total * 100 : 0; $height = $item['count'] > 0 ? max(5, $item['count'] / $maxStatusCount * 100) : 0; @endphp
                             <button type="button" class="pl-holo-bar-column" data-holo-status="{{ $item['key'] }}" aria-label="{{ $item['label'] }}: {{ $item['count'] }} proposals, {{ round($percent) }} percent">
@@ -89,6 +91,7 @@
                                 <small>{{ round($percent) }}%</small>
                             </button>
                         @endforeach
+                    </div>
                     </div>
                 </div>
             </div>@endif

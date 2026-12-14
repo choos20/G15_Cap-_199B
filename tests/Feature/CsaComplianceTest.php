@@ -21,6 +21,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesCsaComplianceSchema;
 use Tests\Support\DocumentFixtures;
 use Tests\TestCase;
@@ -105,6 +106,7 @@ class CsaComplianceTest extends TestCase
         });
         (require base_path('database/migrations/2026_12_07_000002_create_csa_signed_loi_reviews.php'))->up();
         (require base_path('database/migrations/2026_12_11_000003_make_csa_signed_loi_instructions_nullable.php'))->up();
+        (require base_path('database/migrations/2026_12_07_000003_create_workflow_stage_assignments.php'))->up();
     }
 
     public function test_signed_loi_requires_csa_verification_and_printed_copies_before_clearance(): void
@@ -353,7 +355,7 @@ class CsaComplianceTest extends TestCase
         $this->assertSame('changes_requested', $first->fresh()->status);
         $this->assertSame('pending', $latest->currentDocuments()->where('requirement_id', $documents[1]->requirement_id)->firstOrFail()->review_status);
         $this->actingAs($owner)->get(route('projects.tracking.show', $project))->assertOk()->assertSee('3 of 4 complete');
-        $this->get(route('csa.documents.download', $documents[1]))->assertOk()->assertSee('original contents');
+        $this->assertStringContainsString('original contents', $this->get(route('csa.documents.download', $documents[1]))->assertOk()->streamedContent());
         $this->assertSame(0, AuditLog::where('action', 'project.resubmitted')->count());
     }
 
@@ -409,7 +411,7 @@ class CsaComplianceTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertSame('submitted', $project->fresh()->status);
         $this->get(route('projects.tracking.show', $project))->assertOk()->assertSee('0 of 4 complete');
-        $this->get(route('csa.documents.download', $snapshot))->assertOk()->assertSee('endorsed original');
+        $this->assertStringContainsString('endorsed original', $this->get(route('csa.documents.download', $snapshot))->assertOk()->streamedContent());
         $this->assertDatabaseMissing('project_attachments', ['id' => $original->id]);
         $this->assertSame(1, CsaSubmission::count());
         foreach ([['celp_secretary', 'secretary', 'endorse'], ['coordinator', 'coordinator', 'endorse'], ['celp_head', 'celp_head', 'approve']] as [$role, $stage, $action]) {
@@ -430,7 +432,9 @@ class CsaComplianceTest extends TestCase
         $requirement = app(CsaComplianceService::class)->requirements($project)->firstOrFail();
         $this->assertSame($version->id, $requirement->template_version_id);
         $form->update(['file_data' => '%PDF-1.4 replacement version']);
-        $this->actingAs($owner)->get(route('csa.requirements.form', $requirement))->assertOk()->assertSee('original version')->assertDontSee('replacement version');
+        $contents = $this->actingAs($owner)->get(route('csa.requirements.form', $requirement))->assertOk()->streamedContent();
+        $this->assertStringContainsString('original version', $contents);
+        $this->assertStringNotContainsString('replacement version', $contents);
         $this->actingAs($this->user('student_org'))->get(route('csa.requirements.form', $requirement))->assertForbidden();
     }
 
@@ -535,7 +539,10 @@ class CsaComplianceTest extends TestCase
 
     private function user(string $role): User
     {
-        return User::factory()->create(['role' => $role]);
+        $user = User::factory()->create(['role' => $role, 'is_active' => true]);
+        DB::table('workflow_stage_assignments')->where('stage', $role)->update(['user_id' => $user->id]);
+
+        return $user;
     }
 
     public function test_a_failed_submission_keeps_the_saved_draft_and_removes_new_private_uploads(): void
@@ -622,7 +629,7 @@ class CsaComplianceTest extends TestCase
         $this->assertFalse($copy->fresh()->is_required);
         $this->assertSame($document->id, $this->latest($project)->currentDocuments()->firstOrFail()->id);
         $this->assertSame($document->file_sha256, $document->fresh()->file_sha256);
-        $this->actingAs($owner)->get(route('csa.documents.download', $document))->assertOk()->assertSee('keep this upload');
+        $this->assertStringContainsString('keep this upload', $this->actingAs($owner)->get(route('csa.documents.download', $document))->assertOk()->streamedContent());
         // The opposite correction must enforce a missing document again.
         $attributes['is_required'] = 1;
         $this->actingAs($csa)->put(route('csa.requirements.update', $standard), $attributes)->assertSessionHasNoErrors();
@@ -691,7 +698,7 @@ class CsaComplianceTest extends TestCase
             ->assertOk()->assertViewHas('requirements', fn ($items) => $items->first()->is_required);
         $this->get(route('projects.csa_compliance.show', $project))->assertOk()
             ->assertViewHas('requirements', fn ($items) => ! $items->first()->is_required);
-        $this->get(route('csa.documents.download', $document))->assertOk()->assertSee('original contents');
+        $this->assertStringContainsString('original contents', $this->get(route('csa.documents.download', $document))->assertOk()->streamedContent());
     }
 
     public function test_a_missing_optional_document_made_required_during_review_returns_to_the_pi(): void
@@ -784,7 +791,7 @@ class CsaComplianceTest extends TestCase
         $duplicate->save();
         [$owner, $project] = $this->endorsed();
         $this->assertSame(1, app(CsaComplianceService::class)->requirements($project)->count());
-        $this->actingAs($csa)->get(route('csa.requirements.index'))->assertOk()->assertSee('Repeated document names found');
+        $this->actingAs($csa)->get(route('csa.requirements.index'))->assertOk()->assertSee('Identical document titles found');
         $this->post(route('projects.csa_compliance.requirements', $project), [
             'title' => ' LETTER of INTENT ', 'instructions' => 'Same document.', 'is_required' => 1,
             'edit_token' => $this->latest($project)->edit_token,
@@ -954,7 +961,10 @@ class CsaComplianceTest extends TestCase
         $owner = $this->user($role);
         $project = Project::create(['title' => 'Community outreach', 'description' => 'An endorsed community activity.', 'created_by' => $owner->id, 'status' => 'endorsed_by_coordinator']);
         app(DocumentPreviewService::class)->storeUpload($this->pdf('proposal.pdf', 'endorsed original'), new ProjectAttachment(['project_id' => $project->id]), 'project_attachments');
-        $this->actingAs($this->user('celp_head'))->post(route('projects.celp_head_review.update', $project), ['action' => 'approve'])->assertSessionHasNoErrors();
+        $head = User::factory()->create(['role' => 'celp_head', 'is_active' => true]);
+        DB::table('workflow_stage_assignments')->where('stage', 'celp_head')->update(['user_id' => $head->id]);
+        $this->actingAs($head)->post(route('projects.celp_head_review.update', $project), ['action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('approved', $project->fresh()->status);
 
         return [$owner, $project->fresh()];
     }

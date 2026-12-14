@@ -282,7 +282,7 @@
         @media (max-width:640px){
             .topbar{flex-wrap:nowrap; gap:8px}
             .topbar .title-group{flex:1 1 auto; overflow:hidden}
-            .topbar .title-group h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+            .topbar .title-group h2{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
             .topbar-actions{max-width:none}
         }
         @media (max-width:385px){
@@ -720,14 +720,14 @@
             window.setTimeout(clearNavigationFeedback, 12000);
         }
 
-        sidebar.inert = mobileViewport.matches;
+        sidebar.inert = phoneViewport.matches;
 
         const closeMenu = (restoreFocus = false) => {
             sidebar.classList.remove('is-open');
             backdrop.classList.remove('is-visible');
             document.body.classList.remove('nav-open');
             menuButton.setAttribute('aria-expanded', 'false');
-            sidebar.inert = mobileViewport.matches;
+            sidebar.inert = phoneViewport.matches;
             if (restoreFocus) menuButton.focus();
         };
 
@@ -763,6 +763,7 @@
             window.setTimeout(() => window.location.assign(destination.href), 80);
         }));
         mobileViewport.addEventListener('change', () => closeMenu());
+        phoneViewport.addEventListener('change', () => closeMenu());
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeMenu(true);
         });
@@ -807,11 +808,23 @@
             savePreference(collapsed);
             apply(collapsed);
         });
+        // A collapsed sidebar hides submenu links and narrows the profile menu.
+        // Expand it before opening either control so its contents remain usable.
+        shell.querySelectorAll('.nav .nav-group > summary, .profile-avatar-control > summary').forEach(summary => {
+            summary.addEventListener('click', event => {
+                if (!shell.classList.contains('is-sidebar-collapsed')) return;
+                event.preventDefault();
+                savePreference(false);
+                apply(false);
+                summary.parentElement.open = true;
+            });
+        });
         const onViewportChange = () => {
             const preference = storedPreference();
             apply(preference === null ? tabletViewport.matches : preference === '1');
         };
         desktopViewport.addEventListener?.('change', onViewportChange);
+        tabletViewport.addEventListener?.('change', onViewportChange);
     })();
 </script>
 

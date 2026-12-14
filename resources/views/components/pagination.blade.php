@@ -21,7 +21,7 @@
             .pl-pagination__per-page select { min-height:36px; padding:7px 28px 7px 9px; border:1px solid #dbe7e1; border-radius:8px; background:#fff; color:#334155; font:inherit; font-size:.78rem; }
             .pl-pagination__per-page select:focus { border-color:#12b886; outline:0; box-shadow:0 0 0 3px rgba(18,184,134,.12); }
             .pl-pagination__range { color:#52665d; font-size:.8rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
-            .pl-pagination__nav { display:flex; align-items:center; gap:6px; }
+            .pl-pagination__nav { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; max-width:100%; gap:6px; }
             .pl-pagination__button { display:inline-flex; align-items:center; justify-content:center; width:60px; height:40px; padding:0; border:1px solid #dbe3df; border-radius:999px; background:#fff; color:#334155; text-decoration:none; cursor:pointer; transition:background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
             .pl-pagination__button:hover { border-color:#b9d8c5; background:#f0fdf4; color:#145c46; }
             .pl-pagination__button:focus-visible { outline:3px solid rgba(18,184,134,.2); outline-offset:2px; }
