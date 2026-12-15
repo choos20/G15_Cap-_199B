@@ -538,6 +538,10 @@ Route::get('/student-org/announcements', [AnnouncementController::class, 'index'
     ->middleware('auth')
     ->name('student_org.announcements');
 
+Route::get('/student-org/activities', [AnnouncementController::class, 'activities'])
+    ->middleware('auth')
+    ->name('student_org.activities');
+
 Route::post('/student-org/announcements', [AnnouncementController::class, 'store'])
     ->middleware('auth')
     ->name('student_org.announcements.store');

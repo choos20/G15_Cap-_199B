@@ -62,6 +62,22 @@ class AnnouncementController extends Controller
         ]);
     }
 
+    public function activities(Request $request)
+    {
+        abort_unless(in_array($request->user()->role, ['student_org', 'college_department'], true), 403);
+
+        $activities = Announcement::query()
+            ->where('created_by', $request->user()->id)
+            ->where('category', 'Volunteer recruitment')
+            ->with('project')
+            ->withCount(['applications as approved_volunteers' => fn ($query) => $query->where('status', 'approved')])
+            ->orderByRaw('COALESCE(event_date, created_at) DESC')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('STUDENT_ORGANIZATION_PRESIDENT.activities', compact('activities'));
+    }
+
     public function store(Request $request)
     {
         $user = $request->user();

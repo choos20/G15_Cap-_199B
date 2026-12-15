@@ -6,6 +6,7 @@
             ['route' => 'student_org.proposals', 'patterns' => ['student_org.proposals', 'projects.edit', 'projects.show_review', 'projects.tracking.*', 'projects.attachments.*', 'projects.csa_compliance.*', 'csa.documents.*'], 'label' => 'My Proposals', 'icon' => 'clipboard'],
         ];
         $activityLinks = [
+            ['route' => 'student_org.activities', 'patterns' => ['student_org.activities'], 'label' => 'My Activities', 'icon' => 'calendar-check'],
             ['route' => 'activities.index', 'patterns' => ['activities.index', 'activities.show'], 'label' => 'Browse Activities', 'icon' => 'location'],
             ['route' => 'student_org.volunteers', 'patterns' => ['student_org.volunteers*', 'volunteer_applications.documents.*'], 'label' => 'Volunteer Applications', 'icon' => 'users'],
             ['route' => 'student_org.attendance', 'patterns' => ['student_org.attendance*'], 'label' => 'Attendance', 'icon' => 'calendar-check'],
