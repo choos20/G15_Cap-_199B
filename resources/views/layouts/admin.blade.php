@@ -34,7 +34,7 @@
     @vite('resources/js/proposal-upload-preview.js')
     @vite('resources/js/count-up.js')
     <style>
-        :root{--sidebar-width:260px;--content-max-width:1280px;--sidebar:#0b2926;--sidebar-deep:#08211f;--accent:#13b886;--muted:var(--ui-text-secondary);--text-secondary:var(--ui-text-secondary);--text-muted:var(--ui-text-secondary);--card:#ffffff;--text:var(--ui-text-primary)}
+        :root{--sidebar-width:260px;--content-max-width:1600px;--sidebar:#0b2926;--sidebar-deep:#08211f;--accent:#13b886;--muted:var(--ui-text-secondary);--text-secondary:var(--ui-text-secondary);--text-muted:var(--ui-text-secondary);--card:#ffffff;--text:var(--ui-text-primary)}
         *{box-sizing:border-box}
         html{min-width:0; overflow-x:hidden; scrollbar-gutter:stable}
         body{font-family:var(--font-sans); margin:0; background:#f6f7fb; color:var(--text); font-size:16px; line-height:1.5; min-width:0; overflow-x:hidden}
