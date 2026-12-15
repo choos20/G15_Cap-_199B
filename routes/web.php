@@ -19,6 +19,7 @@ use App\Http\Controllers\CsaReportController;
 use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\EvaluationResultsController;
 use App\Http\Controllers\LoginActivityController;
+use App\Http\Controllers\MobileNumberController;
 use App\Http\Controllers\MfaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NarrativeReportController;
@@ -1569,6 +1570,12 @@ Route::middleware('auth')->group(function () {
         ->name('account.profile-photo.show');
     Route::delete('/account/profile-photo', [ProfilePhotoController::class, 'destroy'])
         ->name('account.profile-photo.destroy');
+    Route::post('/account/mobile-number/request', [MobileNumberController::class, 'requestCode'])
+        ->middleware('throttle:30,1')
+        ->name('account.mobile-number.request');
+    Route::post('/account/mobile-number/verify', [MobileNumberController::class, 'verifyCode'])
+        ->middleware('throttle:60,1')
+        ->name('account.mobile-number.verify');
     Route::post('/users/{user}/profile-photo', [ProfilePhotoController::class, 'updateManaged'])
         ->whereNumber('user')->name('users.profile-photo.update');
     Route::delete('/users/{user}/profile-photo', [ProfilePhotoController::class, 'destroyManaged'])

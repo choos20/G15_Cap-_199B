@@ -60,6 +60,13 @@ class ProfilePhotoController extends Controller
             Storage::disk('public')->delete($oldPath);
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Profile photo updated.',
+                'photo_url' => $user->fresh()->profilePhotoUrl(),
+            ]);
+        }
+
         return back()->with('status', 'Profile photo updated.');
     }
 
@@ -84,6 +91,13 @@ class ProfilePhotoController extends Controller
 
         if ($oldPath && Storage::disk('public')->exists($oldPath)) {
             Storage::disk('public')->delete($oldPath);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Profile photo removed.',
+                'photo_url' => null,
+            ]);
         }
 
         return back()->with('status', 'Profile photo removed.');

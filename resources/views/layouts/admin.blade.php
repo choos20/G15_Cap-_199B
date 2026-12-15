@@ -68,29 +68,12 @@
         .nav .nav-group-links a.active{background:rgba(8,124,91,0.4); border-color:rgba(110,231,183,0.2); color:#fff; box-shadow:none}
         .nav .nav-group-links a.active::before{top:7px; bottom:7px}
         .sidebar-footer{margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1); font-size:0.9rem; color:#e6f7f2}
-        .profile-avatar-menu{position:relative; display:flex; align-items:center; gap:10px; width:100%; min-width:0; margin-top:18px}
-        .profile-avatar-control{position:static; flex:0 0 36px; width:36px; height:36px}
-        .profile-avatar-summary{display:flex; align-items:center; justify-content:center; width:36px; height:36px; flex:0 0 36px; padding:0; border:0; border-radius:50%; background:none; color:inherit; cursor:pointer; list-style:none}
-        .profile-avatar-summary::-webkit-details-marker{display:none}
-        .profile-avatar-summary:focus-visible{outline:2px solid #6ee7b7; outline-offset:4px; border-radius:8px}
-        .profile-avatar-dropdown{position:absolute; bottom:calc(100% + 10px); left:0; z-index:40; width:100%; padding:14px; border:1px solid #d6e5df; border-radius:12px; background:#fff; color:#0f172a; box-shadow:0 12px 30px rgba(0,0,0,.2)}
-        .profile-avatar-menu__copy{flex:1 1 auto; min-width:0; overflow:hidden; line-height:1.25}
-        .profile-avatar-menu__name,.profile-avatar-menu__role{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-        .profile-avatar-menu__name{font-weight:700}
-        .profile-avatar-menu__role{margin-top:2px; font-size:.8rem; opacity:.85}
-        .profile-avatar-dropdown label{display:block; margin:10px 0 6px; color:#475569; font-size:.78rem; font-weight:700}
-        .profile-avatar-dropdown input[type=file]{width:100%; color:#475569; font-size:.75rem}
-        .profile-avatar-action{width:100%; margin-top:9px; padding:8px 10px; border:1px solid #0b7656; border-radius:8px; background:#0b7656; color:#fff; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer}
-        .profile-avatar-action.is-remove{border-color:#fecaca; background:#fff; color:#b91c1c}
-        .profile-avatar-error{margin-top:8px; color:#b91c1c; font-size:.75rem; line-height:1.4}
         .profile-photo-trigger{position:relative; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; margin:0; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; cursor:zoom-in; line-height:0}
         .profile-photo-trigger:focus-visible{outline:3px solid #6ee7b7; outline-offset:3px}
         .profile-photo-expand{display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; border:2px solid #fff; border-radius:50%; background:#eaf4ef; color:#164e3d; box-shadow:0 2px 7px rgba(0,0,0,.22)}
         .profile-photo-expand{position:absolute; right:-3px; bottom:-3px; pointer-events:none}
         .profile-photo-expand svg{width:11px; height:11px}
         .profile-photo-trigger:hover .profile-photo-expand{background:#c9f0dc; transform:scale(1.08)}
-        .profile-avatar-view-button{display:inline-flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-top:9px; padding:8px 10px; border:1px solid #0b7656; border-radius:8px; background:#fff; color:#0b7656; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer}
-        .profile-avatar-view-button:hover{background:#effaf4}
         .profile-photo-viewer{width:min(720px,calc(100vw - 32px)); max-width:none; padding:0; border:0; border-radius:20px; background:#0b1714; color:#fff; box-shadow:0 24px 80px rgba(0,0,0,.45); overflow:visible}
         .profile-photo-viewer::backdrop{background:rgba(3,12,10,.82); backdrop-filter:blur(4px)}
         .profile-photo-viewer__close{position:absolute; top:12px; right:12px; z-index:2; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border:1px solid rgba(255,255,255,.35); border-radius:50%; background:rgba(0,0,0,.48); color:#fff; font:inherit; font-size:1.35rem; line-height:1; cursor:pointer}
@@ -119,9 +102,6 @@
         /* Keep navigation and account guidance comfortable to read. */
         .sidebar :where(.nav a,.nav .nav-group summary,.sidebar-toggle){font-size:1rem!important;line-height:1.4}
         .sidebar .nav .nav-group-links a{min-height:44px;color:#e2f2ec;font-size:.9375rem!important}
-        .sidebar :where(.profile-avatar-menu__role,.profile-avatar-dropdown label,.profile-avatar-dropdown input,.profile-avatar-action,.profile-avatar-error,.profile-avatar-view-button){font-size:.9375rem!important;opacity:1;line-height:1.45}
-        .sidebar .profile-avatar-dropdown :where(p,.profile-avatar-status){color:#374151;font-size:.9375rem;line-height:1.5}
-        .sidebar .profile-avatar-dropdown .profile-avatar-status{color:#065f46}
         .sidebar :where(a,button,summary,input):focus-visible,.topbar :where(a,button,input,summary):focus-visible{outline:3px solid #6ee7b7;outline-offset:3px}
         .profile-photo-viewer__hint{color:#fff;font-size:1rem}
         .topbar .search-hint{color:#374151;font-size:.9375rem;opacity:1}
@@ -209,11 +189,10 @@
         .sidebar-toggle:hover svg,.sidebar-toggle:focus-visible svg{color:#d1fae5}
         .app-shell.is-sidebar-collapsed{--sidebar-width:72px}
         .app-shell.is-sidebar-collapsed .brand{justify-content:center;padding-inline:0}
-        .app-shell.is-sidebar-collapsed .brand>div,.app-shell.is-sidebar-collapsed .sidebar-toggle span,.app-shell.is-sidebar-collapsed .nav a span,.app-shell.is-sidebar-collapsed .nav .nav-group summary span,.app-shell.is-sidebar-collapsed .profile-avatar-menu__copy{display:none}
+        .app-shell.is-sidebar-collapsed .brand>div,.app-shell.is-sidebar-collapsed .sidebar-toggle span,.app-shell.is-sidebar-collapsed .nav a span,.app-shell.is-sidebar-collapsed .nav .nav-group summary span{display:none}
         .app-shell.is-sidebar-collapsed .sidebar-toggle{justify-content:center;padding-inline:0}
         .app-shell.is-sidebar-collapsed .nav a,.app-shell.is-sidebar-collapsed .nav .nav-group summary{justify-content:center;gap:0;padding-inline:0}
         .app-shell.is-sidebar-collapsed .nav .nav-group summary::after,.app-shell.is-sidebar-collapsed .nav .nav-group-links{display:none}
-        .app-shell.is-sidebar-collapsed .profile-avatar-menu{justify-content:center}
         @media (min-width:641px) and (max-width:1100px){
             .sidebar{width:var(--sidebar-width);height:100dvh;min-width:0;overflow:hidden;padding:18px 12px;transform:none;pointer-events:auto;box-shadow:14px 0 34px rgba(2,8,8,.12)}
             .main{width:calc(100% - var(--sidebar-width));margin-left:var(--sidebar-width);padding:18px 16px}
@@ -228,8 +207,7 @@
             .sidebar.is-open{transform:translateX(0); pointer-events:auto}
             .sidebar-toggle-wrap{display:none}
             .sidebar-footer{order:1; margin:0 0 10px; padding:12px 0; border-top:0; border-bottom:1px solid rgba(255,255,255,0.1)}
-            .sidebar-footer .profile-avatar-menu{margin-top:0}
-            .profile-avatar-dropdown{top:calc(100% + 10px); bottom:auto; max-height:calc(100dvh - 190px); overflow-y:auto}
+            .sidebar-footer .account-profile{margin-top:0}
             .nav{order:2; overflow:visible}
             .nav .nav-group-links a{min-height:44px}
             .main{width:100%; margin-left:0; padding:18px 16px; overflow-x:clip}
@@ -304,6 +282,7 @@
         }
     </style>
     <link rel="stylesheet" href="@versionedAsset('css/sidebar-navigation.css')">
+    @vite('resources/js/account-profile.js')
 </head>
 <body data-confirm-submissions @class(['announcement-center-page' => \Illuminate\Support\Facades\Route::is('announcement_center.*'), 'personal-calendar-page' => \Illuminate\Support\Facades\Route::is('calendar.index'), 'pl-holocity-shell' => auth()->check()])>
 <div class="app-navigation-loading" data-app-navigation-loading role="status" aria-live="polite" aria-hidden="true">
@@ -386,56 +365,7 @@
         </nav>
 
         <div class="sidebar-footer">
-            @php
-                $sidebarAvatarUrl = auth()->user()->accountAvatarUrl();
-            @endphp
-            <div class="profile-avatar-menu">
-                <details class="profile-avatar-control">
-                    <summary class="profile-avatar-summary" aria-label="Change profile image" title="Change profile image">
-                        <x-profile-avatar :name="auth()->user()->name" :photo-url="$sidebarAvatarUrl" :size="36" />
-                    </summary>
-                    <div class="profile-avatar-dropdown">
-                        @if(session('status'))
-                            <div class="profile-avatar-status" style="margin-top:8px">{{ session('status') }}</div>
-                        @endif
-                        @if(auth()->user()->must_change_password)
-                            <p style="margin:8px 0 0">Change your temporary password before updating your image.</p>
-                        @else
-                            <form method="POST" action="{{ route('account.profile-photo.update') }}" enctype="multipart/form-data">
-                                @csrf
-                                <label for="profile-photo-upload">Personal profile photo</label>
-                                <input id="profile-photo-upload" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" required>
-                                @error('profile_photo')
-                                    <div class="profile-avatar-error">{{ $message }}</div>
-                                @enderror
-                                <button class="profile-avatar-action" type="submit">Save image</button>
-                            </form>
-                            @if($sidebarAvatarUrl)
-                                <button type="button" class="profile-avatar-view-button" data-profile-photo-trigger data-profile-photo-url="{{ $sidebarAvatarUrl }}" data-profile-photo-name="{{ auth()->user()->name }}">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
-                                    View photo
-                                </button>
-                            @endif
-                            @if(auth()->user()->profile_photo_path || auth()->user()->profile_photo_data)
-                                <form method="POST" action="{{ route('account.profile-photo.destroy') }}" data-confirm
-                                      data-confirm-title="Remove profile photo?"
-                                      data-confirm-body="Your account will return to its initials avatar."
-                                      data-confirm-ok="Remove photo"
-                                      data-confirm-cancel="Keep photo">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="profile-avatar-action is-remove" type="submit">Remove photo</button>
-                                </form>
-                            @endif
-                            <p style="margin:8px 0 0">JPG, PNG, or WebP; maximum 2 MB. Square images work best.</p>
-                        @endif
-                    </div>
-                </details>
-                <span class="profile-avatar-menu__copy">
-                    <span class="profile-avatar-menu__name">{{ auth()->user()->name }}</span>
-                    <span class="profile-avatar-menu__role">{{ role_label(auth()->user()->role) }}</span>
-                </span>
-            </div>
+            @include('partials.account-profile')
         </div>
     </aside>
 
@@ -536,7 +466,7 @@
                     <summary aria-label="More actions" title="More actions">
                         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
                     </summary>
-                    <div class="topbar-overflow-menu">
+                 <div class="topbar-overflow-menu">
                 <div class="announcement-wrapper" data-announcement-summary-url="{{ route('announcement_center.summary') }}">
                     <button type="button" id="announcement-trigger" class="header-icon-button" aria-label="Announcements{{ $navAnnouncementUnreadCount > 0 ? ', '.$navAnnouncementUnreadCount.' unread' : '' }}" title="Announcements" aria-controls="announcement-dropdown" aria-expanded="false">
                         <x-ui-icon name="megaphone" :size="20" />
@@ -609,13 +539,6 @@
                     </div>
                 </div>
 
-                <x-logout-link class="logout" aria-label="Logout" title="Logout">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M13 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                        <path d="M12 12h8m0 0-3.5-3.5M20 12l-3.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <span>Logout</span>
-                </x-logout-link>
                     </div>
                 </details>
             </div>
@@ -810,7 +733,7 @@
         });
         // A collapsed sidebar hides submenu links and narrows the profile menu.
         // Expand it before opening either control so its contents remain usable.
-        shell.querySelectorAll('.nav .nav-group > summary, .profile-avatar-control > summary').forEach(summary => {
+        shell.querySelectorAll('.nav .nav-group > summary, .account-profile-chip').forEach(summary => {
             summary.addEventListener('click', event => {
                 if (!shell.classList.contains('is-sidebar-collapsed')) return;
                 event.preventDefault();

@@ -15,6 +15,7 @@ export default defineConfig({
                 'resources/js/proposal-upload-preview.js',
                 'resources/js/template-upload-preview.js',
                 'resources/js/proposal-success-modal.js',
+                'resources/js/account-profile.js',
             ],
             refresh: true,
         }),

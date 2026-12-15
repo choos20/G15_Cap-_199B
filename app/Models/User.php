@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $last_name
  * @property string|null $suffix
  * @property string $email
+ * @property string|null $mobile_number
  * @property string $password
  * @property string $role
  * @property bool $must_change_password
@@ -36,6 +37,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $id_number
  * @property bool $is_active
  * @property \Illuminate\Support\Carbon|null $email_verified_at
+ * @property \Illuminate\Support\Carbon|null $mobile_number_verified_at
  * @property string|null $mfa_secret Encrypted TOTP secret.
  * @property \Illuminate\Support\Carbon|null $mfa_enabled_at
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -69,6 +71,7 @@ class User extends Authenticatable
         'last_name',
         'suffix',
         'email',
+        'mobile_number',
         'password',
         'role',
         'created_by',
@@ -131,6 +134,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'mobile_number_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
@@ -328,6 +332,11 @@ class User extends Authenticatable
     {
         return $this->profilePhotoUrl()
             ?: (in_array($this->role, self::ORGANIZATION_LOGO_ROLES, true) ? $this->orgLogoUrl() : null);
+    }
+
+    public function mobileNumberDisplay(): string
+    {
+        return app(\App\Services\MobileNumberVerificationService::class)->formatDisplay($this->mobile_number);
     }
 
     private function imageDataUrl(mixed $data, ?string $mime): string
