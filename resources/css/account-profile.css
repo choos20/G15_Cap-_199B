@@ -255,10 +255,30 @@
     .account-profile { margin-top: 0; }
     .account-profile-popover { top: calc(100% + 8px); bottom: auto; transform-origin: top left; }
     .account-profile-popover::after { top: -6px; right: calc(50% - 5px); bottom: auto; border-top: 1px solid #d7e7df; border-right: 0; border-bottom: 0; }
+    .account-profile-modal { width:100%; max-width:none; max-height:100dvh; margin:0; align-self:end; border-radius:16px 16px 0 0; }
+    .account-profile-modal__surface { max-height:100dvh; }
     .account-profile-modal__banner { padding: 20px 18px 48px; }
     .account-profile-modal__body { padding: 0 18px 20px; }
+    .account-profile-photo-actions,
+    .account-profile-photo-save-row,
+    .account-profile-mobile-actions { width:100%; flex-direction:column; gap:8px; }
+    .account-profile-photo-actions { margin-top:12px; }
+    .account-profile-photo-actions button,
+    .account-profile-photo-save-row .account-profile-button,
+    .account-profile-mobile-actions .account-profile-button,
+    .account-profile-mobile-flow .account-profile-button { width:100%; min-height:46px; padding:10px 12px; border:1px solid #cfe5dc; border-radius:10px; background:#fff; color:#065f46; text-decoration:none; font-size:.9rem; }
+    .account-profile-photo-actions button[data-account-photo-remove] { border-color:#fca5a5; background:#fff; color:#b42318; }
+    .account-profile-photo-save-row .account-profile-button--primary,
+    .account-profile-mobile-actions .account-profile-button--primary,
+    .account-profile-mobile-flow .account-profile-button--primary { border-color:#087c5b; background:#087c5b; color:#fff; }
+    .account-profile-photo-save-row .account-profile-button--quiet,
+    .account-profile-mobile-actions .account-profile-button--quiet { border-color:#d8e6df; color:#52665d; }
+    .account-profile-contact__row { align-items:flex-start; flex-direction:column; }
+    .account-profile-button--outline { width:100%; min-height:46px; }
+    .account-profile-otp-meta { align-items:flex-start; flex-direction:column; gap:6px; }
     .account-profile-fields { grid-template-columns: 1fr; }
     .account-profile-field strong { white-space: normal; overflow-wrap: anywhere; }
+    .account-profile-photo-editor h2 { white-space:normal; overflow-wrap:anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {

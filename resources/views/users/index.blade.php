@@ -242,6 +242,40 @@
             .ua-table tr.ua-row td:first-child, .ua-table tr.ua-row td:last-child { grid-column:1; }
             .ua-actions { grid-template-columns:minmax(0,1fr); }
         }
+        @media(max-width:640px) {
+            .ua-toolbar { align-items:stretch !important; gap:10px !important; margin-bottom:16px !important; }
+            .ua-toolbar > #ua-count { order:1; flex:0 0 100%; width:max-content; align-self:flex-start; }
+            .ua-toolbar > .ua-search { order:3; flex:0 0 100%; width:100%; max-width:none; min-height:46px; }
+            .ua-list-controls { display:contents; }
+            .ua-list-controls .ua-create-account { order:2; flex:0 0 100%; width:100%; min-height:46px; justify-content:center; padding:10px 14px !important; }
+            .ua-toolbar > .uf-wrap { order:4; flex:1 1 calc(50% - 5px); min-width:0; width:auto; }
+            .ua-toolbar > .uf-wrap .uf-btn { width:100%; min-height:46px; justify-content:center; border-radius:10px; }
+            .ua-list-controls .ua-sort { order:5; flex:1 1 calc(50% - 5px); min-width:0; width:auto; flex-direction:column; align-items:stretch; gap:4px; }
+            .ua-list-controls .ua-sort span { font-size:.72rem; line-height:1; }
+            .ua-list-controls .ua-sort select { width:100%; min-height:46px; font-size:16px; }
+            .ua-toolbar > .uf-wrap:only-child,
+            .ua-toolbar:not(:has(.uf-wrap)) .ua-list-controls .ua-sort { flex-basis:100%; }
+            .ua-list-controls .ua-action-edit { order:6; flex:0 0 100%; width:100%; min-height:46px; justify-content:center; }
+
+            .ua-assignment-filter-head { flex-direction:column; align-items:stretch; padding:14px; }
+            .ua-assignment-filter-actions { width:100%; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+            .ua-assignment-summary, .ua-assignment-clear, .ua-assignment-toggle { width:100%; min-height:44px; display:flex; align-items:center; justify-content:center; }
+            .ua-assignment-summary { padding:8px 10px; border-radius:9px; background:#f8fafc; }
+            .ua-assignment-clear, .ua-assignment-toggle { padding:10px 12px; }
+
+            .ua-table tr.ua-row td:nth-child(2) { grid-column:1 / -1; }
+            .ua-name-cell > span { min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+            .ua-table tr.ua-row td { overflow-wrap:anywhere; word-break:break-word; }
+            .ua-pill { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:left; }
+            .ua-actions { grid-template-columns:minmax(0,1fr); }
+            .ua-actions > a, .ua-actions > form, .ua-actions > form > button { width:100%; }
+            .ua-action-edit, .ua-actions .ua-action-btn { min-height:46px; white-space:nowrap; }
+
+            .ua-modal-overlay { align-items:flex-end; padding:0; }
+            .ua-modal { width:100%; max-width:none; max-height:100dvh; min-height:min(100dvh, 420px); padding:20px 16px 16px; border-radius:16px 16px 0 0; }
+            .ua-modal-actions { position:sticky; bottom:0; flex-direction:column; gap:8px; margin:20px -16px -16px; padding:14px 16px 16px; background:#fff; }
+            .ua-modal-actions button { width:100%; min-height:46px; }
+        }
     </style>
 
     @if(session('status'))
@@ -337,8 +371,8 @@
             ->values();
     @endphp
 
-    <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; position:relative">
-        <span id="ua-count" style="background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">{{ $users->count() }} {{ \Illuminate\Support\Str::plural('account', $users->count()) }}</span>
+    <div class="ua-toolbar" style="display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; position:relative">
+        <span id="ua-count" class="ua-count" style="background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">{{ $users->count() }} {{ \Illuminate\Support\Str::plural('account', $users->count()) }}</span>
 
         <label class="ua-search">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -423,7 +457,7 @@
                 <a href="{{ route('academic-catalog.index') }}" class="ua-action-edit">Colleges &amp; programs</a>
             @endif
             @if(count(creatable_roles_for(auth()->user())))
-                <a href="{{ route('users.create') }}" style="display:inline-flex; align-items:center; gap:8px; background:#0b6a4a; color:#fff; padding:12px 20px; border-radius:12px; text-decoration:none; font-weight:700;">
+                <a href="{{ route('users.create') }}" class="ua-create-account" style="display:inline-flex; align-items:center; gap:8px; background:#0b6a4a; color:#fff; padding:12px 20px; border-radius:12px; text-decoration:none; font-weight:700;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     {{ auth()->user()->role === 'csa_director' ? 'Create Organization' : 'Create account' }}
                 </a>

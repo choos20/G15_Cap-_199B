@@ -170,7 +170,9 @@ import '../css/account-profile.css';
     root.querySelectorAll('[data-account-open-modal]').forEach((button) => {
         button.addEventListener('click', () => openModal(button));
     });
-    modal.querySelector('[data-account-photo-input-open]')?.addEventListener('click', () => photoInput?.click());
+    modal.querySelectorAll('[data-account-photo-input-open]').forEach((button) => {
+        button.addEventListener('click', () => photoInput?.click());
+    });
     modal.querySelector('[data-account-close]')?.addEventListener('click', () => modal.close());
     modal.addEventListener('click', (event) => {
         if (event.target === modal) modal.close();

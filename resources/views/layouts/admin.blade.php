@@ -7,7 +7,7 @@
         try {
             if (sessionStorage.getItem('projectlink.mobile-navigation-pending') === '1') {
                 sessionStorage.removeItem('projectlink.mobile-navigation-pending');
-                if (window.matchMedia('(max-width:640px)').matches) {
+                if (window.matchMedia('(max-width:1023px)').matches) {
                     document.documentElement.classList.add('app-navigation-pending');
                 }
             }
@@ -231,9 +231,24 @@
             .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
             .chart-row, .two-col-panel{grid-template-columns:1fr}
         }
+        @media (min-width:641px) and (max-width:1023px){
+            .sidebar{width:min(86vw,340px);height:100dvh;min-width:0;overflow:visible;padding:18px 16px;transform:translateX(-105%);pointer-events:none;box-shadow:14px 0 34px rgba(2,8,8,.22)}
+            .sidebar.is-open{transform:translateX(0);pointer-events:auto}
+            .sidebar-toggle-wrap{display:none}
+            .main{width:100%;margin-left:0;padding:22px 20px;overflow-x:clip}
+            .mobile-menu-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;padding:0;border:1px solid #dce5e2;border-radius:11px;background:#fff;color:#0b2a2a;cursor:pointer}
+            .mobile-menu-toggle svg{width:21px;height:21px}
+            .mobile-nav-backdrop{position:fixed;inset:0;z-index:90;background:rgba(2,8,8,.42)}
+            .mobile-nav-backdrop.is-visible{display:block}
+            .topbar{align-items:center;gap:12px}
+            .topbar .title-group{min-width:0;flex:1 1 auto;overflow:hidden}
+            .topbar .title-group h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(1.1rem,2.3vw,1.35rem)}
+            .topbar-actions{margin-left:auto;flex:0 0 auto;gap:8px}
+            .topbar .title-group > div{display:none}
+        }
         @media (max-width:640px){
             .cards{grid-template-columns:1fr}
-            .main{padding:16px 12px}
+            .main{padding:16px}
             .sidebar{padding:14px 12px}
             .card{padding:14px}
             .button-row a{min-width:0; width:100%}
@@ -243,7 +258,6 @@
             .responsive-grid-2{grid-template-columns:1fr}
             .content :is(input,select,textarea){font-size:1rem}
             .quick-action-card{min-height:88px; padding:14px}
-            .content table{display:block; max-width:100%; overflow-x:auto; white-space:nowrap}
         }
         @media (max-width:420px){
             .topbar{gap:6px}
@@ -260,7 +274,7 @@
         @media (max-width:640px){
             .topbar{flex-wrap:nowrap; gap:8px}
             .topbar .title-group{flex:1 1 auto; overflow:hidden}
-            .topbar .title-group h2{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+            .topbar .title-group h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;line-height:1.2}
             .topbar-actions{max-width:none}
         }
         @media (max-width:640px){
@@ -622,7 +636,7 @@
         const sidebar = document.getElementById('mobile-sidebar');
         const backdrop = document.getElementById('mobile-nav-backdrop');
         if (!menuButton || !sidebar || !backdrop) return;
-        const mobileViewport = window.matchMedia('(max-width:1100px)');
+        const mobileViewport = window.matchMedia('(max-width:1023px)');
         const phoneViewport = window.matchMedia('(max-width:640px)');
         const navigationOverlay = document.querySelector('[data-app-navigation-loading]');
         const navigationPendingClass = 'app-navigation-pending';
@@ -643,14 +657,14 @@
             window.setTimeout(clearNavigationFeedback, 12000);
         }
 
-        sidebar.inert = phoneViewport.matches;
+        sidebar.inert = mobileViewport.matches;
 
         const closeMenu = (restoreFocus = false) => {
             sidebar.classList.remove('is-open');
             backdrop.classList.remove('is-visible');
             document.body.classList.remove('nav-open');
             menuButton.setAttribute('aria-expanded', 'false');
-            sidebar.inert = phoneViewport.matches;
+            sidebar.inert = mobileViewport.matches;
             if (restoreFocus) menuButton.focus();
         };
 
@@ -709,7 +723,7 @@
 
         const preferenceKey = 'projectlink.sidebar.collapsed';
         const desktopViewport = window.matchMedia('(min-width: 641px)');
-        const tabletViewport = window.matchMedia('(min-width: 641px) and (max-width: 1100px)');
+        const tabletViewport = window.matchMedia('(min-width: 641px) and (max-width: 1023px)');
         const storedPreference = () => {
             try { return localStorage.getItem(preferenceKey); } catch { return null; }
         };

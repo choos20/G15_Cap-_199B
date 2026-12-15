@@ -103,6 +103,7 @@
                 <input type="file" id="account-profile-photo-input" data-account-photo-input accept="image/jpeg,image/png,image/webp" hidden>
                 <p class="account-profile-photo-help">JPG, PNG, or WebP, up to 2 MB</p>
                 <div class="account-profile-photo-actions">
+                    <button type="button" data-account-photo-input-open>Choose photo</button>
                     @if($accountPhotoUrl)
                         <button type="button" data-account-photo-view data-profile-photo-trigger data-profile-photo-url="{{ $accountPhotoUrl }}" data-profile-photo-name="{{ $accountUser->name }}">View photo</button>
                         <button type="button" data-account-photo-remove data-url="{{ route('account.profile-photo.destroy') }}">Remove</button>
