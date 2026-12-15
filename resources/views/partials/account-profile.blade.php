@@ -28,24 +28,13 @@
         <svg class="account-profile-chip__chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 9 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
 
-    <div class="account-profile-popover" id="account-profile-popover" data-account-popover hidden>
-        <div class="account-profile-popover__identity">
-            <button type="button" class="account-profile-popover__avatar-button" data-account-open-modal aria-label="Manage your profile photo">
-                <span class="account-avatar account-avatar--popover" data-account-avatar>
-                    @if($accountAvatarUrl)
-                        <img src="{{ $accountAvatarUrl }}" alt="" data-account-avatar-image>
-                    @endif
-                    <span data-account-avatar-initials @if($accountAvatarUrl) hidden @endif>{{ $accountInitials }}</span>
-                </span>
-                <span class="account-camera-badge" aria-hidden="true"><x-ui-icon name="camera" :size="14" /></span>
-            </button>
-            <div class="account-profile-popover__copy">
-                <strong>{{ $accountUser->name }}</strong>
-                <span>{{ $accountRole }}</span>
-            </div>
-        </div>
-        <button type="button" class="account-profile-manage" data-account-open-modal>Manage profile</button>
-        <x-logout-link class="account-profile-logout" aria-label="Log out of ProjectLink" title="Log out of ProjectLink">
+    <div class="account-profile-popover" id="account-profile-popover" data-account-popover role="menu" aria-label="Account menu" hidden>
+        <button type="button" class="account-profile-menu-item" data-account-open-modal role="menuitem">
+            <x-ui-icon name="user" :size="16" />
+            <span>Manage profile</span>
+        </button>
+        <div class="account-profile-menu-divider" role="separator"></div>
+        <x-logout-link class="account-profile-menu-item account-profile-menu-item--danger" aria-label="Log out of ProjectLink" title="Log out of ProjectLink" role="menuitem">
             <x-ui-icon name="logout" :size="16" />
             <span>Log out</span>
         </x-logout-link>

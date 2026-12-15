@@ -112,7 +112,10 @@ import '../css/account-profile.css';
     const openPopover = () => {
         if (popoverCloseTimer) clearTimeout(popoverCloseTimer);
         if (popover.hidden) popover.hidden = false;
-        requestAnimationFrame(() => popover.classList.add('is-open'));
+        requestAnimationFrame(() => {
+            popover.classList.add('is-open');
+            popover.querySelector('[role="menuitem"]')?.focus();
+        });
         chip?.setAttribute('aria-expanded', 'true');
     };
 
@@ -122,8 +125,27 @@ import '../css/account-profile.css';
         chip?.setAttribute('aria-expanded', 'false');
         popoverCloseTimer = window.setTimeout(() => {
             if (!popover.classList.contains('is-open')) popover.hidden = true;
-        }, 185);
+        }, 155);
     };
+
+    popover.addEventListener('keydown', (event) => {
+        const items = Array.from(popover.querySelectorAll('[role="menuitem"]'))
+            .filter((item) => !item.disabled && item.offsetParent !== null);
+        const currentIndex = items.indexOf(document.activeElement);
+        if (!items.length) return;
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const offset = event.key === 'ArrowDown' ? 1 : -1;
+            items[(currentIndex + offset + items.length) % items.length].focus();
+        } else if (event.key === 'Home') {
+            event.preventDefault();
+            items[0].focus();
+        } else if (event.key === 'End') {
+            event.preventDefault();
+            items[items.length - 1].focus();
+        }
+    });
 
     chip?.addEventListener('click', () => {
         if (document.querySelector('.app-shell')?.classList.contains('is-sidebar-collapsed')) {
@@ -140,7 +162,7 @@ import '../css/account-profile.css';
 
     const openModal = (trigger = null) => {
         closePopover();
-        lastFocused = trigger || document.activeElement;
+        lastFocused = trigger?.closest('[data-account-popover]') ? chip : (trigger || document.activeElement);
         if (!modal.open) modal.showModal();
         window.setTimeout(() => modal.querySelector('[data-account-close]')?.focus(), 0);
     };
@@ -180,7 +202,10 @@ import '../css/account-profile.css';
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !modal.open) closePopover();
+        if (event.key === 'Escape' && !modal.open && !popover.hidden) {
+            closePopover();
+            chip?.focus();
+        }
     });
 
     photoInput?.addEventListener('change', () => {
