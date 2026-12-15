@@ -21,6 +21,12 @@ class ActivityCertificateTest extends TestCase
         [$initiator, $participant, $announcement] = $this->activityFixture();
 
         $this->actingAs($initiator)
+            ->get(route('student_org.activities'))
+            ->assertOk()
+            ->assertSee('My Activities')
+            ->assertSee($announcement->title);
+
+        $this->actingAs($initiator)
             ->get(route('student_org.certificates.index', $announcement))
             ->assertOk()
             ->assertSee('Eligible participants')

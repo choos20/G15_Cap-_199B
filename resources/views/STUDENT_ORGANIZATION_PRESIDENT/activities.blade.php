@@ -58,7 +58,7 @@
                 <h3 style="margin:0; color:#12231d">Your activity list</h3>
                 <p style="margin:5px 0 0; color:#61736a; font-size:.88rem">Drafts remain visible here so you can publish and continue the completion workflow.</p>
             </div>
-            <span style="color:#52665d; font-size:.84rem">{{ $activities->total() }} {{ IlluminateSupportStr::plural('activity', $activities->total()) }}</span>
+            <span style="color:#52665d; font-size:.84rem">{{ $activities->total() }} {{ $activities->total() === 1 ? 'activity' : 'activities' }}</span>
         </div>
 
         @if($activities->isEmpty())
