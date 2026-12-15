@@ -261,7 +261,7 @@
 .pl-holo-2d-viewport .pl-holo-readout span {
     margin-left:7px;
 }
-.pl-holo-bar-scene { position:relative; min-height:435px; padding:70px 24px 20px; background:#f7fbf9; color:#173c30; }
+.pl-holo-bar-scene { position:relative; min-height:435px; padding:112px 24px 20px; background:#f7fbf9; color:#173c30; }
 .pl-holo-scroll-hint { margin:0 0 8px; color:#345548; font-size:.875rem; }
 .pl-holo-bar-scroll { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
 .pl-holo-bar-grid { position:relative; display:grid; grid-template-columns:repeat(6,minmax(58px,1fr)); align-items:end; gap:clamp(8px,2vw,24px); height:330px; padding:0 14px 33px; border-bottom:1px solid #cbded5; background:repeating-linear-gradient(to bottom,transparent 0,transparent 81px,#dce9e2 82px); }
@@ -277,7 +277,7 @@
 .pl-holo-bar-column>small { color:#526c60; font-size:.8125rem; text-align:center; }
 .pl-holo-bar-column>strong,.pl-holo-bar-column>b,.pl-holo-bar-column>small { will-change:opacity,transform; }
 .pl-holocity-card[data-theme="blue"] .pl-holo-bar-scene,.pl-holocity-card[data-theme="violet"] .pl-holo-bar-scene { background:#f7fbf9; color:#173c30; }
-@media(max-width:620px) { .pl-holo-bar-scene { padding-inline:10px; } .pl-holo-scroll-hint { display:block; margin:0 0 8px; color:#345548; font-size:.875rem; } .pl-holo-bar-grid { min-width:540px; gap:6px; padding-inline:2px; } .pl-holo-bar-column { padding-inline:1px; } .pl-holo-bar-track i { width:82%; } }
+@media(max-width:620px) { .pl-holo-bar-scene { padding:112px 10px 20px; } .pl-holo-scroll-hint { display:block; margin:0 0 8px; color:#345548; font-size:.875rem; line-height:1.4; } .pl-holo-bar-grid { min-width:540px; gap:6px; padding-inline:2px; } .pl-holo-bar-column { padding-inline:1px; } .pl-holo-bar-track i { width:82%; } }
 @media(max-width:900px) { .pl-holo-chartbody { grid-template-columns:minmax(0,1fr); } .pl-holo-legend-panel { order:2; } .pl-holo-legend-foot { margin-top:15px; } }
 @media(max-width:620px) { .pl-holocity-card { padding:15px; } .pl-holo-cardhead { align-items:flex-start; flex-direction:column; } .pl-holo-head-actions { width:100%; justify-content:space-between; } .pl-holo-live-badge { display:none; } .pl-holo-modebar { flex:1 1 auto; } .pl-holo-mode { padding-inline:9px; } .pl-holo-canvaswrap,.pl-holo-radial-scene,.pl-holo-canvas { min-height:365px; height:365px; } .pl-holo-readout { top:14px; } .pl-holo-effects-button { margin-left:0; } .pl-holo-controls-hint { display:none; } .pl-holo-settings-title { flex-basis:100%; } }
 @media(max-width:620px) {
