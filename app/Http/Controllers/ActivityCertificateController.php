@@ -41,8 +41,9 @@ class ActivityCertificateController extends Controller
             'participant_ids' => ['required', 'array', 'min:1'],
             'participant_ids.*' => ['integer'],
         ]);
-        $count = $this->certificates->issueSelected($announcement, $validated['participant_ids'], $request->user());
-        $this->notifyParticipants($announcement, $validated['participant_ids'], $request->user());
+        $issuedParticipantIds = $this->certificates->issueSelected($announcement, $validated['participant_ids'], $request->user());
+        $this->notifyParticipants($announcement, $issuedParticipantIds);
+        $count = count($issuedParticipantIds);
 
         return back()->with('status', $count.' certificate'.($count === 1 ? '' : 's').' issued.');
     }
@@ -164,7 +165,7 @@ class ActivityCertificateController extends Controller
         abort_unless($allowed, 403, 'You are not allowed to view this certificate.');
     }
 
-    private function notifyParticipants(Announcement $announcement, array $ids, User $actor): void
+    private function notifyParticipants(Announcement $announcement, array $ids): void
     {
         $participants = User::query()->whereIn('id', $ids)->get();
         foreach ($participants as $participant) {

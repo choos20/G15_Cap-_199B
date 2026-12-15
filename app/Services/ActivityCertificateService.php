@@ -59,10 +59,11 @@ final class ActivityCertificateService
     }
 
     /** @param array<int, int|string> $participantIds */
-    public function issueSelected(Announcement $announcement, array $participantIds, User $issuer): int
+    /** @return array<int, int> Newly issued participant IDs. */
+    public function issueSelected(Announcement $announcement, array $participantIds, User $issuer): array
     {
         $eligible = $this->eligibleParticipants($announcement)->keyBy('id');
-        $issued = 0;
+        $issued = [];
 
         foreach (collect($participantIds)->map(fn ($id) => (int) $id)->unique() as $participantId) {
             $participant = $eligible->get($participantId);
@@ -74,7 +75,7 @@ final class ActivityCertificateService
             }
 
             $this->issue($announcement, $participant, $issuer);
-            $issued++;
+            $issued[] = $participant->id;
         }
 
         return $issued;
