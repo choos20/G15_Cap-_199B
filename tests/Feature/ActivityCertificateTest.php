@@ -1,0 +1,134 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ActivityCertificate;
+use App\Models\Announcement;
+use App\Models\AttendanceRecord;
+use App\Models\AttendanceSession;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ActivityCertificateTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_initiator_can_issue_a_certificate_to_an_approved_attending_participant(): void
+    {
+        [$initiator, $participant, $announcement] = $this->activityFixture();
+
+        $this->actingAs($initiator)
+            ->get(route('student_org.certificates.index', $announcement))
+            ->assertOk()
+            ->assertSee('Eligible participants')
+            ->assertSee($participant->name);
+
+        $this->actingAs($initiator)
+            ->post(route('student_org.certificates.issue', $announcement), ['participant_ids' => [$participant->id]])
+            ->assertRedirect();
+
+        $certificate = ActivityCertificate::query()->with('currentVersion')->firstOrFail();
+        $this->assertSame($participant->id, $certificate->participant_id);
+        $this->assertSame(1, $certificate->current_version);
+        $this->assertNotNull($certificate->currentVersion);
+        $this->assertStringStartsWith('PL-', $certificate->certificate_number);
+
+        $this->actingAs($participant)
+            ->get(route('participant.certificates'))
+            ->assertOk()
+            ->assertSee($announcement->title)
+            ->assertSee($certificate->certificate_number);
+
+        $this->actingAs($participant)
+            ->get(route('participant.certificates.preview', $certificate))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_participant_correction_is_approved_and_reissued_as_a_new_version(): void
+    {
+        [$initiator, $participant, $announcement] = $this->activityFixture();
+        $this->actingAs($initiator)->post(route('student_org.certificates.issue', $announcement), ['participant_ids' => [$participant->id]]);
+        $certificate = ActivityCertificate::query()->firstOrFail();
+
+        $this->actingAs($participant)
+            ->post(route('participant.certificates.correction.store', $certificate), [
+                'requested_name' => 'Corrected Participant Name',
+                'reason' => 'name_spelling',
+                'note' => 'Please correct the surname spelling.',
+            ])
+            ->assertRedirect();
+
+        $correction = $certificate->correctionRequests()->firstOrFail();
+        $this->actingAs($initiator)
+            ->get(route('student_org.certificates.correction', $correction))
+            ->assertOk()
+            ->assertSee('Corrected Participant Name');
+
+        $this->actingAs($initiator)
+            ->post(route('student_org.certificates.correction.approve', $correction))
+            ->assertRedirect();
+
+        $certificate->refresh();
+        $this->assertSame(2, $certificate->current_version);
+        $this->assertSame('Corrected Participant Name', $certificate->participant_name);
+        $this->assertDatabaseHas('activity_certificate_correction_requests', ['id' => $correction->id, 'status' => 'approved']);
+        $this->assertDatabaseHas('activity_certificate_versions', ['certificate_id' => $certificate->id, 'version' => 2, 'participant_name' => 'Corrected Participant Name']);
+    }
+
+    private function activityFixture(): array
+    {
+        $initiator = $this->createUser(['role' => 'student_org', 'organization_name' => 'Community Council']);
+        $participant = $this->createUser(['role' => 'participant', 'participant_type' => 'student', 'program' => 'BSIT']);
+        $project = Project::create([
+            'title' => 'Community Literacy Workshop',
+            'description' => 'A completed activity.',
+            'created_by' => $initiator->id,
+            'status' => 'csa_cleared',
+        ]);
+        $announcement = Announcement::create([
+            'project_id' => $project->id,
+            'created_by' => $initiator->id,
+            'title' => 'Community Literacy Workshop',
+            'description' => 'Activity description.',
+            'category' => 'Volunteer recruitment',
+            'status' => 'published',
+            'slots_needed' => 10,
+            'event_date' => now()->subDay(),
+            'completed_at' => now(),
+            'completed_by' => $initiator->id,
+        ]);
+        $announcement->applications()->create(['user_id' => $participant->id, 'status' => 'approved']);
+        $session = AttendanceSession::create([
+            'project_id' => $project->id,
+            'qr_token' => Str::random(40),
+            'latitude' => 9.65,
+            'longitude' => 123.85,
+            'radius_meters' => 20,
+            'opens_at' => now()->subDay(),
+            'closes_at' => now()->addDay(),
+            'status' => 'closed',
+        ]);
+        AttendanceRecord::create([
+            'session_id' => $session->id,
+            'user_id' => $participant->id,
+            'status' => 'valid',
+            'attendance_source' => 'qr',
+            'scanned_at' => now()->subDay(),
+            'check_in_at' => now()->subDay(),
+        ]);
+
+        return [$initiator, $participant, $announcement];
+    }
+
+    private function createUser(array $attributes = []): User
+    {
+        return User::factory()->create([
+            'username' => 'certificate-'.Str::lower(Str::random(12)),
+            ...$attributes,
+        ]);
+    }
+}

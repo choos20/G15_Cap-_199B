@@ -54,6 +54,9 @@
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <a href="{{ route('student_org.announcements') }}" style="padding:10px 16px; border-radius:10px; background:#f8fafc; color:#0f172a; border:1px solid #e2e8f0; text-decoration:none; font-weight:600;">Close</a>
                 <a href="{{ route('student_org.announcements.edit', $announcement) }}" style="padding:10px 16px; border-radius:10px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; text-decoration:none; font-weight:600;">Edit</a>
+                @if($announcement->category === 'Volunteer recruitment' && $announcement->isCompleted())
+                    <a href="{{ route('student_org.certificates.index', $announcement) }}" style="padding:10px 16px; border-radius:10px; background:#ecfdf5; color:#08734e; border:1px solid #a7f3d0; text-decoration:none; font-weight:600;">Certificates</a>
+                @endif
                 <form action="{{ route('student_org.announcements.status', $announcement) }}" method="POST"
                       @if($announcement->status === 'published')
                           data-confirm

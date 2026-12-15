@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AcademicCatalogController;
 use App\Http\Controllers\ActivityCompletionController;
+use App\Http\Controllers\ActivityCertificateController;
 use App\Http\Controllers\ActivityDirectoryController;
 use App\Http\Controllers\AnnouncementCenterController;
 use App\Http\Controllers\AnnouncementController;
@@ -556,6 +557,20 @@ Route::patch('/student-org/announcements/{announcement}/status', [AnnouncementCo
 Route::get('/student-org/announcements/{announcement}', [AnnouncementController::class, 'show'])
     ->middleware('auth')
     ->name('student_org.announcements.show');
+
+Route::middleware('auth')->controller(ActivityCertificateController::class)->group(function () {
+    Route::get('/student-org/announcements/{announcement}/certificates', 'initiator')->name('student_org.certificates.index');
+    Route::post('/student-org/announcements/{announcement}/certificates/issue', 'issue')->name('student_org.certificates.issue');
+    Route::get('/student-org/certificate-corrections/{correction}', 'reviewCorrection')->whereNumber('correction')->name('student_org.certificates.correction');
+    Route::post('/student-org/certificate-corrections/{correction}/approve', 'approveCorrection')->whereNumber('correction')->name('student_org.certificates.correction.approve');
+    Route::post('/student-org/certificate-corrections/{correction}/reject', 'rejectCorrection')->whereNumber('correction')->name('student_org.certificates.correction.reject');
+    Route::get('/student-org/certificates/{certificate}/preview', 'preview')->whereNumber('certificate')->name('student_org.certificates.preview');
+
+    Route::get('/participant/certificates', 'participantIndex')->name('participant.certificates');
+    Route::get('/participant/certificates/{certificate}/preview', 'preview')->whereNumber('certificate')->name('participant.certificates.preview');
+    Route::get('/participant/certificates/{certificate}/download', 'download')->whereNumber('certificate')->name('participant.certificates.download');
+    Route::post('/participant/certificates/{certificate}/correction', 'requestCorrection')->whereNumber('certificate')->name('participant.certificates.correction.store');
+});
 
 Route::delete('/student-org/announcements/{announcement}/attachments/{attachment}', [AnnouncementController::class, 'destroyAttachment'])
     ->middleware('auth')
