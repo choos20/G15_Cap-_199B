@@ -19,7 +19,7 @@
             <span class="ac-card__eyebrow">Post-activity step</span>
             <h3 id="activity-completion-title">{{ $announcement->isCompleted() ? 'Activity completed' : 'Mark activity completed' }}</h3>
             @if($announcement->isCompleted())
-                <p>Recorded {{ $announcement->completed_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT. This activity is ready for its narrative report.</p>
+                <p>Recorded {{ $announcement->completed_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT. {{ $announcement->category === 'Volunteer recruitment' ? 'Eligible attendees can now receive certificates.' : 'This activity is ready for its narrative report.' }}</p>
             @elseif(!$announcement->event_date)
                 <p>Add an activity date before confirming completion.</p>
             @elseif(!$announcement->eventHasPassed())
@@ -39,6 +39,9 @@
                     @csrf
                     <button type="submit" class="ac-button ac-button--secondary"><x-ui-icon name="restore" :size="16" /> Undo</button>
                 </form>
+                @if($announcement->category === 'Volunteer recruitment')
+                    <a href="{{ route('student_org.certificates.index', $announcement) }}" class="ac-button ac-button--secondary">Open certificates</a>
+                @endif
             @elseif($completionReady)
                 <form method="POST" action="{{ route('activities.completion.store', $announcement) }}" data-confirm
                       data-confirm-title="Mark activity completed?"

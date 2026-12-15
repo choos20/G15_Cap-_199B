@@ -127,6 +127,8 @@
         @if($announcement->description)
             <p style="margin-top:18px; color:#334155; line-height:1.7; white-space:pre-line;">{{ $announcement->description }}</p>
         @endif
+
+        @include('partials.activity_completion_action', ['isOwner' => true])
     </div>
 
     @php
