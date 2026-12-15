@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Edit Announcement')
-@section('subtitle', 'Update your announcement details and attached files')
+@section('subtitle', 'Edit activity details')
 
 @section('content')
     @php
@@ -12,43 +12,46 @@
     @endphp
     <style>
         [data-category-fields][hidden] { display:none !important; }
-        .ann-edit { width:100%; margin:0; display:grid; gap:var(--page-section-gap, 20px); }
-        .ann-edit-head { display:flex; align-items:flex-start; gap:14px; padding:22px 26px; border-bottom:1px solid #e3ece8; background:#fff; }
-        .ann-edit-head-icon { display:grid; place-items:center; flex:0 0 42px; height:42px; border-radius:14px; background:#d9f3e8; color:#08734e; }
-        .ann-edit-eyebrow { margin:0 0 4px; color:#08734e; font-size:.72rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
-        .ann-edit-title { margin:0; color:#173b30; font-size:1.2rem; font-weight:800; letter-spacing:-.02em; }
-        .ann-edit-intro { margin:5px 0 0; color:#647a71; font-size:.87rem; line-height:1.5; }
-        .ann-edit-card { padding:0 !important; overflow:hidden; border:1px solid #e3ece8; border-radius:18px; box-shadow:0 12px 35px rgba(15,55,43,.06); }
-        .ann-edit-form-body { display:grid; gap:20px; padding:24px 26px; }
+        .ann-edit { width:100%; margin:0; display:grid; gap:16px; }
+        .ann-edit-card { padding:0 !important; overflow:hidden; border:1px solid #d7e6de; border-radius:16px; background:#fff; box-shadow:0 8px 24px rgba(15,55,43,.05); }
+        .ann-edit-form-body { display:grid; gap:22px; padding:28px; }
         .ann-edit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-        .ann-edit-field label { display:block; margin-bottom:7px; color:#0f172a; font-weight:700; }
+        .ann-edit-field label { display:block; margin-bottom:8px; color:#1b3028; font-size:.94rem; font-weight:800; }
         .ann-edit-field input, .ann-edit-field select, .ann-edit-field textarea {
-            width:100%; padding:12px 14px; border:1px solid #cbd5e1; border-radius:10px;
-            background:#fff; color:#0f172a; font:inherit;
+            width:100%; min-height:46px; padding:11px 14px; border:1px solid #c5d6cd; border-radius:10px;
+            background:#fff; color:#17231e; font:inherit; font-size:.94rem; transition:border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
         }
-        .ann-edit-field textarea { min-height:110px; resize:vertical; }
-        .ann-edit-help { margin-top:5px; color:#52665d; font-size:.82rem; }
-        .ann-edit-error { margin-top:6px; color:#b91c1c; font-size:.88rem; }
+        .ann-edit-field input:focus, .ann-edit-field select:focus, .ann-edit-field textarea:focus { border-color:#0b7656; outline:0; background:#fbfefc; box-shadow:0 0 0 3px rgba(11,118,86,.12); }
+        .ann-edit-field textarea { min-height:118px; resize:vertical; line-height:1.55; }
+        .ann-edit-field input[type=file] { min-height:48px; padding:8px; background:#f8fbf9; }
+        .ann-edit-field input[type=file]::file-selector-button { margin-right:10px; padding:8px 12px; border:1px solid #b9d8c7; border-radius:7px; background:#fff; color:#27624a; font:inherit; font-weight:750; cursor:pointer; }
+        .ann-edit-help { margin-top:6px; color:#61746a; font-size:.81rem; line-height:1.45; }
+        .ann-edit-error { margin-top:7px; color:#b42318; font-size:.84rem; font-weight:650; }
         .ann-edit-category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-        .ann-edit-category { display:flex; align-items:flex-start; gap:11px; min-height:94px; padding:15px; border:1px solid #dfe9e4; border-radius:14px; background:#fff; cursor:pointer; transition:border-color .18s ease,background .18s ease,box-shadow .18s ease; }
+        .ann-edit-category { display:flex; align-items:flex-start; gap:11px; min-height:94px; padding:16px; border:1px solid #d5e4dc; border-radius:12px; background:#fff; cursor:pointer; transition:border-color 160ms ease,background 160ms ease,box-shadow 160ms ease,transform 160ms ease; }
         .ann-edit-category:hover { border-color:#8dcab0; background:#fbfefc; }
-        .ann-edit-category:has(input:checked) { border-color:#15946a; background:#f0faf5; box-shadow:0 0 0 3px rgba(21,148,106,.1); }
+        .ann-edit-category:has(input:checked) { border-color:#15946a; background:#f0faf5; box-shadow:0 0 0 3px rgba(21,148,106,.1); transform:translateY(-1px); }
         .ann-edit-category input { flex:0 0 auto; width:17px; height:17px; margin:2px 0 0; accent-color:#0b7656; }
-        .ann-edit-category strong { display:block; color:#183b30; font-size:.9rem; }
-        .ann-edit-category span span { display:block; margin-top:5px; color:#697d75; font-size:.81rem; line-height:1.45; }
-        .ann-edit-hint { display:flex; gap:9px; padding:11px 13px; border-radius:10px; background:#f1f8f5; color:#49685b; font-size:.82rem; line-height:1.5; }
+        .ann-edit-category strong { display:block; color:#183b30; font-size:.94rem; }
+        .ann-edit-category span span { display:block; margin-top:5px; color:#61746a; font-size:.83rem; line-height:1.45; }
+        .ann-edit-hint { display:flex; gap:9px; padding:12px 14px; border:1px solid #d4e9dd; border-radius:10px; background:#effaf3; color:#46685a; font-size:.84rem; line-height:1.5; }
         .ann-edit-hint svg { flex:0 0 auto; color:#13835c; }
         .ann-edit-files { display:grid; gap:9px; margin-top:10px; }
-        .ann-edit-file { display:flex; align-items:center; gap:12px; padding:11px 13px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; }
-        .ann-edit-file-info { flex:1; min-width:0; overflow-wrap:anywhere; font-size:.9rem; font-weight:600; }
-        .ann-edit-file-info span { display:block; margin-top:3px; color:#52665d; font-size:.78rem; font-weight:400; }
-        .ann-edit-file a { color:#08734e; font-size:.84rem; font-weight:700; }
-        .ann-edit-remove { padding:7px 10px; border:1px solid #fecaca; border-radius:8px; background:#fff; color:#b91c1c; font-weight:700; cursor:pointer; }
-        .ann-edit-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:20px; }
-        .ann-edit-actions a, .ann-edit-actions button { padding:11px 17px; border-radius:9px; font:inherit; font-weight:700; text-decoration:none; cursor:pointer; }
-        .ann-edit-back { border:1px solid #cbd5e1; background:#fff; color:#334155; }
+        .ann-edit-file { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid #d9e6df; border-radius:10px; background:#f8fbf9; transition:border-color 160ms ease,background 160ms ease; }
+        .ann-edit-file:hover { border-color:#9fcab0; background:#fbfefc; }
+        .ann-edit-file-info { flex:1; min-width:0; overflow-wrap:anywhere; color:#1d3027; font-size:.9rem; font-weight:750; }
+        .ann-edit-file-info span { display:block; margin-top:3px; color:#61746a; font-size:.78rem; font-weight:500; }
+        .ann-edit-file a { color:#08734e; font-size:.84rem; font-weight:800; }
+        .ann-edit-remove { padding:8px 11px; border:1px solid #f3b7b2; border-radius:8px; background:#fff; color:#b42318; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer; transition:background 160ms ease,border-color 160ms ease; }
+        .ann-edit-remove:hover { border-color:#dc6b61; background:#fff5f5; }
+        .ann-edit-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin:24px 28px 28px; padding-top:20px; border-top:1px solid #e2ece6; }
+        .ann-edit-actions a, .ann-edit-actions button { min-height:43px; padding:10px 18px; border-radius:9px; font:inherit; font-size:.9rem; font-weight:800; text-decoration:none; cursor:pointer; transition:background 160ms ease,border-color 160ms ease,color 160ms ease,transform 160ms ease; }
+        .ann-edit-actions a:hover, .ann-edit-actions button:hover { transform:translateY(-1px); }
+        .ann-edit-back { border:1px solid #c5d6cd; background:#fff; color:#334d40; }
+        .ann-edit-back:hover { border-color:#9fcab0; background:#f3faf6; }
         .ann-edit-save { border:1px solid #0b7656; background:#0b7656; color:#fff; }
-        @media(max-width:680px) { .ann-edit-grid, .ann-edit-category-grid { grid-template-columns:1fr; } .ann-edit-head { padding:19px; } .ann-edit-form-body { padding:20px; } }
+        .ann-edit-save:hover { border-color:#065f46; background:#065f46; }
+        @media(max-width:680px) { .ann-edit-grid, .ann-edit-category-grid { grid-template-columns:1fr; } .ann-edit-form-body { padding:20px; } .ann-edit-actions { margin:20px; } .ann-edit-actions a, .ann-edit-actions button { flex:1 1 140px; text-align:center; } }
     </style>
 
     <div class="ann-edit">
@@ -68,19 +71,6 @@
         @endif
 
         <div class="card ann-edit-card">
-        <div class="ann-edit-head">
-            <div class="ann-edit-head-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            <div>
-                <div class="ann-edit-eyebrow">Announcement settings</div>
-                <h2 class="ann-edit-title">Edit your announcement</h2>
-                <p class="ann-edit-intro">Update the post and choose whether it is a volunteer opportunity or a general notice.</p>
-                @if($announcement->category === 'Volunteer recruitment')
-                    <p class="ann-edit-intro">This activity's recruitment is a single retained post. You can update its details and volunteer slots, but cannot move it to another activity or change it to a general announcement.</p>
-                @endif
-            </div>
-        </div>
         <form id="announcement-edit-form" method="POST" action="{{ route('student_org.announcements.update', $announcement) }}" enctype="multipart/form-data"
               data-confirm-navigation
               data-confirm-title="Leave announcement editing?"
@@ -118,7 +108,7 @@
                         <option value="">No linked activity</option>
                         @foreach($projects as $project)
                             <option value="{{ $project->id }}" @selected((string) old('project_id', $announcement->project_id) === (string) $project->id)>
-                                {{ $project->title }} — {{ ucfirst(str_replace('_', ' ', $project->status)) }}
+                                {{ $project->title }} &mdash; {{ ucfirst(str_replace('_', ' ', $project->status)) }}
                             </option>
                         @endforeach
                     </select>
@@ -207,7 +197,7 @@
                             <div class="ann-edit-file">
                                 <div class="ann-edit-file-info">
                                     {{ $attachment->original_name }}
-                                    <span>{{ strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION)) }} · {{ number_format($attachment->size / 1024 / 1024, 2) }} MB</span>
+                                    <span>{{ strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION)) }} &middot; {{ number_format($attachment->size / 1024 / 1024, 2) }} MB</span>
                                 </div>
                                 <a href="{{ asset('storage/'.$attachment->file_path) }}" data-file-preview data-preview-name="{{ $attachment->original_name }}">View</a>
                                 <form method="POST" action="{{ route('student_org.announcements.attachments.destroy', [$announcement, $attachment]) }}"
@@ -231,7 +221,7 @@
             <div class="ann-edit-field" style="margin-top:22px">
                 <label for="attachments">Add attachments</label>
                 <input id="attachments" name="attachments[]" type="file" multiple accept="image/jpeg,image/png,application/pdf" form="announcement-edit-form">
-                <div class="ann-edit-help">JPG, PNG or PDF · Maximum 5MB each · Up to {{ max(0, 5 - $announcement->attachments->count()) }} additional file(s).</div>
+                <div class="ann-edit-help">JPG, PNG or PDF &middot; Maximum 5MB each &middot; Up to {{ max(0, 5 - $announcement->attachments->count()) }} additional file(s).</div>
                 @error('attachments')<div class="ann-edit-error">{{ $message }}</div>@enderror
                 @foreach($errors->getMessages() as $field => $messages)
                     @if(str_starts_with($field, 'attachments.'))
