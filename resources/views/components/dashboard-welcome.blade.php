@@ -21,7 +21,7 @@
 
 @once
     <style>
-        .dw-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:0;min-height:124px;box-sizing:border-box;padding:22px 26px;overflow:hidden;border:1px solid #d5e9dd;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(20,83,70,.035)}
+        .dw-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:0;box-sizing:border-box;padding:20px 24px;overflow:hidden;border:1px solid #d5e9dd;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(20,83,70,.035)}
         .dw-copy{min-width:0;max-width:710px}.dw-workspace{margin:0 0 7px;color:#08734e;font-size:.66rem;font-weight:700;letter-spacing:.1em;line-height:1.4;text-transform:uppercase}
         .dw-title{margin:0;color:#143d33;font-size:clamp(1.15rem,2vw,1.45rem);font-weight:700;letter-spacing:-.025em;line-height:1.35;overflow-wrap:anywhere}
         .dw-message{max-width:650px;margin:7px 0 0;color:#506c61;font-size:.83rem;line-height:1.6}
@@ -32,7 +32,7 @@
         @keyframes dw-typewriter-caret{0%,100%{border-right-color:#087c5b}50%{border-right-color:transparent}}
         @media (prefers-reduced-motion:reduce){.dw-title--typewriter .dw-typewriter{border-right:0;animation:none}}
         @media(max-width:1000px){.dw-banner{padding:20px 22px;gap:18px}.dw-meta{max-width:180px;font-size:.68rem}.dw-message{font-size:.8rem}}
-        @media(max-width:700px){.dw-banner{min-height:116px;padding:19px 20px;gap:14px;flex-direction:column;align-items:stretch}.dw-copy{max-width:100%}.dw-meta{max-width:none;padding:10px 0 0;border-left:0;border-top:1px solid #cce2d4;text-align:left;font-size:.875rem}.dw-workspace{font-size:.63rem}.dw-title{font-size:1.22rem}.dw-message{font-size:.79rem}}
+        @media(max-width:700px){.dw-banner{padding:19px 20px;gap:14px;flex-direction:column;align-items:stretch}.dw-copy{max-width:100%}.dw-meta{max-width:none;padding:10px 0 0;border-left:0;border-top:1px solid #cce2d4;text-align:left;font-size:.875rem}.dw-workspace{font-size:.63rem}.dw-title{font-size:1.22rem}.dw-message{font-size:.79rem}}
         @media(max-width:380px){.dw-banner{padding:17px;border-radius:14px}.dw-title{font-size:1.12rem}.dw-message{font-size:.76rem}}
     </style>
 @endonce

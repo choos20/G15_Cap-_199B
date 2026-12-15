@@ -34,7 +34,7 @@
     @vite('resources/js/proposal-upload-preview.js')
     @vite('resources/js/count-up.js')
     <style>
-        :root{--sidebar-width:260px;--sidebar:#0b2926;--sidebar-deep:#08211f;--accent:#13b886;--muted:var(--ui-text-secondary);--text-secondary:var(--ui-text-secondary);--text-muted:var(--ui-text-secondary);--card:#ffffff;--text:var(--ui-text-primary)}
+        :root{--sidebar-width:260px;--content-max-width:1280px;--sidebar:#0b2926;--sidebar-deep:#08211f;--accent:#13b886;--muted:var(--ui-text-secondary);--text-secondary:var(--ui-text-secondary);--text-muted:var(--ui-text-secondary);--card:#ffffff;--text:var(--ui-text-primary)}
         *{box-sizing:border-box}
         html{min-width:0; overflow-x:hidden; scrollbar-gutter:stable}
         body{font-family:var(--font-sans); margin:0; background:#f6f7fb; color:var(--text); font-size:16px; line-height:1.5; min-width:0; overflow-x:hidden}
@@ -85,8 +85,8 @@
         .profile-photo-viewer__sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
         .main{width:calc(100% - var(--sidebar-width)); min-width:0; min-height:100vh; margin-left:var(--sidebar-width); padding:28px; overflow-x:clip; transition:width 250ms ease,margin-left 250ms ease}
         .main{--page-section-gap:20px;--page-card-padding:22px;--page-card-radius:15px}
-        .content{width:100%; min-width:0; max-width:none; margin-inline:0; color:var(--text); font-size:1rem; overflow-wrap:break-word}
-        .main > .topbar{width:100%;max-width:none;margin-inline:0}
+        .content{width:100%; min-width:0; max-width:var(--content-max-width); margin-inline:auto; color:var(--text); font-size:1rem; overflow-wrap:break-word}
+        .main > .topbar{width:100%;max-width:var(--content-max-width);margin-inline:auto}
         .app-navigation-loading{position:fixed;inset:0;z-index:2000;display:none;place-items:center;padding:24px;background:rgba(246,247,251,.9);color:#123b33}
         .app-navigation-loading__card{display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid #dce8e1;border-radius:14px;background:#fff;box-shadow:0 12px 30px rgba(15,42,34,.12);font-weight:700}
         .app-navigation-loading__spinner{width:24px;height:24px;flex:0 0 24px;border:3px solid #d5eee3;border-top-color:#087c5b;border-radius:50%;animation:app-navigation-spin .8s linear infinite}
