@@ -37,10 +37,15 @@
         .ann-edit-hint { display:flex; gap:9px; padding:12px 14px; border:1px solid #d4e9dd; border-radius:10px; background:#effaf3; color:#46685a; font-size:.84rem; line-height:1.5; }
         .ann-edit-hint svg { flex:0 0 auto; color:#13835c; }
         .ann-edit-files { display:grid; gap:9px; margin-top:10px; }
+        .ann-edit-attachment-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr); gap:18px; margin:0 28px; padding-top:22px; border-top:1px solid #e2ece6; }
+        .ann-edit-attachment-panel { min-width:0; padding:18px; border:1px solid #d9e6df; border-radius:12px; background:#fbfefc; }
+        .ann-edit-attachment-panel > .ann-edit-field { margin:0 !important; }
         .ann-edit-file { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid #d9e6df; border-radius:10px; background:#f8fbf9; transition:border-color 160ms ease,background 160ms ease; }
         .ann-edit-file:hover { border-color:#9fcab0; background:#fbfefc; }
         .ann-edit-file-info { flex:1; min-width:0; overflow-wrap:anywhere; color:#1d3027; font-size:.9rem; font-weight:750; }
         .ann-edit-file-info span { display:block; margin-top:3px; color:#61746a; font-size:.78rem; font-weight:500; }
+        .ann-edit-file-icon { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; overflow:hidden; border-radius:8px; background:#e3f3ea; color:#08734e; }
+        .ann-edit-file-icon img { width:100%; height:100%; object-fit:cover; }
         .ann-edit-file a { color:#08734e; font-size:.84rem; font-weight:800; }
         .ann-edit-remove { padding:8px 11px; border:1px solid #f3b7b2; border-radius:8px; background:#fff; color:#b42318; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer; transition:background 160ms ease,border-color 160ms ease; }
         .ann-edit-remove:hover { border-color:#dc6b61; background:#fff5f5; }
@@ -51,7 +56,8 @@
         .ann-edit-back:hover { border-color:#9fcab0; background:#f3faf6; }
         .ann-edit-save { border:1px solid #0b7656; background:#0b7656; color:#fff; }
         .ann-edit-save:hover { border-color:#065f46; background:#065f46; }
-        @media(max-width:680px) { .ann-edit-grid, .ann-edit-category-grid { grid-template-columns:1fr; } .ann-edit-form-body { padding:20px; } .ann-edit-actions { margin:20px; } .ann-edit-actions a, .ann-edit-actions button { flex:1 1 140px; text-align:center; } }
+        @media(max-width:900px) { .ann-edit-attachment-layout { grid-template-columns:1fr; } }
+        @media(max-width:680px) { .ann-edit-grid, .ann-edit-category-grid { grid-template-columns:1fr; } .ann-edit-form-body { padding:20px; } .ann-edit-attachment-layout { margin:0 20px; padding-top:20px; } .ann-edit-attachment-panel { padding:15px; } .ann-edit-actions { margin:20px; } .ann-edit-actions a, .ann-edit-actions button { flex:1 1 140px; text-align:center; } }
     </style>
 
     <div class="ann-edit">
@@ -187,49 +193,63 @@
             </div>
         </form>
 
-            <div class="ann-edit-field" style="margin-top:22px">
-                <label>Current attachments ({{ $announcement->attachments->count() }}/5)</label>
-                @if($announcement->attachments->isEmpty())
-                    <div class="ann-edit-help">No files are currently attached.</div>
-                @else
-                    <div class="ann-edit-files">
-                        @foreach($announcement->attachments as $attachment)
-                            <div class="ann-edit-file">
-                                <div class="ann-edit-file-info">
-                                    {{ $attachment->original_name }}
-                                    <span>{{ strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION)) }} &middot; {{ number_format($attachment->size / 1024 / 1024, 2) }} MB</span>
-                                </div>
-                                <a href="{{ asset('storage/'.$attachment->file_path) }}" data-file-preview data-preview-name="{{ $attachment->original_name }}">View</a>
-                                <form method="POST" action="{{ route('student_org.announcements.attachments.destroy', [$announcement, $attachment]) }}"
-                                      data-confirm
-                                      data-confirm-title="Remove attachment?"
-                                      data-confirm-body="{name} will be removed from this announcement."
-                                      data-confirm-name="{{ $attachment->original_name }}"
-                                      data-confirm-ok="Remove file"
-                                      data-confirm-cancel="Keep file">
-                                    @csrf
-                                    @method('DELETE')
-                                    <input type="hidden" name="return_to" value="edit">
-                                    <button class="ann-edit-remove" type="submit">Remove</button>
-                                </form>
+            <div class="ann-edit-attachment-layout">
+                <section class="ann-edit-attachment-panel" aria-labelledby="current-attachments-heading">
+                    <div class="ann-edit-field">
+                        <label id="current-attachments-heading">Current attachments ({{ $announcement->attachments->count() }}/5)</label>
+                        @if($announcement->attachments->isEmpty())
+                            <div class="ann-edit-help">No files are currently attached.</div>
+                        @else
+                            <div class="ann-edit-files">
+                                @foreach($announcement->attachments as $attachment)
+                                    @php($attachmentIsImage = str_starts_with((string) $attachment->mime_type, 'image/') && filled($attachment->file_path))
+                                    <div class="ann-edit-file">
+                                        <div class="ann-edit-file-icon">
+                                            @if($attachmentIsImage)
+                                                <img src="{{ asset('storage/'.$attachment->file_path) }}" alt="{{ $attachment->original_name }}" loading="lazy">
+                                            @else
+                                                <x-ui-icon name="file" :size="20" />
+                                            @endif
+                                        </div>
+                                        <div class="ann-edit-file-info">
+                                            {{ $attachment->original_name }}
+                                            <span>{{ strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION)) }} &middot; {{ number_format($attachment->size / 1024 / 1024, 2) }} MB</span>
+                                        </div>
+                                        <a href="{{ asset('storage/'.$attachment->file_path) }}" data-file-preview data-preview-name="{{ $attachment->original_name }}">View</a>
+                                        <form method="POST" action="{{ route('student_org.announcements.attachments.destroy', [$announcement, $attachment]) }}"
+                                              data-confirm
+                                              data-confirm-title="Remove attachment?"
+                                              data-confirm-body="{name} will be removed from this announcement."
+                                              data-confirm-name="{{ $attachment->original_name }}"
+                                              data-confirm-ok="Remove file"
+                                              data-confirm-cancel="Keep file">
+                                            @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="return_to" value="edit">
+                                            <button class="ann-edit-remove" type="submit">Remove</button>
+                                        </form>
+                                    </div>
+                                @endforeach
                             </div>
-                        @endforeach
+                        @endif
                     </div>
-                @endif
-            </div>
+                </section>
 
-            <div class="ann-edit-field" style="margin-top:22px">
-                <label for="attachments">Add attachments</label>
-                <input id="attachments" name="attachments[]" type="file" multiple accept="image/jpeg,image/png,application/pdf" form="announcement-edit-form">
-                <div class="ann-edit-help">JPG, PNG or PDF &middot; Maximum 5MB each &middot; Up to {{ max(0, 5 - $announcement->attachments->count()) }} additional file(s).</div>
-                @error('attachments')<div class="ann-edit-error">{{ $message }}</div>@enderror
-                @foreach($errors->getMessages() as $field => $messages)
-                    @if(str_starts_with($field, 'attachments.'))
-                        @foreach($messages as $message)<div class="ann-edit-error">{{ $message }}</div>@endforeach
-                    @endif
-                @endforeach
-                <div id="new-attachment-error" class="ann-edit-error" role="alert" style="display:none"></div>
-                <div id="new-attachment-list" class="ann-edit-files" style="display:none"></div>
+                <section class="ann-edit-attachment-panel" aria-labelledby="add-attachments-heading">
+                    <div class="ann-edit-field">
+                        <label id="add-attachments-heading" for="attachments">Add attachments</label>
+                        <input id="attachments" name="attachments[]" type="file" multiple accept="image/jpeg,image/png,application/pdf" form="announcement-edit-form">
+                        <div class="ann-edit-help">JPG, PNG or PDF &middot; Maximum 5MB each &middot; Up to {{ max(0, 5 - $announcement->attachments->count()) }} additional file(s).</div>
+                        @error('attachments')<div class="ann-edit-error">{{ $message }}</div>@enderror
+                        @foreach($errors->getMessages() as $field => $messages)
+                            @if(str_starts_with($field, 'attachments.'))
+                                @foreach($messages as $message)<div class="ann-edit-error">{{ $message }}</div>@endforeach
+                            @endif
+                        @endforeach
+                        <div id="new-attachment-error" class="ann-edit-error" role="alert" style="display:none"></div>
+                        <div id="new-attachment-list" class="ann-edit-files" style="display:none"></div>
+                    </div>
+                </section>
             </div>
 
             <div class="ann-edit-actions">
