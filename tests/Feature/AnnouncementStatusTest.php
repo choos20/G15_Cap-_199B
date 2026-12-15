@@ -772,6 +772,36 @@ class AnnouncementStatusTest extends TestCase
         $this->assertTrue($draft->fresh()->recruitmentIsOpen());
     }
 
+    public function test_expired_recruitment_deadline_is_shown_and_blocks_publish(): void
+    {
+        $owner = User::factory()->create(['role' => 'student_org']);
+        $projectId = $this->createProject($owner);
+        $announcement = Announcement::create([
+            'project_id' => $projectId,
+            'created_by' => $owner->id,
+            'title' => 'Expired recruitment',
+            'category' => 'Volunteer recruitment',
+            'status' => 'draft',
+            'slots_needed' => 5,
+            'application_deadline' => now()->subHour(),
+        ]);
+        $this->assertTrue($announcement->fresh()->application_deadline->lte(now('Asia/Manila')));
+
+        $this->actingAs($owner)
+            ->get(route('student_org.announcements.show', $announcement))
+            ->assertOk()
+            ->assertSee('Expired deadline')
+            ->assertSee('Created');
+
+        $this->actingAs($owner)
+            ->from(route('student_org.announcements.show', $announcement))
+            ->patch(route('student_org.announcements.status', $announcement), ['status' => 'published'])
+            ->assertRedirect(route('student_org.announcements.show', $announcement))
+            ->assertSessionHasErrors(['status' => 'The application deadline has passed. Update the deadline before publishing this recruitment.']);
+
+        $this->assertSame('draft', $announcement->fresh()->status);
+    }
+
     private function mockAnnouncementRedirect(): void
     {
         $redirector = \Mockery::mock(Redirector::class);

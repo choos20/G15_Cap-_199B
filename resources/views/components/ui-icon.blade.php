@@ -2,6 +2,7 @@
 <svg {{ $attributes->merge(['width' => $size, 'height' => $size, 'viewBox' => '0 0 24 24', 'fill' => 'none', 'stroke' => 'currentColor', 'stroke-width' => '1.8', 'stroke-linecap' => 'round', 'stroke-linejoin' => 'round', 'aria-hidden' => 'true', 'focusable' => 'false']) }}>
     @switch($name)
         @case('clock') <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/> @break
+        @case('info') <circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/> @break
         @case('check-circle') <circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/> @break
         @case('check') <path d="m5 12 4 4L19 6"/> @break
         @case('x') <path d="m6 6 12 12M18 6 6 18"/> @break
@@ -41,6 +42,8 @@
         @case('mail') <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/> @break
         @case('send') <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/> @break
         @case('location') <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/> @break
+        @case('link') <path d="m10 13 4-4m-6.5 7.5-1 1a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0m1-1 1-1a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0"/> @break
+        @case('image') <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 2-2 6 6"/> @break
         @case('chart') <path d="M4 4v16h16M8 15v-4m5 4V7m5 8v-6"/> @break
         @case('bell-filled') <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" fill="currentColor" stroke="none"/><path d="M9.5 20h5a2.5 2.5 0 0 1-5 0Z" fill="currentColor" stroke="none"/> @break
         @case('bell') <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a2 2 0 0 0 4 0"/> @break

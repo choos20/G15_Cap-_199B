@@ -336,6 +336,10 @@ class AnnouncementController extends Controller
                     return 'project_not_approved';
                 }
 
+                if ($announcement->application_deadline?->lte(now('Asia/Manila'))) {
+                    return 'deadline_expired';
+                }
+
                 if (Announcement::query()
                     ->where('project_id', $announcement->project_id)
                     ->where('category', 'Volunteer recruitment')
@@ -361,6 +365,11 @@ class AnnouncementController extends Controller
         if ($updateResult === 'project_not_approved') {
             return back()->withErrors([
                 'status' => 'This activity needs CSA clearance before volunteer recruitment can be published. You can keep preparing it as a draft.',
+            ]);
+        }
+        if ($updateResult === 'deadline_expired') {
+            return back()->withErrors([
+                'status' => 'The application deadline has passed. Update the deadline before publishing this recruitment.',
             ]);
         }
 
