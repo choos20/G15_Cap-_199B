@@ -85,6 +85,17 @@ class ActivityCertificateTest extends TestCase
         $this->assertDatabaseHas('activity_certificate_versions', ['certificate_id' => $certificate->id, 'version' => 2, 'participant_name' => 'Corrected Participant Name']);
     }
 
+    public function test_draft_activity_cannot_be_completed_and_returns_an_inline_error(): void
+    {
+        [$initiator, , $announcement] = $this->activityFixture();
+        $announcement->update(['status' => 'draft']);
+
+        $this->actingAs($initiator)
+            ->post(route('activities.completion.store', $announcement))
+            ->assertRedirect()
+            ->assertSessionHasErrors(['completion' => 'Publish the activity before marking it completed.']);
+    }
+
     private function activityFixture(): array
     {
         $initiator = $this->createUser(['role' => 'student_org', 'organization_name' => 'Community Council']);

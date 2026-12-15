@@ -22,13 +22,19 @@ class ActivityCompletionController extends Controller
                 ->findOrFail($announcement->id);
 
             $this->authorizeOwner($request, $announcement);
-            abort_unless($announcement->status === 'published' && $announcement->archived_at === null, 409,
-                'Only an active published activity can be marked completed.');
-            abort_unless($announcement->project?->status === 'csa_cleared', 409,
-                'The linked project must be CSA-cleared before the activity can be completed.');
-            abort_unless($announcement->eventHasPassed(), 422,
-                'The activity can be marked completed after its scheduled date.');
-            abort_if($announcement->isCompleted(), 409, 'This activity is already marked completed.');
+
+            if ($announcement->status !== 'published' || $announcement->archived_at !== null) {
+                return back()->withErrors(['completion' => 'Publish the activity before marking it completed.']);
+            }
+            if ($announcement->project?->status !== 'csa_cleared') {
+                return back()->withErrors(['completion' => 'The linked project must be CSA-cleared before the activity can be completed.']);
+            }
+            if (! $announcement->eventHasPassed()) {
+                return back()->withErrors(['completion' => 'The activity can be marked completed after its scheduled date.']);
+            }
+            if ($announcement->isCompleted()) {
+                return back()->withErrors(['completion' => 'This activity is already marked completed.']);
+            }
 
             $announcement->forceFill([
                 'completed_at' => now(),

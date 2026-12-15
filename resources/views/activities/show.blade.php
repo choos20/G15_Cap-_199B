@@ -29,6 +29,12 @@
 
     <x-back-button href="{{ $isOwner ? route('organizations.show', ['organization' => auth()->user(), 'activities' => $announcement->archived_at ? 'archived' : 'current']).'#organization-activities' : route('activities.index') }}">Back to activities</x-back-button>
 
+    @if($errors->has('completion'))
+        <div class="card" role="alert" style="margin-bottom:18px; padding:14px 18px; border-left:4px solid #dc2626; background:#fef2f2; color:#7f1d1d">
+            {{ $errors->first('completion') }}
+        </div>
+    @endif
+
     @php
         $isRecruiting = $announcement->slots_needed !== null;
         $isPast = $announcement->event_date && $announcement->event_date->isPast();

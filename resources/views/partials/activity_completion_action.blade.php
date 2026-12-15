@@ -4,6 +4,7 @@
     @php
         $completionReady = $announcement->eventHasPassed()
             && $announcement->project?->status === 'csa_cleared'
+            && $announcement->status === 'published'
             && $announcement->archived_at === null;
     @endphp
 
@@ -26,6 +27,8 @@
                 <p>Completion opens after the scheduled activity date.</p>
             @elseif($announcement->project?->status !== 'csa_cleared')
                 <p>The linked project must finish CSA clearance first.</p>
+            @elseif($announcement->status !== 'published')
+                <p>Publish this activity before confirming completion.</p>
             @else
                 <p>Confirm that this outreach activity took place. This unlocks the narrative-report step.</p>
             @endif
