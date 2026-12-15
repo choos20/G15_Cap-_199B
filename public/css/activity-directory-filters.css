@@ -116,7 +116,7 @@
 .ad-foot > span { color: #5b7067 !important; font-size: .81rem !important; }
 .ad-view { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 10px 16px; border-radius: 10px; background: #087c5b; color: #fff; text-decoration: none; font-size: .87rem; font-weight: 750; box-shadow: 0 5px 12px rgba(8, 124, 91, .13); transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
 .ad-view:hover { background: #066548; box-shadow: 0 8px 17px rgba(8, 124, 91, .2); transform: translateY(-1px); }
-.ad-empty { padding: 52px; color: #52665d; text-align: center; }
+.ad-empty { padding: 24px; color: #52665d; text-align: center; }
 
 @media (min-width: 901px) {
     .topbar .title-group h2 { flex: 0 0 auto; }

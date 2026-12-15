@@ -15,7 +15,7 @@
     @endphp
 
     @if($records->isEmpty())
-        <div class="card" style="padding:40px; text-align:center; color:#52665d">
+        <div class="card" style="padding:24px; text-align:center; color:#52665d">
             <div style="font-size:2rem; margin-bottom:10px">📋</div>
             No attendance records yet.
         </div>

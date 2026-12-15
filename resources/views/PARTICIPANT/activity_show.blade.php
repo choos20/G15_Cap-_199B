@@ -9,7 +9,7 @@
         <link rel="stylesheet" href="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.css" />
     @endif
     <style>
-        #activity-map-shell { position:relative; width:100%; max-width:920px; margin:18px auto 0; padding:10px;
+        #activity-map-shell { position:relative; width:100%; max-width:none; margin:18px auto 0; padding:10px;
             border:1px solid #d7e8df; border-radius:20px; background:#fff;
             box-shadow:0 12px 28px rgba(15,55,43,.08); }
         #activity-map { position:relative; width:100%; min-width:0; aspect-ratio:16 / 10; max-height:520px;
@@ -53,7 +53,7 @@
         .sv-modal-header h3 { margin:0; color:#fff; font-size:1.1rem; }
         .sv-modal-close { background:#1e293b; color:#fff; border:1px solid #334155; border-radius:10px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:0.85rem; }
         .sv-viewer-wrap { position:relative; }
-        .sv-viewer { width:100%; height:440px; border-radius:14px; overflow:hidden; background:#000; }
+        .sv-viewer { width:100%; height:clamp(280px,58vh,440px); border-radius:14px; overflow:hidden; background:#000; }
         .sv-look-btn {
             position:absolute; top:50%; transform:translateY(-50%);
             width:44px; height:44px; border-radius:50%; border:none;
@@ -117,6 +117,7 @@
         .pl-upload-submit:hover { border-color:#065f46; background:#065f46; transform:translateY(-1px); }
         @media (max-width:640px) {
             #activity-map { min-height:300px; aspect-ratio:4 / 3; }
+            .sv-viewer { height:clamp(240px,55vh,360px); }
             .activity-map-toolbar { align-items:flex-start; }
             .activity-map-actions { width:100%; }
             .activity-map-action { flex:1 1 auto; }
