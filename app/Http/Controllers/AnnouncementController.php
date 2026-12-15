@@ -66,16 +66,78 @@ class AnnouncementController extends Controller
     {
         abort_unless(in_array($request->user()->role, ['student_org', 'college_department'], true), 403);
 
-        $activities = Announcement::query()
+        $validated = $request->validate([
+            'tab' => ['nullable', Rule::in(['all', 'drafts', 'published', 'completed'])],
+            'q' => ['nullable', 'string', 'max:255'],
+            'date_filter' => ['nullable', Rule::in(['all', 'today', 'week', 'month', 'custom'])],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ], [
+            'date_to.after_or_equal' => 'The custom end date must be on or after the start date.',
+        ]);
+
+        $tab = $validated['tab'] ?? 'published';
+        $queryText = trim((string) ($validated['q'] ?? ''));
+        $dateFilter = $validated['date_filter'] ?? 'all';
+        $displayTimezone = config('app.display_timezone', 'Asia/Manila');
+
+        $baseQuery = Announcement::query()
             ->where('created_by', $request->user()->id)
-            ->where('category', 'Volunteer recruitment')
+            ->where('category', 'Volunteer recruitment');
+
+        $tabCounts = [
+            'all' => (clone $baseQuery)->count(),
+            'drafts' => (clone $baseQuery)->where('status', 'draft')->whereNull('completed_at')->count(),
+            'published' => (clone $baseQuery)->where('status', 'published')->whereNull('completed_at')->count(),
+            'completed' => (clone $baseQuery)->whereNotNull('completed_at')->count(),
+        ];
+
+        $fromDate = null;
+        $toDate = null;
+        $today = now($displayTimezone)->toDateString();
+        if ($dateFilter === 'today') {
+            $fromDate = $toDate = $today;
+        } elseif ($dateFilter === 'week') {
+            $fromDate = now($displayTimezone)->startOfWeek()->toDateString();
+            $toDate = now($displayTimezone)->endOfWeek()->toDateString();
+        } elseif ($dateFilter === 'month') {
+            $fromDate = now($displayTimezone)->startOfMonth()->toDateString();
+            $toDate = now($displayTimezone)->endOfMonth()->toDateString();
+        } elseif ($dateFilter === 'custom') {
+            $fromDate = $validated['date_from'] ?? null;
+            $toDate = $validated['date_to'] ?? null;
+        }
+
+        $activitiesQuery = (clone $baseQuery)
             ->with('project')
             ->withCount(['applications as approved_volunteers' => fn ($query) => $query->where('status', 'approved')])
+            ->when($tab === 'drafts', fn ($query) => $query->where('status', 'draft')->whereNull('completed_at'))
+            ->when($tab === 'published', fn ($query) => $query->where('status', 'published')->whereNull('completed_at'))
+            ->when($tab === 'completed', fn ($query) => $query->whereNotNull('completed_at'))
+            ->when($queryText !== '', function ($query) use ($queryText): void {
+                $needle = '%'.mb_strtolower($queryText).'%';
+                $query->where(function ($search) use ($needle): void {
+                    $search->whereRaw('LOWER(title) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(COALESCE(event_location, \'\')) LIKE ?', [$needle]);
+                });
+            })
+            ->when($fromDate, fn ($query) => $query->whereDate('event_date', '>=', $fromDate))
+            ->when($toDate, fn ($query) => $query->whereDate('event_date', '<=', $toDate))
             ->orderByRaw('COALESCE(event_date, created_at) DESC')
-            ->paginate(10)
-            ->withQueryString();
+            ->orderByDesc('id');
 
-        return view('STUDENT_ORGANIZATION_PRESIDENT.activities', compact('activities'));
+        $activities = $activitiesQuery->paginate(10)->withQueryString();
+
+        return view('STUDENT_ORGANIZATION_PRESIDENT.activities', [
+            'activities' => $activities,
+            'tab' => $tab,
+            'tabCounts' => $tabCounts,
+            'queryText' => $queryText,
+            'dateFilter' => $dateFilter,
+            'dateFrom' => $fromDate,
+            'dateTo' => $toDate,
+            'displayTimezone' => $displayTimezone,
+        ]);
     }
 
     public function store(Request $request)

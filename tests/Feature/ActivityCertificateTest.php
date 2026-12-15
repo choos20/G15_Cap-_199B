@@ -96,6 +96,75 @@ class ActivityCertificateTest extends TestCase
             ->assertSessionHasErrors(['completion' => 'Publish the activity before marking it completed.']);
     }
 
+    public function test_my_activities_tabs_filters_and_status_actions_are_scoped_correctly(): void
+    {
+        [$initiator, , $completed] = $this->activityFixture();
+        $project = $completed->project()->firstOrFail();
+        $draft = Announcement::create([
+            'project_id' => $project->id,
+            'created_by' => $initiator->id,
+            'title' => 'Draft recruitment',
+            'category' => 'Volunteer recruitment',
+            'status' => 'draft',
+            'slots_needed' => 4,
+            'event_location' => 'Tagbilaran',
+        ]);
+        $published = Announcement::create([
+            'project_id' => $project->id,
+            'created_by' => $initiator->id,
+            'title' => 'Published recruitment',
+            'category' => 'Volunteer recruitment',
+            'status' => 'published',
+            'slots_needed' => 6,
+            'event_date' => now()->addDay(),
+            'event_location' => 'Panglao',
+        ]);
+
+        $this->actingAs($initiator)
+            ->get(route('student_org.activities', ['tab' => 'all']))
+            ->assertOk()
+            ->assertSee($draft->title)
+            ->assertSee($published->title)
+            ->assertSee($completed->title)
+            ->assertSee('Continue setup')
+            ->assertSee('Open activity')
+            ->assertSee('Manage certificates');
+
+        $publishedPage = $this->actingAs($initiator)
+            ->get(route('student_org.activities', ['tab' => 'published']));
+        $publishedTableStart = strpos($publishedPage->getContent(), '<table class="ia-table">');
+        $publishedTable = substr($publishedPage->getContent(), $publishedTableStart, strpos($publishedPage->getContent(), '</table>', $publishedTableStart) - $publishedTableStart);
+        $publishedPage
+            ->assertOk()
+            ->assertSee($published->title)
+            ;
+        $this->assertStringNotContainsString($completed->title, $publishedTable);
+        $this->assertStringNotContainsString($draft->title, $publishedTable);
+
+        $completedPage = $this->actingAs($initiator)
+            ->get(route('student_org.activities', ['tab' => 'completed']))
+            ->assertOk()
+            ->assertSee($completed->title);
+        $completedTableStart = strpos($completedPage->getContent(), '<table class="ia-table">');
+        $completedTable = substr($completedPage->getContent(), $completedTableStart, strpos($completedPage->getContent(), '</table>', $completedTableStart) - $completedTableStart);
+        $this->assertStringNotContainsString($published->title, $completedTable);
+        $this->assertStringNotContainsString($draft->title, $completedTable);
+
+        $searchPage = $this->actingAs($initiator)
+            ->get(route('student_org.activities', ['tab' => 'all', 'q' => 'Panglao']))
+            ->assertOk()
+            ->assertSee($published->title);
+        $searchTableStart = strpos($searchPage->getContent(), '<table class="ia-table">');
+        $searchTable = substr($searchPage->getContent(), $searchTableStart, strpos($searchPage->getContent(), '</table>', $searchTableStart) - $searchTableStart);
+        $this->assertStringNotContainsString($draft->title, $searchTable);
+
+        $this->actingAs($initiator)
+            ->get(route('student_org.activities', ['tab' => 'published', 'date_filter' => 'today']))
+            ->assertOk()
+            ->assertSee('name="tab" value="published"', false)
+            ->assertSee('value="today"', false);
+    }
+
     private function activityFixture(): array
     {
         $initiator = $this->createUser(['role' => 'student_org', 'organization_name' => 'Community Council']);
