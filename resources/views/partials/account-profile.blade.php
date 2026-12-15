@@ -4,6 +4,34 @@
     $accountAvatarUrl = $accountUser->accountAvatarUrl();
     $accountInitials = $accountUser->initials();
     $accountRole = role_label($accountUser->role);
+    $participantType = $accountUser->participant_type ?: 'student';
+    $accountOrganization = $accountUser->organization_name
+        ?: ($accountUser->office_acronym ?: ($accountUser->affiliation ?: 'Not provided'));
+    $accountInformation = match (true) {
+        $accountUser->role === 'participant' && $participantType === 'employee' => [
+            ['label' => 'Employee ID', 'value' => $accountUser->id_number ?: 'Not provided'],
+            ['label' => 'Email', 'value' => $accountUser->email],
+            ['label' => 'Department / Office', 'value' => $accountUser->affiliation ?: 'Not provided'],
+        ],
+        $accountUser->role === 'participant' && $participantType === 'alumni' => [
+            ['label' => 'Alumni ID', 'value' => $accountUser->id_number ?: 'Not provided'],
+            ['label' => 'Email', 'value' => $accountUser->email],
+            ['label' => 'Course / Program', 'value' => $accountUser->program ?: 'Not provided'],
+        ],
+        $accountUser->role === 'participant' => [
+            ['label' => 'Student ID', 'value' => $accountUser->id_number ?: 'Not provided'],
+            ['label' => 'Email', 'value' => $accountUser->email],
+            ['label' => 'Course', 'value' => $accountUser->program ?: 'Not provided'],
+        ],
+        default => [
+            ['label' => 'Account type', 'value' => $accountRole],
+            ['label' => 'Email', 'value' => $accountUser->email],
+            ['label' => 'Office / Organization', 'value' => $accountOrganization],
+        ],
+    };
+    $accountInformationNote = $accountUser->role === 'participant'
+        ? 'Name, email, and academic details come from the registrar and can’t be edited here.'
+        : 'Name, email, and account details are managed by authorized administrators.';
 @endphp
 
 <div class="account-profile" data-account-profile>
@@ -96,20 +124,14 @@
                     <span>Read-only</span>
                 </div>
                 <div class="account-profile-fields">
-                    <div class="account-profile-field">
-                        <span class="account-profile-field__label"><x-ui-icon name="lock" :size="14" />Student ID</span>
-                        <strong>{{ $accountUser->id_number ?: 'Not provided' }}</strong>
-                    </div>
-                    <div class="account-profile-field">
-                        <span class="account-profile-field__label"><x-ui-icon name="lock" :size="14" />Email</span>
-                        <strong>{{ $accountUser->email }}</strong>
-                    </div>
-                    <div class="account-profile-field">
-                        <span class="account-profile-field__label"><x-ui-icon name="lock" :size="14" />Course</span>
-                        <strong>{{ $accountUser->program ?: 'Not provided' }}</strong>
-                    </div>
+                    @foreach($accountInformation as $field)
+                        <div class="account-profile-field">
+                            <span class="account-profile-field__label"><x-ui-icon name="lock" :size="14" />{{ $field['label'] }}</span>
+                            <strong>{{ $field['value'] }}</strong>
+                        </div>
+                    @endforeach
                 </div>
-                <p class="account-profile-note">Name, email, and course come from the registrar and can't be edited here.</p>
+                <p class="account-profile-note">{{ $accountInformationNote }}</p>
             </section>
 
             <section class="account-profile-section account-profile-contact" aria-labelledby="account-contact-title">
