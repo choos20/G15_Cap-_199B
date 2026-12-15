@@ -2,6 +2,8 @@
 
 @section('title', auth()->user()->role === 'college_department' ? 'College / Department Dashboard' : 'Student Organization Dashboard')
 @section('subtitle','Manage your organization activities and approvals')
+@section('topbar-class', 'org-dashboard-topbar')
+@section('content-class', 'org-dashboard-content')
 
 @section('content')
     @if(session('proposal_success'))
@@ -22,9 +24,12 @@
     @endphp
 
     <style>
-        .org-dashboard{display:grid;gap:18px}
-        .org-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-        .org-stat{display:flex;align-items:center;gap:13px;min-width:0;padding:17px;border:1px solid #e5eaf0;border-radius:14px;background:#fff;color:inherit;text-decoration:none}
+        .org-dashboard{display:grid;gap:14px}
+        .org-dashboard-content,.org-dashboard-topbar{max-width:1440px!important}
+        .org-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+        .org-stat{display:flex;align-items:center;gap:13px;min-width:0;min-height:82px;padding:14px 16px;border:1px solid #e5eaf0;border-radius:14px;background:#fff;color:inherit;text-decoration:none}
+        .org-stat::after{display:none}
+        .org-stat > div:last-child{flex:1 1 auto;min-width:0}
         .org-stat-icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;border:1px solid #dce9e3;border-radius:13px;background:#edf7f1;color:#08734e}
         .org-stat-icon.is-review{border-color:#f2e0bd;background:#fff7e7;color:#a16207}
         .org-stat-icon.is-returned{border-color:#f2d6d6;background:#fff1f2;color:#b42318}
@@ -32,8 +37,8 @@
         .org-stat-icon svg{width:22px;height:22px}
         .org-stat-label{color:#52665d;font-size:.8rem;font-weight:700;line-height:1.35}
         .org-stat-value{margin-top:4px;color:#102e2a;font-size:1.55rem;font-weight:800;line-height:1.1}
-        .org-chart-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:stretch}
-        .org-chart-panel{min-width:0;padding:20px;border:1px solid #e8edf0;border-radius:15px;background:#fff;box-shadow:0 5px 16px rgba(11,42,42,.04)}
+        .org-chart-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+        .org-chart-panel{min-width:0;padding:16px;border:1px solid #e8edf0;border-radius:15px;background:#fff;box-shadow:0 5px 16px rgba(11,42,42,.04)}
         .org-chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
         .org-chart-title{display:flex;align-items:center;gap:9px;margin:0;color:#123d33;font-size:1rem}
         .org-chart-icon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#edf6f3;color:#087f67}
@@ -41,9 +46,9 @@
         .org-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%}
         .org-status-count{color:#183b32;font-size:.82rem;font-weight:800;font-variant-numeric:tabular-nums}
         .org-status-percent{min-width:30px;color:#7b8d84;font-size:.67rem;text-align:right}
-        .org-content-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,.85fr);gap:18px;align-items:start}
-        .org-stack{display:grid;gap:18px}
-        .org-panel{min-width:0;padding:20px;border:1px solid #e8edf0;border-radius:15px;background:#fff;box-shadow:0 5px 16px rgba(11,42,42,.04)}
+        .org-content-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,.85fr);gap:14px;align-items:start}
+        .org-stack{display:grid;gap:14px}
+        .org-panel{min-width:0;padding:16px;border:1px solid #e8edf0;border-radius:15px;background:#fff;box-shadow:0 5px 16px rgba(11,42,42,.04)}
         .org-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
         .org-panel-head h3{margin:0;color:#123d33;font-size:1rem}
         .org-panel-link{color:#08734e;font-size:.82rem;font-weight:700;text-decoration:none;white-space:nowrap}
@@ -73,7 +78,7 @@
         .org-latest-action:hover{background:#086247}
         @media(max-width:1050px){.org-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.org-chart-layout,.org-content-grid{grid-template-columns:minmax(0,1fr)}}
         @media(max-width:620px){.org-stats,.org-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}.org-panel,.org-chart-panel{padding:16px}.org-status-overview{grid-template-columns:115px minmax(0,1fr);gap:8px}.org-donut{width:115px;height:115px}.org-status-legend-row{grid-template-columns:minmax(0,1fr) auto}.org-status-percent{display:none}.org-latest{grid-template-columns:minmax(0,1fr)}.org-latest-action{justify-self:start}}
-        @media(max-width:620px){.org-stat{flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:136px;padding:14px}.org-stat > div:last-child{min-width:0;overflow-wrap:anywhere}}
+        @media(max-width:620px){.org-stat{flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:112px;padding:14px}.org-stat > div:last-child{min-width:0;overflow-wrap:anywhere}}
         @media(max-width:380px){.org-actions,.org-pipeline{grid-template-columns:minmax(0,1fr)}}
         @media(max-width:340px){.org-stats{grid-template-columns:minmax(0,1fr)}}
     </style>

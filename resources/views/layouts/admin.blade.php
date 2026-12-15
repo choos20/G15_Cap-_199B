@@ -558,7 +558,7 @@
             </div>
         </div>
 
-        <div class="content">
+        <div class="content @yield('content-class')">
             @yield('content')
         </div>
     </main>
