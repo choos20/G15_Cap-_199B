@@ -175,6 +175,18 @@ if (! function_exists('can_change_account_identity')) {
     }
 }
 
+/**
+ * Contact numbers may be entered by CELP staff and the CSA Director only when
+ * they already have permission to edit the target account.
+ */
+if (! function_exists('can_change_contact_number')) {
+    function can_change_contact_number(User $auth, User $target): bool
+    {
+        return in_array($auth->role, ['celp_head', 'coordinator', 'celp_secretary', 'csa_director'], true)
+            && can_edit_account($auth, $target);
+    }
+}
+
 defined('OTP_TTL_MINUTES') || define('OTP_TTL_MINUTES', 5);
 defined('OTP_MAX_ATTEMPTS') || define('OTP_MAX_ATTEMPTS', 3);
 
@@ -1094,6 +1106,7 @@ Route::middleware('auth')->group(function () {
             'user' => $user,
             'canChangeEmail' => can_change_account_identity($request->user(), $user),
             'canChangeName' => can_change_account_identity($request->user(), $user),
+            'canChangeContactNumber' => can_change_contact_number($request->user(), $user),
             'canEditAcademics' => AcademicCatalog::canManage($request->user()),
             'academicChoices' => $user->role === 'participant' ? app(AcademicCatalog::class)->choices($user) : null,
             'workflowAssignment' => app(WorkflowAssignmentService::class)->assignmentForUser($user),

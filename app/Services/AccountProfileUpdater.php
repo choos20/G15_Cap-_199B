@@ -39,6 +39,7 @@ class AccountProfileUpdater
         $actor = $request->user();
         $canChangeEmail = can_change_account_identity($actor, $user);
         $canChangeName = can_change_account_identity($actor, $user);
+        $canChangeContactNumber = can_change_contact_number($actor, $user);
         $canChangeOrganizationProfile = $user->role !== 'participant';
         $canChangeOrganizationLogo = in_array($user->role, User::ORGANIZATION_LOGO_ROLES, true);
         $canChangeOrganizationDescription = in_array($user->role, User::ORGANIZATION_PROFILE_ROLES, true);
@@ -47,7 +48,7 @@ class AccountProfileUpdater
 
         $trimBeforeValidation = [
             'email', 'email_confirmation', 'id_number', 'first_name', 'middle_name',
-            'last_name', 'suffix', 'organization_name', 'org_acronym', 'office_acronym', 'org_description',
+            'last_name', 'suffix', 'mobile_number', 'organization_name', 'org_acronym', 'office_acronym', 'org_description',
         ];
         $trimmedInput = [];
         foreach ($trimBeforeValidation as $field) {
@@ -133,6 +134,34 @@ class AccountProfileUpdater
             ];
         }
 
+        $rules['mobile_number'] = $canChangeContactNumber
+            ? [
+                'nullable',
+                'string',
+                'max:24',
+                function ($attribute, $value, $fail) use ($user): void {
+                    $raw = trim((string) $value);
+                    if ($raw === '') {
+                        return;
+                    }
+
+                    $normalized = app(MobileNumberVerificationService::class)->normalize($raw);
+                    if (! $normalized) {
+                        $fail('Enter a valid Philippine mobile number starting with 9.');
+
+                        return;
+                    }
+
+                    if (User::query()
+                        ->where('mobile_number', $normalized)
+                        ->whereKeyNot($user->getKey())
+                        ->exists()) {
+                        $fail('This contact number is already associated with another account.');
+                    }
+                },
+            ]
+            : 'prohibited';
+
         $validationStartedAt = hrtime(true);
         $validated = $request->validate($rules, [
             'email.email' => 'Please enter a valid email address.',
@@ -155,6 +184,7 @@ class AccountProfileUpdater
         $previousEmail = $user->email;
         $previousName = $user->name;
         $editableFields = [];
+        $mobileNumberChanged = false;
         $trimmedOrNull = static function (mixed $value): ?string {
             $value = is_string($value) ? trim($value) : $value;
 
@@ -200,6 +230,20 @@ class AccountProfileUpdater
                 $user->email_verified_at = null;
             }
             $editableFields[] = 'email';
+        }
+
+        if ($canChangeContactNumber && array_key_exists('mobile_number', $validated)) {
+            $rawMobileNumber = trim((string) $validated['mobile_number']);
+            $normalizedMobileNumber = $rawMobileNumber === ''
+                ? null
+                : app(MobileNumberVerificationService::class)->normalize($rawMobileNumber);
+
+            $mobileNumberChanged = $normalizedMobileNumber !== $user->mobile_number;
+            if ($mobileNumberChanged) {
+                $user->mobile_number = $normalizedMobileNumber;
+                $user->mobile_number_verified_at = null;
+                $editableFields = array_merge($editableFields, ['mobile_number', 'mobile_number_verified_at']);
+            }
         }
 
         if ($user->role === 'participant') {
@@ -304,10 +348,12 @@ class AccountProfileUpdater
         $idNumberChanged = $user->role === 'participant' && $user->isDirty('id_number');
         $emailChanged = $canChangeEmail && $user->isDirty('email');
         $nameChanged = $canChangeName && $user->isDirty($nameFields);
+        $mobileNumberChanged = $mobileNumberChanged && $user->isDirty('mobile_number');
         $sensitiveAuditFields = [
             'email', 'id_number', 'password', 'password_confirmation', 'remember_token',
             'mfa_secret', 'email_verified_at', 'org_logo', 'org_logo_data', 'org_logo_mime',
             'profile_photo_path', 'profile_photo_data', 'profile_photo_mime',
+            'mobile_number', 'mobile_number_verified_at',
         ];
         $auditChanges = [];
         foreach (array_keys($dirtyEditable) as $field) {
@@ -349,6 +395,7 @@ class AccountProfileUpdater
                 $idNumberChanged,
                 $nameChanged,
                 $emailChanged,
+                $mobileNumberChanged,
                 $nameFields,
                 $previousName,
                 &$timings,
@@ -364,6 +411,18 @@ class AccountProfileUpdater
                 $currentUser->fill($requestedValues);
                 if ($emailChanged) {
                     $currentUser->email_verified_at = null;
+                }
+                if ($mobileNumberChanged) {
+                    $currentUser->mobile_number_verified_at = null;
+                }
+
+                if ($mobileNumberChanged) {
+                    $createAudit(
+                        'account.mobile_number_changed',
+                        "Changed the contact number for {$currentUser->name}.",
+                        $currentUser,
+                        ['verified' => false]
+                    );
                 }
 
                 $profileSaveStartedAt = hrtime(true);

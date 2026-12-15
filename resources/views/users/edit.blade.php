@@ -22,6 +22,9 @@
         if ($canChangeEmail) {
             $changeOriginals['email'] = $user->email;
         }
+        if ($canChangeContactNumber) {
+            $changeOriginals['mobile_number'] = $user->mobile_number;
+        }
         if ($user->role === 'participant') {
             $changeOriginals['id_number'] = $user->id_number;
         }
@@ -71,12 +74,13 @@
         @media (max-width:1180px) { .cu-grid-3 { grid-template-columns:repeat(2,minmax(0,1fr)); } .cu-section-top { flex-wrap:wrap; gap:14px; } }
         @media (max-width:640px) { .cu-grid-2,.cu-grid-3 { grid-template-columns:1fr; } .cu-section { padding:22px 18px; } .cu-actions { padding:20px 18px !important; flex-wrap:wrap; } .cu-actions > * { justify-content:center; flex:1; } }
         .cu-field label { display:block; font-weight:650; font-size:.94rem; color:#183b31; margin-bottom:7px; line-height:1.45; }
-        .cu-field input[type=text], .cu-field input[type=email], .cu-field select, .cu-field textarea {
+        .cu-field input[type=text], .cu-field input[type=email], .cu-field input[type=tel], .cu-field select, .cu-field textarea {
             width:100%; min-height:48px; padding:11px 13px; border:1px solid #cbd5d1; border-radius:9px; font:inherit; font-size:16px; color:#173a30; background:#fff; transition:border-color 150ms ease,box-shadow 150ms ease;
         }
         .cu-field input:focus, .cu-field select:focus, .cu-field textarea:focus { outline:3px solid rgba(11,118,86,.15); border-color:#0b7656; }
         .cu-field input:disabled,.cu-field select:disabled { background:#f1f5f9; color:#52665d; cursor:not-allowed; }
         .cu-field .hint { font-size:.86rem; color:#52665d; margin-top:6px; line-height:1.5; }
+        .cu-field .field-error { margin-top:6px; color:#b91c1c; font-size:.86rem; line-height:1.5; }
         .cu-role-pill { display:inline-flex; padding:8px 16px; border-radius:999px; font-size:0.9rem; font-weight:700; background:#eef2ff; color:#4338ca; }
         .cu-logo-drop {
             display:flex; align-items:center; gap:16px; padding:16px; border:2px dashed #cbd5e1; border-radius:16px; background:#f8fbff; cursor:pointer; transition:all 150ms ease;
@@ -257,6 +261,14 @@
                                 <label for="email_confirmation">Confirm new email</label>
                                 <input type="email" id="email_confirmation" name="email_confirmation" value="{{ old('email_confirmation') }}" autocomplete="email">
                                 <div class="hint">Required only when changing the email address.</div>
+                            </div>
+                        @endif
+                        @if($canChangeContactNumber)
+                            <div class="cu-field">
+                                <label for="mobile_number">Contact number</label>
+                                <input type="tel" id="mobile_number" name="mobile_number" value="{{ old('mobile_number', $user->mobile_number) }}" inputmode="tel" autocomplete="tel" placeholder="+63 917 123 4567">
+                                <div class="hint">Optional. Use a Philippine mobile number; changing it clears verification until the account holder verifies it.</div>
+                                @error('mobile_number')<div class="field-error">{{ $message }}</div>@enderror
                             </div>
                         @endif
                     </div>
