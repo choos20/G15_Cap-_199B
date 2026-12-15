@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\MobileNumberVerification;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -116,7 +118,13 @@ final class MobileNumberVerificationService
             ]
         );
 
-        $this->sendCode($user, $number, $code);
+        try {
+            $this->sendCode($user, $number, $code);
+        } catch (\Throwable $exception) {
+            MobileNumberVerification::query()->where('user_id', $user->getKey())->delete();
+            RateLimiter::clear($rateKey);
+            throw $exception;
+        }
 
         return [
             'mobile_number' => $number,
@@ -193,12 +201,15 @@ final class MobileNumberVerificationService
     }
 
     /**
-     * SMS provider placeholder. In local/testing only, the code is logged so
-     * the flow can be manually exercised without leaking it in production.
+     * Send through PhilSMS when configured. In local/testing without a
+     * provider, log the code so the flow can be exercised safely.
      */
     private function sendCode(User $user, string $number, string $code): void
     {
-        if (app()->environment(['local', 'testing'])) {
+        $token = trim((string) config('services.philsms.token'));
+        $enabled = (bool) config('services.philsms.enabled', false);
+
+        if ((! $enabled || $token === '') && app()->environment(['local', 'testing'])) {
             Log::debug('Development mobile number OTP (SMS provider placeholder)', [
                 'user_id' => $user->getKey(),
                 'mobile_number' => $number,
@@ -208,9 +219,44 @@ final class MobileNumberVerificationService
             return;
         }
 
-        Log::notice('Mobile number OTP provider is not configured.', [
-            'user_id' => $user->getKey(),
-            'mobile_number' => $number,
-        ]);
+        if (! $enabled || $token === '') {
+            Log::error('PhilSMS mobile number OTP provider is not configured.', [
+                'user_id' => $user->getKey(),
+            ]);
+            throw new \RuntimeException('SMS verification is not configured yet. Please try again later.');
+        }
+
+        $senderId = trim((string) config('services.philsms.sender_id', 'PhilSMS'));
+        $url = (string) config('services.philsms.url', 'https://app.philsms.com/api/v3/sms/send');
+        $message = 'ProjectLink verification code: '.$code.'. It expires in 5 minutes.';
+
+        try {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->asJson()
+                ->timeout((int) config('services.philsms.timeout', 10))
+                ->post($url, [
+                    'recipient' => $number,
+                    'sender_id' => $senderId,
+                    'type' => 'plain',
+                    'message' => $message,
+                ]);
+        } catch (ConnectionException $exception) {
+            Log::error('PhilSMS mobile number OTP request failed to connect.', [
+                'user_id' => $user->getKey(),
+                'exception' => $exception->getMessage(),
+            ]);
+            throw new \RuntimeException('We could not reach the SMS provider. Please try again.', 0, $exception);
+        }
+
+        if (! $response->successful() || $response->json('status') === 'error') {
+            Log::error('PhilSMS rejected the mobile number OTP request.', [
+                'user_id' => $user->getKey(),
+                'http_status' => $response->status(),
+                'provider_status' => $response->json('status'),
+                'provider_message' => $response->json('message'),
+            ]);
+            throw new \RuntimeException('The SMS provider could not send the verification code. Please try again.');
+        }
     }
 }

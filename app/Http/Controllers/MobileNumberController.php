@@ -33,6 +33,12 @@ class MobileNumberController extends Controller
                 'message' => $exception->getMessage(),
                 'retry_after' => max(0, (int) ($exception->getHeaders()['Retry-After'] ?? 0)),
             ], 429, $exception->getHeaders());
+        } catch (\RuntimeException $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], 503);
         }
     }
 

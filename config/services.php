@@ -44,6 +44,14 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'philsms' => [
+        'enabled' => (bool) env('PHILSMS_ENABLED', false),
+        'token' => env('PHILSMS_API_TOKEN'),
+        'sender_id' => env('PHILSMS_SENDER_ID', 'PhilSMS'),
+        'url' => env('PHILSMS_API_URL', 'https://app.philsms.com/api/v3/sms/send'),
+        'timeout' => (int) env('PHILSMS_TIMEOUT_SECONDS', 10),
+    ],
+
     'initial_celp_head_password' => env('INITIAL_CELP_HEAD_PASSWORD'),
 
     'ip_geolocation' => [

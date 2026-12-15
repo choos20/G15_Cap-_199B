@@ -6,6 +6,7 @@ use App\Models\MobileNumberVerification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -31,6 +32,36 @@ class MobileNumberVerificationTest extends TestCase
         $this->assertStringStartsWith('$2y$', $verification->code_hash);
         $this->assertFalse(Schema::hasColumn('mobile_number_verifications', 'code'));
         $this->assertNull($user->fresh()->mobile_number);
+    }
+
+    public function test_configured_philsms_gateway_receives_the_otp_request(): void
+    {
+        config()->set('services.philsms.enabled', true);
+        config()->set('services.philsms.token', 'test-token');
+        config()->set('services.philsms.sender_id', 'ProjectLink');
+        config()->set('services.philsms.url', 'https://app.philsms.com/api/v3/sms/send');
+        Http::fake([
+            'https://app.philsms.com/api/v3/sms/send' => Http::response([
+                'status' => 'success',
+                'data' => ['uid' => 'test-message'],
+            ], 200),
+        ]);
+        $user = $this->createUser();
+
+        $this->actingAs($user)
+            ->postJson(route('account.mobile-number.request'), ['mobile_number' => '9171234567'])
+            ->assertOk();
+
+        Http::assertSent(function ($request): bool {
+            $payload = $request->data();
+
+            return $request->url() === 'https://app.philsms.com/api/v3/sms/send'
+                && $request->hasHeader('Authorization', 'Bearer test-token')
+                && $payload['recipient'] === '+639171234567'
+                && $payload['sender_id'] === 'ProjectLink'
+                && $payload['type'] === 'plain'
+                && str_contains($payload['message'], 'ProjectLink verification code:');
+        });
     }
 
     public function test_successful_verification_updates_the_number_and_marks_it_verified(): void
