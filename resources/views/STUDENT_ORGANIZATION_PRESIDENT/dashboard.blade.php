@@ -25,7 +25,7 @@
 
     <style>
         .org-dashboard{display:grid;gap:14px}
-        .org-dashboard-content,.org-dashboard-topbar{max-width:1600px!important}
+        .org-dashboard-content,.org-dashboard-topbar{max-width:none!important}
         .org-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
         .org-stat{display:flex;align-items:center;gap:13px;min-width:0;min-height:82px;padding:14px 16px;border:1px solid #e5eaf0;border-radius:14px;background:#fff;color:inherit;text-decoration:none}
         .org-stat::after{display:none}
