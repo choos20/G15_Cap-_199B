@@ -185,8 +185,8 @@
 .topbar .ac-topbar-back:hover { color:#08765a; text-decoration:underline; text-underline-offset:3px; }
 .topbar .ac-topbar-back svg { flex:0 0 16px; }
 .ac-workspace { grid-template-columns:minmax(0,1fr) minmax(300px,.38fr); gap:20px; align-items:start; }
-.ac-stats { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:16px; margin-bottom:18px; }
-.ac-stat { min-height:118px; height:100%; }
+.ac-stats { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:16px; margin-bottom:18px; }
+.ac-stat { min-height:0; height:auto; }
 .ac-table-scroll { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; }
 .ac-page .ac-table { width:100%; table-layout:fixed; }
 .ac-table col.ac-col-logo { width:80px; }

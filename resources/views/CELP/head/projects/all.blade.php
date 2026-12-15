@@ -65,7 +65,7 @@
         .ap-date small { display:block; margin-top:3px; color:#81918a; font-size:.7rem; }
         .ap-view { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:7px 11px; border:1px solid #b9dccb; border-radius:8px; background:#fff; color:#08734e; font-size:.76rem; font-weight:800; text-decoration:none; white-space:nowrap; }
         .ap-view:hover { border-color:#08734e; background:#f0fdf4; }
-        .ap-empty { padding:48px; text-align:center; color:#52665d; }
+        .ap-empty { padding:24px; text-align:center; color:#52665d; }
         .ap-note { margin-top:8px; padding:10px 14px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:0.84rem; }
         .ap-scroll-hint { display:none; }
         @media(max-width:700px) { .ap-search { flex-basis:100%; min-width:0; }.ap-filter { margin-left:auto; }.ap-results-head { align-items:flex-start; flex-direction:column; }.ap-scroll-hint { display:block; margin:0 0 8px; color:#374151; font-size:.9375rem; }.ap-table-card { border-radius:12px; }.content .ap-table { display:table; min-width:760px; max-width:none; overflow:visible; } }

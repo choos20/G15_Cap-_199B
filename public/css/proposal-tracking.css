@@ -61,7 +61,7 @@
 .pt-table-action .pt-button { font-size:.75rem; padding:8px 10px; }
 .pt-pagination { display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; padding:18px 24px; border-top:1px solid var(--pt-border); color:var(--pt-muted); font-size:.77rem; }
 .pt-pagination > div { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
-.pt-empty { text-align:center; padding:42px 24px; color:#62806b; }
+.pt-empty { text-align:center; padding:24px; color:#62806b; }
 .pt-empty > svg { margin-bottom:12px; }
 .pt-empty h3 { color:#294d3b; margin-bottom:8px; }
 .pt-empty p { max-width:440px; margin:auto; }

@@ -92,7 +92,7 @@
                    color:#52665d; font-size:0.85rem; padding:16px 4px 0; }
         .op-foot a { color:#0b6a4a; font-weight:700; text-decoration:none; }
         .op-foot a:hover { text-decoration:underline; }
-        .op-empty { padding:36px; text-align:center; color:#5b7067; }
+        .op-empty { padding:24px; text-align:center; color:#5b7067; }
     </style>
 
     <x-back-button href="{{ route('organizations.index') }}">Back to all organizations</x-back-button>
