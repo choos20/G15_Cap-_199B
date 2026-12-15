@@ -10,7 +10,7 @@
             ['label' => 'Awaiting second review', 'value' => $pendingSecondReview, 'icon' => 'clipboard', 'href' => route('projects.coordinator_review'), 'detail' => 'View review queue', 'primary' => true],
             ['label' => 'Active activities', 'value' => $activeActivities, 'icon' => 'calendar-check', 'href' => route('activities.monitor'), 'detail' => 'Monitor activities'],
             ['label' => 'Evaluation reports', 'value' => $evaluationSummaries, 'icon' => 'chart', 'href' => route('evaluations.view'), 'detail' => 'View evaluation summaries'],
-            ['label' => 'Returned for revision', 'value' => collect($workflowStages)->firstWhere('key', 'returned')['count'] ?? 0, 'icon' => 'restore', 'detail' => 'Returned by your office'],
+            ['label' => 'Returned for revision', 'value' => collect($workflowStages)->firstWhere('key', 'returned')['count'] ?? 0, 'icon' => 'restore', 'href' => route('projects.tracking.index', ['status' => 'returned_by_coordinator']), 'detail' => 'View returned proposals'],
         ];
     @endphp
     <div class="staff-dashboard">

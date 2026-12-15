@@ -13,12 +13,12 @@
         <x-dashboard-welcome class="ph-welcome-banner" :typewriter="true" />
 
         <section class="ph-stats" aria-label="Your participation summary">
-            <a class="ph-stat ph-amber pl-interactive-card" href="{{ route('participant.applications') }}">
+            <a class="ph-stat ph-amber pl-interactive-card" href="{{ route('participant.applications', ['status' => 'pending']) }}">
                 <span class="ph-stat-icon"><x-ui-icon name="clock" /></span>
                 <span class="ph-stat-copy"><span class="ph-stat-label">Pending applications</span><strong data-count-up="{{ $pendingCount }}" aria-label="{{ $pendingCount }}">{{ $pendingCount }}</strong></span>
                 <x-ui-icon class="ph-stat-arrow" name="chevron-right" :size="16" />
             </a>
-            <a class="ph-stat ph-green pl-interactive-card" href="{{ route('participant.applications') }}">
+            <a class="ph-stat ph-green pl-interactive-card" href="{{ route('participant.applications', ['status' => 'approved']) }}">
                 <span class="ph-stat-icon"><x-ui-icon name="check-circle" /></span>
                 <span class="ph-stat-copy"><span class="ph-stat-label">Approved / enrolled</span><strong data-count-up="{{ $approvedCount }}" aria-label="{{ $approvedCount }}">{{ $approvedCount }}</strong></span>
                 <x-ui-icon class="ph-stat-arrow" name="chevron-right" :size="16" />
@@ -35,7 +35,7 @@
                 <span class="ph-stat-copy"><span class="ph-stat-label">Activities attended</span><strong data-count-up="{{ $totalAttendedActivities }}" aria-label="{{ $totalAttendedActivities }}">{{ $totalAttendedActivities }}</strong><small>Last 6 months</small></span>
                 <x-ui-icon class="ph-stat-arrow" name="chevron-right" :size="16" />
             </a>
-            <a class="ph-stat ph-slate pl-interactive-card" href="#next-activity">
+            <a class="ph-stat ph-slate pl-interactive-card" href="{{ route('participant.applications', ['status' => 'approved', 'date' => 'upcoming']) }}">
                 <span class="ph-stat-icon"><x-ui-icon name="calendar" /></span>
                 <span class="ph-stat-copy"><span class="ph-stat-label">Upcoming activities</span><strong data-count-up="{{ $upcomingCount }}" aria-label="{{ $upcomingCount }}">{{ $upcomingCount }}</strong></span>
                 <x-ui-icon class="ph-stat-arrow" name="chevron-right" :size="16" />

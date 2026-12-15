@@ -12,7 +12,7 @@
     <style>
         .csd-dashboard { display:grid; gap:18px; }
         .csd-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
-        .csd-stat { display:flex; align-items:center; gap:12px; min-width:0; padding:16px; border:1px solid #e5eaf0; border-radius:14px; background:#fff; }
+        .csd-stat { display:flex; align-items:center; gap:12px; min-width:0; padding:16px; border:1px solid #e5eaf0; border-radius:14px; background:#fff; color:inherit; text-decoration:none; }
         .csd-stat-icon { display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex:0 0 44px; border:1px solid #e2e8f0; border-radius:13px; background:#f8fafc; color:#475569; }
         .csd-stat-icon svg { width:22px; height:22px; }
         .csd-stat-icon.is-pending { border-color:#f4dfb5; background:#fff7e7; color:#b45309; }
@@ -100,45 +100,46 @@
         <x-dashboard-welcome />
 
         <section class="csd-stats" aria-label="Secretary dashboard summary">
-            <div class="csd-stat pl-interactive-card">
+            <a class="csd-stat pl-interactive-card" href="{{ route('projects.secretary_review') }}">
                 <span class="csd-stat-icon is-pending" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z" fill="currentColor"/></svg>
                 </span>
                 <div>
                     <div class="csd-stat-label">Pending proposals</div>
                     <div class="csd-stat-value" data-count-up="{{ $pendingProposals }}" aria-label="{{ $pendingProposals }}">{{ $pendingProposals }}</div>
-                    <a class="csd-stat-link csd-focus" href="{{ route('projects.secretary_review') }}">Open endorsement queue</a>
+                    <span class="csd-stat-link">Open endorsement queue</span>
                 </div>
-            </div>
-            <div class="csd-stat pl-interactive-card">
+            </a>
+            <a class="csd-stat pl-interactive-card" href="{{ route('projects.tracking.index', ['status' => 'returned_by_secretary']) }}">
                 <span class="csd-stat-icon is-returned" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12l7 7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
                 <div>
                     <div class="csd-stat-label">Returned to applicants</div>
                     <div class="csd-stat-value" data-count-up="{{ $returnedCount }}" aria-label="{{ $returnedCount }}">{{ $returnedCount }}</div>
+                    <span class="csd-stat-link">View returned proposals</span>
                 </div>
-            </div>
-            <div class="csd-stat pl-interactive-card">
+            </a>
+            <a class="csd-stat pl-interactive-card" href="{{ route('templates.manage') }}">
                 <span class="csd-stat-icon is-templates" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M5 6h14M5 12h14M5 18h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </span>
                 <div>
                     <div class="csd-stat-label">Evaluation templates</div>
                     <div class="csd-stat-value" data-count-up="{{ $templatesCount }}" aria-label="{{ $templatesCount }}">{{ $templatesCount }}</div>
-                    <a class="csd-stat-link csd-focus" href="{{ route('templates.manage') }}">Manage templates</a>
+                    <span class="csd-stat-link">Manage templates</span>
                 </div>
-            </div>
-            <div class="csd-stat pl-interactive-card">
+            </a>
+            <a class="csd-stat pl-interactive-card" href="{{ route('records.index') }}">
                 <span class="csd-stat-icon is-records" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v4H4zM4 10h16v10H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 14h8m-8 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </span>
                 <div>
                     <div class="csd-stat-label">Records &amp; archives</div>
                     <div class="csd-stat-value" data-count-up="{{ $recordsCount }}" aria-label="{{ $recordsCount }}">{{ $recordsCount }}</div>
-                    <a class="csd-stat-link csd-focus" href="{{ route('records.index') }}">View records</a>
+                    <span class="csd-stat-link">View records</span>
                 </div>
-            </div>
+            </a>
         </section>
 
         <div class="csd-chart-grid">

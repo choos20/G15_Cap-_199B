@@ -12,7 +12,7 @@
     <style>
         .csa-dashboard { display:grid; gap:18px; }
         .csa-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
-        .csa-stat { display:flex; align-items:center; gap:13px; min-width:0; padding:17px; border:1px solid #e5eaf0; border-radius:14px; background:#fff; }
+        .csa-stat { display:flex; align-items:center; gap:13px; min-width:0; padding:17px; border:1px solid #e5eaf0; border-radius:14px; background:#fff; color:inherit; text-decoration:none; }
         .csa-stat-icon { display:flex; align-items:center; justify-content:center; width:46px; height:46px; flex:0 0 46px; border:1px solid #e2e8f0; border-radius:14px; background:#f1f5f9; color:#475569; }
         .csa-stat-icon.is-pending { border-color:#f4dfb5; background:#fff7e7; color:#b45309; }
         .csa-stat-icon.is-approved { border-color:#d2eadc; background:#eaf7ef; color:#08734e; }
@@ -83,7 +83,7 @@
     <x-dashboard-welcome />
 
     <div class="csa-stats">
-        <div class="csa-stat pl-interactive-card">
+        <a class="csa-stat pl-interactive-card" href="{{ route('users.index') }}">
             <div class="csa-stat-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -94,10 +94,10 @@
             <div>
                 <div class="csa-stat-label">Managed org accounts</div>
                 <div class="csa-stat-value" data-count-up="{{ $orgCount }}" aria-label="{{ $orgCount }}">{{ $orgCount }}</div>
-                <a class="csa-stat-link" href="{{ route('users.index') }}">Manage accounts</a>
+                <span class="csa-stat-link">Manage accounts</span>
             </div>
-        </div>
-        <div class="csa-stat pl-interactive-card">
+        </a>
+        <a class="csa-stat pl-interactive-card" href="{{ route('projects.csa_review') }}">
             <div class="csa-stat-icon is-pending" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -109,10 +109,10 @@
             <div>
                 <div class="csa-stat-label">Pending CSA compliance</div>
                 <div class="csa-stat-value" data-count-up="{{ $pendingCompliance }}" aria-label="{{ $pendingCompliance }}">{{ $pendingCompliance }}</div>
-                <a class="csa-stat-link" href="{{ route('projects.csa_review') }}">Open clearance queue</a>
+                <span class="csa-stat-link">Open clearance queue</span>
             </div>
-        </div>
-        <div class="csa-stat pl-interactive-card">
+        </a>
+        <a class="csa-stat pl-interactive-card" href="{{ route('csa.reports.index') }}">
             <div class="csa-stat-icon is-approved" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
@@ -122,10 +122,10 @@
             <div>
                 <div class="csa-stat-label">Approved activities</div>
                 <div class="csa-stat-value" data-count-up="{{ $approvedActivities }}" aria-label="{{ $approvedActivities }}">{{ $approvedActivities }}</div>
-                <a class="csa-stat-link" href="{{ route('csa.reports.index') }}">View reports</a>
+                <span class="csa-stat-link">View reports</span>
             </div>
-        </div>
-        <div class="csa-stat pl-interactive-card">
+        </a>
+        <a class="csa-stat pl-interactive-card" href="{{ route('templates.manage') }}">
             <div class="csa-stat-icon is-forms" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M7 3.75h7l4.25 4.3V20a1.25 1.25 0 0 1-1.25 1.25H7A1.25 1.25 0 0 1 5.75 20V5A1.25 1.25 0 0 1 7 3.75Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -135,9 +135,9 @@
             <div>
                 <div class="csa-stat-label">Compliance forms</div>
                 <div class="csa-stat-value" data-count-up="{{ $templatesCount }}" aria-label="{{ $templatesCount }}">{{ $templatesCount }}</div>
-                <a class="csa-stat-link" href="{{ route('templates.manage') }}">Manage forms</a>
+                <span class="csa-stat-link">Manage forms</span>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="csa-chart-layout">

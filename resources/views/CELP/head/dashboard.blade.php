@@ -10,7 +10,7 @@
             ['label' => 'Awaiting CELP Head review', 'value' => $pendingProposals, 'icon' => 'clipboard', 'href' => route('projects.celp_head_review'), 'detail' => 'View review queue', 'primary' => true],
             ['label' => 'Total projects', 'value' => $totalProjects, 'icon' => 'file', 'href' => route('projects.all'), 'detail' => 'Organization-initiated projects'],
             ['label' => 'System accounts', 'value' => $totalUsers, 'icon' => 'user', 'href' => route('users.index'), 'detail' => 'Manage accounts'],
-            ['label' => 'Total volunteers', 'value' => $totalVolunteers, 'icon' => 'users', 'detail' => 'Across organization projects'],
+            ['label' => 'Total volunteers', 'value' => $totalVolunteers, 'icon' => 'users', 'href' => route('volunteer_records.index'), 'detail' => 'View volunteer records'],
         ];
         $statusMeta = [
             ['key' => 'approved', 'label' => 'Approved', 'count' => $approvedCount, 'fill' => '#16866c'],
