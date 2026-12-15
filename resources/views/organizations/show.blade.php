@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', $org->organization_name ?? $org->name)
-@section('subtitle', 'Organization profile')
+@section('title', 'Organization profile')
+@section('subtitle', 'Registered organization details')
 
 @section('content')
     @php
@@ -13,28 +13,46 @@
     @endphp
 
     <style>
-        .op-hero { background:#fff; border:1px solid #dfe9e3; border-bottom:0; border-radius:18px 18px 0 0; height:96px; }
-        .op-head { background:#fff; border-radius:0 0 18px 18px; padding:0 28px 24px; margin-bottom:18px;
+        .op-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px 16px; background:#fff; border:1px solid #dfe9e3; border-radius:16px; padding:20px 24px; margin-bottom:18px;
                    box-shadow:0 6px 18px rgba(11,42,42,0.06); }
-        .op-logo { width:84px; height:84px; border-radius:20px; border:3px solid #d8e5df; background:#f8fafc; margin-top:-42px;
+        .op-head > div:first-child { display:contents !important; }
+        .op-logo { width:76px; height:76px; border-radius:18px; border:3px solid #d8e5df; background:#f8fafc;
                    display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:2rem;
                    box-shadow:0 6px 18px rgba(11,42,42,0.12); }
         .op-logo img { width:100%; height:100%; object-fit:cover; }
-        .op-title { font-size:1.5rem; font-weight:700; color:#0f172a; margin:14px 0 0; }
+        .op-title { grid-column:2; grid-row:1; font-size:1.5rem; font-weight:700; color:#0f172a; margin:0; overflow-wrap:anywhere; }
         .op-sub { color:#52665d; font-size:0.92rem; margin-top:5px; }
+        .op-head > .op-sub { grid-column:2; grid-row:2; }
         .op-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+        .op-head > .op-tags { grid-column:2; grid-row:3; }
         .op-tag { background:#ecfdf5; color:#047857; font-size:0.78rem; font-weight:700; padding:5px 12px; border-radius:999px; }
+        .op-header-actions { grid-column:3; grid-row:1 / span 3; display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
         .op-badge { display:inline-flex; align-items:center; gap:7px; background:#ecfdf5; color:#047857;
                     font-size:0.82rem; font-weight:700; padding:7px 14px; border-radius:999px; }
 
         .op-card { background:#fff; border-radius:16px; padding:24px; box-shadow:0 6px 18px rgba(11,42,42,0.06); margin-bottom:18px; }
+        .op-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.75fr); gap:18px; align-items:start; }
+        .op-main { display:grid; gap:18px; min-width:0; }
+        .op-side { display:grid; gap:18px; min-width:0; align-content:start; }
+        .op-layout .op-card { margin-bottom:0; }
+        .op-layout .op-two { gap:18px; }
+        .op-layout .op-two .op-card { margin-bottom:0; }
+        .op-main--activities { grid-column:1 / -1; }
+        .op-layout > .op-foot { grid-column:1 / -1; margin-top:0; }
         .op-card h3 { margin:0 0 14px; font-size:1rem; color:#0f172a; display:flex; align-items:center; gap:9px; }
         .op-icon { width:24px; height:24px; border-radius:7px; background:#ecfdf5; color:#047857;
                    display:flex; align-items:center; justify-content:center; flex-shrink:0; }
         .op-body { color:#334155; line-height:1.75; white-space:pre-line; }
         .op-two { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
         @media (max-width:820px) { .op-two { grid-template-columns:1fr; } }
+        @media (max-width:980px) { .op-layout { grid-template-columns:minmax(0,1fr); } .op-main--activities,.op-layout > .op-foot { grid-column:auto; } }
 
+        @media (max-width:700px) {
+            .op-head { grid-template-columns:auto minmax(0,1fr); padding:18px 16px; }
+            .op-head > .op-header-actions { grid-column:1 / -1; grid-row:4; justify-content:flex-start; }
+            .op-logo { width:68px; height:68px; }
+            .op-title { font-size:1.3rem; }
+        }
         .op-goal { display:flex; gap:14px; align-items:flex-start; padding:11px 0; border-bottom:1px solid #f1f5f9; }
         .op-goal:last-child { border-bottom:none; }
         .op-goal-n { width:24px; height:24px; border-radius:50%; background:#ecfdf5; color:#047857; font-size:0.78rem;
@@ -79,13 +97,12 @@
 
     <x-back-button href="{{ route('organizations.index') }}">Back to all organizations</x-back-button>
 
-    <div class="op-hero"></div>
     <div class="op-head">
         <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap">
             <div class="op-logo">
                 @if($logo)<img src="{{ $logo }}" alt="{{ $org->organization_name }} logo">@else🏢@endif
             </div>
-            <div style="display:flex; gap:10px; align-items:center; padding-bottom:4px">
+            <div class="op-header-actions" style="display:flex; gap:10px; align-items:center; padding-bottom:4px">
                 <span class="op-badge">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     Recognized organization
@@ -121,6 +138,8 @@
         </div>
     @endunless
 
+    <div class="op-layout">
+        <div class="op-main">
     @if($org->org_description)
         <div class="op-card"><div class="op-body">{{ $org->org_description }}</div></div>
     @endif
@@ -154,6 +173,9 @@
         </div>
     @endif
 
+        </div>
+        <aside class="op-side">
+
     @if($org->role === 'student_org' || $org->officers->isNotEmpty())
         <div class="op-card">
             <h3><span class="op-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M8 8a3 3 0 1 1 6 0 3 3 0 0 1-6 0zM4 20a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>Officers</h3>
@@ -175,6 +197,9 @@
             </div>
         </div>
     @endif
+
+        </aside>
+        <div class="op-main op-main--activities">
 
     <div class="op-card" id="organization-activities">
         @if(session('status'))
@@ -226,6 +251,8 @@
         <x-pagination :paginator="$activities" />
     </div>
 
+        </div>
+
     <div class="op-foot">
         <span>
             @if($org->org_profile_updated_at)
@@ -243,5 +270,6 @@
                 <span style="color:#0b6a4a; font-weight:700">{{ $org->org_facebook }}</span>
             @endif
         </span>
+    </div>
     </div>
 @endsection
