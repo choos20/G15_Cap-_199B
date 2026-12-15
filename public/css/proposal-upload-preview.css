@@ -272,7 +272,7 @@
 .proposal-preview-loading,
 .proposal-preview-error {
     display: flex;
-    min-height: 440px;
+    min-height: 280px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -296,19 +296,17 @@
     to { transform: rotate(360deg); }
 }
 
-.proposal-preview-stage {
-    min-height: 440px;
-}
+.proposal-preview-stage { min-height: 0; }
 
 .proposal-preview-zoom-target {
     width: min(100%, 980px);
-    min-height: 440px;
+    min-height: 0;
     margin: 0 auto;
     transform-origin: top center;
 }
 
 .proposal-preview-paper {
-    min-height: 440px;
+    min-height: 0;
     overflow: hidden;
     border-radius: 7px;
     background: #ffffff;
@@ -322,9 +320,7 @@
     background: #ffffff;
 }
 
-.proposal-preview-pdf {
-    min-height: 720px;
-}
+.proposal-preview-pdf { min-height: 600px; }
 
 .proposal-preview-image {
     max-width: 100%;
@@ -333,12 +329,10 @@
     object-fit: contain;
 }
 
-.proposal-preview-docx-body {
-    min-height: 440px;
-}
+.proposal-preview-docx-body { min-height: 0; }
 
 .proposal-preview-docx-body .docx-wrapper {
-    min-height: 440px;
+    min-height: 0;
     padding: 28px 14px !important;
     background: #e6ece9 !important;
 }
@@ -350,7 +344,7 @@
 
 .proposal-preview-unsupported {
     display: flex;
-    min-height: 440px;
+    min-height: 240px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
