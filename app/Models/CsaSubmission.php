@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
  * @property string|null $review_comments
+ * @property int|null $sample_loi_document_id
  */
 class CsaSubmission extends Model
 {
@@ -39,6 +40,11 @@ class CsaSubmission extends Model
     public function currentDocuments()
     {
         return $this->documents()->whereNull('replaced_at')->whereNotNull('requirement_id');
+    }
+
+    public function sampleLoiDocument()
+    {
+        return $this->belongsTo(CsaDocument::class, 'sample_loi_document_id');
     }
 
     public function label(): string

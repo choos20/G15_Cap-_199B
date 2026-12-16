@@ -71,9 +71,10 @@ class CsaComplianceController extends Controller
         $canReview = $isCurrentCsaAssignee && $isCurrent && ! $project->trashed() && $project->status === 'approved'
             && $project->csa_state === 'submitted' && $submission->status === 'submitted';
         $loiReview = $submission ? CsaSignedLoiReview::where('submission_id', $submission->id)->with(['reviewedDocument', 'signedDocument'])->first() : null;
+        $sampleLoiDocument = $submission?->sampleLoiDocument;
         $canManageLoiTemplate = $isCurrentCsaAssignee && $isCurrent && ! $project->trashed()
-            && $project->status === 'approved' && $loiReview
-            && in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true);
+            && in_array($project->status, ['approved', 'csa_cleared'], true)
+            && in_array($submission?->status, ['draft', 'submitted', 'changes_requested', 'awaiting_signed_loi', 'signed_loi_correction', 'signed_loi_submitted', 'cleared'], true);
 
         return view('projects.compliance.show', [
             'project' => $project, 'submission' => $submission, 'currentSubmission' => $current,
@@ -91,6 +92,7 @@ class CsaComplianceController extends Controller
             'templates' => $isCsa ? Template::where('source', 'csa')->orderBy('original_name')->get() : collect(),
             'uploadLimits' => app(CsaUploadLimits::class)->current(),
             'loiReview' => $loiReview,
+            'sampleLoiDocument' => $sampleLoiDocument,
             'loiRequirement' => $loiRequirement,
             'loiTemplate' => $loiTemplate,
             'canManageLoiTemplate' => $canManageLoiTemplate,
@@ -202,47 +204,33 @@ class CsaComplianceController extends Controller
         }
 
         $stored = null;
+        $previousDocumentId = null;
         try {
-            DB::transaction(function () use ($request, $project, $validated, $file, &$stored): void {
+            DB::transaction(function () use ($request, $project, $validated, $file, &$stored, &$previousDocumentId): void {
                 $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
                 $this->assignments->assertAssigned($request->user(), 'csa_director', lock: true);
-                abort_unless($locked->status === 'approved' && in_array($locked->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true), 409);
+                abort_unless(! $locked->trashed() && in_array($locked->status, ['approved', 'csa_cleared'], true), 409);
                 $submission = $this->compliance->latest($locked);
-                abort_unless($submission && in_array($submission->status, ['awaiting_signed_loi', 'signed_loi_correction'], true), 409);
+                abort_unless($submission && in_array($submission->status, ['draft', 'submitted', 'changes_requested', 'awaiting_signed_loi', 'signed_loi_correction', 'signed_loi_submitted', 'cleared'], true), 409);
                 $this->compliance->assertToken($submission, $validated['edit_token']);
-                abort_unless(CsaSignedLoiReview::where('submission_id', $submission->id)->lockForUpdate()->exists(), 409);
-
-                $loiRequirement = CsaRequirement::where('project_id', $locked->id)
-                    ->where('review_cycle', $locked->csa_review_cycle ?? 0)
-                    ->where('is_active', true)
-                    ->lockForUpdate()
-                    ->get()
-                    ->first(fn (CsaRequirement $requirement): bool => Str::contains(Str::lower($requirement->title), 'letter of intent'));
-                if (! $loiRequirement) {
-                    throw ValidationException::withMessages(['loi_template' => 'The current CSA checklist has no Letter of Intent requirement.']);
-                }
-
-                $stored = $this->documents->storeUpload($file, new Template([
+                $previousDocumentId = $submission->sample_loi_document_id;
+                $stored = $this->documents->storeUpload($file, new CsaDocument([
+                    'submission_id' => $submission->id,
+                    'requirement_id' => null,
                     'uploaded_by' => $request->user()->id,
-                    'source' => 'csa',
-                ]), 'templates');
-                $loiRequirement->forceFill(['template_id' => $stored->id, 'template_version_id' => null])->save();
-
-                $snapshot = $submission->checklist_snapshot;
-                if (is_array($snapshot)) {
-                    foreach ($snapshot as &$item) {
-                        if (is_array($item) && (int) ($item['id'] ?? 0) === (int) $loiRequirement->id) {
-                            $item['template_id'] = $stored->id;
-                            $item['template_version_id'] = null;
-                        }
-                    }
-                    unset($item);
-                    $submission->checklist_snapshot = $snapshot;
+                ]), 'csa_compliance');
+                if ($previousDocumentId) {
+                    CsaDocument::whereKey($previousDocumentId)
+                        ->where('submission_id', $submission->id)
+                        ->whereNull('replaced_at')
+                        ->update(['replaced_at' => now()]);
                 }
+                $submission->sample_loi_document_id = $stored->id;
                 $submission->forceFill(['edit_token' => (string) Str::uuid()])->save();
                 $locked->forceFill(['notification_seen_at' => null])->save();
                 $this->tracking->recordComplianceEvent($locked, $request->user(), 'project.csa_loi_template_updated',
-                    'CSA LOI template uploaded and attached to the current checklist.', ['submission_id' => $submission->id, 'template_id' => $stored->id]);
+                    $previousDocumentId ? 'CSA sample LOI replaced for this project.' : 'CSA sample LOI uploaded for this project.',
+                    ['submission_id' => $submission->id, 'document_id' => $stored->id, 'previous_document_id' => $previousDocumentId]);
             });
         } catch (\Throwable $error) {
             if ($stored) {
@@ -251,7 +239,9 @@ class CsaComplianceController extends Controller
             throw $error;
         }
 
-        return redirect()->route('projects.csa_compliance.show', $project)->with('status', 'LOI template uploaded and attached. The project initiator can now download it.');
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', $previousDocumentId
+            ? 'Sample LOI replaced. The project initiator can preview and download the updated sample.'
+            : 'Sample LOI uploaded. The project initiator can now preview and download it.');
     }
 
     public function uploadSignedLoi(Request $request, Project $project)

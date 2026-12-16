@@ -103,6 +103,48 @@
                     @endif
                     @if($canEdit || $canReview)</form>@endif
 
+                    @if($submission)
+                    <section class="cc-loi-sample" aria-labelledby="sample-loi-title">
+                        <div class="cc-loi-sample-heading">
+                            <span class="cc-loi-icon"><x-ui-icon name="file" :size="20" /></span>
+                            <div><span class="cc-loi-eyebrow">Provided by CSA · Optional</span><h2 id="sample-loi-title">Sample Letter of Intent</h2><p>Use this sample as a guide when preparing your signed LOI. It is not required.</p></div>
+                        </div>
+                        @if($sampleLoiDocument)
+                            <div class="cc-loi-sample-file">
+                                <span class="cc-file-name">{{ $sampleLoiDocument->original_name }}</span>
+                                <div class="cc-loi-sample-actions">
+                                    <a class="cc-button cc-button--small" href="{{ route('csa.documents.preview', $sampleLoiDocument) }}"><x-ui-icon name="eye" :size="15" /> Preview sample</a>
+                                    <a class="cc-button cc-button--small" href="{{ route('csa.documents.download', $sampleLoiDocument) }}"><x-ui-icon name="download" :size="15" /> Download sample</a>
+                                </div>
+                            </div>
+                        @elseif($loiTemplate && $loiRequirement)
+                            <div class="cc-loi-sample-file">
+                                <span class="cc-file-name">{{ $loiTemplate->original_name }}</span>
+                                <div class="cc-loi-sample-actions">
+                                    <a class="cc-button cc-button--small" href="{{ route('templates.preview', $loiRequirement->template_id) }}"><x-ui-icon name="eye" :size="15" /> Preview sample</a>
+                                    <a class="cc-button cc-button--small" href="{{ route('csa.requirements.form', $loiRequirement) }}"><x-ui-icon name="download" :size="15" /> Download sample</a>
+                                </div>
+                            </div>
+                        @else
+                            <p class="cc-loi-sample-empty">No sample provided by CSA for this project.</p>
+                        @endif
+
+                        @if($canManageLoiTemplate)
+                        <form class="cc-loi-upload cc-loi-sample-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.loi_template', $project) }}">
+                            @csrf
+                            <input type="hidden" name="edit_token" value="{{ $submission->edit_token }}">
+                            <div class="cc-loi-upload-copy">
+                                <label for="loi-template-file">{{ $sampleLoiDocument || $loiTemplate ? 'Replace the sample LOI' : 'Provide a sample LOI' }}</label>
+                                <p id="loi-template-help">Optional reference for the project initiator. PDF, Word or Excel, up to 10 MB.</p>
+                                <input id="loi-template-file" name="loi_template" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" aria-describedby="loi-template-help" required>
+                                @error('loi_template')<span class="cc-upload-error" role="alert">{{ $message }}</span>@enderror
+                            </div>
+                            <button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="cloud-upload" :size="16" /> {{ $sampleLoiDocument || $loiTemplate ? 'Replace sample LOI' : 'Upload sample LOI' }}</button>
+                        </form>
+                        @endif
+                    </section>
+                    @endif
+
                     @if($loiReview)
                     <section class="cc-loi" aria-labelledby="signed-loi-title">
                         @php($loiState = $submission->status)
@@ -115,32 +157,12 @@
                             <li @class(['is-complete' => $loiDone, 'is-current' => $loiSubmitted && ! $loiDone])><span class="cc-loi-step-number">3</span><span><strong>Final verification</strong><small>{{ $loiDone ? 'Complete' : 'Pending' }}</small></span></li>
                         </ol>
                         <div class="cc-loi-actions">
-                            @if($loiTemplate && $loiRequirement)
-                                <span class="cc-file-name">Current CSA template: {{ $loiTemplate->original_name }}</span>
-                                <a class="cc-button cc-button--small" href="{{ route('csa.requirements.form', $loiRequirement) }}"><x-ui-icon name="download" :size="15" /> Download CSA LOI template</a>
-                            @else
-                                <p class="cc-notice cc-notice--warning">CSA has not attached an LOI template yet. The organization may still upload its signed LOI, but a signed LOI submission is required before final clearance.</p>
-                            @endif
                             @if($loiReview->signedDocument)
                                 <span class="cc-file-name">Submitted signed LOI: {{ $loiReview->signedDocument->original_name }}</span>
                                 <a class="cc-button cc-button--small" href="{{ route('csa.documents.preview', $loiReview->signedDocument) }}"><x-ui-icon name="eye" :size="15" /> Preview signed LOI</a>
                                 <a class="cc-button cc-button--small" href="{{ route('csa.documents.download', $loiReview->signedDocument) }}"><x-ui-icon name="download" :size="15" /> Download signed LOI</a>
                             @endif
                         </div>
-                        @if($canManageLoiTemplate && $loiRequirement)
-                        <form class="cc-loi-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.loi_template', $project) }}">
-                            @csrf
-                            <input type="hidden" name="edit_token" value="{{ $submission->edit_token }}">
-                            <div class="cc-loi-upload-copy">
-                                <label for="loi-template-file">{{ $loiTemplate ? 'Replace the CSA LOI template' : 'Attach an optional CSA LOI template' }}</label>
-                                <p id="loi-template-help">Optional for CSA. Upload the blank form the organization should use. PDF, Word or Excel, up to 10 MB.</p>
-                                @if($loiTemplate)<p class="cc-help">Current template: <strong>{{ $loiTemplate->original_name }}</strong></p>@endif
-                                <input id="loi-template-file" name="loi_template" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" aria-describedby="loi-template-help" required>
-                                @error('loi_template')<span class="cc-upload-error" role="alert">{{ $message }}</span>@enderror
-                            </div>
-                            <button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="cloud-upload" :size="16" /> {{ $loiTemplate ? 'Replace LOI template' : 'Upload LOI template' }}</button>
-                        </form>
-                        @endif
                         @if($loiReview->correction_reason)<div class="cc-notice cc-notice--warning">{{ $loiReview->correction_reason }}</div>@endif
                         @if($isCurrent && $isOwner && $project->status === 'approved' && in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction', 'signed_loi_submitted'], true))
                         <form class="cc-loi-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.signed_loi', $project) }}">
