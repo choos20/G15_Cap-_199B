@@ -10,6 +10,7 @@ use App\Models\NarrativeCertificate;
 use App\Services\DocumentPreviewService;
 use App\Services\WorkflowAssignmentService;
 use App\Support\CertificateUploadLimits;
+use App\Support\NarrativeReportUploadLimits;
 use App\Notifications\NarrativeReportStatusChanged;
 use App\Support\AcademicPeriod;
 use Illuminate\Http\RedirectResponse;
@@ -96,9 +97,9 @@ class NarrativeReportController extends Controller
 
         $validated = $request->validate([
             'action' => ['required', Rule::in(['draft', 'submit'])],
-            'attachments' => ['nullable', 'array', 'max:'.CertificateUploadLimits::MAX_FILES],
-            'attachments.*' => ['file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
-            'remove_attachments' => ['nullable', 'array', 'max:5'],
+            'attachments' => ['nullable', 'array', 'max:'.NarrativeReportUploadLimits::MAX_FILES],
+            'attachments.*' => ['file', 'mimes:'.NarrativeReportUploadLimits::EXTENSIONS, 'max:'.NarrativeReportUploadLimits::MAX_FILE_KIB],
+            'remove_attachments' => ['nullable', 'array', 'max:'.NarrativeReportUploadLimits::MAX_FILES],
             'remove_attachments.*' => ['integer', 'distinct'],
         ]);
 
@@ -551,6 +552,19 @@ class NarrativeReportController extends Controller
 
     public function previewAttachment(Request $request, NarrativeReportAttachment $attachment)
     {
+        $report = $this->readableAttachment($request, $attachment);
+
+        return view('narrative_reports.attachment_preview', [
+            'attachment' => $attachment,
+            'report' => $report,
+            'previewKind' => $this->documents->previewKind($attachment->original_name),
+            'contentUrl' => route('narrative_reports.attachments.preview.content', $attachment),
+            'downloadUrl' => route('narrative_reports.attachments.download', $attachment),
+        ]);
+    }
+
+    public function previewAttachmentContent(Request $request, NarrativeReportAttachment $attachment)
+    {
         return $this->attachmentResponse($request, $attachment, false);
     }
 
@@ -561,12 +575,19 @@ class NarrativeReportController extends Controller
 
     private function attachmentResponse(Request $request, NarrativeReportAttachment $attachment, bool $download)
     {
+        $this->readableAttachment($request, $attachment);
+
+        return $this->documents->response($attachment, $download);
+    }
+
+    private function readableAttachment(Request $request, NarrativeReportAttachment $attachment): NarrativeReport
+    {
         $report = $attachment->report()->with('announcement')->firstOrFail();
         $canRead = in_array($request->user()->role, self::STAFF_ROLES, true)
             || (int) $report->initiator_id === (int) $request->user()->id;
         abort_unless($canRead, 403);
 
-        return $this->documents->response($attachment, $download);
+        return $report;
     }
 
     private function eligibleReports(NarrativeReport $report)

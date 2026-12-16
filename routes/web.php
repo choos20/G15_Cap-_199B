@@ -1414,6 +1414,8 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('announcement')->name('narrative_reports.store');
     Route::get('/narrative-reports/attachments/{attachment}/preview', [NarrativeReportController::class, 'previewAttachment'])
         ->whereNumber('attachment')->name('narrative_reports.attachments.preview');
+    Route::get('/narrative-reports/attachments/{attachment}/preview/content', [NarrativeReportController::class, 'previewAttachmentContent'])
+        ->whereNumber('attachment')->name('narrative_reports.attachments.preview.content');
     Route::get('/narrative-reports/attachments/{attachment}/download', [NarrativeReportController::class, 'downloadAttachment'])
         ->whereNumber('attachment')->name('narrative_reports.attachments.download');
     Route::get('/narrative-reports/secretary', [NarrativeReportController::class, 'secretaryIndex'])

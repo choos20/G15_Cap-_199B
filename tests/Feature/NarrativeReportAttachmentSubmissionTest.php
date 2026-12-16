@@ -43,7 +43,10 @@ class NarrativeReportAttachmentSubmissionTest extends TestCase
         $this->actingAs($initiator)
             ->post(route('narrative_reports.store', $announcement), [
                 'action' => 'submit',
-                'attachments' => [UploadedFile::fake()->createWithContent('completed-narrative.pdf', '%PDF-1.4 completed report template')],
+                'attachments' => array_map(
+                    fn (int $number) => UploadedFile::fake()->createWithContent('completed-narrative-'.$number.'.pdf', '%PDF-1.4 completed report template '.$number),
+                    range(1, 5)
+                ),
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
@@ -52,7 +55,18 @@ class NarrativeReportAttachmentSubmissionTest extends TestCase
         $this->assertSame(NarrativeReport::STATUS_SUBMITTED, $report->status);
         $this->assertNull($report->narrative);
         $this->assertNull($report->outcomes);
-        $this->assertCount(1, $report->attachments);
-        $this->assertSame('completed-narrative.pdf', $report->attachments->first()->original_name);
+        $this->assertSame(5, $report->attachments->count());
+        $this->assertSame('completed-narrative-1.pdf', $report->attachments->first()->original_name);
+
+        $attachment = $report->attachments->first();
+        $this->actingAs($initiator)
+            ->get(route('narrative_reports.attachments.preview', $attachment))
+            ->assertOk()
+            ->assertSee('data-document-viewer', false)
+            ->assertSee('completed-narrative-1.pdf');
+        $this->actingAs($initiator)
+            ->get(route('narrative_reports.attachments.preview.content', $attachment))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
     }
 }
