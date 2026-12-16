@@ -238,6 +238,33 @@ class ActivityCertificateTest extends TestCase
             ->assertSee('value="today"', false);
     }
 
+    public function test_existing_csa_cleared_projects_are_backfilled_into_my_activities_as_drafts(): void
+    {
+        $initiator = $this->createUser(['role' => 'student_org', 'organization_name' => 'Community Council']);
+        $project = Project::create([
+            'title' => 'CSA-cleared activity without recruitment',
+            'description' => 'Ready for future volunteer recruitment.',
+            'created_by' => $initiator->id,
+            'status' => 'csa_cleared',
+        ]);
+
+        $migration = require base_path('database/migrations/2026_12_16_000001_create_draft_recruitment_for_csa_cleared_projects.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertDatabaseCount('announcements', 1);
+        $activity = Announcement::where('project_id', $project->id)->where('category', 'Volunteer recruitment')->firstOrFail();
+        $this->assertSame('draft', $activity->status);
+
+        $this->actingAs($initiator)
+            ->get(route('student_org.activities', ['tab' => 'all']))
+            ->assertOk()
+            ->assertSee($project->title)
+            ->assertSee('Draft')
+            ->assertSee('CSA cleared · Ready for announcement')
+            ->assertSee('Continue setup');
+    }
+
     private function activityFixture(): array
     {
         $initiator = $this->createUser(['role' => 'student_org', 'organization_name' => 'Community Council']);

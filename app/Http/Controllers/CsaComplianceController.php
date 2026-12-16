@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\DocumentPreviewException;
 use App\Http\Requests\SaveCsaComplianceRequest;
+use App\Models\Announcement;
 use App\Models\CsaDocument;
 use App\Models\CsaRequirement;
 use App\Models\CsaSubmission;
@@ -264,25 +265,31 @@ class CsaComplianceController extends Controller
             throw ValidationException::withMessages(['signed_loi' => $error->getMessage()]);
         }
         $stored = null;
+        $replaced = false;
         try {
-            DB::transaction(function () use ($request, $project, $validated, $file, &$stored): void {
+            DB::transaction(function () use ($request, $project, $validated, $file, &$stored, &$replaced): void {
                 $locked = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
-                abort_unless($locked->status === 'approved' && in_array($locked->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true), 409);
+                abort_unless($locked->status === 'approved' && in_array($locked->csa_state, ['awaiting_signed_loi', 'signed_loi_correction', 'signed_loi_submitted'], true), 409);
                 $submission = $this->compliance->latest($locked);
-                abort_unless($submission, 409);
+                abort_unless($submission && in_array($submission->status, ['awaiting_signed_loi', 'signed_loi_correction', 'signed_loi_submitted'], true), 409);
                 $this->compliance->assertToken($submission, $validated['edit_token']);
                 $review = CsaSignedLoiReview::where('submission_id', $submission->id)->lockForUpdate()->firstOrFail();
+                $previousDocumentId = $review->signed_document_id;
                 $stored = $this->documents->storeUpload($file, new CsaDocument(['submission_id' => $submission->id, 'requirement_id' => null, 'uploaded_by' => $request->user()->id, 'review_status' => 'pending']), 'csa_compliance');
+                if ($previousDocumentId) {
+                    CsaDocument::whereKey($previousDocumentId)->where('submission_id', $submission->id)->whereNull('replaced_at')->update(['replaced_at' => now()]);
+                }
                 $review->update(['signed_document_id' => $stored->id, 'correction_reason' => null, 'verified_by' => null, 'verified_at' => null, 'printed_copies_received_at' => null]);
                 $submission->forceFill(['status' => 'signed_loi_submitted', 'edit_token' => (string) Str::uuid()])->save();
                 $locked->forceFill(['csa_state' => 'signed_loi_submitted', 'notification_seen_at' => null])->save();
-                $this->tracking->recordComplianceEvent($locked, $request->user(), 'project.csa_signed_loi_submitted', 'Signed LOI submitted for CSA verification.', ['document_id' => $stored->id, 'submission_id' => $submission->id]);
+                $replaced = $previousDocumentId !== null;
+                $this->tracking->recordComplianceEvent($locked, $request->user(), $replaced ? 'project.csa_signed_loi_replaced' : 'project.csa_signed_loi_submitted', $replaced ? 'Signed LOI replaced and resubmitted for CSA verification.' : 'Signed LOI submitted for CSA verification.', array_filter(['document_id' => $stored->id, 'previous_document_id' => $previousDocumentId, 'submission_id' => $submission->id], static fn ($value): bool => $value !== null));
             });
         } catch (\Throwable $error) {
             if ($stored) $this->documents->deleteStoredFile($stored);
             throw $error;
         }
-        return redirect()->route('projects.csa_compliance.show', $project)->with('status', 'Signed LOI submitted for CSA verification.');
+        return redirect()->route('projects.csa_compliance.show', $project)->with('status', $replaced ? 'Replacement signed LOI submitted for CSA verification.' : 'Signed LOI submitted for CSA verification.');
     }
 
     public function verifySignedLoi(Request $request, Project $project)
@@ -307,6 +314,15 @@ class CsaComplianceController extends Controller
                 $review->update(['verified_by' => $request->user()->id, 'verified_at' => now(), 'printed_copies_received_at' => now()]);
                 $locked->forceFill(['status' => 'csa_cleared', 'csa_state' => 'cleared', 'review_comments' => null, 'notification_seen_at' => null])->save();
                 $submission->forceFill(['status' => 'cleared', 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
+                Announcement::query()->firstOrCreate(
+                    ['project_id' => $locked->id, 'category' => 'Volunteer recruitment'],
+                    [
+                        'created_by' => $locked->created_by,
+                        'title' => $locked->title,
+                        'description' => $locked->description === null ? null : Str::limit($locked->description, 300),
+                        'status' => 'draft',
+                    ],
+                );
                 $this->tracking->recordTransition($locked, 'approved', $request->user(), 'Signed LOI verified and printed copies received.');
             }
             $submission->edit_token = (string) Str::uuid();

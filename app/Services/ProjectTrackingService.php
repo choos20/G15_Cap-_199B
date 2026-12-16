@@ -172,6 +172,7 @@ class ProjectTrackingService
             'project.csa_initial_accepted' => 'Initial CSA documents accepted · Signed LOI requested',
             'project.csa_loi_template_updated' => 'CSA LOI template updated',
             'project.csa_signed_loi_submitted' => 'Signed LOI submitted for CSA verification',
+            'project.csa_signed_loi_replaced' => 'Signed LOI replaced and resubmitted for CSA verification',
             'project.csa_signed_loi_correction' => 'Corrected signed LOI requested',
             default => match ($status) {
                 'endorsed_by_secretary' => 'Endorsed by CELP Secretary',

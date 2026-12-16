@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Announcement;
 use App\Models\CsaDocument;
 use App\Models\CsaRequirement;
+use App\Models\CsaSignedLoiReview;
 use App\Models\CsaSubmission;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
@@ -63,6 +65,33 @@ class CsaComplianceTest extends TestCase
             $table->unsignedInteger('volunteers_count')->default(0);
             $table->unsignedInteger('hours_rendered')->default(0);
             $table->softDeletes('archived_at');
+            $table->timestamps();
+        });
+        Schema::create('announcements', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('project_id')->nullable();
+            $table->unsignedBigInteger('created_by');
+            $table->string('title');
+            $table->text('description')->nullable();
+            $table->string('category')->default('General');
+            $table->string('status')->default('draft');
+            $table->unsignedInteger('slots_needed')->nullable();
+            $table->timestamp('application_deadline')->nullable();
+            $table->timestamp('published_at')->nullable();
+            $table->timestamp('event_date')->nullable();
+            $table->string('event_location')->nullable();
+            $table->decimal('latitude', 10, 7)->nullable();
+            $table->decimal('longitude', 10, 7)->nullable();
+            $table->timestamp('completed_at')->nullable();
+            $table->unsignedBigInteger('completed_by')->nullable();
+            $table->timestamp('archived_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('volunteer_applications', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('announcement_id');
+            $table->unsignedBigInteger('user_id');
+            $table->string('status')->default('pending');
             $table->timestamps();
         });
         Schema::create('project_attachments', function (Blueprint $table): void {
@@ -142,6 +171,75 @@ class CsaComplianceTest extends TestCase
         $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $this->latest($project)->edit_token, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertSessionHasNoErrors();
         $this->assertSame('csa_cleared', $project->fresh()->status);
         $this->assertSame(2, $this->latest($project)->currentDocuments()->where('review_status', 'accepted')->count());
+        $activity = Announcement::where('project_id', $project->id)->where('category', 'Volunteer recruitment')->firstOrFail();
+        $this->assertSame('draft', $activity->status);
+        $this->actingAs($owner)->get(route('student_org.activities', ['tab' => 'all']))
+            ->assertOk()->assertSee($project->title)->assertSee('Draft')
+            ->assertSee('CSA cleared · Ready for announcement')->assertSee('Continue setup');
+    }
+
+    public function test_initiator_can_preview_download_and_replace_signed_loi_while_csa_verification_is_pending(): void
+    {
+        $this->standard('Letter of Intent');
+        $this->standard('Participant list');
+        [$owner, $project] = $this->endorsed();
+        $csa = $this->user('csa_director');
+        $this->submitAll($owner, $project);
+        $documents = $this->latest($project)->currentDocuments()->get();
+        $decisions = $documents->mapWithKeys(fn ($doc) => [$doc->id => ['status' => 'accepted']])->all();
+
+        $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), [
+            'edit_token' => $this->latest($project)->edit_token,
+            'action' => 'accept_initial',
+            'decisions' => $decisions,
+            'comments' => 'Upload the signed LOI for final verification.',
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->post(route('projects.csa_compliance.signed_loi', $project), [
+            'edit_token' => $this->latest($project)->edit_token,
+            'signed_loi' => $this->pdf('signed-v1.pdf', 'first signed copy'),
+        ])->assertSessionHasNoErrors();
+
+        $submission = $this->latest($project);
+        $review = CsaSignedLoiReview::where('submission_id', $submission->id)->firstOrFail();
+        $firstDocument = $review->signedDocument;
+        $this->assertNotNull($firstDocument);
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))
+            ->assertOk()->assertSee('signed-v1.pdf')->assertSee('Preview signed LOI')
+            ->assertSee('Download signed LOI')->assertSee('Replace submitted LOI');
+        $this->get(route('csa.documents.preview', $firstDocument))->assertOk();
+        $this->assertStringContainsString('%PDF-1.4 first signed copy', $this->get(route('csa.documents.download', $firstDocument))->assertOk()->streamedContent());
+
+        $staleToken = $submission->edit_token;
+        $this->actingAs($owner)->post(route('projects.csa_compliance.signed_loi', $project), [
+            'edit_token' => $staleToken,
+            'signed_loi' => $this->pdf('signed-v2.pdf', 'replacement signed copy'),
+        ])->assertSessionHasNoErrors();
+
+        $updatedSubmission = $this->latest($project);
+        $updatedReview = CsaSignedLoiReview::where('submission_id', $updatedSubmission->id)->firstOrFail();
+        $secondDocument = $updatedReview->signedDocument;
+        $this->assertNotNull($secondDocument);
+        $this->assertNotSame($firstDocument->id, $secondDocument->id);
+        $this->assertNotNull($firstDocument->fresh()->replaced_at);
+        $this->assertSame('signed_loi_submitted', $project->fresh()->csa_state);
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))
+            ->assertOk()->assertSee('signed-v2.pdf')->assertSee('Preview signed LOI')
+            ->assertSee('Download signed LOI')->assertSee('Replace submitted LOI');
+        $this->get(route('csa.documents.preview', $secondDocument))->assertOk();
+        $this->assertStringContainsString('replacement signed copy', $this->get(route('csa.documents.download', $secondDocument))->assertOk()->streamedContent());
+
+        $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), [
+            'edit_token' => $staleToken,
+            'action' => 'clear',
+            'signature_verified' => 1,
+            'printed_received' => 1,
+        ])->assertSessionHasErrors('compliance');
+        $this->post(route('projects.csa_compliance.final_verification', $project), [
+            'edit_token' => $updatedSubmission->edit_token,
+            'action' => 'clear',
+            'signature_verified' => 1,
+            'printed_received' => 1,
+        ])->assertSessionHasNoErrors();
     }
 
     public function test_csa_loi_template_is_shown_only_when_csa_attaches_one(): void

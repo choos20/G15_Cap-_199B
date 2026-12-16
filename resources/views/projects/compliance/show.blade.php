@@ -122,6 +122,7 @@
                                 <p class="cc-notice cc-notice--warning">CSA has not attached an LOI template yet. The organization may still upload its signed LOI, but a signed LOI submission is required before final clearance.</p>
                             @endif
                             @if($loiReview->signedDocument)
+                                <span class="cc-file-name">Submitted signed LOI: {{ $loiReview->signedDocument->original_name }}</span>
                                 <a class="cc-button cc-button--small" href="{{ route('csa.documents.preview', $loiReview->signedDocument) }}"><x-ui-icon name="eye" :size="15" /> Preview signed LOI</a>
                                 <a class="cc-button cc-button--small" href="{{ route('csa.documents.download', $loiReview->signedDocument) }}"><x-ui-icon name="download" :size="15" /> Download signed LOI</a>
                             @endif
@@ -141,8 +142,21 @@
                         </form>
                         @endif
                         @if($loiReview->correction_reason)<div class="cc-notice cc-notice--warning">{{ $loiReview->correction_reason }}</div>@endif
-                        @if($isCurrent && $isOwner && $project->status === 'approved' && in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true))
-                        <form class="cc-loi-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.signed_loi', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><div class="cc-loi-upload-copy"><label for="signed-loi-file">Upload the signed letter</label><p id="signed-loi-help">Choose a PDF, Word document or image, up to 5 MB.</p><input id="signed-loi-file" name="signed_loi" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" aria-describedby="signed-loi-help" required></div><button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="send" :size="16" /> Submit signed LOI</button></form>
+                        @if($isCurrent && $isOwner && $project->status === 'approved' && in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction', 'signed_loi_submitted'], true))
+                        <form class="cc-loi-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.signed_loi', $project) }}">
+                            @csrf
+                            <input type="hidden" name="edit_token" value="{{ $submission->edit_token }}">
+                            <div class="cc-loi-upload-copy">
+                                <label for="signed-loi-file">{{ $loiReview->signedDocument ? 'Replace the submitted signed letter' : 'Upload the signed letter' }}</label>
+                                @if($project->csa_state === 'signed_loi_submitted')
+                                    <p id="signed-loi-help">CSA is reviewing this LOI. Replacing it submits the new file for verification.</p>
+                                @else
+                                    <p id="signed-loi-help">Choose a PDF, Word document or image, up to 5 MB.</p>
+                                @endif
+                                <input id="signed-loi-file" name="signed_loi" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" aria-describedby="signed-loi-help" required>
+                            </div>
+                            <button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="send" :size="16" /> {{ $loiReview->signedDocument ? 'Replace submitted LOI' : 'Submit signed LOI' }}</button>
+                        </form>
                         @elseif($isCurrent && $isCurrentCsaAssignee && $project->status === 'approved' && $project->csa_state === 'signed_loi_submitted')
                         <form method="POST" action="{{ route('projects.csa_compliance.final_verification', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><div class="cc-field"><label for="loi-correction">Reason if requesting a corrected LOI</label><textarea id="loi-correction" name="reason" maxlength="2000"></textarea></div><label><input type="checkbox" name="signature_verified" value="1"> I verified the signature and signatory.</label><br><label><input type="checkbox" name="printed_received" value="1"> I confirm receipt of the required printed copies.</label><div class="cc-footer"><button class="cc-button cc-button--warning" name="action" value="correct">Request corrected LOI</button><button class="cc-button cc-button--primary" name="action" value="clear">Grant final clearance</button></div></form>
                         @elseif($project->csa_state === 'signed_loi_submitted')<p>Signed LOI submitted · Awaiting CSA verification.</p>@endif

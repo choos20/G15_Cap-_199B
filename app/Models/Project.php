@@ -180,7 +180,8 @@ class Project extends Model
         return $this->hasMany(AuditLog::class, 'subject_id')
             ->where('subject_type', self::class)
             ->whereIn('action', ['project.submitted', 'project.resubmitted', 'project.advanced', 'project.returned', 'project.archived', 'project.restored',
-                'project.csa_submitted', 'project.csa_documents_requested', 'project.csa_requirement_requested', 'project.csa_requirement_updated', 'project.csa_review_saved', 'project.csa_loi_template_updated']);
+                'project.csa_submitted', 'project.csa_documents_requested', 'project.csa_requirement_requested', 'project.csa_requirement_updated', 'project.csa_review_saved', 'project.csa_loi_template_updated',
+                'project.csa_signed_loi_submitted', 'project.csa_signed_loi_replaced', 'project.csa_signed_loi_correction']);
     }
 
     protected $fillable = [

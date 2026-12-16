@@ -223,6 +223,7 @@
                                             <span class="ia-status ia-status--completed">Completed</span>
                                         @elseif($isDraft)
                                             <span class="ia-status ia-status--draft">Draft</span>
+                                            @if($activity->project?->status === 'csa_cleared')<span class="ia-ready">CSA cleared · Ready for announcement</span>@endif
                                         @else
                                             <span class="ia-status ia-status--published">Published</span>
                                             @if($canComplete)<span class="ia-ready">Ready for completion</span>@endif
