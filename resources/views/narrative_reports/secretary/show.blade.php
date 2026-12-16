@@ -23,25 +23,17 @@
         @include('narrative_reports.partials.progress', ['report' => $report])
 
         <section class="nr-form-card">
-            <div class="nr-section__heading"><div><h2>Activity details</h2><p>Confirm that the report is attached to the correct completed activity.</p></div></div>
+            <div class="nr-section__heading"><div><h2>Submission details</h2><p>Confirm that the uploaded report is attached to the correct completed activity.</p></div></div>
             <div class="nr-detail-grid">
                 <div><span>Activity date</span><strong>{{ $report->announcement?->event_date?->format('M j, Y g:i A') ?? 'Not recorded' }}</strong></div>
                 <div><span>Location</span><strong>{{ $report->announcement?->event_location ?: 'Not recorded' }}</strong></div>
-                <div><span>Beneficiaries</span><strong>{{ $report->beneficiaries_count ?? 'Not recorded' }}</strong></div>
                 <div><span>Submitted</span><strong>{{ $report->submitted_at?->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' }}</strong></div>
+                <div><span>Documents</span><strong>{{ $report->attachments->count() }} {{ $report->attachments->count() === 1 ? 'file' : 'files' }}</strong></div>
             </div>
         </section>
 
         <section class="nr-form-card">
-            <div class="nr-section__heading"><div><h2>Narrative content</h2><p>Read the submitted report before deciding whether it is complete.</p></div></div>
-            <div class="nr-report-copy"><h3>Narrative of implementation</h3><p>{{ $report->narrative ?: 'No narrative supplied.' }}</p></div>
-            <div class="nr-report-copy"><h3>Outcomes and accomplishments</h3><p>{{ $report->outcomes ?: 'No outcomes supplied.' }}</p></div>
-            @if($report->challenges)<div class="nr-report-copy"><h3>Challenges</h3><p>{{ $report->challenges }}</p></div>@endif
-            @if($report->recommendations)<div class="nr-report-copy"><h3>Recommendations</h3><p>{{ $report->recommendations }}</p></div>@endif
-        </section>
-
-        <section class="nr-form-card">
-            <div class="nr-section__heading"><div><h2>Supporting documents</h2><p>Preview or download the files submitted with this report.</p></div><span class="nr-count">{{ $report->attachments->count() }} files</span></div>
+            <div class="nr-section__heading"><div><h2>Supporting documents</h2><p>Review the completed narrative report template and supporting evidence submitted by the project initiator.</p></div><span class="nr-count">{{ $report->attachments->count() }} files</span></div>
             @if($report->attachments->isEmpty())
                 <div class="nr-table-empty nr-table-empty--small"><x-ui-icon name="paperclip" :size="25" /><span>No supporting documents were attached.</span></div>
             @else

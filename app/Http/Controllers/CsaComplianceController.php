@@ -51,6 +51,11 @@ class CsaComplianceController extends Controller
         if ($submission && ! $isCurrent) {
             $requirements = $this->compliance->submissionRequirements($submission);
         }
+        $loiRequirement = $requirements->first(fn (CsaRequirement $requirement): bool => Str::contains(Str::lower($requirement->title), 'letter of intent'));
+        $loiTemplate = $loiRequirement?->templateVersion ?? $loiRequirement?->template;
+        if ($loiTemplate && $loiRequirement?->template?->source !== 'csa') {
+            $loiTemplate = null;
+        }
         $documents = $submission && ($isOwner || $submission->submitted_at !== null)
             ? $submission->currentDocuments()->with('submission')->get()->keyBy('requirement_id') : collect();
         $canEdit = $isOwner && $isCurrent && ! $project->trashed() && $project->status === 'approved'
@@ -74,6 +79,8 @@ class CsaComplianceController extends Controller
             'templates' => $isCsa ? Template::where('source', 'csa')->orderBy('original_name')->get() : collect(),
             'uploadLimits' => app(CsaUploadLimits::class)->current(),
             'loiReview' => $submission ? CsaSignedLoiReview::where('submission_id', $submission->id)->with(['reviewedDocument', 'signedDocument'])->first() : null,
+            'loiRequirement' => $loiRequirement,
+            'loiTemplate' => $loiTemplate,
         ]);
     }
 

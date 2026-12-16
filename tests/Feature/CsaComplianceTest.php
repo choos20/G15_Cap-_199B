@@ -124,12 +124,13 @@ class CsaComplianceTest extends TestCase
             'comments' => 'Please print the LOI, obtain the required signatures, attach a photo, and upload it for final verification.',
         ])->assertSessionHasNoErrors();
         $this->assertSame('awaiting_signed_loi', $project->fresh()->csa_state);
-        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Please print the LOI')->assertSee('Download original LOI')->assertDontSee('Required signatory')->assertDontSee('Printed copies to deliver');
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Please print the LOI')->assertSee('CSA has not attached an LOI template')->assertDontSee('Download CSA LOI template')->assertDontSee('Required signatory')->assertDontSee('Printed copies to deliver');
         $staleToken = $this->latest($project)->edit_token;
         $this->actingAs($this->user('student_org'))->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $staleToken, 'signed_loi' => $this->pdf('other.pdf')])->assertForbidden();
         $this->actingAs($owner);
         $this->post(route('projects.csa_compliance.signed_loi', $project), ['edit_token' => $this->latest($project)->edit_token, 'signed_loi' => $this->pdf('signed.pdf')])->assertSessionHasNoErrors();
         $this->assertSame('signed_loi_submitted', $project->fresh()->csa_state);
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))->assertOk()->assertSee('Preview signed LOI')->assertSee('Download signed LOI');
         $token = $this->latest($project)->edit_token;
         $this->actingAs($owner)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $token, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertForbidden();
         $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $staleToken, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertSessionHasErrors('compliance');
@@ -141,6 +142,31 @@ class CsaComplianceTest extends TestCase
         $this->actingAs($csa)->post(route('projects.csa_compliance.final_verification', $project), ['edit_token' => $this->latest($project)->edit_token, 'action' => 'clear', 'signature_verified' => 1, 'printed_received' => 1])->assertSessionHasNoErrors();
         $this->assertSame('csa_cleared', $project->fresh()->status);
         $this->assertSame(2, $this->latest($project)->currentDocuments()->where('review_status', 'accepted')->count());
+    }
+
+    public function test_csa_loi_template_is_shown_only_when_csa_attaches_one(): void
+    {
+        $template = $this->form('csa');
+        $loi = $this->standard('Letter of Intent', $template->id);
+        $this->standard('Participant list');
+        [$owner, $project] = $this->endorsed();
+        $csa = $this->user('csa_director');
+        $this->submitAll($owner, $project);
+        $documents = $this->latest($project)->currentDocuments()->get();
+        $decisions = $documents->mapWithKeys(fn ($doc) => [$doc->id => ['status' => 'accepted']])->all();
+
+        $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), [
+            'edit_token' => $this->latest($project)->edit_token,
+            'action' => 'accept_initial',
+            'decisions' => $decisions,
+            'comments' => 'Download the CSA template, sign it, and upload the signed LOI.',
+        ])->assertSessionHasNoErrors();
+
+        $response = $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project));
+        $response->assertOk()->assertSee('Download CSA LOI template')->assertDontSee('CSA has not attached an LOI template');
+        $loiRequirement = app(CsaComplianceService::class)->submissionRequirements($this->latest($project))->firstWhere('title', 'Letter of Intent');
+        $this->actingAs($owner)->get(route('csa.requirements.form', $loiRequirement))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_location_and_activity_conditions_select_the_correct_requirements(): void

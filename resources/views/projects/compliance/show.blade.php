@@ -114,8 +114,17 @@
                             <li @class(['is-complete' => $loiSubmitted, 'is-current' => ! $loiSubmitted && ! $loiDone])><span class="cc-loi-step-number">2</span><span><strong>Signed LOI</strong><small>{{ $loiState === 'signed_loi_correction' ? 'Correction requested' : ($loiSubmitted ? 'Submitted' : 'Awaiting upload') }}</small></span></li>
                             <li @class(['is-complete' => $loiDone, 'is-current' => $loiSubmitted && ! $loiDone])><span class="cc-loi-step-number">3</span><span><strong>Final verification</strong><small>{{ $loiDone ? 'Complete' : 'Pending' }}</small></span></li>
                         </ol>
-                        <div class="cc-loi-actions"><a class="cc-button cc-button--small" href="{{ route('csa.documents.download', $loiReview->reviewedDocument) }}"><x-ui-icon name="download" :size="15" /> Download original LOI</a>
-                        @if($loiReview->signedDocument)<a class="cc-button cc-button--small" href="{{ route('csa.documents.preview', $loiReview->signedDocument) }}"><x-ui-icon name="eye" :size="15" /> Preview signed LOI</a>@endif</div>
+                        <div class="cc-loi-actions">
+                            @if($loiTemplate && $loiRequirement)
+                                <a class="cc-button cc-button--small" href="{{ route('csa.requirements.form', $loiRequirement) }}"><x-ui-icon name="download" :size="15" /> Download CSA LOI template</a>
+                            @else
+                                <p class="cc-notice cc-notice--warning">CSA has not attached an LOI template to this requirement yet. The template download will appear after CSA uploads one.</p>
+                            @endif
+                            @if($loiReview->signedDocument)
+                                <a class="cc-button cc-button--small" href="{{ route('csa.documents.preview', $loiReview->signedDocument) }}"><x-ui-icon name="eye" :size="15" /> Preview signed LOI</a>
+                                <a class="cc-button cc-button--small" href="{{ route('csa.documents.download', $loiReview->signedDocument) }}"><x-ui-icon name="download" :size="15" /> Download signed LOI</a>
+                            @endif
+                        </div>
                         @if($loiReview->correction_reason)<div class="cc-notice cc-notice--warning">{{ $loiReview->correction_reason }}</div>@endif
                         @if($isCurrent && $isOwner && $project->status === 'approved' && in_array($project->csa_state, ['awaiting_signed_loi', 'signed_loi_correction'], true))
                         <form class="cc-loi-upload" method="POST" enctype="multipart/form-data" action="{{ route('projects.csa_compliance.signed_loi', $project) }}">@csrf<input type="hidden" name="edit_token" value="{{ $submission->edit_token }}"><div class="cc-loi-upload-copy"><label for="signed-loi-file">Upload the signed letter</label><p id="signed-loi-help">Choose a PDF, Word document or image, up to 5 MB.</p><input id="signed-loi-file" name="signed_loi" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" aria-describedby="signed-loi-help" required></div><button class="cc-button cc-button--primary" type="submit"><x-ui-icon name="send" :size="16" /> Submit signed LOI</button></form>

@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class NarrativeReportController extends Controller
@@ -95,11 +96,6 @@ class NarrativeReportController extends Controller
 
         $validated = $request->validate([
             'action' => ['required', Rule::in(['draft', 'submit'])],
-            'narrative' => ['required_if:action,submit', 'nullable', 'string', 'max:20000'],
-            'outcomes' => ['required_if:action,submit', 'nullable', 'string', 'max:12000'],
-            'beneficiaries_count' => ['nullable', 'integer', 'min:0', 'max:100000'],
-            'challenges' => ['nullable', 'string', 'max:12000'],
-            'recommendations' => ['nullable', 'string', 'max:12000'],
             'attachments' => ['nullable', 'array', 'max:'.CertificateUploadLimits::MAX_FILES],
             'attachments.*' => ['file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
             'remove_attachments' => ['nullable', 'array', 'max:5'],
@@ -111,8 +107,13 @@ class NarrativeReportController extends Controller
         $remainingAttachments = ($existing?->attachments()->whereNotIn('id', $attachmentsToRemove->pluck('id'))->count() ?? 0);
         $newFiles = count($request->file('attachments', []));
         abort_if($remainingAttachments + $newFiles > 5, 422, 'You may attach no more than 5 supporting documents.');
+        if ($validated['action'] === 'submit' && $remainingAttachments + $newFiles < 1) {
+            throw ValidationException::withMessages([
+                'attachments' => 'Attach the completed narrative report before submitting it to the CELP Secretary.',
+            ]);
+        }
 
-        $report = DB::transaction(function () use ($request, $announcement, $validated, $existing): NarrativeReport {
+        $report = DB::transaction(function () use ($request, $announcement, $validated, $existing, $attachmentsToRemove): NarrativeReport {
             $report = $existing ?? new NarrativeReport;
             $isSubmission = $validated['action'] === 'submit';
             $academicYear = AcademicPeriod::labelFor($announcement->event_date);
@@ -123,11 +124,6 @@ class NarrativeReportController extends Controller
                 'academic_year' => $academicYear,
                 'term' => AcademicPeriod::termFor($announcement->event_date),
                 'status' => $isSubmission ? NarrativeReport::STATUS_SUBMITTED : NarrativeReport::STATUS_DRAFT,
-                'narrative' => $validated['narrative'] ?? null,
-                'outcomes' => $validated['outcomes'] ?? null,
-                'beneficiaries_count' => $validated['beneficiaries_count'] ?? null,
-                'challenges' => $validated['challenges'] ?? null,
-                'recommendations' => $validated['recommendations'] ?? null,
             ]);
             if ($isSubmission) {
                 $report->submitted_at = now();

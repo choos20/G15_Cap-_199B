@@ -23,24 +23,6 @@
                 <div class="nr-alert" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>
             @endif
 
-            <section class="nr-form-card">
-                <div class="nr-section__heading"><div><h2>Activity narrative</h2><p>Describe what was implemented and how the community benefited.</p></div></div>
-                <label for="narrative">Narrative of implementation <span>*</span></label>
-                <textarea id="narrative" name="narrative" rows="9" maxlength="20000" placeholder="Describe the activity, implementation steps, and participation.">{{ old('narrative', $report?->narrative) }}</textarea>
-                <label for="outcomes">Outcomes and accomplishments <span>*</span></label>
-                <textarea id="outcomes" name="outcomes" rows="6" maxlength="12000" placeholder="What changed or was achieved through this outreach activity?">{{ old('outcomes', $report?->outcomes) }}</textarea>
-            </section>
-
-            <section class="nr-form-card">
-                <div class="nr-section__heading"><div><h2>Activity summary</h2><p>Add measurable details that help CELP review the report.</p></div></div>
-                <label for="beneficiaries_count">Number of beneficiaries reached</label>
-                <input id="beneficiaries_count" name="beneficiaries_count" type="number" min="0" max="100000" value="{{ old('beneficiaries_count', $report?->beneficiaries_count) }}">
-                <label for="challenges">Challenges encountered</label>
-                <textarea id="challenges" name="challenges" rows="4" maxlength="12000" placeholder="Describe any implementation challenges.">{{ old('challenges', $report?->challenges) }}</textarea>
-                <label for="recommendations">Recommendations</label>
-                <textarea id="recommendations" name="recommendations" rows="4" maxlength="12000" placeholder="Share recommendations for future activities.">{{ old('recommendations', $report?->recommendations) }}</textarea>
-            </section>
-
             @if($report?->review_comments)
                 <section class="nr-form-card nr-form-card--returned">
                     <div class="nr-section__heading"><div><h2>Reviewer feedback</h2><p>{{ $report->statusLabel() }}. Address these comments before resubmitting the report.</p></div></div>
@@ -49,9 +31,9 @@
             @endif
 
             <section class="nr-form-card">
-                <div class="nr-section__heading"><div><h2>Supporting documents</h2><p>Attach evidence that helps CELP verify the activity. You may add up to five files.</p></div></div>
+                <div class="nr-section__heading"><div><h2>Supporting documents</h2><p>Upload the completed narrative report template and any evidence CELP should review. The uploaded files are the official narrative submission.</p></div><span class="nr-count">Up to 5 files</span></div>
                 <input id="attachments" name="attachments[]" type="file" multiple accept="{{ \App\Support\CertificateUploadLimits::ACCEPT }}">
-                <p class="nr-upload-hint">PDF, DOCX, or image files up to 10 MB each. You may keep up to 5 supporting documents.</p>
+                <p class="nr-upload-hint">PDF, DOCX, or image files up to 10 MB each. Submit at least one completed report file.</p>
                 @if($report?->attachments?->isNotEmpty())
                     <div class="nr-existing-files">
                         @foreach($report->attachments as $attachment)
@@ -72,7 +54,7 @@
                 <button class="nr-button nr-button--secondary" type="submit" name="action" value="draft">Save draft</button>
                 <button class="nr-button nr-button--primary" type="submit" name="action" value="submit" data-confirm
                         data-confirm-title="Submit narrative report?"
-                        data-confirm-body="After submission, the CELP Secretary will check this report before it moves to the next review stage."
+                        data-confirm-body="After submission, CELP will review the uploaded narrative report documents."
                         data-confirm-ok="Submit report" data-confirm-cancel="Keep editing">Submit to CELP Secretary</button>
             </div>
         </form>

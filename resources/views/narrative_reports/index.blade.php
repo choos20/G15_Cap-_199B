@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Narrative Reports & Certification')
-@section('subtitle', 'Complete your activity report and track annual certification progress')
+@section('subtitle', 'Upload completed narrative report templates and track annual certification progress')
 
 @section('content')
     <link rel="stylesheet" href="@versionedAsset('css/narrative-reports.css')">
@@ -11,7 +11,7 @@
             <div>
                 <span class="nr-eyebrow"><x-ui-icon name="file" :size="16" /> Post-activity reporting</span>
                 <h1>Narrative Reports &amp; Certification</h1>
-                <p>Mark completed outreach activities, submit one narrative report per activity, and follow your annual certification progress.</p>
+                <p>Upload one completed narrative report template per activity and follow your annual certification progress.</p>
             </div>
             <a class="nr-button nr-button--secondary" href="{{ route('activities.index') }}"><x-ui-icon name="location" :size="17" /> Browse activities</a>
         </header>
@@ -22,7 +22,7 @@
                 <div>
                     <span class="nr-eyebrow">Academic year {{ $academicYear }}</span>
                     <h2 id="nr-progress-title">Annual certification progress</h2>
-                    <p>Two completed activities and two approved narrative reports are required before the CELP Head can issue a certificate.</p>
+                    <p>Two completed activities and two approved uploaded narrative reports are required before the CELP Head can issue a certificate.</p>
                 </div>
             </div>
             <div class="nr-progress-summary">
@@ -57,7 +57,7 @@
 
         <section class="nr-section" aria-labelledby="nr-activities-title">
             <div class="nr-section__heading">
-                <div><h2 id="nr-activities-title">Completed activities</h2><p>Each completed activity receives its own narrative report.</p></div>
+                <div><h2 id="nr-activities-title">Completed activities</h2><p>Each completed activity receives its own uploaded narrative report.</p></div>
                 <span class="nr-count">{{ $completedCount }} {{ \Illuminate\Support\Str::plural('activity', $completedCount) }}</span>
             </div>
 
