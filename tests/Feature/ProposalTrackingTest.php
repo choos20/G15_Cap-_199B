@@ -104,6 +104,14 @@ class ProposalTrackingTest extends TestCase
         (require base_path('database/migrations/2026_12_07_000003_create_workflow_stage_assignments.php'))->up();
     }
 
+    public function test_submitted_status_explains_that_the_celp_secretary_is_next(): void
+    {
+        $project = new Project(['status' => 'submitted']);
+
+        $this->assertSame('Submitted to CELP Secretary', $project->trackingStatusLabel());
+        $this->assertSame('CELP Secretary', $project->nextOffice());
+    }
+
     public function test_review_queues_keep_six_columns_real_workflow_statuses_and_proposal_specific_actions(): void
     {
         $owner = User::factory()->create(['role' => 'student_org', 'organization_name' => 'Community Learning Organization']);

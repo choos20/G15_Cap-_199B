@@ -169,6 +169,51 @@ class CsaComplianceTest extends TestCase
             ->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_csa_can_upload_and_replace_the_project_loi_template(): void
+    {
+        $this->standard('Letter of Intent');
+        $this->standard('Participant list');
+        [$owner, $project] = $this->endorsed();
+        $csa = $this->user('csa_director');
+        $this->submitAll($owner, $project);
+        $documents = $this->latest($project)->currentDocuments()->get();
+        $decisions = $documents->mapWithKeys(fn ($doc) => [$doc->id => ['status' => 'accepted']])->all();
+
+        $this->actingAs($csa)->post(route('projects.csa_compliance.review', $project), [
+            'edit_token' => $this->latest($project)->edit_token,
+            'action' => 'accept_initial',
+            'decisions' => $decisions,
+            'comments' => 'Use the attached template, sign it, and upload the signed LOI.',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($csa)->get(route('projects.csa_compliance.show', $project))
+            ->assertOk()->assertSee('Attach an optional CSA LOI template')->assertSee('Upload LOI template');
+        $firstToken = $this->latest($project)->edit_token;
+        $this->post(route('projects.csa_compliance.loi_template', $project), [
+            'edit_token' => $firstToken,
+            'loi_template' => $this->pdf('loi-template-v1.pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $firstRequirement = app(CsaComplianceService::class)->requirements($project->fresh())->firstWhere('title', 'Letter of Intent');
+        $firstTemplateId = $firstRequirement->template_id;
+        $this->assertNotNull($firstTemplateId);
+        $this->assertSame('loi-template-v1.pdf', Template::findOrFail($firstTemplateId)->original_name);
+        $this->actingAs($owner)->get(route('projects.csa_compliance.show', $project))
+            ->assertOk()->assertSee('Download CSA LOI template')->assertSee('loi-template-v1.pdf');
+
+        $this->actingAs($csa)->post(route('projects.csa_compliance.loi_template', $project), [
+            'edit_token' => $this->latest($project)->edit_token,
+            'loi_template' => $this->pdf('loi-template-v2.pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $secondRequirement = app(CsaComplianceService::class)->requirements($project->fresh())->firstWhere('title', 'Letter of Intent');
+        $this->assertNotSame($firstTemplateId, $secondRequirement->template_id);
+        $this->assertSame('loi-template-v2.pdf', Template::findOrFail($secondRequirement->template_id)->original_name);
+        $this->assertDatabaseHas('templates', ['id' => $firstTemplateId, 'original_name' => 'loi-template-v1.pdf']);
+        $this->actingAs($csa)->get(route('projects.csa_compliance.show', $project))
+            ->assertOk()->assertSee('Replace LOI template')->assertSee('loi-template-v2.pdf');
+    }
+
     public function test_location_and_activity_conditions_select_the_correct_requirements(): void
     {
         foreach ([
