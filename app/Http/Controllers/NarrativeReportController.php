@@ -9,10 +9,8 @@ use App\Models\NarrativeReportAttachment;
 use App\Models\NarrativeCertificate;
 use App\Services\DocumentPreviewService;
 use App\Services\WorkflowAssignmentService;
-use App\Support\ReportBranding;
+use App\Support\CertificateUploadLimits;
 use App\Notifications\NarrativeReportStatusChanged;
-use Dompdf\Dompdf;
-use Dompdf\Options;
 use App\Support\AcademicPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,8 +100,8 @@ class NarrativeReportController extends Controller
             'beneficiaries_count' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'challenges' => ['nullable', 'string', 'max:12000'],
             'recommendations' => ['nullable', 'string', 'max:12000'],
-            'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp,zip', 'max:10240'],
+            'attachments' => ['nullable', 'array', 'max:'.CertificateUploadLimits::MAX_FILES],
+            'attachments.*' => ['file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
             'remove_attachments' => ['nullable', 'array', 'max:5'],
             'remove_attachments.*' => ['integer', 'distinct'],
         ]);
@@ -482,6 +480,9 @@ class NarrativeReportController extends Controller
     {
         $this->guardStaff($request, 'celp_head');
         $this->assignments->assertAssigned($request->user(), 'celp_head');
+        $validated = $request->validate([
+            'certificate' => ['required', 'file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
+        ]);
 
         $eligibleReports = $this->eligibleReports($report)->take(2)->values();
         abort_unless($eligibleReports->count() >= 2, 409,
@@ -495,7 +496,7 @@ class NarrativeReportController extends Controller
             return redirect()->route('narrative_reports.head.show', $report)->with('status', 'The certificate has already been issued.');
         }
 
-        $certificate = DB::transaction(function () use ($request, $report, $eligibleReports): NarrativeCertificate {
+        $certificate = DB::transaction(function () use ($request, $report, $eligibleReports, $validated): NarrativeCertificate {
             $certificate = NarrativeCertificate::create([
                 'initiator_id' => $report->initiator_id,
                 'academic_year' => $report->academic_year,
@@ -512,13 +513,7 @@ class NarrativeReportController extends Controller
             $certificate->activities()->sync($eligibleReports->pluck('announcement_id')->all());
             $eligibleReports->each(fn (NarrativeReport $eligible) => $eligible->forceFill(['status' => 'certificate_issued'])->save());
 
-            $certificate->load(['initiator', 'activities']);
-            $bytes = $this->renderCertificate($certificate);
-            $certificate->forceFill([
-                'file_data' => $bytes,
-                'file_size' => strlen($bytes),
-                'file_sha256' => hash('sha256', $bytes),
-            ])->save();
+            $this->documents->storeUpload($validated['certificate'], $certificate, 'narrative_certificates');
 
             AuditLog::record(
                 'narrative_certificate.issued',
@@ -587,27 +582,6 @@ class NarrativeReportController extends Controller
             ->whereIn('status', ['approved_by_celp_head', 'certificate_eligible', 'certificate_issued'])
             ->orderBy('created_at')
             ->get();
-    }
-
-    private function renderCertificate(NarrativeCertificate $certificate): string
-    {
-        $options = new Options;
-        $options->set('isRemoteEnabled', false);
-        $options->set('isPhpEnabled', false);
-        $options->set('defaultFont', 'DejaVu Sans');
-
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml(view('narrative_reports.certificates.document', [
-            'certificate' => $certificate,
-            'initiator' => $certificate->initiator,
-            'activities' => $certificate->activities,
-            'hnuLogo' => ReportBranding::logoDataUri('hnu'),
-            'secondaryLogo' => ReportBranding::secondaryLogoDataUri($certificate->initiator),
-        ])->render());
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-
-        return $dompdf->output();
     }
 
     private function authorizeCertificate(Request $request, NarrativeCertificate $certificate): void

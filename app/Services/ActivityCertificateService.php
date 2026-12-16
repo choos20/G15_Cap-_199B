@@ -8,14 +8,16 @@ use App\Models\ActivityCertificateVersion;
 use App\Models\Announcement;
 use App\Models\AttendanceRecord;
 use App\Models\User;
-use App\Support\ReportBranding;
-use Dompdf\Dompdf;
-use Dompdf\Options;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 final class ActivityCertificateService
 {
+    public function __construct(
+        private readonly DocumentPreviewService $documents,
+    ) {}
+
     /** @return Collection<int, User> */
     public function eligibleParticipants(Announcement $announcement): Collection
     {
@@ -58,14 +60,15 @@ final class ActivityCertificateService
             ->values();
     }
 
-    /** @param array<int, int|string> $participantIds */
+    /** @param array<int|string, UploadedFile> $certificateFiles */
     /** @return array<int, int> Newly issued participant IDs. */
-    public function issueSelected(Announcement $announcement, array $participantIds, User $issuer): array
+    public function issueSelected(Announcement $announcement, array $certificateFiles, User $issuer): array
     {
         $eligible = $this->eligibleParticipants($announcement)->keyBy('id');
         $issued = [];
 
-        foreach (collect($participantIds)->map(fn ($id) => (int) $id)->unique() as $participantId) {
+        foreach ($certificateFiles as $participantId => $file) {
+            $participantId = (int) $participantId;
             $participant = $eligible->get($participantId);
             if (! $participant || ActivityCertificate::query()
                 ->where('announcement_id', $announcement->id)
@@ -74,18 +77,30 @@ final class ActivityCertificateService
                 continue;
             }
 
-            $this->issue($announcement, $participant, $issuer);
+            $this->issue($announcement, $participant, $file, $issuer);
             $issued[] = $participant->id;
         }
 
         return $issued;
     }
 
-    public function issue(Announcement $announcement, User $participant, User $issuer): ActivityCertificate
+    /** @param array<int, int|string>|null $participantIds Null means every eligible participant. */
+    /** @return array<int, int> Newly issued participant IDs. */
+    public function issueShared(Announcement $announcement, ?array $participantIds, UploadedFile $file, User $issuer): array
+    {
+        $targets = $participantIds ?? $this->eligibleParticipants($announcement)->pluck('id')->all();
+        $certificateFiles = collect($targets)
+            ->mapWithKeys(fn ($participantId): array => [(int) $participantId => $file])
+            ->all();
+
+        return $this->issueSelected($announcement, $certificateFiles, $issuer);
+    }
+
+    public function issue(Announcement $announcement, User $participant, UploadedFile $file, User $issuer): ActivityCertificate
     {
         $announcement->loadMissing('creator');
 
-        return DB::transaction(function () use ($announcement, $participant, $issuer): ActivityCertificate {
+        return DB::transaction(function () use ($announcement, $participant, $file, $issuer): ActivityCertificate {
             $certificate = ActivityCertificate::create([
                 'announcement_id' => $announcement->id,
                 'participant_id' => $participant->id,
@@ -106,7 +121,7 @@ final class ActivityCertificateService
             $certificate->setRelation('announcement', $announcement);
             $certificate->setRelation('issuer', $issuer);
 
-            $this->createVersion($certificate, $participant->name, $issuer, 1, 'Initial issue');
+            $this->createVersion($certificate, $participant->name, $file, $issuer, 1, 'Initial uploaded issue');
 
             \App\Models\AuditLog::record(
                 'activity_certificate.issued',
@@ -119,9 +134,9 @@ final class ActivityCertificateService
         });
     }
 
-    public function approveCorrection(ActivityCertificateCorrectionRequest $correction, User $reviewer): ActivityCertificate
+    public function approveCorrection(ActivityCertificateCorrectionRequest $correction, UploadedFile $file, User $reviewer): ActivityCertificate
     {
-        return DB::transaction(function () use ($correction, $reviewer): ActivityCertificate {
+        return DB::transaction(function () use ($correction, $file, $reviewer): ActivityCertificate {
             $correction = ActivityCertificateCorrectionRequest::query()
                 ->with(['certificate.announcement.creator', 'certificate.participant'])
                 ->lockForUpdate()
@@ -139,7 +154,7 @@ final class ActivityCertificateService
             ])->save();
             $certificate->load(['announcement.creator', 'issuer']);
 
-            $this->createVersion($certificate, $correction->requested_name, $reviewer, $version, 'Approved certificate correction');
+            $this->createVersion($certificate, $correction->requested_name, $file, $reviewer, $version, 'Approved uploaded certificate correction');
 
             $correction->forceFill([
                 'status' => 'approved',
@@ -176,45 +191,17 @@ final class ActivityCertificateService
         );
     }
 
-    public function render(ActivityCertificate $certificate, string $participantName, User $issuer): string
+    private function createVersion(ActivityCertificate $certificate, string $participantName, UploadedFile $file, User $issuer, int $version, string $reason): ActivityCertificateVersion
     {
-        $options = new Options;
-        $options->set('isRemoteEnabled', false);
-        $options->set('isPhpEnabled', false);
-        $options->set('defaultFont', 'DejaVu Sans');
-
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml(view('certificates.activity', [
-            'certificate' => $certificate,
-            'participantName' => $participantName,
-            'issuer' => $issuer,
-            'hnuLogo' => ReportBranding::logoDataUri('hnu'),
-            'secondaryLogo' => ReportBranding::secondaryLogoDataUri($certificate->announcement?->creator),
-        ])->render());
-        $dompdf->setPaper('A4', 'landscape');
-        $dompdf->render();
-
-        return $dompdf->output();
-    }
-
-    private function createVersion(ActivityCertificate $certificate, string $participantName, User $issuer, int $version, string $reason): ActivityCertificateVersion
-    {
-        $certificate->loadMissing(['announcement.creator']);
-        $bytes = $this->render($certificate, $participantName, $issuer);
         $versionRecord = new ActivityCertificateVersion([
             'certificate_id' => $certificate->id,
             'issued_by' => $issuer->id,
             'version' => $version,
             'participant_name' => $participantName,
-            'original_name' => strtolower($certificate->certificate_number).'-v'.$version.'.pdf',
-            'file_mime' => 'application/pdf',
-            'file_size' => strlen($bytes),
-            'file_sha256' => hash('sha256', $bytes),
             'change_reason' => $reason,
             'issued_at' => now(),
         ]);
-        $versionRecord->file_data = $bytes;
-        $versionRecord->save();
+        $this->documents->storeUpload($file, $versionRecord, 'activity_certificates');
 
         return $versionRecord;
     }

@@ -82,10 +82,12 @@
                     <div class="nr-success"><x-ui-icon name="check-circle" :size="17" /> Certificate {{ $certificate->certificate_number }} has been issued.</div>
                     <div class="nr-form-actions"><a class="nr-button nr-button--secondary" target="_blank" rel="noopener" href="{{ route('narrative_reports.certificates.preview', $certificate) }}"><x-ui-icon name="eye" :size="16" /> Preview certificate</a><a class="nr-button nr-button--primary" href="{{ route('narrative_reports.certificates.download', $certificate) }}"><x-ui-icon name="download" :size="16" /> Download certificate</a></div>
                 @else
-                    <form method="POST" action="{{ route('narrative_reports.head.issue_certificate', $report) }}" data-confirm-processing>
+                    <form method="POST" action="{{ route('narrative_reports.head.issue_certificate', $report) }}" enctype="multipart/form-data" data-confirm-processing>
                         @csrf
-                        <p class="nr-report-copy"><span>The CELP Head can issue one certificate for this organization and academic year using the two approved activities shown in the progress history.</span></p>
-                        <div class="nr-form-actions"><button class="nr-button nr-button--primary" type="submit" data-confirm data-confirm-title="Issue annual certificate?" data-confirm-body="Issue the official certificate for {{ $report->academic_year }}?" data-confirm-ok="Issue certificate" data-confirm-cancel="Cancel"><x-ui-icon name="check-circle" :size="16" /> Issue certificate</button></div>
+                        <p class="nr-report-copy"><span>Upload the certificate prepared for this organization and academic year. The file will be sent to the project initiator after the CELP Head confirms it.</span></p>
+                        <label for="narrative-certificate-file">Certificate file <span class="nr-muted">(PDF, DOCX, JPG, JPEG, PNG, or WEBP up to 10 MB)</span></label>
+                        <input id="narrative-certificate-file" name="certificate" type="file" required accept="{{ \App\Support\CertificateUploadLimits::ACCEPT }}">
+                        <div class="nr-form-actions"><button class="nr-button nr-button--primary" type="submit" data-confirm data-confirm-title="Upload and send annual certificate?" data-confirm-body="Upload this certificate and send it to the project initiator?" data-confirm-ok="Upload and send" data-confirm-cancel="Cancel"><x-ui-icon name="check-circle" :size="16" /> Upload and send certificate</button></div>
                     </form>
                 @endif
             </section>

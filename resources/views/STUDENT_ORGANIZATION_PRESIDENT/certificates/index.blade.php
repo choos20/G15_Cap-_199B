@@ -16,25 +16,61 @@
 
         <section class="certificate-hero">
             <div><h2>{{ $announcement->title }}</h2><p>Issue certificates only to approved participants with verified attendance.</p><div class="certificate-meta"><span class="certificate-pill">{{ $eligible->count() }} eligible</span><span>{{ $announcement->event_date?->format('M j, Y') ?? 'Date not recorded' }}</span><span>{{ $announcement->creator?->organization_name ?: $announcement->creator?->name }}</span></div></div>
-            <span style="color:#64756d;font-size:.8rem">Certificate template: ProjectLink Participation</span>
+            <span style="color:#64756d;font-size:.8rem">Upload a prepared certificate for each participant</span>
         </section>
 
-        <form method="POST" action="{{ route('student_org.certificates.issue', $announcement) }}" class="certificate-panel">
+        <form method="POST" action="{{ route('student_org.certificates.issue', $announcement) }}" class="certificate-panel" enctype="multipart/form-data">
             @csrf
-            <div class="certificate-panel__head"><div><h3>Eligible participants</h3><p>Select participants and issue their certificates.</p></div><button class="certificate-action" type="submit" @disabled($eligible->isEmpty())>Issue selected certificates</button></div>
+            <div class="certificate-panel__head"><div><h3>Eligible participants</h3><p>Choose a delivery method below. Individual uploads can send different files; shared upload can send one file to multiple recipients. Each uploaded file may be PDF, DOCX, JPG, JPEG, PNG, or WEBP up to 10 MB.</p></div><button class="certificate-action" type="submit" @disabled($eligible->isEmpty())>Upload and issue certificates</button></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;padding:13px;border:1px solid #dcebe3;border-radius:11px;background:#f8fbf9">
+                <label style="display:flex;align-items:center;gap:7px;color:#17483a;font-size:.8rem;font-weight:800"><input type="radio" name="delivery_mode" value="individual" checked data-certificate-mode> Different certificate per participant</label>
+                <label style="display:flex;align-items:center;gap:7px;color:#17483a;font-size:.8rem;font-weight:800"><input type="radio" name="delivery_mode" value="shared" data-certificate-mode> Use one certificate for multiple participants</label>
+            </div>
             @if($eligible->isEmpty())
                 <div class="certificate-empty">No participants are eligible yet. Participants need an approved application and verified attendance.</div>
             @else
-                <div class="certificate-table-wrap"><table class="certificate-table"><thead><tr><th><input type="checkbox" data-certificate-select-all aria-label="Select all eligible participants"></th><th>Participant</th><th>Attendance</th><th>Certificate</th><th>Action</th></tr></thead><tbody>
+                <section data-certificate-panel="individual">
+                    <p style="margin:0 0 10px;color:#64756d;font-size:.8rem">Upload a different prepared certificate beside each recipient. Leave other rows empty if you want to send one by one.</p>
+                <div class="certificate-table-wrap"><table class="certificate-table"><thead><tr><th>Participant</th><th>Attendance</th><th>Certificate</th><th>Upload</th><th>Action</th></tr></thead><tbody>
                     @foreach($eligible as $participant)
                         @php($certificate = $issued->get($participant->id))
-                        <tr><td>@if(!$certificate)<input type="checkbox" name="participant_ids[]" value="{{ $participant->id }}" data-certificate-select aria-label="Select {{ $participant->name }}">@endif</td><td><span class="certificate-table__participant"><span class="certificate-avatar">{{ $participant->initials() }}</span>{{ $participant->name }}</span></td><td><span class="certificate-status is-issued">Present</span></td><td>@if($certificate)<span class="certificate-status is-issued">{{ ucfirst($certificate->status) }} · v{{ $certificate->current_version }}</span>@else<span class="certificate-status">Not issued</span>@endif @if($certificate?->pendingCorrection)<span class="certificate-status is-pending">Correction requested</span>@endif</td><td>@if($certificate)<a href="{{ route('student_org.certificates.preview', $certificate) }}" target="_blank" rel="noopener" style="color:#08734e;font-weight:750">Preview</a>@else<span style="color:#94a3b8">—</span>@endif</td></tr>
+                        <tr><td><span class="certificate-table__participant"><span class="certificate-avatar">{{ $participant->initials() }}</span>{{ $participant->name }}</span></td><td><span class="certificate-status is-issued">Present</span></td><td>@if($certificate)<span class="certificate-status is-issued">{{ ucfirst($certificate->status) }} · v{{ $certificate->current_version }}</span>@else<span class="certificate-status">Not issued</span>@endif @if($certificate?->pendingCorrection)<span class="certificate-status is-pending">Correction requested</span>@endif</td><td>@if(!$certificate)<input type="file" name="certificates[{{ $participant->id }}]" accept="{{ \App\Support\CertificateUploadLimits::ACCEPT }}" aria-label="Certificate for {{ $participant->name }}" data-individual-certificate>@else<span style="color:#94a3b8">Already issued</span>@endif</td><td>@if($certificate)<a href="{{ route('student_org.certificates.preview', $certificate) }}" target="_blank" rel="noopener" style="color:#08734e;font-weight:750">Preview</a>@else<span style="color:#94a3b8">—</span>@endif</td></tr>
                     @endforeach
                 </tbody></table></div>
+                </section>
+                <section data-certificate-panel="shared" hidden style="padding:16px;border:1px solid #dcebe3;border-radius:11px;background:#fbfdfc">
+                    <p style="margin:0 0 12px;color:#52665d;font-size:.8rem">Upload one prepared certificate, then choose whether to send it to everyone or only selected eligible participants.</p>
+                    <label style="display:block;color:#17483a;font-size:.8rem;font-weight:800">Shared certificate file
+                        <input type="file" name="shared_certificate" accept="{{ \App\Support\CertificateUploadLimits::ACCEPT }}" data-shared-certificate-file style="display:block;margin-top:7px;font:inherit;font-size:.78rem">
+                    </label>
+                    <label style="display:flex;align-items:center;gap:7px;margin-top:14px;color:#17483a;font-size:.8rem;font-weight:800"><input type="checkbox" name="send_to_all" value="1" data-send-to-all> Send this same certificate to all eligible participants</label>
+                    <div style="display:grid;gap:7px;margin-top:14px">
+                        <strong style="color:#52665d;font-size:.76rem;text-transform:uppercase;letter-spacing:.04em">Or choose recipients</strong>
+                        @foreach($eligible as $participant)
+                            @php($certificate = $issued->get($participant->id))
+                            @if(!$certificate)<label style="display:flex;align-items:center;gap:8px;color:#304a40;font-size:.82rem"><input type="checkbox" name="participant_ids[]" value="{{ $participant->id }}" data-shared-recipient> {{ $participant->name }}</label>@endif
+                        @endforeach
+                    </div>
+                </section>
             @endif
         </form>
     </div>
     <script>
-        document.querySelector('[data-certificate-select-all]')?.addEventListener('change', (event) => document.querySelectorAll('[data-certificate-select]').forEach((box) => { box.checked = event.target.checked; }));
+        const certificateModes = document.querySelectorAll('[data-certificate-mode]');
+        const certificatePanels = document.querySelectorAll('[data-certificate-panel]');
+        const individualFiles = document.querySelectorAll('[data-individual-certificate]');
+        const sharedFile = document.querySelector('[data-shared-certificate-file]');
+        const sendToAll = document.querySelector('[data-send-to-all]');
+        const sharedRecipients = document.querySelectorAll('[data-shared-recipient]');
+        const updateCertificateMode = () => {
+            const mode = document.querySelector('[data-certificate-mode]:checked')?.value;
+            certificatePanels.forEach((panel) => { panel.hidden = panel.dataset.certificatePanel !== mode; });
+            const individual = mode === 'individual';
+            individualFiles.forEach((input) => { input.disabled = !individual; });
+            if (sharedFile) sharedFile.disabled = individual;
+        };
+        certificateModes.forEach((input) => input.addEventListener('change', updateCertificateMode));
+        sendToAll?.addEventListener('change', () => sharedRecipients.forEach((input) => { input.disabled = sendToAll.checked; if (sendToAll.checked) input.checked = false; }));
+        updateCertificateMode();
     </script>
 @endsection

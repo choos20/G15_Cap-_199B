@@ -50,8 +50,8 @@
 
             <section class="nr-form-card">
                 <div class="nr-section__heading"><div><h2>Supporting documents</h2><p>Attach evidence that helps CELP verify the activity. You may add up to five files.</p></div></div>
-                <input id="attachments" name="attachments[]" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip">
-                <p class="nr-upload-hint">PDF, Word, Excel, image, or ZIP files up to 10 MB each.</p>
+                <input id="attachments" name="attachments[]" type="file" multiple accept="{{ \App\Support\CertificateUploadLimits::ACCEPT }}">
+                <p class="nr-upload-hint">PDF, DOCX, or image files up to 10 MB each. You may keep up to 5 supporting documents.</p>
                 @if($report?->attachments?->isNotEmpty())
                     <div class="nr-existing-files">
                         @foreach($report->attachments as $attachment)

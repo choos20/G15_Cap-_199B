@@ -9,9 +9,12 @@ use App\Models\User;
 use App\Notifications\ActivityCertificateStatusChanged;
 use App\Services\ActivityCertificateService;
 use App\Services\DocumentPreviewService;
+use App\Support\CertificateUploadLimits;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ActivityCertificateController extends Controller
 {
@@ -37,11 +40,37 @@ class ActivityCertificateController extends Controller
     public function issue(Request $request, Announcement $announcement)
     {
         $this->authorizeInitiator($request, $announcement);
+        $request->merge(['delivery_mode' => $request->input('delivery_mode', 'individual')]);
         $validated = $request->validate([
-            'participant_ids' => ['required', 'array', 'min:1'],
-            'participant_ids.*' => ['integer'],
+            'delivery_mode' => ['required', Rule::in(['individual', 'shared'])],
+            'certificates' => ['required_if:delivery_mode,individual', 'array', 'min:1', 'max:'.CertificateUploadLimits::MAX_FILES],
+            'certificates.*' => ['file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
+            'shared_certificate' => ['required_if:delivery_mode,shared', 'file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
+            'send_to_all' => ['nullable', 'boolean'],
+            'participant_ids' => ['nullable', 'array'],
+            'participant_ids.*' => ['integer', 'distinct'],
         ]);
-        $issuedParticipantIds = $this->certificates->issueSelected($announcement, $validated['participant_ids'], $request->user());
+        if ($validated['delivery_mode'] === 'shared'
+            && ! $request->boolean('send_to_all')
+            && empty($validated['participant_ids'] ?? [])) {
+            throw ValidationException::withMessages([
+                'participant_ids' => 'Choose at least one recipient or select all eligible participants.',
+            ]);
+        }
+
+        if ($validated['delivery_mode'] === 'individual') {
+            /** @var array<int|string, UploadedFile> $certificateFiles */
+            $certificateFiles = $request->file('certificates', []);
+            $issuedParticipantIds = $this->certificates->issueSelected($announcement, $certificateFiles, $request->user());
+        } else {
+            $issuedParticipantIds = $this->certificates->issueShared(
+                $announcement,
+                $request->boolean('send_to_all') ? null : ($validated['participant_ids'] ?? []),
+                $request->file('shared_certificate'),
+                $request->user()
+            );
+        }
+        abort_if($issuedParticipantIds === [], 422, 'No new certificates were issued. Confirm that each selected participant is eligible and does not already have a certificate.');
         $this->notifyParticipants($announcement, $issuedParticipantIds);
         $count = count($issuedParticipantIds);
 
@@ -117,7 +146,10 @@ class ActivityCertificateController extends Controller
     {
         $correction->load('certificate.announcement');
         $this->authorizeInitiator($request, $correction->certificate->announcement);
-        $certificate = $this->certificates->approveCorrection($correction, $request->user());
+        $request->validate([
+            'certificate' => ['required', 'file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
+        ]);
+        $certificate = $this->certificates->approveCorrection($correction, $request->file('certificate'), $request->user());
         $certificate->load('participant');
         Notification::sendNow($certificate->participant, new ActivityCertificateStatusChanged(
             'Certificate reissued',

@@ -9,6 +9,7 @@ use App\Models\AttendanceSession;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -33,7 +34,9 @@ class ActivityCertificateTest extends TestCase
             ->assertSee($participant->name);
 
         $this->actingAs($initiator)
-            ->post(route('student_org.certificates.issue', $announcement), ['participant_ids' => [$participant->id]])
+            ->post(route('student_org.certificates.issue', $announcement), [
+                'certificates' => [$participant->id => UploadedFile::fake()->createWithContent('christian-certificate.pdf', "%PDF-1.4\nmanual certificate")],
+            ])
             ->assertRedirect();
 
         $certificate = ActivityCertificate::query()->with('currentVersion')->firstOrFail();
@@ -57,7 +60,9 @@ class ActivityCertificateTest extends TestCase
     public function test_participant_correction_is_approved_and_reissued_as_a_new_version(): void
     {
         [$initiator, $participant, $announcement] = $this->activityFixture();
-        $this->actingAs($initiator)->post(route('student_org.certificates.issue', $announcement), ['participant_ids' => [$participant->id]]);
+        $this->actingAs($initiator)->post(route('student_org.certificates.issue', $announcement), [
+            'certificates' => [$participant->id => UploadedFile::fake()->createWithContent('christian-certificate.pdf', "%PDF-1.4\nmanual certificate")],
+        ]);
         $certificate = ActivityCertificate::query()->firstOrFail();
 
         $this->actingAs($participant)
@@ -76,6 +81,12 @@ class ActivityCertificateTest extends TestCase
 
         $this->actingAs($initiator)
             ->post(route('student_org.certificates.correction.approve', $correction))
+            ->assertSessionHasErrors('certificate');
+
+        $this->actingAs($initiator)
+            ->post(route('student_org.certificates.correction.approve', $correction), [
+                'certificate' => UploadedFile::fake()->createWithContent('corrected-certificate.pdf', "%PDF-1.4\ncorrected manual certificate"),
+            ])
             ->assertRedirect();
 
         $certificate->refresh();
@@ -83,6 +94,35 @@ class ActivityCertificateTest extends TestCase
         $this->assertSame('Corrected Participant Name', $certificate->participant_name);
         $this->assertDatabaseHas('activity_certificate_correction_requests', ['id' => $correction->id, 'status' => 'approved']);
         $this->assertDatabaseHas('activity_certificate_versions', ['certificate_id' => $certificate->id, 'version' => 2, 'participant_name' => 'Corrected Participant Name']);
+    }
+
+    public function test_initiator_can_send_one_shared_certificate_to_all_eligible_participants(): void
+    {
+        [$initiator, $participant, $announcement] = $this->activityFixture();
+        $secondParticipant = $this->createUser(['role' => 'participant', 'participant_type' => 'student', 'program' => 'BSIT']);
+        $announcement->applications()->create(['user_id' => $secondParticipant->id, 'status' => 'approved']);
+        $session = AttendanceSession::query()->where('project_id', $announcement->project_id)->firstOrFail();
+        AttendanceRecord::create([
+            'session_id' => $session->id,
+            'user_id' => $secondParticipant->id,
+            'status' => 'valid',
+            'attendance_source' => 'qr',
+            'scanned_at' => now()->subDay(),
+            'check_in_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($initiator)
+            ->post(route('student_org.certificates.issue', $announcement), [
+                'delivery_mode' => 'shared',
+                'send_to_all' => '1',
+                'shared_certificate' => UploadedFile::fake()->createWithContent('shared-certificate.png', 'shared certificate image'),
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('activity_certificates', 2);
+        $this->assertDatabaseHas('activity_certificates', ['announcement_id' => $announcement->id, 'participant_id' => $participant->id]);
+        $this->assertDatabaseHas('activity_certificates', ['announcement_id' => $announcement->id, 'participant_id' => $secondParticipant->id]);
+        $this->assertSame(2, ActivityCertificate::query()->with('currentVersion')->get()->filter(fn (ActivityCertificate $certificate) => $certificate->currentVersion->original_name === 'shared-certificate.png')->count());
     }
 
     public function test_draft_activity_cannot_be_completed_and_returns_an_inline_error(): void

@@ -17,6 +17,7 @@ class ActivityCertificateVersion extends Model
         'participant_name',
         'original_name',
         'file_data',
+        'file_path',
         'file_mime',
         'file_size',
         'file_sha256',

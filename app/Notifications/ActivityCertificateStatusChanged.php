@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class ActivityCertificateStatusChanged extends Notification
@@ -14,7 +15,17 @@ class ActivityCertificateStatusChanged extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['mail', 'database'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject($this->title)
+            ->greeting('Hello '.$notifiable->name.',')
+            ->line($this->body)
+            ->action('Open certificates', $this->url)
+            ->line('This is an automated message from ProjectLink.');
     }
 
     public function toDatabase(object $notifiable): array

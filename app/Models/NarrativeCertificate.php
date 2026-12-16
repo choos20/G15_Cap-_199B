@@ -21,6 +21,7 @@ class NarrativeCertificate extends Model
         'issued_at',
         'original_name',
         'file_data',
+        'file_path',
         'file_mime',
         'file_size',
         'file_sha256',
