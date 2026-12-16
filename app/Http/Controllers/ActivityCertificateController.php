@@ -77,6 +77,47 @@ class ActivityCertificateController extends Controller
         return back()->with('status', $count.' certificate'.($count === 1 ? '' : 's').' issued.');
     }
 
+    public function replace(Request $request, Announcement $announcement)
+    {
+        $this->authorizeInitiator($request, $announcement);
+        $validated = $request->validate([
+            'replacement_mode' => ['required', Rule::in(['individual', 'shared'])],
+            'replacement_certificates' => ['required_if:replacement_mode,individual', 'array', 'min:1', 'max:'.CertificateUploadLimits::MAX_FILES],
+            'replacement_certificates.*' => ['file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
+            'replacement_certificate' => ['required_if:replacement_mode,shared', 'file', 'mimes:'.CertificateUploadLimits::EXTENSIONS, 'max:'.CertificateUploadLimits::MAX_FILE_KIB],
+            'replace_all' => ['nullable', 'boolean'],
+            'certificate_ids' => ['nullable', 'array'],
+            'certificate_ids.*' => ['integer', 'distinct'],
+        ]);
+        if ($validated['replacement_mode'] === 'shared'
+            && ! $request->boolean('replace_all')
+            && empty($validated['certificate_ids'] ?? [])) {
+            throw ValidationException::withMessages([
+                'certificate_ids' => 'Choose at least one issued certificate or select all issued participants.',
+            ]);
+        }
+
+        if ($validated['replacement_mode'] === 'individual') {
+            /** @var array<int|string, UploadedFile> $replacementFiles */
+            $replacementFiles = $request->file('replacement_certificates', []);
+            $replacedParticipantIds = $this->certificates->replaceSelected($announcement, $replacementFiles, $request->user());
+        } else {
+            $replacedParticipantIds = $this->certificates->replaceShared(
+                $announcement,
+                $request->boolean('replace_all') ? null : ($validated['certificate_ids'] ?? []),
+                $request->file('replacement_certificate'),
+                $request->user()
+            );
+        }
+        abort_if($replacedParticipantIds === [], 422,
+            'No certificates were replaced. Resolve any pending participant correction requests and select issued certificates.');
+
+        $this->notifyReplacementParticipants($announcement, $replacedParticipantIds);
+        $count = count($replacedParticipantIds);
+
+        return back()->with('status', $count.' certificate'.($count === 1 ? '' : 's').' replaced and resent.');
+    }
+
     public function participantIndex(Request $request)
     {
         abort_unless($request->user()->role === 'participant', 403);
@@ -204,6 +245,18 @@ class ActivityCertificateController extends Controller
             Notification::sendNow($participant, new ActivityCertificateStatusChanged(
                 'Certificate issued',
                 'Your certificate for "'.$announcement->title.'" is ready to view and download.',
+                route('participant.certificates')
+            ));
+        }
+    }
+
+    private function notifyReplacementParticipants(Announcement $announcement, array $ids): void
+    {
+        $participants = User::query()->whereIn('id', $ids)->get();
+        foreach ($participants as $participant) {
+            Notification::sendNow($participant, new ActivityCertificateStatusChanged(
+                'Certificate replaced and resent',
+                'An updated certificate for "'.$announcement->title.'" is ready to view and download.',
                 route('participant.certificates')
             ));
         }

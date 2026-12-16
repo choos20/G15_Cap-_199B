@@ -565,6 +565,7 @@ Route::get('/student-org/announcements/{announcement}', [AnnouncementController:
 Route::middleware('auth')->controller(ActivityCertificateController::class)->group(function () {
     Route::get('/student-org/announcements/{announcement}/certificates', 'initiator')->name('student_org.certificates.index');
     Route::post('/student-org/announcements/{announcement}/certificates/issue', 'issue')->name('student_org.certificates.issue');
+    Route::post('/student-org/announcements/{announcement}/certificates/replace', 'replace')->name('student_org.certificates.replace');
     Route::get('/student-org/certificate-corrections/{correction}', 'reviewCorrection')->whereNumber('correction')->name('student_org.certificates.correction');
     Route::post('/student-org/certificate-corrections/{correction}/approve', 'approveCorrection')->whereNumber('correction')->name('student_org.certificates.correction.approve');
     Route::post('/student-org/certificate-corrections/{correction}/reject', 'rejectCorrection')->whereNumber('correction')->name('student_org.certificates.correction.reject');

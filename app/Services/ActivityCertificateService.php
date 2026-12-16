@@ -96,6 +96,78 @@ final class ActivityCertificateService
         return $this->issueSelected($announcement, $certificateFiles, $issuer);
     }
 
+    /** @param array<int|string, UploadedFile> $replacementFiles */
+    /** @return array<int, int> Participant IDs whose certificates were replaced. */
+    public function replaceSelected(Announcement $announcement, array $replacementFiles, User $replacer): array
+    {
+        $certificateIds = collect(array_keys($replacementFiles))->map(fn ($id) => (int) $id)->unique()->values();
+        $certificates = ActivityCertificate::query()
+            ->where('announcement_id', $announcement->id)
+            ->whereIn('id', $certificateIds)
+            ->get()
+            ->keyBy('id');
+        $replaced = [];
+
+        foreach ($replacementFiles as $certificateId => $file) {
+            $certificate = $certificates->get((int) $certificateId);
+            if (! $certificate
+                || $certificate->status === 'revoked'
+                || $certificate->correctionRequests()->where('status', 'pending')->exists()) {
+                continue;
+            }
+
+            $this->replace($certificate, $file, $replacer);
+            $replaced[] = (int) $certificate->participant_id;
+        }
+
+        return array_values(array_unique($replaced));
+    }
+
+    /** @param array<int, int|string>|null $certificateIds Null means every issued certificate. */
+    /** @return array<int, int> Participant IDs whose certificates were replaced. */
+    public function replaceShared(Announcement $announcement, ?array $certificateIds, UploadedFile $file, User $replacer): array
+    {
+        $targets = $certificateIds ?? ActivityCertificate::query()
+            ->where('announcement_id', $announcement->id)
+            ->where('status', '<>', 'revoked')
+            ->pluck('id')
+            ->all();
+        $replacementFiles = collect($targets)
+            ->mapWithKeys(fn ($certificateId): array => [(int) $certificateId => $file])
+            ->all();
+
+        return $this->replaceSelected($announcement, $replacementFiles, $replacer);
+    }
+
+    public function replace(ActivityCertificate $certificate, UploadedFile $file, User $replacer): ActivityCertificate
+    {
+        return DB::transaction(function () use ($certificate, $file, $replacer): ActivityCertificate {
+            $certificate = ActivityCertificate::query()->lockForUpdate()->findOrFail($certificate->id);
+            abort_unless($certificate->status !== 'revoked', 409, 'This certificate is no longer available for replacement.');
+            abort_if($certificate->correctionRequests()->where('status', 'pending')->exists(), 409,
+                'Resolve the participant correction request before replacing this certificate.');
+
+            $version = (int) $certificate->current_version + 1;
+            $certificate->forceFill([
+                'current_version' => $version,
+                'status' => 'reissued',
+                'issued_by' => $replacer->id,
+                'issued_at' => now(),
+            ])->save();
+
+            $this->createVersion($certificate, $certificate->participant_name, $file, $replacer, $version, 'Replaced and resent by project initiator');
+
+            \App\Models\AuditLog::record(
+                'activity_certificate.replaced',
+                "Replaced and resent certificate {$certificate->certificate_number}.",
+                $certificate,
+                ['participant_id' => $certificate->participant_id, 'previous_version' => $version - 1, 'version' => $version]
+            );
+
+            return $certificate;
+        });
+    }
+
     public function issue(Announcement $announcement, User $participant, UploadedFile $file, User $issuer): ActivityCertificate
     {
         $announcement->loadMissing('creator');
