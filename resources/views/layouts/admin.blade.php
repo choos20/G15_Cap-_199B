@@ -383,6 +383,17 @@
         </div>
     </aside>
 
+    <style>
+        @media (max-width:640px) {
+            .topbar { flex-wrap:wrap; }
+            .topbar .title-group { display:contents !important; }
+            .topbar .mobile-menu-toggle { order:0; }
+            .topbar .title-group h2 { order:1; flex:1 1 0; }
+            .topbar .title-group > div { display:none; }
+            .topbar-actions { order:2; }
+            .topbar.title-below .title-group h2 { order:3; flex:0 0 100%; white-space:normal; overflow:visible; overflow-wrap:anywhere; padding-top:4px; }
+        }
+    </style>
     <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
 
     <main class="main">
@@ -606,6 +617,15 @@
 </style>
 <script>
     (() => {
+        const topbar = document.querySelector('.topbar');
+        const topbarTitle = topbar && topbar.querySelector('.title-group h2');
+        function fitMobileTitle() {
+            if (!topbarTitle) return;
+            topbar.classList.remove('title-below');
+            if (window.innerWidth <= 640 && topbarTitle.scrollWidth > topbarTitle.clientWidth + 1) topbar.classList.add('title-below');
+        }
+        fitMobileTitle();
+        window.addEventListener('resize', fitMobileTitle);
         const overflowMenu = document.querySelector('.topbar-overflow');
         if (overflowMenu) {
             const compactActions = window.matchMedia('(max-width:385px)');

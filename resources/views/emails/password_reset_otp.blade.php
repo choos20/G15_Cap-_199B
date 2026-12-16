@@ -41,7 +41,7 @@
                     <tr>
                         <td class="email-header" align="center" style="padding:32px 24px 28px; background:#087c5b; background:linear-gradient(135deg,#07533c 0%,#0b8d63 55%,#35c979 100%); color:#ffffff;">
                             <div style="display:inline-block; padding:10px; border-radius:17px; background:#ffffff; box-shadow:0 8px 20px rgba(2,42,25,.18);">
-                                <img src="{{ $projectLinkLogo }}" width="72" height="72" alt="ProjectLink logo" style="display:block; width:72px; height:72px; object-fit:contain; border:0;">
+                                <img src="{{ $projectLinkLogo }}" width="72" alt="ProjectLink logo" style="display:block; width:72px; height:auto; border:0;">
                             </div>
                             <div style="margin-top:12px; font-size:23px; font-weight:800; letter-spacing:-.02em;">ProjectLink</div>
                             <div style="margin-top:3px; color:#d9fbe7; font-size:12px; line-height:1.45;">Community Extension Project Monitoring</div>
@@ -89,13 +89,14 @@
                                 </tr>
                             </table>
 
-                            <p style="margin:28px 0 0; color:#334155; font-size:15px; line-height:1.6;">Regards,<br><strong style="color:#102b23;">CELP Office</strong></p>
+                            <p style="margin:28px 0 0; color:#334155; font-size:15px; line-height:1.6;">Best regards,<br><strong style="color:#102b23;">The ProjectLink Team</strong><br>Holy Name University</p>
                         </td>
                     </tr>
                     <tr>
                         <td class="email-footer" align="center" style="padding:18px 20px 20px; border-top:1px solid #e2eee7; background:#f8fbf9; color:#71827a; font-size:11px; line-height:1.6;">
-                            This is an automated security message.<br>
-                            &copy; {{ now()->year }} ProjectLink. All rights reserved.
+                            &copy; {{ now()->year }} ProjectLink. All rights reserved.<br>
+                            Holy Name University<br><br>
+                            This is an automated message from ProjectLink. Please do not reply to this email.
                         </td>
                     </tr>
                 </table>

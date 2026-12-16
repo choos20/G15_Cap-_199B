@@ -47,9 +47,16 @@
         .tpl-submit { border:0; border-radius:999px; padding:10px 18px; background:#0b6a4a; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
         .tpl-search:focus-within, .tpl-office:focus-within, .tpl-submit:focus-visible { outline:2px solid #0b6a4a; outline-offset:2px; }
         @media (max-width:640px) {
-            .tpl-actions { flex-wrap:nowrap; }
-            .tpl-actions .tpl-preview-btn, .tpl-actions .tpl-download-btn { width:36px; min-width:36px; min-height:36px; padding:0; gap:0; }
-            .tpl-actions .tpl-preview-btn span, .tpl-actions .tpl-download-btn span { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+            .tpl-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+            .tpl-search, .tpl-office, .tpl-submit { min-width:0; min-height:46px; padding:0 12px; border-radius:12px; }
+            .tpl-search, .tpl-submit { grid-column:1 / -1; }
+            .tpl-office select { width:100%; font-size:14px; }
+            .tpl-row { padding:16px; gap:12px; }
+            .tpl-row > div:first-child { align-items:flex-start !important; min-width:0 !important; flex-basis:100% !important; }
+            .tpl-row-icon { width:42px; height:42px; }
+            .tpl-file-name { overflow-wrap:anywhere; word-break:break-word; }
+            .tpl-actions { width:100%; flex-wrap:nowrap; justify-content:flex-start; }
+            .tpl-actions .tpl-preview-btn, .tpl-actions .tpl-download-btn { flex:1; min-width:0; min-height:44px; }
         }
         @media (prefers-reduced-motion:reduce) {
             .tpl-row-icon { transition:none; }
@@ -58,9 +65,6 @@
     </style>
 
     <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px; flex-wrap:wrap">
-        <span style="background:#f1f5f9; color:#334155; font-weight:700; padding:8px 16px; border-radius:999px; font-size:0.9rem">
-            {{ $templates->count() }} of {{ $allCount }} {{ \Illuminate\Support\Str::plural('form', $allCount) }}
-        </span>
         <span style="color:#52665d; font-size:0.9rem">
             Fill these out and attach them to your proposal.
         </span>
@@ -94,6 +98,7 @@
         </label>
         <button class="tpl-submit" type="submit">Search</button>
     </form>
+    <div style="color:#334155; font-weight:700; font-size:0.9rem; margin:0 0 12px">{{ $templates->count() }} of {{ $allCount }} {{ \Illuminate\Support\Str::plural('form', $allCount) }}</div>
 
     @if($templates->isEmpty())
         <div class="card tpl-empty">
@@ -118,7 +123,7 @@
                         </div>
                         <div style="min-width:0">
                             <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap">
-                                <span style="font-weight:700; color:#0f172a">{{ $t->original_name }}</span>
+                                <span class="tpl-file-name" style="font-weight:700; color:#0f172a">{{ $t->original_name }}</span>
                                 <span class="tpl-source-badge {{ $sourceClass }}">{{ $t->sourceLabel() }}</span>
                             </div>
                             <div style="font-size:0.88rem; color:#52665d; margin-top:4px">

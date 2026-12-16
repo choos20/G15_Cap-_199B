@@ -21,7 +21,9 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-© {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
+© {{ date('Y') }} ProjectLink. All rights reserved.<br>
+Holy Name University<br><br>
+This is an automated message from ProjectLink. Please do not reply to this email.
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

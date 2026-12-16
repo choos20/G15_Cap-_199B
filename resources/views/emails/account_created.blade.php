@@ -4,7 +4,7 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:560px; margin:0 auto;">
                 <tr>
                     <td style="padding:0 0 18px; color:#0b6a4a; font-size:20px; line-height:1.3; font-weight:700; letter-spacing:-0.3px;">
-                        {{ config('app.name') }}
+                        <div style="text-align:center;"><img src="{{ rtrim(config('app.url'), '/') }}/images/Logo_nobg.png" width="90" alt="ProjectLink logo" style="display:inline-block; width:90px; height:auto; border:0;"></div>
                     </td>
                 </tr>
                 <tr>
@@ -46,6 +46,7 @@
                                             </td>
                                         </tr>
                                     </table>
+                                    <p style="margin:24px 0 0; color:#334155; font-size:15px; line-height:1.6;">Best regards,<br><strong>The ProjectLink Team</strong><br>Holy Name University</p>
                                 </td>
                             </tr>
                         </table>
@@ -53,7 +54,8 @@
                 </tr>
                 <tr>
                     <td style="padding:18px 8px 0; color:#5b7067; font-size:12px; line-height:1.6; text-align:center;">
-                        &copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.
+                        &copy; {{ date('Y') }} ProjectLink. All rights reserved.<br>Holy Name University<br><br>
+                        This is an automated message from ProjectLink. Please do not reply to this email.
                     </td>
                 </tr>
             </table>

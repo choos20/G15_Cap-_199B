@@ -68,6 +68,14 @@
         .od-empty { padding:24px; text-align:center; color:#52665d; }
         .od-thin { color:#52665d; font-style:italic; }
         @media (max-width: 640px) {
+            .od-toolbar { gap:10px; margin-bottom:12px; }
+            .od-toolbar-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; flex-basis:100%; min-width:0; }
+            .od-search { grid-column:1 / -1; max-width:none; min-height:46px; border-radius:12px; }
+            .od-classification, .od-sort { min-width:0; min-height:46px; border-radius:12px; }
+            .od-classification select, .od-sort select { width:100%; min-width:0; font-size:14px; }
+            .od-toolbar > span { margin-left:0 !important; padding:0 !important; background:transparent !important; }
+            .od-chips { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scroll-behavior:smooth; padding:2px 0 8px; margin-bottom:10px; }
+            .od-chip { flex:0 0 auto; min-height:44px; white-space:nowrap; }
             .od-grid { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; }
             .od-skeleton-grid { grid-template-columns:minmax(0,1fr); }
             .od-card { min-height:0; }
@@ -83,7 +91,7 @@
         <form method="GET" action="{{ route('organizations.index') }}" class="od-toolbar-form">
             <label class="od-search">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#5b7067" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#5b7067" stroke-width="2" stroke-linecap="round"/></svg>
-                <input type="search" name="q" value="{{ $term }}" placeholder="Search organization, acronym or college..." aria-label="Search organizations">
+                <input type="search" name="q" value="{{ $term }}" placeholder="Search organizations..." aria-label="Search organizations">
             </label>
             @if($advocacy)<input type="hidden" name="advocacy" value="{{ $advocacy }}">@endif
             <label class="od-classification">
@@ -113,7 +121,7 @@
     </div>
 
     @if($advocacyOptions->isNotEmpty())
-        <div class="od-chips">
+        <div class="od-chips" aria-label="Organization categories">
             <a href="{{ route('organizations.index', array_filter(['q' => $term, 'classification' => $classification, 'sort' => $sort])) }}"
                class="od-chip {{ $advocacy ? '' : 'is-on' }}">All</a>
             @foreach($advocacyOptions as $key => $label)
@@ -123,6 +131,15 @@
         </div>
     @endif
 
+    <script>
+        (function () {
+            var bar = document.querySelector('.od-chips');
+            var selected = bar && bar.querySelector('.is-on');
+            if (bar && selected && window.matchMedia('(max-width: 640px)').matches) {
+                bar.scrollLeft = Math.max(0, selected.offsetLeft - bar.offsetLeft - (bar.clientWidth - selected.offsetWidth) / 2);
+            }
+        }());
+    </script>
     @if($organizations->isEmpty())
         <div class="card od-empty">
             <div style="font-size:2rem; margin-bottom:10px">🏛️</div>

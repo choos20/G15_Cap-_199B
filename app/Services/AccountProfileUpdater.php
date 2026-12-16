@@ -522,9 +522,7 @@ class AccountProfileUpdater
         if ($emailChanged) {
             $notificationStartedAt = hrtime(true);
             try {
-                Mail::raw(
-                    "The sign-in email for your {$user->role} account was changed to {$user->email}. "
-                        .'If you did not expect this change, please contact the CELP office.',
+                Mail::html(app(\Illuminate\Mail\Markdown::class)->render('emails.account_email_changed', ['role' => $user->role, 'email' => $user->email])->toHtml(),
                     fn ($message) => $message->to($previousEmail)->subject('Your account email was changed')
                 );
             } catch (Throwable $e) {

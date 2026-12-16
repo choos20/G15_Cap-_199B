@@ -2,11 +2,7 @@
 <tr>
 <td class="header">
 <a href="{{ $url }}" style="display: inline-block;">
-@if (trim($slot) === 'Laravel')
-<img src="https://laravel.com/img/notification-logo-v2.1.png" class="logo" alt="Laravel Logo">
-@else
-{!! $slot !!}
-@endif
+<img src="{{ rtrim(config('app.url'), '/') }}/images/Logo_nobg.png" width="90" alt="ProjectLink logo" style="display:block; width:90px; max-width:100%; height:auto; border:0;">
 </a>
 </td>
 </tr>
