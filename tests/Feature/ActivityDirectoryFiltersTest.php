@@ -113,6 +113,51 @@ class ActivityDirectoryFiltersTest extends TestCase
             ->assertDontSee('Recruiting activity');
     }
 
+    public function test_activity_directory_uses_the_linked_project_initiator_for_organization_display_and_filter(): void
+    {
+        $viewer = User::factory()->create(['role' => 'celp_head']);
+        $projectOwner = User::factory()->create([
+            'role' => 'student_org',
+            'organization_name' => 'United Balilinhon Students Association',
+        ]);
+        $announcementCreator = User::factory()->create([
+            'role' => 'student_org',
+            'organization_name' => 'Philippine Institute of Civil Engineers',
+        ]);
+        $projectId = DB::table('projects')->insertGetId([
+            'title' => 'Bayanihan: Hope in Every Pack',
+            'created_by' => $projectOwner->id,
+            'status' => 'csa_cleared',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('announcements')->insert([
+            'project_id' => $projectId,
+            'created_by' => $announcementCreator->id,
+            'title' => 'Bayanihan: Hope in Every Pack',
+            'status' => 'published',
+            'slots_needed' => 11,
+            'event_date' => now()->addDay(),
+            'published_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('activities.index'))
+            ->assertOk()
+            ->assertSee('United Balilinhon Students Association')
+            ->assertDontSee('Philippine Institute of Civil Engineers');
+
+        $this->get(route('activities.index', ['org' => $projectOwner->id]))
+            ->assertOk()
+            ->assertSee('Bayanihan: Hope in Every Pack');
+
+        $this->get(route('activities.index', ['org' => $announcementCreator->id]))
+            ->assertOk()
+            ->assertDontSee('Bayanihan: Hope in Every Pack');
+    }
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();

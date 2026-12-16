@@ -101,6 +101,7 @@
                     $remaining = $activity->remainingSlots();
                     $deadlinePassed = $activity->application_deadline && $activity->application_deadline->isPast();
                     $isPast = $activity->event_date && $activity->event_date->isPast();
+                    $organizer = $activity->project?->creator ?? $activity->creator;
                 @endphp
                 <div class="ad-card">
                     <div class="ad-tags">
@@ -122,10 +123,10 @@
                     {{-- The organizer's logo makes the initiator recognisable at a
                          glance, and links through to their About Us profile. --}}
                     <div class="ad-org">
-                        @if($activity->creator)
-                            <a href="{{ route('organizations.show', $activity->creator) }}" class="ad-org-link">
-                                <x-organization-avatar :organization="$activity->creator" :size="26" />
-                                {{ $activity->creator->organization_name ?? $activity->creator->name }}
+                        @if($organizer)
+                            <a href="{{ route('organizations.show', $organizer) }}" class="ad-org-link">
+                                <x-organization-avatar :organization="$organizer" :size="26" />
+                                {{ $organizer->organization_name ?? $organizer->name }}
                             </a>
                         @else
                             Unknown organization

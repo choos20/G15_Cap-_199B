@@ -39,6 +39,7 @@
         $isRecruiting = $announcement->slots_needed !== null;
         $isPast = $announcement->event_date && $announcement->event_date->isPast();
         $deadlinePassed = $announcement->application_deadline && $announcement->application_deadline->isPast();
+        $organizer = $announcement->project?->creator ?? $announcement->creator;
     @endphp
 
     <div class="card" style="padding:28px">
@@ -69,11 +70,11 @@
         {{-- Links through to the organizer's About Us profile, so "who is running
              this?" is one click away from any activity. --}}
         <div style="margin-top:8px">
-            @if($announcement->creator)
-                <a href="{{ route('organizations.show', $announcement->creator) }}"
+            @if($organizer)
+                <a href="{{ route('organizations.show', $organizer) }}"
                    style="display:inline-flex; align-items:center; gap:9px; color:#0b6a4a; font-weight:600; text-decoration:none">
-                    <x-organization-avatar :organization="$announcement->creator" :size="30" />
-                    {{ $announcement->creator->organization_name ?? $announcement->creator->name }}
+                    <x-organization-avatar :organization="$organizer" :size="30" />
+                    {{ $organizer->organization_name ?? $organizer->name }}
                     <span style="font-weight:400; color:#5b7067; font-size:0.86rem">· view profile</span>
                 </a>
             @else

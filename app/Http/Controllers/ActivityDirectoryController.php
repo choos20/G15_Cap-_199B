@@ -41,15 +41,15 @@ class ActivityDirectoryController extends Controller
     private function baseQuery()
     {
         return Announcement::query()
-            ->whereNull('archived_at')
-            ->where('status', 'published')
-            ->whereNotNull('project_id')
-            ->whereNotNull('slots_needed')
+            ->whereNull('announcements.archived_at')
+            ->where('announcements.status', 'published')
+            ->whereNotNull('announcements.project_id')
+            ->whereNotNull('announcements.slots_needed')
             ->where(function ($query) {
                 // Older activity rows may not have a category yet; a row with
                 // volunteer slots is retained as a recruitment activity.
-                $query->where('category', 'Volunteer recruitment')
-                    ->orWhereNull('category');
+                $query->where('announcements.category', 'Volunteer recruitment')
+                    ->orWhereNull('announcements.category');
             })
             ->whereHas('project', fn ($q) => $q->clearedForActivity());
     }
@@ -86,7 +86,7 @@ class ActivityDirectoryController extends Controller
                 $inner->whereRaw('LOWER(title) LIKE ?', [$needle])
                     ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$needle])
                     ->orWhereRaw('LOWER(COALESCE(event_location, \'\')) LIKE ?', [$needle])
-                    ->orWhereHas('creator', fn ($c) => $c
+                    ->orWhereHas('project.creator', fn ($c) => $c
                         ->whereRaw('LOWER(COALESCE(organization_name, \'\')) LIKE ?', [$needle])
                         ->orWhereRaw('LOWER(name) LIKE ?', [$needle]));
             });
@@ -97,10 +97,10 @@ class ActivityDirectoryController extends Controller
             .'AND volunteer_applications.status = ?)';
 
         $activities = $this->baseQuery()
-            ->with('creator', 'project')
+            ->with(['project.creator'])
             ->withCount(['applications as approved_volunteers' => fn ($q) => $q->where('status', 'approved')])
             ->where($search)
-            ->when($orgId, fn ($q) => $q->where('created_by', $orgId))
+            ->when($orgId, fn ($q) => $q->whereHas('project', fn ($project) => $project->where('created_by', $orgId)))
             ->when($from, fn ($q) => $q->whereDate('event_date', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('event_date', '<=', $to))
             ->when($status === 'completed', fn ($q) => $q->where('event_date', '<', now()))
@@ -125,7 +125,9 @@ class ActivityDirectoryController extends Controller
         // Only organizations that actually have something in the directory, so
         // the picker can never lead to an empty result.
         $organizations = User::query()
-            ->whereIn('id', $this->baseQuery()->select('created_by'))
+            ->whereIn('id', $this->baseQuery()
+                ->join('projects', 'projects.id', '=', 'announcements.project_id')
+                ->select('projects.created_by'))
             ->orderByRaw('COALESCE(organization_name, name)')
             ->get(['id', 'name', 'organization_name']);
 
@@ -151,7 +153,7 @@ class ActivityDirectoryController extends Controller
         // Unpublished activities stay private; archived activities are owner-only.
         $this->authorizeActivityView($request, $announcement);
 
-        $announcement->load(['creator', 'project', 'attachments' => fn ($query) => $query->visible()]);
+        $announcement->load(['creator', 'project.creator', 'attachments' => fn ($query) => $query->visible()]);
 
         return view('activities.show', [
             'announcement' => $announcement,
