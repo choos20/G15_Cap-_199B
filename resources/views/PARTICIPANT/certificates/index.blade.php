@@ -34,6 +34,10 @@
         .my-certificates__preview-panel{min-width:0;padding:18px;border:1px solid #dbe7e3;border-radius:16px;background:#edf3f0;box-shadow:0 10px 28px rgba(15,55,43,.08)}
         .my-certificates__preview-frame{overflow:hidden;border:1px solid #d5e2dc;border-radius:10px;background:#fff;box-shadow:0 10px 24px rgba(15,55,43,.1)}
         .my-certificates__preview{display:block;width:100%;height:78vh;min-height:600px;border:0;background:#fff}
+        .my-certificates__native-preview{display:grid;justify-items:center;align-content:center;gap:12px;min-height:360px;padding:28px;background:#f8fbf9;color:#52665d;text-align:center}
+        .my-certificates__native-preview[hidden]{display:none}
+        .my-certificates__native-preview strong{color:#123d33;font-size:1rem}
+        .my-certificates__native-preview p{max-width:320px;margin:0;font-size:.84rem;line-height:1.5}
         .my-certificates__details-column{position:sticky;top:20px;display:grid;gap:16px;min-width:0}
         .my-certificates__details-card{min-width:0;padding:22px;border:1px solid #dbe7e3;border-radius:16px;background:#fff;box-shadow:0 8px 22px rgba(15,55,43,.06)}
         .my-certificates__detail[hidden]{display:none}
@@ -126,9 +130,15 @@
                         <iframe
                             class="my-certificates__preview"
                             data-certificate-preview
-                            src="{{ route('participant.certificates.preview', $latestCertificate) }}{{ $pdfOptions }}"
+                            data-preview-url="{{ route('participant.certificates.preview', $latestCertificate) }}"
+                            src="about:blank"
                             title="Preview of certificate for {{ $latestCertificate->activity_title }}"
                         ></iframe>
+                        <div class="my-certificates__native-preview" data-native-preview hidden>
+                            <strong>Certificate preview</strong>
+                            <p>Open the PDF in the ProjectLink certificate viewer. It will not be saved to Downloads.</p>
+                            <button class="my-certificates__button" type="button" data-native-preview-button>Open preview</button>
+                        </div>
                     </div>
                 </section>
 
@@ -159,7 +169,7 @@
                             </div>
 
                             <div class="my-certificates__actions">
-                                <a class="my-certificates__button" href="{{ route('participant.certificates.preview', $certificate) }}{{ $pdfOptions }}" target="_blank" rel="noopener">View full screen</a>
+                                <a class="my-certificates__button" data-mobile-preview-link data-preview-url="{{ route('participant.certificates.preview', $certificate) }}" data-activity="{{ $certificate->activity_title }}" href="{{ route('participant.certificates.preview', $certificate) }}{{ $pdfOptions }}" target="_blank" rel="noopener">View full screen</a>
                                 <a class="my-certificates__button is-outline" href="{{ route('participant.certificates.download', $certificate) }}">Download PDF</a>
                             </div>
 
@@ -196,37 +206,77 @@
         @endif
     </div>
 
-    @if($certificates->count() > 1)
-        <script>
-            (() => {
-                const page = document.querySelector('[data-certificates-page]');
-                const preview = page?.querySelector('[data-certificate-preview]');
-                const selectors = [...(page?.querySelectorAll('[data-certificate-select]') || [])];
-                const details = [...(page?.querySelectorAll('[data-certificate-detail]') || [])];
-                const pdfOptions = '#toolbar=0&navpanes=0&view=FitH';
+    <script>
+        (() => {
+            const page = document.querySelector('[data-certificates-page]');
+            const preview = page?.querySelector('[data-certificate-preview]');
+            const nativePreview = page?.querySelector('[data-native-preview]');
+            const nativePreviewButton = page?.querySelector('[data-native-preview-button]');
+            const selectors = [...(page?.querySelectorAll('[data-certificate-select]') || [])];
+            const details = [...(page?.querySelectorAll('[data-certificate-detail]') || [])];
+            const mobilePreviewLinks = [...(page?.querySelectorAll('[data-mobile-preview-link]') || [])];
+            const pdfOptions = '#toolbar=0&navpanes=0&view=FitH';
+            const androidBridge = window.ProjectLinkAndroidApp;
+            const isAndroidApp = Boolean(androidBridge?.isAndroidApp?.());
 
-                if (!page || !preview || !selectors.length) return;
+            if (!page || !preview) return;
 
-                const selectCertificate = (id) => {
-                    const selected = selectors.find((button) => button.dataset.certificateSelect === id);
-                    if (!selected) return;
+            let activePreviewUrl = preview.dataset.previewUrl || '';
+            let activeActivity = preview.title.replace(/^Preview of certificate for /, '');
 
-                    preview.src = `${selected.dataset.previewUrl}${pdfOptions}`;
-                    preview.title = `Preview of certificate for ${selected.dataset.activity}`;
-                    selectors.forEach((button) => {
-                        const isSelected = button === selected;
-                        button.classList.toggle('is-selected', isSelected);
-                        button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-                    });
-                    details.forEach((detail) => {
-                        detail.hidden = detail.dataset.certificateDetail !== id;
-                    });
-                };
+            const updatePreview = (url, activity) => {
+                activePreviewUrl = url;
+                activeActivity = activity;
+                preview.title = `Preview of certificate for ${activity}`;
+                if (isAndroidApp) {
+                    preview.hidden = true;
+                    preview.removeAttribute('src');
+                    if (nativePreview) nativePreview.hidden = false;
+                    if (nativePreviewButton) {
+                        nativePreviewButton.dataset.previewUrl = url;
+                        nativePreviewButton.dataset.activity = activity;
+                    }
+                } else {
+                    preview.hidden = false;
+                    if (nativePreview) nativePreview.hidden = true;
+                    preview.src = `${url}${pdfOptions}`;
+                }
+            };
 
-                selectors.forEach((button) => {
-                    button.addEventListener('click', () => selectCertificate(button.dataset.certificateSelect));
+            const openNativePreview = (url, activity) => {
+                if (isAndroidApp && url && typeof androidBridge.openPdfPreview === 'function') {
+                    androidBridge.openPdfPreview(url, `${activity}.pdf`);
+                    return true;
+                }
+                return false;
+            };
+
+            nativePreviewButton?.addEventListener('click', () => openNativePreview(activePreviewUrl, activeActivity));
+            mobilePreviewLinks.forEach((link) => {
+                link.addEventListener('click', (event) => {
+                    if (openNativePreview(link.dataset.previewUrl, link.dataset.activity)) event.preventDefault();
                 });
-            })();
-        </script>
-    @endif
+            });
+
+            const selectCertificate = (id) => {
+                const selected = selectors.find((button) => button.dataset.certificateSelect === id);
+                if (!selected) return;
+
+                updatePreview(selected.dataset.previewUrl, selected.dataset.activity);
+                selectors.forEach((button) => {
+                    const isSelected = button === selected;
+                    button.classList.toggle('is-selected', isSelected);
+                    button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                });
+                details.forEach((detail) => {
+                    detail.hidden = detail.dataset.certificateDetail !== id;
+                });
+            };
+
+            selectors.forEach((button) => {
+                button.addEventListener('click', () => selectCertificate(button.dataset.certificateSelect));
+            });
+            updatePreview(activePreviewUrl, activeActivity);
+        })();
+    </script>
 @endsection

@@ -2,6 +2,7 @@ package com.projectlink.app;
 
 import android.Manifest;
 import android.app.DownloadManager;
+import android.content.Intent;
 import android.graphics.Color;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -19,6 +20,13 @@ import android.webkit.URLUtil;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
 import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.activity.EdgeToEdge;
@@ -218,10 +226,15 @@ public class MainActivity extends BridgeActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    public static final class AndroidAppBridge {
+    public final class AndroidAppBridge {
         @JavascriptInterface
         public boolean isAndroidApp() {
             return true;
+        }
+
+        @JavascriptInterface
+        public void openPdfPreview(String url, String fileName) {
+            MainActivity.this.openPdfPreview(url, fileName);
         }
     }
 
@@ -231,9 +244,93 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition,
                                         String mimeType, long contentLength) {
+                if (isCertificatePreviewUrl(url)) {
+                    openPdfPreview(url, URLUtil.guessFileName(url, contentDisposition, mimeType));
+                    return;
+                }
                 startDownload(url, userAgent, contentDisposition, mimeType);
             }
         });
+    }
+
+    private boolean isCertificatePreviewUrl(String url) {
+        if (url == null || url.isBlank()) {
+            return false;
+        }
+
+        String path = Uri.parse(url).getPath();
+        return path != null && path.contains("/participant/certificates/") && path.endsWith("/preview");
+    }
+
+    private void openPdfPreview(String url, String fileName) {
+        if (url == null || url.isBlank()) {
+            return;
+        }
+
+        WebView webView = getBridge().getWebView();
+        Uri target = Uri.parse(url);
+        Uri current = Uri.parse(webView.getUrl() == null ? "" : webView.getUrl());
+        if (!"https".equalsIgnoreCase(target.getScheme())
+                || target.getHost() == null
+                || current.getHost() == null
+                || !target.getHost().equalsIgnoreCase(current.getHost())) {
+            Toast.makeText(this, "Certificate preview is unavailable for this link.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String cookie = CookieManager.getInstance().getCookie(url);
+        String userAgent = webView.getSettings().getUserAgentString();
+        String safeFileName = (fileName == null || fileName.isBlank() ? "certificate.pdf" : fileName)
+                .replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!safeFileName.toLowerCase().endsWith(".pdf")) {
+            safeFileName += ".pdf";
+        }
+        final String previewFileName = safeFileName;
+
+        Toast.makeText(this, "Preparing certificate preview...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            File cachedPdf = new File(getCacheDir(), "preview-" + System.currentTimeMillis() + "-" + previewFileName);
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setInstanceFollowRedirects(true);
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(30000);
+                connection.setRequestProperty("Accept", "application/pdf");
+                if (cookie != null && !cookie.isBlank()) {
+                    connection.setRequestProperty("Cookie", cookie);
+                }
+                if (userAgent != null && !userAgent.isBlank()) {
+                    connection.setRequestProperty("User-Agent", userAgent);
+                }
+                int responseCode = connection.getResponseCode();
+                if (responseCode < 200 || responseCode >= 300) {
+                    throw new IOException("Certificate preview returned HTTP " + responseCode);
+                }
+
+                try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(cachedPdf)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, read);
+                    }
+                }
+
+                runOnUiThread(() -> {
+                    Intent intent = new Intent(MainActivity.this, PdfPreviewActivity.class);
+                    intent.putExtra(PdfPreviewActivity.EXTRA_FILE_PATH, cachedPdf.getAbsolutePath());
+                    intent.putExtra(PdfPreviewActivity.EXTRA_TITLE, previewFileName);
+                    startActivity(intent);
+                });
+            } catch (Exception error) {
+                cachedPdf.delete();
+                runOnUiThread(() -> Toast.makeText(this, "Unable to open certificate preview. Use Download PDF instead.", Toast.LENGTH_LONG).show());
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        }, "projectlink-pdf-preview").start();
     }
 
     private void startDownload(String url, String userAgent, String contentDisposition, String mimeType) {

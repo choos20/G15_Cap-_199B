@@ -487,15 +487,9 @@
                     </div>
                 </div>
 
-                <details class="topbar-overflow">
-                    <summary aria-label="More actions" title="More actions">
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
-                    </summary>
-                 <div class="topbar-overflow-menu">
                 <div class="announcement-wrapper" data-announcement-summary-url="{{ route('announcement_center.summary') }}">
                     <button type="button" id="announcement-trigger" class="header-icon-button" aria-label="Announcements{{ $navAnnouncementUnreadCount > 0 ? ', '.$navAnnouncementUnreadCount.' unread' : '' }}" title="Announcements" aria-controls="announcement-dropdown" aria-expanded="false">
                         <x-ui-icon name="megaphone" :size="20" />
-                        <span class="topbar-overflow-label" aria-hidden="true">Announcements</span>
                         @if($navAnnouncementUnreadCount > 0)
                             <span class="announcement-badge header-unread-badge" data-announcement-badge>{{ $navAnnouncementUnreadCount > 99 ? '99+' : $navAnnouncementUnreadCount }}</span>
                         @endif
@@ -563,9 +557,6 @@
                         @endif
                     </div>
                 </div>
-
-                    </div>
-                </details>
             </div>
         </div>
 

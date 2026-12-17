@@ -147,8 +147,22 @@
             .sec-stats { grid-template-columns:1fr; }
             .sec-settings-grid { grid-template-columns:1fr; }
             .sec-setting-summary { flex-direction:column; }
-            .content .sec-table { display:table; min-width:1080px; max-width:none; overflow:visible; white-space:normal; }
-            .sec-table th,.sec-table td { padding-left:12px; padding-right:12px; }
+            .content .sec-table { display:block; min-width:0; max-width:100%; table-layout:auto; overflow:visible; white-space:normal; }
+            .content .sec-table thead { display:none; }
+            .content .sec-table tbody,.content .sec-table tr { display:block; width:100%; }
+            .content .sec-table tbody tr { margin:0 0 12px; padding:8px 12px; border:1px solid #dfe9e3; border-radius:12px; background:#fff; }
+            .content .sec-table tbody tr:last-child { margin-bottom:0; }
+            .content .sec-table td,.content .sec-table td:first-child,.content .sec-table td:last-child { display:block; min-width:0; padding:10px 0; border:0; border-bottom:1px solid #eef3f0; font-size:.84rem; }
+            .content .sec-table td:last-child { border-bottom:0; }
+            .content .sec-table td[data-label]::before { content:attr(data-label); display:block; margin-bottom:5px; color:#60756c; font-size:.7rem; font-weight:800; letter-spacing:.04em; line-height:1.4; text-transform:uppercase; }
+            .content .sec-table .sec-when::before { display:none; }
+            .content .sec-table .sec-activity-cell { align-items:flex-start; }
+            .content .sec-table .sec-activity-copy { display:block; color:#111827; font-size:.86rem; line-height:1.45; }
+            .content .sec-table .sec-activity-copy > span:first-child:not(.sec-muted):not(.sec-mfa) { display:block; color:#111827; font-weight:600; }
+            .content .sec-table .sec-activity-copy small,.content .sec-table .sec-muted { display:block; color:#475569; }
+            .content .sec-table .sec-status-cell,.content .sec-table .sec-action-cell { text-align:left; }
+            .content .sec-table .sec-status-cell > *,.content .sec-table .sec-action-cell > * { margin-left:0; margin-right:0; }
+            .content .sec-table .sec-pill,.content .sec-table .sec-review-action,.content .sec-table .sec-review-state,.content .sec-table .sec-action-empty { width:auto; max-width:100%; }
             .sec-review-modal { padding:12px; }
             .sec-review-dialog { max-height:calc(100vh - 24px); padding:18px; }
             .sec-review-detail { flex-direction:column; gap:3px; }
@@ -353,7 +367,7 @@
             </div>
         @else
             <div class="sec-table-wrap">
-                <table class="sec-table">
+                <table class="sec-table keep-desktop-table">
                     <thead>
                         <tr>
                             <th class="sec-col-date">Date &amp; time</th>
@@ -388,8 +402,8 @@
                                 <td data-label="Device" class="sec-device">
                                     <div class="sec-activity-cell">
                                         <span class="sec-activity-icon" aria-hidden="true" data-device-icon="{{ $activity->deviceIcon() }}"><x-ui-icon :name="$activity->deviceIcon()" :size="17" /></span>
-                                        <span class="sec-activity-copy">
-                                            {{ $activity->deviceLabel() }}
+                                            <span class="sec-activity-copy">
+                                                <span>{{ $activity->deviceLabel() }}</span>
                                             @if($activity->mfa_used)<span class="sec-mfa">MFA verified</span>@endif
                                         </span>
                                     </div>
