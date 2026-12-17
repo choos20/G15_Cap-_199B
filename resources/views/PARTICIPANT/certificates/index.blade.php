@@ -2,21 +2,231 @@
 
 @section('title', 'My Certificates')
 @section('subtitle', 'Your official participation certificates')
+@section('topbar-class', 'my-certificates-topbar')
+@section('topbar-meta')
+    <a class="my-certificates__browse" href="{{ route('participant.activities') }}">Browse Activities</a>
+@endsection
 
 @section('content')
+    @php
+        $latestCertificate = $certificates->first();
+        $latestIssued = $latestCertificate?->issued_at?->timezone('Asia/Manila')->format('M j, Y') ?? '-';
+        $pendingCorrections = $certificates->where('status', 'correction_pending')->count();
+        $pdfOptions = '#toolbar=0&navpanes=0&view=FitH';
+    @endphp
+
     <style>
-        .my-certificates{display:grid;gap:18px}.my-certificates__intro{padding:22px;border:1px solid #dfe9e3;border-radius:16px;background:#fff}.my-certificates__intro h2{margin:0;color:#123d33;font-size:1.25rem}.my-certificates__intro p{margin:6px 0 0;color:#52665d}.my-certificates__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.my-certificate{overflow:hidden;border:1px solid #dfe9e3;border-radius:16px;background:#fff;box-shadow:0 7px 20px rgba(15,55,43,.05)}.my-certificate__preview{display:block;width:100%;height:auto;aspect-ratio:1.414 / 1;border:0;background:#f8fbf9}.my-certificate__body{padding:16px}.my-certificate__body h3{margin:0;color:#123d33;font-size:1rem}.my-certificate__meta{display:grid;gap:4px;margin-top:9px;color:#64756d;font-size:.78rem}.my-certificate__actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}.my-certificate__button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 12px;border:1px solid #087c5b;border-radius:9px;background:#087c5b;color:#fff;font:inherit;font-size:.76rem;font-weight:800;text-decoration:none}.my-certificate__button.is-light{background:#fff;color:#087c5b}.my-certificate__correction{width:100%;margin-top:10px;padding-top:10px;border-top:1px solid #edf2ef}.my-certificate__correction summary{color:#08734e;font-size:.77rem;font-weight:800;cursor:pointer}.my-certificate__correction label{display:block;margin-top:9px;color:#52665d;font-size:.75rem;font-weight:700}.my-certificate__correction input,.my-certificate__correction textarea,.my-certificate__correction select{width:100%;min-height:38px;margin-top:4px;padding:8px 10px;border:1px solid #d5e2dc;border-radius:8px;font:inherit;font-size:.8rem}.my-certificate__correction textarea{min-height:70px;resize:vertical}.my-certificate__empty{padding:24px;border:1px dashed #dbe7e1;border-radius:14px;background:#fff;color:#64756d;text-align:center}@media(max-width:760px){.my-certificates__grid{grid-template-columns:1fr}}
+        .my-certificates{display:grid;gap:18px}
+        .my-certificates-topbar h2{font-size:1.75rem;color:#123d33}
+        .my-certificates__browse{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-left:auto;padding:9px 16px;border:1px solid #b9ddca;border-radius:10px;background:#fff;color:#0f7a4f;font-size:.84rem;font-weight:800;text-decoration:none;white-space:nowrap;transition:background 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 160ms ease}
+        .my-certificates__browse:hover{background:#effaf4;border-color:#0f7a4f;box-shadow:0 8px 18px rgba(15,122,79,.12);transform:translateY(-1px)}
+        .my-certificates__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+        .my-certificates__stat{min-width:0;padding:18px 20px;border:1px solid #dbe7e3;border-radius:14px;background:#fff;box-shadow:0 6px 18px rgba(15,55,43,.04)}
+        .my-certificates__stat-value{display:block;color:#0f7a4f;font-size:1.55rem;font-weight:850;line-height:1.18;letter-spacing:-.02em}
+        .my-certificates__stat-label{display:block;margin-top:5px;color:#667871;font-size:.75rem;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+        .my-certificates__picker{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+        .my-certificates__picker-button{display:grid;flex:0 0 min(260px,78vw);gap:4px;min-height:68px;padding:12px 14px;border:1px solid #dbe7e3;border-radius:12px;background:#fff;color:#123d33;text-align:left;cursor:pointer;box-shadow:0 5px 14px rgba(15,55,43,.04);font:inherit;transition:border-color 160ms ease,box-shadow 160ms ease,transform 160ms ease}
+        .my-certificates__picker-button:hover{border-color:#71bf9b;box-shadow:0 8px 18px rgba(15,122,79,.1);transform:translateY(-1px)}
+        .my-certificates__picker-button.is-selected{border-color:#0f7a4f;background:#effaf4;box-shadow:0 0 0 2px rgba(15,122,79,.12)}
+        .my-certificates__picker-title{overflow:hidden;color:#123d33;font-size:.86rem;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+        .my-certificates__picker-date{color:#667871;font-size:.76rem}
+        .my-certificates__workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);align-items:start;gap:24px}
+        .my-certificates__preview-panel{min-width:0;padding:18px;border:1px solid #dbe7e3;border-radius:16px;background:#edf3f0;box-shadow:0 10px 28px rgba(15,55,43,.08)}
+        .my-certificates__preview-frame{overflow:hidden;border:1px solid #d5e2dc;border-radius:10px;background:#fff;box-shadow:0 10px 24px rgba(15,55,43,.1)}
+        .my-certificates__preview{display:block;width:100%;height:78vh;min-height:600px;border:0;background:#fff}
+        .my-certificates__details-column{position:sticky;top:20px;display:grid;gap:16px;min-width:0}
+        .my-certificates__details-card{min-width:0;padding:22px;border:1px solid #dbe7e3;border-radius:16px;background:#fff;box-shadow:0 8px 22px rgba(15,55,43,.06)}
+        .my-certificates__detail[hidden]{display:none}
+        .my-certificates__status{display:inline-flex;align-items:center;min-height:28px;padding:4px 10px;border-radius:999px;background:#dcf7e8;color:#08734e;font-size:.72rem;font-weight:850;letter-spacing:.02em}
+        .my-certificates__detail h2{margin:14px 0 4px;color:#123d33;font-size:1.5rem;line-height:1.2}
+        .my-certificates__organizer{margin:0;color:#667871;font-size:.86rem;line-height:1.5}
+        .my-certificates__meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:20px 0;padding:16px 0;border-top:1px solid #edf2ef;border-bottom:1px solid #edf2ef}
+        .my-certificates__meta-item{min-width:0}
+        .my-certificates__meta-label{display:block;margin-bottom:4px;color:#75857e;font-size:.68rem;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+        .my-certificates__meta-value{display:block;overflow-wrap:anywhere;color:#183b31;font-size:.84rem;font-weight:800;line-height:1.35}
+        .my-certificates__actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .my-certificates__button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;border:1px solid #0f7a4f;border-radius:9px;background:#0f7a4f;color:#fff;font:inherit;font-size:.78rem;font-weight:850;text-align:center;text-decoration:none;transition:background 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 160ms ease}
+        .my-certificates__button:hover{background:#0b6642;border-color:#0b6642;box-shadow:0 7px 16px rgba(15,122,79,.16);transform:translateY(-1px)}
+        .my-certificates__button.is-outline{background:#fff;color:#0f7a4f}
+        .my-certificates__button.is-outline:hover{background:#effaf4}
+        .my-certificates__correction{margin-top:18px;padding-top:16px;border-top:1px solid #edf2ef}
+        .my-certificates__correction summary{display:flex;align-items:center;min-height:44px;color:#08734e;font-size:.84rem;font-weight:850;cursor:pointer;list-style:none}
+        .my-certificates__correction summary::-webkit-details-marker{display:none}
+        .my-certificates__correction summary::before{content:'▾';margin-right:7px;font-size:1rem;transition:transform 160ms ease}
+        .my-certificates__correction:not([open]) summary::before{transform:rotate(-90deg)}
+        .my-certificates__correction form{display:grid;gap:11px;padding-top:8px}
+        .my-certificates__field{display:grid;gap:5px;color:#52665d;font-size:.75rem;font-weight:750}
+        .my-certificates__field input,.my-certificates__field select,.my-certificates__field textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid #d5e2dc;border-radius:9px;background:#fff;color:#183b31;font:inherit;font-size:.82rem}
+        .my-certificates__field textarea{min-height:100px;resize:vertical}
+        .my-certificates__pending{margin-top:18px;padding-top:16px;border-top:1px solid #edf2ef;color:#9a3412;font-size:.8rem;font-weight:750;line-height:1.5}
+        .my-certificates__empty{display:grid;justify-items:center;gap:12px;padding:48px 24px;border:1px dashed #b9d8ca;border-radius:16px;background:#fff;color:#52665d;text-align:center}
+        .my-certificates__empty h2{margin:0;color:#123d33;font-size:1.35rem}
+        .my-certificates__empty p{max-width:520px;margin:0;color:#667871}
+        @media(max-width:999px){
+            .my-certificates__stats{grid-template-columns:1fr}
+            .my-certificates__workspace{grid-template-columns:1fr}
+            .my-certificates__details-column{position:static}
+            .my-certificates__preview{height:60vh;min-height:420px}
+        }
+        @media(max-width:640px){
+            .my-certificates-topbar h2{font-size:1.35rem}
+            .my-certificates__browse{padding-inline:12px;font-size:.76rem}
+            .my-certificates__preview-panel{padding:10px}
+            .my-certificates__preview{min-height:360px}
+            .my-certificates__details-card{padding:18px}
+            .my-certificates__actions{grid-template-columns:1fr}
+            .my-certificates__meta{gap:12px}
+        }
     </style>
-    <div class="my-certificates">
-        <section class="my-certificates__intro"><h2>My Certificates</h2><p>View, download, and request corrections to certificates issued for your completed activities.</p></section>
+
+    <div class="my-certificates" data-certificates-page>
         @if($certificates->isEmpty())
-            <div class="my-certificate__empty">No certificates have been issued yet. Certificates will appear here after an organizer verifies your participation.</div>
+            <section class="my-certificates__empty" aria-labelledby="certificates-empty-title">
+                <h2 id="certificates-empty-title">No certificates yet</h2>
+                <p>Complete an activity and your official participation certificate will appear here once it has been issued.</p>
+                <a class="my-certificates__button" href="{{ route('participant.activities') }}">Browse Activities</a>
+            </section>
         @else
-            <div class="my-certificates__grid">
-                @foreach($certificates as $certificate)
-                    <article class="my-certificate"><iframe class="my-certificate__preview" src="{{ route('participant.certificates.preview', $certificate) }}" title="Preview of certificate for {{ $certificate->activity_title }}"></iframe><div class="my-certificate__body"><h3>{{ $certificate->activity_title }}</h3><div class="my-certificate__meta"><span>{{ $certificate->organizer_name }}</span><span>Issued {{ $certificate->issued_at?->timezone('Asia/Manila')->format('M j, Y') }} · {{ $certificate->certificate_number }} · v{{ $certificate->current_version }}</span></div><div class="my-certificate__actions"><a class="my-certificate__button" href="{{ route('participant.certificates.preview', $certificate) }}" target="_blank" rel="noopener">View</a><a class="my-certificate__button is-light" href="{{ route('participant.certificates.download', $certificate) }}">Download</a></div>@if($certificate->status !== 'correction_pending')<details class="my-certificate__correction"><summary>Request correction</summary><form method="POST" action="{{ route('participant.certificates.correction.store', $certificate) }}">@csrf<label>Correct name<input name="requested_name" value="{{ $certificate->participant_name }}" required maxlength="255"></label><label>Reason<select name="reason"><option value="name_spelling">Name spelling</option><option value="other">Other</option></select></label><label>Note<textarea name="note" maxlength="1000" placeholder="Tell the organizer what should be corrected."></textarea></label><button class="my-certificate__button" type="submit" style="margin-top:10px">Send request</button></form></details>@else<span style="display:block;margin-top:12px;color:#9a3412;font-size:.78rem;font-weight:750">Correction request pending review.</span>@endif</div></article>
-                @endforeach
+            <section class="my-certificates__stats" aria-label="Certificate summary">
+                <article class="my-certificates__stat">
+                    <span class="my-certificates__stat-value">{{ $certificates->count() }}</span>
+                    <span class="my-certificates__stat-label">Certificates earned</span>
+                </article>
+                <article class="my-certificates__stat">
+                    <span class="my-certificates__stat-value">{{ $latestIssued }}</span>
+                    <span class="my-certificates__stat-label">Latest issued</span>
+                </article>
+                <article class="my-certificates__stat">
+                    <span class="my-certificates__stat-value">{{ $pendingCorrections }}</span>
+                    <span class="my-certificates__stat-label">Pending corrections</span>
+                </article>
+            </section>
+
+            @if($certificates->count() > 1)
+                <div class="my-certificates__picker" aria-label="Choose a certificate">
+                    @foreach($certificates as $certificate)
+                        <button
+                            class="my-certificates__picker-button{{ $loop->first ? ' is-selected' : '' }}"
+                            type="button"
+                            data-certificate-select="{{ $certificate->id }}"
+                            data-preview-url="{{ route('participant.certificates.preview', $certificate) }}"
+                            data-activity="{{ $certificate->activity_title }}"
+                            aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
+                        >
+                            <span class="my-certificates__picker-title">{{ $certificate->activity_title }}</span>
+                            <span class="my-certificates__picker-date">{{ $certificate->event_date?->format('M j, Y') ?? 'Activity date unavailable' }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="my-certificates__workspace">
+                <section class="my-certificates__preview-panel" aria-label="Certificate preview">
+                    <div class="my-certificates__preview-frame">
+                        <iframe
+                            class="my-certificates__preview"
+                            data-certificate-preview
+                            src="{{ route('participant.certificates.preview', $latestCertificate) }}{{ $pdfOptions }}"
+                            title="Preview of certificate for {{ $latestCertificate->activity_title }}"
+                        ></iframe>
+                    </div>
+                </section>
+
+                <aside class="my-certificates__details-column" aria-label="Certificate details">
+                    @foreach($certificates as $certificate)
+                        <section class="my-certificates__details-card my-certificates__detail" data-certificate-detail="{{ $certificate->id }}" @unless($loop->first) hidden @endunless>
+                            <span class="my-certificates__status">{{ $certificate->status === 'correction_pending' ? 'Correction pending' : 'Issued' }}</span>
+                            <h2>{{ $certificate->activity_title }}</h2>
+                            <p class="my-certificates__organizer">{{ $certificate->organizer_name ?: 'ProjectLink organizer' }}</p>
+
+                            <div class="my-certificates__meta">
+                                <div class="my-certificates__meta-item">
+                                    <span class="my-certificates__meta-label">Certificate No.</span>
+                                    <strong class="my-certificates__meta-value">{{ $certificate->certificate_number }}</strong>
+                                </div>
+                                <div class="my-certificates__meta-item">
+                                    <span class="my-certificates__meta-label">Issued date</span>
+                                    <strong class="my-certificates__meta-value">{{ $certificate->issued_at?->timezone('Asia/Manila')->format('M j, Y') ?? '—' }}</strong>
+                                </div>
+                                <div class="my-certificates__meta-item">
+                                    <span class="my-certificates__meta-label">Activity date</span>
+                                    <strong class="my-certificates__meta-value">{{ $certificate->event_date?->format('M j, Y') ?? '—' }}</strong>
+                                </div>
+                                <div class="my-certificates__meta-item">
+                                    <span class="my-certificates__meta-label">Version</span>
+                                    <strong class="my-certificates__meta-value">v{{ $certificate->current_version }}</strong>
+                                </div>
+                            </div>
+
+                            <div class="my-certificates__actions">
+                                <a class="my-certificates__button" href="{{ route('participant.certificates.preview', $certificate) }}{{ $pdfOptions }}" target="_blank" rel="noopener">View full screen</a>
+                                <a class="my-certificates__button is-outline" href="{{ route('participant.certificates.download', $certificate) }}">Download PDF</a>
+                            </div>
+
+                            @if($certificate->status !== 'correction_pending')
+                                <details class="my-certificates__correction">
+                                    <summary>Request correction</summary>
+                                    <form method="POST" action="{{ route('participant.certificates.correction.store', $certificate) }}">
+                                        @csrf
+                                        <label class="my-certificates__field" for="requested-name-{{ $certificate->id }}">
+                                            Correct name
+                                            <input id="requested-name-{{ $certificate->id }}" name="requested_name" value="{{ $certificate->participant_name }}" required maxlength="255">
+                                        </label>
+                                        <label class="my-certificates__field" for="correction-reason-{{ $certificate->id }}">
+                                            Reason
+                                            <select id="correction-reason-{{ $certificate->id }}" name="reason">
+                                                <option value="name_spelling">Name spelling</option>
+                                                <option value="other">Other</option>
+                                            </select>
+                                        </label>
+                                        <label class="my-certificates__field" for="correction-note-{{ $certificate->id }}">
+                                            What needs to be fixed?
+                                            <textarea id="correction-note-{{ $certificate->id }}" name="note" maxlength="1000" placeholder="Tell the organizer what should be corrected."></textarea>
+                                        </label>
+                                        <button class="my-certificates__button" type="submit">Submit request</button>
+                                    </form>
+                                </details>
+                            @else
+                                <p class="my-certificates__pending">Correction request pending review.</p>
+                            @endif
+                        </section>
+                    @endforeach
+                </aside>
             </div>
         @endif
     </div>
+
+    @if($certificates->count() > 1)
+        <script>
+            (() => {
+                const page = document.querySelector('[data-certificates-page]');
+                const preview = page?.querySelector('[data-certificate-preview]');
+                const selectors = [...(page?.querySelectorAll('[data-certificate-select]') || [])];
+                const details = [...(page?.querySelectorAll('[data-certificate-detail]') || [])];
+                const pdfOptions = '#toolbar=0&navpanes=0&view=FitH';
+
+                if (!page || !preview || !selectors.length) return;
+
+                const selectCertificate = (id) => {
+                    const selected = selectors.find((button) => button.dataset.certificateSelect === id);
+                    if (!selected) return;
+
+                    preview.src = `${selected.dataset.previewUrl}${pdfOptions}`;
+                    preview.title = `Preview of certificate for ${selected.dataset.activity}`;
+                    selectors.forEach((button) => {
+                        const isSelected = button === selected;
+                        button.classList.toggle('is-selected', isSelected);
+                        button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                    });
+                    details.forEach((detail) => {
+                        detail.hidden = detail.dataset.certificateDetail !== id;
+                    });
+                };
+
+                selectors.forEach((button) => {
+                    button.addEventListener('click', () => selectCertificate(button.dataset.certificateSelect));
+                });
+            })();
+        </script>
+    @endif
 @endsection
