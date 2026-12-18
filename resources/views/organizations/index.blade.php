@@ -22,8 +22,8 @@
         .od-chip:hover { border-color:#cbd5e1; background:#f8fafc; }
         .od-chip.is-on { background:#0b6a4a; border-color:#0b6a4a; color:#fff; }
 
-        .od-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); align-items:start; gap:16px; }
-        .od-card { position:relative; display:flex; min-width:0; height:auto; flex-direction:column; background:#fff; border-radius:16px; padding:24px;
+        .od-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); align-items:stretch; gap:16px; }
+        .od-card { position:relative; display:flex; min-width:0; height:100%; flex-direction:column; background:#fff; border-radius:16px; padding:24px;
                    box-shadow:0 6px 18px rgba(11,42,42,0.06); text-decoration:none; color:inherit;
                    animation:od-card-enter 420ms cubic-bezier(.2,.75,.25,1) both; animation-delay:var(--od-card-delay,0ms);
                    transition:box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease; }
@@ -38,8 +38,12 @@
         .od-sub { color:#52665d; font-size:0.84rem; line-height:1.45; margin-top:3px; overflow-wrap:anywhere; }
         .od-desc { color:#475569; font-size:0.89rem; line-height:1.6; text-align:justify; margin-top:14px;
                    overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
-        .od-tags { display:flex; align-content:flex-start; flex-wrap:wrap; gap:7px; margin-top:14px; }
-        .od-tag { background:#ecfdf5; color:#047857; font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:999px; }
+        .od-tags { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:24px; align-content:start;
+                   gap:6px; min-height:54px; margin-top:14px; overflow:hidden; }
+        .od-tag { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:#ecfdf5; color:#047857;
+                  font-size:0.74rem; font-weight:700; padding:4px 10px; border-radius:999px; }
+        .od-tag-more { background:#f1f5f9; color:#475569; }
+        .od-tag-accessible { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
         .od-foot { display:flex; align-items:center; gap:14px; margin-top:auto; padding-top:14px;
                    border-top:1px solid #f1f5f9; color:#5b7067; font-size:0.8rem; font-weight:600; }
         .od-card-cta { display:flex; align-items:center; justify-content:flex-end; gap:4px; min-height:18px; margin-top:10px;
@@ -76,7 +80,7 @@
             .od-toolbar > span { margin-left:0 !important; padding:0 !important; background:transparent !important; }
             .od-chips { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scroll-behavior:smooth; padding:2px 0 8px; margin-bottom:10px; }
             .od-chip { flex:0 0 auto; min-height:44px; white-space:nowrap; }
-            .od-grid { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; }
+            .od-grid { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto; align-items:stretch; }
             .od-skeleton-grid { grid-template-columns:minmax(0,1fr); }
             .od-card { min-height:0; }
         }
@@ -172,7 +176,12 @@
         </div>
         <div class="od-grid">
             @foreach($organizations as $o)
-                @php $activityCount = $activityCounts[$o->id] ?? 0; @endphp
+                @php
+                    $activityCount = $activityCounts[$o->id] ?? 0;
+                    $advocacyLabels = $o->advocacyLabels();
+                    $visibleAdvocacyLabels = array_slice($advocacyLabels, 0, 3);
+                    $hiddenAdvocacyCount = max(0, count($advocacyLabels) - count($visibleAdvocacyLabels));
+                @endphp
                 <a href="{{ route('organizations.show', $o) }}" class="od-card" style="--od-card-delay:{{ min($loop->index, 8) * 55 }}ms"
                    aria-label="View {{ $o->organization_name ?? $o->name }} organization profile">
                     <div class="od-head">
@@ -193,13 +202,15 @@
                         @endif
                     </div>
 
-                    @if($o->advocacyLabels())
-                        <div class="od-tags">
-                            @foreach($o->advocacyLabels() as $label)
-                                <span class="od-tag">{{ $label }}</span>
-                            @endforeach
-                        </div>
-                    @endif
+                    <div class="od-tags" aria-label="Organization categories: {{ implode(', ', $advocacyLabels) }}">
+                        @foreach($visibleAdvocacyLabels as $label)
+                            <span class="od-tag" title="{{ $label }}">{{ $label }}</span>
+                        @endforeach
+                        @if($hiddenAdvocacyCount > 0)
+                            <span class="od-tag od-tag-more" title="{{ implode(', ', array_slice($advocacyLabels, 3)) }}">+{{ $hiddenAdvocacyCount }} more</span>
+                            <span class="od-tag-accessible">{{ implode(', ', array_slice($advocacyLabels, 3)) }}</span>
+                        @endif
+                    </div>
 
                     <div class="od-foot">
                         <span>{{ $activityCount }} {{ \Illuminate\Support\Str::plural('activity', $activityCount) }}</span>

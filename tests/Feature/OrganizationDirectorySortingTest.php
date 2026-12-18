@@ -34,6 +34,14 @@ class OrganizationDirectorySortingTest extends TestCase
             $table->string('org_classification')->nullable();
             $table->timestamps();
         });
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
         Schema::create('org_officers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id');
@@ -86,6 +94,37 @@ class OrganizationDirectorySortingTest extends TestCase
             $defaultView->getData()['organizations']->pluck('organization_name')->all()
         );
         $this->assertSame('name_asc', $defaultView->getData()['sort']);
+    }
+
+    public function test_directory_keeps_cards_aligned_and_summarizes_extra_advocacy_tags(): void
+    {
+        $organization = $this->organization('UBSA', '2026-03-01');
+        $organization->update([
+            'org_advocacies' => [
+                'education',
+                'technology_literacy',
+                'environment',
+                'health',
+                'livelihood',
+                'disaster_response',
+                'youth_development',
+            ],
+        ]);
+        $this->organization('Neighbor Organization', '2026-02-01');
+
+        $response = $this->actingAs($this->organization('Directory Viewer', '2026-01-01'))
+            ->get(route('organizations.index'))
+            ->assertOk()
+            ->assertSee('class="od-grid"', false)
+            ->assertSee('class="od-card"', false)
+            ->assertSee('align-items:stretch', false)
+            ->assertSee('height:100%', false)
+            ->assertSee('+4 more')
+            ->assertSee('Disaster response')
+            ->assertSee('Youth development')
+            ->assertSee('title="Health, Livelihood, Disaster response, Youth development"', false);
+
+        $this->assertStringContainsString('grid-auto-rows:24px', $response->getContent());
     }
 
     private function organization(string $name, string $createdAt): User
