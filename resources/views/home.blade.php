@@ -290,14 +290,11 @@
         }
 
         .prose-justify {
-            text-align: left;
-        }
-
-        @media (min-width: 640px) {
-            .prose-justify {
-                text-align: justify;
-                hyphens: auto;
-            }
+            text-align: justify;
+            text-justify: inter-word;
+            hyphens: none;
+            -webkit-hyphens: none;
+            overflow-wrap: break-word;
         }
 
         /* Header */
@@ -556,9 +553,9 @@
 
         .hero-description {
             margin: 0;
-            max-width: 60ch;
-            font-size: clamp(0.96rem, 0.25vw + 0.9rem, 1.06rem);
-            line-height: 1.7;
+            max-width: 64ch;
+            font-size: clamp(0.95rem, 0.25vw + 0.9rem, 1.05rem);
+            line-height: 1.68;
             color: rgba(241, 249, 245, 0.94);
         }
 
@@ -1140,15 +1137,24 @@
 
             .hero-grid {
                 grid-template-columns: 1fr;
-                gap: clamp(24px, 3.5vw, 36px);
+                gap: clamp(22px, 3.5vw, 32px);
+            }
+
+            .hero-description {
+                max-width: none;
             }
 
             .portal-card {
-                max-width: 680px;
+                width: 100%;
+                max-width: none;
             }
 
             .access-card {
                 grid-template-columns: 1fr;
+            }
+
+            .access-copy p {
+                max-width: none;
             }
 
             .access-actions {
@@ -1158,7 +1164,16 @@
             }
 
             .footer-grid {
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 28px 32px;
+            }
+
+            .footer-grid > :first-child {
+                grid-column: 1 / -1;
+            }
+
+            .footer-desc {
+                max-width: none;
             }
         }
 
@@ -1175,35 +1190,106 @@
         }
 
         @media (max-width: 639px) {
+            .container {
+                width: calc(100% - 32px);
+            }
+
             .header-inner {
-                min-height: 64px;
+                min-height: 62px;
+                gap: 10px;
+            }
+
+            .brand {
                 gap: 10px;
             }
 
             .brand img {
-                width: 40px;
-                height: 32px;
+                width: 38px;
+                height: 30px;
             }
 
             .brand-name {
-                font-size: 1.08rem;
+                font-size: 1.06rem;
             }
 
             .brand-institution {
-                font-size: 0.7rem;
+                font-size: 0.62rem;
+                letter-spacing: 0.03em;
             }
 
             .header-actions .btn {
-                min-height: 40px;
+                min-height: 38px;
                 padding: 8px 14px;
-                font-size: 0.88rem;
+                font-size: 0.86rem;
             }
 
             .header-actions .btn-dashboard {
                 display: none;
             }
 
-            .scope-grid,
+            .hero {
+                padding: 32px 0 36px;
+            }
+
+            .institution-badge {
+                font-size: 0.76rem;
+                padding: 5px 11px;
+                margin-bottom: 14px;
+            }
+
+            .hero h1 {
+                font-size: clamp(2rem, 9vw, 2.5rem);
+            }
+
+            .hero-subtitle {
+                font-size: 1.04rem;
+                margin: 10px 0 14px;
+            }
+
+            .hero-description {
+                font-size: 0.94rem;
+                line-height: 1.65;
+            }
+
+            .hero-actions {
+                margin-top: 20px;
+                gap: 10px;
+            }
+
+            .hero-actions .btn,
+            .access-actions .btn {
+                width: 100%;
+                min-height: 44px;
+                font-size: 0.95rem;
+            }
+
+            .hero-meta {
+                flex-direction: column;
+                gap: 9px;
+                margin-top: 20px;
+                padding-top: 16px;
+                font-size: 0.84rem;
+            }
+
+            .section {
+                padding: 34px 0;
+            }
+
+            .section-header {
+                margin-bottom: 22px;
+            }
+
+            .section-header.is-centered {
+                text-align: left;
+                margin-left: 0;
+                margin-right: 0;
+            }
+
+            .section-header p {
+                font-size: 0.94rem;
+                line-height: 1.65;
+            }
+
             .features-grid,
             .workflow-grid,
             .roles-grid,
@@ -1211,42 +1297,115 @@
                 grid-template-columns: 1fr;
             }
 
-            .hero-actions .btn,
-            .access-actions .btn {
-                width: 100%;
-                min-height: 46px;
+            .scope-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
             }
 
-            .portal-card,
+            .scope-item {
+                padding: 12px;
+            }
+
+            .scope-item strong {
+                font-size: 0.88rem;
+            }
+
+            .scope-item span {
+                font-size: 0.78rem;
+            }
+
+            .portal-card {
+                padding: 18px;
+            }
+
+            .portal-card-head {
+                gap: 12px;
+                padding-bottom: 14px;
+            }
+
+            .portal-logo-wrap {
+                width: 52px;
+                height: 52px;
+                flex: 0 0 52px;
+            }
+
+            .portal-card-title {
+                font-size: 1.04rem;
+            }
+
+            .portal-card-sub {
+                font-size: 0.82rem;
+            }
+
             .pillar-card,
             .workflow-card,
             .feature-card,
             .role-card {
-                padding: 20px;
+                padding: 20px 18px;
+            }
+
+            .access-section {
+                padding: 34px 0;
             }
 
             .access-card {
-                padding: 24px 20px;
+                padding: 22px 18px;
+                gap: 20px;
+            }
+
+            .site-footer {
+                padding: 32px 0 22px;
+            }
+
+            .footer-grid {
+                gap: 22px;
+                padding-bottom: 22px;
+            }
+
+            .footer-brand {
+                gap: 12px;
+            }
+
+            .footer-logo-wrap {
+                width: 42px;
+                height: 42px;
+                flex: 0 0 42px;
+            }
+
+            .footer-links {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px 16px;
+            }
+
+            .footer-links a {
+                font-size: 0.88rem;
+            }
+
+            .footer-office {
+                font-size: 0.88rem;
             }
 
             .footer-bottom {
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 6px;
+                gap: 4px;
+                padding-top: 16px;
+                font-size: 0.8rem;
             }
         }
 
-        @media (max-width: 380px) {
+        @media (max-width: 340px) {
             .container {
                 width: calc(100% - 24px);
             }
 
-            .brand {
-                gap: 8px;
-            }
-
             .brand-institution {
                 display: none;
+            }
+
+            .scope-grid,
+            .footer-links {
+                grid-template-columns: 1fr;
             }
         }
 
