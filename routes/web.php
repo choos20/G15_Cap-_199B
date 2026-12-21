@@ -36,6 +36,7 @@ use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StudentOrgController;
+use App\Http\Controllers\SupportCenterController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\WorkflowAssignmentController;
 use App\Http\Middleware\ExpireInactiveSession;
@@ -1915,4 +1916,30 @@ Route::middleware('auth')->group(function () {
             'mailError' => session('created_mail_error'),
         ]);
     })->name('users.created');
+
+    /*
+     * Help & Support Center — accessible to all authenticated ProjectLink roles
+     * via the top-bar question-mark icon. Role-based access control is enforced
+     * inside SupportCenterController and SupportTicketPolicy.
+     */
+    Route::prefix('support')->name('support.')->group(function () {
+        Route::get('/', [SupportCenterController::class, 'index'])->name('index');
+        Route::get('/create', [SupportCenterController::class, 'create'])->name('create');
+        Route::post('/tickets', [SupportCenterController::class, 'store'])
+            ->middleware('throttle:support-ticket')
+            ->name('store');
+        Route::get('/my-tickets', [SupportCenterController::class, 'myTickets'])->name('my_tickets');
+        Route::get('/manage', [SupportCenterController::class, 'manage'])->name('manage');
+        Route::get('/routing', [SupportCenterController::class, 'routing'])->name('routing');
+        Route::patch('/routing/{rule}', [SupportCenterController::class, 'updateRouting'])->name('routing.update');
+
+        Route::get('/tickets/{ticket}', [SupportCenterController::class, 'show'])->name('tickets.show');
+        Route::post('/tickets/{ticket}/reply', [SupportCenterController::class, 'reply'])->name('tickets.reply');
+        Route::patch('/tickets/{ticket}/status', [SupportCenterController::class, 'updateStatus'])->name('tickets.status');
+        Route::patch('/tickets/{ticket}/reassign', [SupportCenterController::class, 'reassign'])->name('tickets.reassign');
+        Route::post('/tickets/{ticket}/escalate', [SupportCenterController::class, 'escalate'])->name('tickets.escalate');
+        Route::post('/tickets/{ticket}/confirm', [SupportCenterController::class, 'confirmResolution'])->name('tickets.confirm');
+        Route::post('/tickets/{ticket}/reopen', [SupportCenterController::class, 'reopen'])->name('tickets.reopen');
+        Route::get('/attachments/{attachment}', [SupportCenterController::class, 'downloadAttachment'])->name('attachments.download');
+    });
 });

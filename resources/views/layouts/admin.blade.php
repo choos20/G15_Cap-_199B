@@ -23,6 +23,8 @@
     <script src="@versionedAsset('js/personal-calendar.js')" defer></script>
     <link rel="stylesheet" href="@versionedAsset('css/notifications.css')">
     <link rel="stylesheet" href="@versionedAsset('css/announcement-center.css')">
+    <link rel="stylesheet" href="@versionedAsset('css/support-center.css')">
+    <script src="@versionedAsset('js/support-center.js')" defer></script>
     <link rel="stylesheet" href="@versionedAsset('css/date-range-filters.css')">
     <link rel="stylesheet" href="@versionedAsset('css/password-policy.css')">
     <link rel="stylesheet" href="@versionedAsset('css/proposal-upload-preview.css')">
@@ -555,6 +557,83 @@
                         @if($navCanManageAllAnnouncements || $navCanPublishAnnouncements)
                             <div class="announcement-dropdown__footer">
                                 <a href="{{ route('announcement_center.manage') }}">Manage all announcements</a>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="support-wrapper">
+                    <button
+                        type="button"
+                        id="support-trigger"
+                        class="header-icon-button{{ \Illuminate\Support\Facades\Route::is('support.*') ? ' is-active' : '' }}"
+                        aria-label="Help & Support"
+                        title="Help & Support"
+                        aria-controls="support-dropdown"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                    >
+                        <x-ui-icon name="circle-help" :size="21" />
+                        @if(($navSupportOpenCount ?? 0) > 0)
+                            <span class="support-badge" title="{{ $navSupportOpenCount }} active support tickets">{{ $navSupportOpenCount > 99 ? '99+' : $navSupportOpenCount }}</span>
+                        @endif
+                    </button>
+                    <div id="support-dropdown" class="support-dropdown" role="menu" aria-label="Help and Support menu" hidden>
+                        <div class="support-dropdown__header">
+                            <div>
+                                <div class="support-dropdown__title">Help &amp; Support</div>
+                                <div class="support-dropdown__subtitle">Guides, FAQs, and ticket tracking</div>
+                            </div>
+                        </div>
+                        <div class="support-dropdown__list">
+                            <a href="{{ route('support.index') }}" role="menuitem" class="support-dropdown__item{{ \Illuminate\Support\Facades\Route::is('support.index') ? ' is-active' : '' }}">
+                                <span class="support-dropdown__icon" aria-hidden="true"><x-ui-icon name="circle-help" :size="19" /></span>
+                                <span class="support-dropdown__copy">
+                                    <span class="support-dropdown__item-title">Help Center</span>
+                                    <span class="support-dropdown__item-desc">Browse FAQs, guides, and tutorials.</span>
+                                </span>
+                            </a>
+                            <a href="{{ route('support.create') }}" role="menuitem" class="support-dropdown__item{{ \Illuminate\Support\Facades\Route::is('support.create') ? ' is-active' : '' }}">
+                                <span class="support-dropdown__icon support-dropdown__icon--blue" aria-hidden="true"><x-ui-icon name="send" :size="18" /></span>
+                                <span class="support-dropdown__copy">
+                                    <span class="support-dropdown__item-title">Contact Support</span>
+                                    <span class="support-dropdown__item-desc">Submit a new support ticket.</span>
+                                </span>
+                            </a>
+                            <a href="{{ route('support.my_tickets') }}" role="menuitem" class="support-dropdown__item{{ \Illuminate\Support\Facades\Route::is('support.my_tickets') ? ' is-active' : '' }}">
+                                <span class="support-dropdown__icon support-dropdown__icon--amber" aria-hidden="true"><x-ui-icon name="clipboard" :size="18" /></span>
+                                <span class="support-dropdown__copy">
+                                    <span class="support-dropdown__item-title">My Support Requests</span>
+                                    <span class="support-dropdown__item-desc">View and track previously submitted tickets.</span>
+                                </span>
+                            </a>
+                        </div>
+
+                        @if($navCanManageSupport ?? false)
+                            <div class="support-dropdown__divider"></div>
+                            <div class="support-dropdown__section-label">Support Staff</div>
+                            <div class="support-dropdown__list">
+                                <a href="{{ route('support.manage') }}" role="menuitem" class="support-dropdown__item{{ \Illuminate\Support\Facades\Route::is('support.manage') ? ' is-active' : '' }}">
+                                    <span class="support-dropdown__icon support-dropdown__icon--slate" aria-hidden="true"><x-ui-icon name="inbox" :size="18" /></span>
+                                    <span class="support-dropdown__copy">
+                                        <span class="support-dropdown__item-title">
+                                            <span>Support Ticket Queue</span>
+                                            @if(($navSupportOpenCount ?? 0) > 0)
+                                                <span class="support-dropdown__pill">{{ $navSupportOpenCount }}</span>
+                                            @endif
+                                        </span>
+                                        <span class="support-dropdown__item-desc">Review, reply, and escalate assigned tickets.</span>
+                                    </span>
+                                </a>
+                                @if($navCanManageSupportRouting ?? false)
+                                    <a href="{{ route('support.routing') }}" role="menuitem" class="support-dropdown__item{{ \Illuminate\Support\Facades\Route::is('support.routing') ? ' is-active' : '' }}">
+                                        <span class="support-dropdown__icon support-dropdown__icon--slate" aria-hidden="true"><x-ui-icon name="settings" :size="18" /></span>
+                                        <span class="support-dropdown__copy">
+                                            <span class="support-dropdown__item-title">Support Routing</span>
+                                            <span class="support-dropdown__item-desc">Configure category offices &amp; escalations.</span>
+                                        </span>
+                                    </a>
+                                @endif
                             </div>
                         @endif
                     </div>

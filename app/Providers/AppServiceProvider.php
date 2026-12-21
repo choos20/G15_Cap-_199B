@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Project;
+use App\Models\SupportTicket;
+use App\Policies\SupportTicketPolicy;
 use App\Services\AnnouncementCenterService;
+use App\Services\SupportTicketService;
 use App\Support\FrontendAssets;
 use App\Support\NotificationSourceResolver;
 use App\Support\NotificationVisibility;
@@ -11,6 +14,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
@@ -40,6 +44,12 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        Gate::policy(SupportTicket::class, SupportTicketPolicy::class);
+
+        RateLimiter::for('support-ticket', function (Request $request): Limit {
+            return Limit::perMinutes(15, 10)->by('support-ticket:' . ($request->user()?->id ?? $request->ip()));
+        });
+
         RateLimiter::for('login', function (Request $request): array {
             $username = Str::transliterate(Str::lower((string) $request->input('user', '')));
             $usernameKey = hash('sha256', $username);
@@ -61,6 +71,9 @@ class AppServiceProvider extends ServiceProvider
             $navMyRecentAnnouncements = collect();
             $navCanPublishAnnouncements = false;
             $navCanManageAllAnnouncements = false;
+            $navCanManageSupport = false;
+            $navCanManageSupportRouting = false;
+            $navSupportOpenCount = 0;
 
             if (Auth::check()) {
                 if (in_array(Auth::user()->role, ['student_org', 'college_department'])) {
@@ -106,6 +119,17 @@ class AppServiceProvider extends ServiceProvider
                     $navCanPublishAnnouncements = $announcementCenter->canPublish(Auth::user());
                     $navCanManageAllAnnouncements = $announcementCenter->canManageAll(Auth::user());
                 }
+
+                if (Schema::hasTable('support_tickets')) {
+                    $navCanManageSupport = Gate::forUser(Auth::user())->allows('accessStaffQueue', SupportTicket::class);
+                    $navCanManageSupportRouting = Gate::forUser(Auth::user())->allows('manageRouting', SupportTicket::class);
+                    if ($navCanManageSupport) {
+                        $navSupportOpenCount = app(SupportTicketService::class)
+                            ->staffQueueQuery(Auth::user())
+                            ->whereNotIn('status', [SupportTicket::STATUS_RESOLVED, SupportTicket::STATUS_CLOSED])
+                            ->count();
+                    }
+                }
             }
 
             $view->with([
@@ -119,6 +143,9 @@ class AppServiceProvider extends ServiceProvider
                 'navMyRecentAnnouncements' => $navMyRecentAnnouncements,
                 'navCanPublishAnnouncements' => $navCanPublishAnnouncements,
                 'navCanManageAllAnnouncements' => $navCanManageAllAnnouncements,
+                'navCanManageSupport' => $navCanManageSupport,
+                'navCanManageSupportRouting' => $navCanManageSupportRouting,
+                'navSupportOpenCount' => $navSupportOpenCount,
             ]);
         });
     }
