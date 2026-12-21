@@ -45,7 +45,7 @@ return [
     ],
 
     'philsms' => [
-        'enabled' => (bool) env('PHILSMS_ENABLED', false),
+        'enabled' => filter_var(env('PHILSMS_ENABLED', false), FILTER_VALIDATE_BOOL),
         'token' => env('PHILSMS_API_TOKEN'),
         'sender_id' => env('PHILSMS_SENDER_ID', 'PhilSMS'),
         'url' => env('PHILSMS_API_URL', 'https://app.philsms.com/api/v3/sms/send'),

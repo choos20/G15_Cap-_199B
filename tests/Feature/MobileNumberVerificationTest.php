@@ -57,7 +57,7 @@ class MobileNumberVerificationTest extends TestCase
 
             return $request->url() === 'https://app.philsms.com/api/v3/sms/send'
                 && $request->hasHeader('Authorization', 'Bearer test-token')
-                && $payload['recipient'] === '+639171234567'
+                && $payload['recipient'] === '639171234567'
                 && $payload['sender_id'] === 'ProjectLink'
                 && $payload['type'] === 'plain'
                 && str_contains($payload['message'], 'ProjectLink verification code:');

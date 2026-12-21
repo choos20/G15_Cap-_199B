@@ -206,7 +206,8 @@ final class MobileNumberVerificationService
      */
     private function sendCode(User $user, string $number, string $code): void
     {
-        $token = trim((string) config('services.philsms.token'));
+        $rawToken = trim((string) config('services.philsms.token'));
+        $token = trim((string) preg_replace('/^Bearer\s+/i', '', $rawToken));
         $enabled = (bool) config('services.philsms.enabled', false);
 
         if ((! $enabled || $token === '') && app()->environment(['local', 'testing'])) {
@@ -227,7 +228,12 @@ final class MobileNumberVerificationService
         }
 
         $senderId = trim((string) config('services.philsms.sender_id', 'PhilSMS'));
-        $url = (string) config('services.philsms.url', 'https://app.philsms.com/api/v3/sms/send');
+        if ($senderId === '') {
+            $senderId = 'PhilSMS';
+        }
+        $url = trim((string) config('services.philsms.url', 'https://app.philsms.com/api/v3/sms/send'));
+        // PhilSMS API v3 expects digits with country code and no leading "+" (e.g. 639171234567).
+        $recipient = ltrim($number, '+');
         $message = 'ProjectLink verification code: '.$code.'. It expires in 5 minutes.';
 
         try {
@@ -236,7 +242,7 @@ final class MobileNumberVerificationService
                 ->asJson()
                 ->timeout((int) config('services.philsms.timeout', 10))
                 ->post($url, [
-                    'recipient' => $number,
+                    'recipient' => $recipient,
                     'sender_id' => $senderId,
                     'type' => 'plain',
                     'message' => $message,
@@ -244,19 +250,33 @@ final class MobileNumberVerificationService
         } catch (ConnectionException $exception) {
             Log::error('PhilSMS mobile number OTP request failed to connect.', [
                 'user_id' => $user->getKey(),
+                'url' => $url,
                 'exception' => $exception->getMessage(),
             ]);
             throw new \RuntimeException('We could not reach the SMS provider. Please try again.', 0, $exception);
         }
 
         if (! $response->successful() || $response->json('status') === 'error') {
+            $httpStatus = $response->status();
+            $providerMessage = trim((string) ($response->json('message') ?? ''));
+
             Log::error('PhilSMS rejected the mobile number OTP request.', [
                 'user_id' => $user->getKey(),
-                'http_status' => $response->status(),
+                'http_status' => $httpStatus,
+                'sender_id' => $senderId,
                 'provider_status' => $response->json('status'),
-                'provider_message' => $response->json('message'),
+                'provider_message' => $providerMessage,
+                'provider_body' => mb_substr($response->body(), 0, 500),
             ]);
-            throw new \RuntimeException('The SMS provider could not send the verification code. Please try again.');
+
+            $userMessage = match (true) {
+                in_array($httpStatus, [401, 403], true) => 'SMS verification could not authenticate with the SMS provider. Please contact an administrator.',
+                $providerMessage !== '' && stripos($providerMessage, 'sender') !== false => 'SMS sender ID is not authorized by the SMS provider. Please contact an administrator.',
+                $providerMessage !== '' && (stripos($providerMessage, 'balance') !== false || stripos($providerMessage, 'unit') !== false || stripos($providerMessage, 'credit') !== false) => 'SMS credits are unavailable right now. Please contact an administrator.',
+                default => 'The SMS provider could not send the verification code. Please try again.',
+            };
+
+            throw new \RuntimeException($userMessage);
         }
     }
 }

@@ -39,6 +39,12 @@ class MobileNumberController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], 503);
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => 'Unable to process your mobile verification request right now. Please try again later.',
+            ], 500);
         }
     }
 
@@ -64,6 +70,12 @@ class MobileNumberController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
             ], 429, $exception->getHeaders());
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => 'Unable to verify your mobile code right now. Please try again later.',
+            ], 500);
         }
     }
 }
