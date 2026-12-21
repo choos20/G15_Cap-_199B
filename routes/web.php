@@ -311,8 +311,8 @@ if (! function_exists('issue_email_verification_otp')) {
 }
 
 Route::get('/', function () {
-    return redirect()->route('login');
-});
+    return view('home');
+})->name('home');
 
 Route::get('/login', function () {
     return view('login');

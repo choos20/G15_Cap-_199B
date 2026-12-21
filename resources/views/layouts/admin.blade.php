@@ -14,7 +14,9 @@
         } catch { /* Navigation feedback is optional when storage is restricted. */ }
     </script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', config('app.name', 'ProjectLink'))</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" href="{{ asset('images/Logo_nobg.png') }}">
     @include('partials.typography')
     <link rel="stylesheet" href="@versionedAsset('css/personal-calendar.css')">

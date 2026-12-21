@@ -23,6 +23,10 @@ class NoCacheMiddleware
         $response->headers->set('Pragma', 'no-cache');
         $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
 
+        if (! $request->routeIs('home') && ! ($request->is('/') && $response->getStatusCode() === 200)) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         return $response;
     }
 }
