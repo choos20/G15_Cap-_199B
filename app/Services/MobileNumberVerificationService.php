@@ -248,32 +248,51 @@ final class MobileNumberVerificationService
                     'message' => $message,
                 ]);
         } catch (ConnectionException $exception) {
-            Log::error('PhilSMS mobile number OTP request failed to connect.', [
+            $context = [
                 'user_id' => $user->getKey(),
                 'url' => $url,
                 'exception' => $exception->getMessage(),
-            ]);
+            ];
+            Log::error('PhilSMS mobile number OTP request failed to connect.', $context);
+            try {
+                Log::channel('stderr')->error('PhilSMS mobile number OTP request failed to connect.', $context);
+            } catch (\Throwable) {
+                // Keep OTP failure handling intact even if stderr isn't writable.
+            }
             throw new \RuntimeException('We could not reach the SMS provider. Please try again.', 0, $exception);
         }
 
         if (! $response->successful() || $response->json('status') === 'error') {
             $httpStatus = $response->status();
-            $providerMessage = trim((string) ($response->json('message') ?? ''));
+            $rawProviderMessage = trim((string) ($response->json('message') ?? ''));
+            $safeProviderMessage = $rawProviderMessage !== ''
+                ? mb_substr(trim(str_replace($token, '[redacted]', $rawProviderMessage)), 0, 180)
+                : '';
 
-            Log::error('PhilSMS rejected the mobile number OTP request.', [
+            $context = [
                 'user_id' => $user->getKey(),
                 'http_status' => $httpStatus,
+                'url' => $url,
                 'sender_id' => $senderId,
+                'recipient_prefix' => substr($recipient, 0, 5).'***',
                 'provider_status' => $response->json('status'),
-                'provider_message' => $providerMessage,
-                'provider_body' => mb_substr($response->body(), 0, 500),
-            ]);
+                'provider_message' => $safeProviderMessage,
+                'provider_body' => mb_substr(str_replace($token, '[redacted]', $response->body()), 0, 500),
+            ];
+
+            Log::error('PhilSMS rejected the mobile number OTP request.', $context);
+            try {
+                Log::channel('stderr')->error('PhilSMS rejected the mobile number OTP request.', $context);
+            } catch (\Throwable) {
+                // Keep OTP failure handling intact even if stderr isn't writable.
+            }
 
             $userMessage = match (true) {
                 in_array($httpStatus, [401, 403], true) => 'SMS verification could not authenticate with the SMS provider. Please contact an administrator.',
-                $providerMessage !== '' && stripos($providerMessage, 'sender') !== false => 'SMS sender ID is not authorized by the SMS provider. Please contact an administrator.',
-                $providerMessage !== '' && (stripos($providerMessage, 'balance') !== false || stripos($providerMessage, 'unit') !== false || stripos($providerMessage, 'credit') !== false) => 'SMS credits are unavailable right now. Please contact an administrator.',
-                default => 'The SMS provider could not send the verification code. Please try again.',
+                $safeProviderMessage !== '' && (stripos($safeProviderMessage, 'sender') !== false || stripos($safeProviderMessage, 'originator') !== false) => 'SMS sender ID is not authorized by the SMS provider ('.$safeProviderMessage.').',
+                $safeProviderMessage !== '' && (stripos($safeProviderMessage, 'balance') !== false || stripos($safeProviderMessage, 'unit') !== false || stripos($safeProviderMessage, 'credit') !== false) => 'SMS credits are unavailable right now. Please contact an administrator.',
+                $safeProviderMessage !== '' => "SMS provider rejected the request (HTTP {$httpStatus}): {$safeProviderMessage}",
+                default => "The SMS provider could not send the verification code (HTTP {$httpStatus}). Please try again.",
             };
 
             throw new \RuntimeException($userMessage);

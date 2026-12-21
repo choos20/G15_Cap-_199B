@@ -38,9 +38,17 @@ class MobileNumberController extends Controller
 
             return response()->json([
                 'message' => $exception->getMessage(),
-            ], 503);
+            ], 422);
         } catch (\Throwable $exception) {
             report($exception);
+            try {
+                \Illuminate\Support\Facades\Log::channel('stderr')->error('Mobile number OTP request failed unexpectedly.', [
+                    'exception' => $exception::class,
+                    'message' => $exception->getMessage(),
+                ]);
+            } catch (\Throwable) {
+                // Ignore secondary logging failure.
+            }
 
             return response()->json([
                 'message' => 'Unable to process your mobile verification request right now. Please try again later.',
