@@ -209,33 +209,6 @@
             text-underline-offset: 3px;
         }
         .forgot-password a:hover { color: #0b5137; text-decoration: underline; }
-        .app-download-link {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            width: 100%;
-            min-width: 0;
-            min-height: 72px;
-            margin-top: 14px;
-            padding: 10px;
-            border: 1px solid #b9dec8;
-            border-radius: 14px;
-            background: #edf9f1;
-            color: #123b2b !important;
-            font-weight: 700 !important;
-            text-decoration: none !important;
-            text-align: left;
-            transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
-        }
-        .app-download-link:hover { border-color: #087c5b; background: #e8f8ee; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(8,124,91,.14); }
-        .app-download-link:focus-visible { outline: 3px solid #087c5b; outline-offset: 3px; }
-        .app-download-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 10px; background: #3ddc84; color: #064b2e; }
-        .app-download-icon svg { width: 25px; height: 25px; }
-        .app-download-copy { flex: 1 1 auto; min-width: 0; }
-        .app-download-copy strong, .app-download-copy span { display: block; overflow-wrap: anywhere; }
-        .app-download-copy strong { font-size: .95rem; line-height: 1.3; }
-        .app-download-copy span { margin-top: 3px; color: #34584a; font-size: .875rem; font-weight: 400; line-height: 1.35; }
-        .app-download-arrow { flex: 0 0 20px; width: 20px; height: 20px; color: #087c5b; }
         .login-submit {
             position: relative;
             overflow: hidden;
@@ -439,11 +412,6 @@
 
         <div class="links">
             <p>Need an account? Contact the CELP Office.</p>
-            <a class="app-download-link" href="{{ asset('downloads/projectlink.apk') }}" download="ProjectLink.apk">
-                <span class="app-download-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m6.4 3.2-1-1.7.7-.4 1.1 1.9a10 10 0 0 1 9.6 0l1.1-1.9.7.4-1 1.7A7.6 7.6 0 0 1 21 9H3a7.6 7.6 0 0 1 3.4-5.8ZM8 6.4a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4Zm8 0a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4ZM3 10h18v6a2 2 0 0 1-2 2h-1v3a1 1 0 1 1-2 0v-3H8v3a1 1 0 1 1-2 0v-3H5a2 2 0 0 1-2-2v-6Z"/></svg></span>
-                <span class="app-download-copy"><strong>Download ProjectLink for Android</strong><span>Monitor projects and volunteers on the go.</span></span>
-                <svg class="app-download-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
         </div>
     </div>
 
