@@ -12,6 +12,8 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertHeaderMissing('X-Robots-Tag');
+        $response->assertHeader('Cache-Control', 'max-age=300, public');
+        $response->assertSee('<meta property="og:site_name" content="ProjectLink | HNU">', false);
         $response->assertSee('ProjectLink – HNU Community Extension Project Management System', false);
         $response->assertSee('<meta name="description" content="ProjectLink is a Community Extension Project Monitoring and Volunteer Management System of Holy Name University (HNU). It centralizes project proposals, monitoring, volunteer participation, attendance, narrative reports, and certificate management.">', false);
         $response->assertSee('<link rel="canonical" href="https://hnuprojectlink.com/">', false);

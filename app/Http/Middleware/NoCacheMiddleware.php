@@ -19,11 +19,23 @@ class NoCacheMiddleware
             return $response;
         }
 
+        $isPublicHomepage = $request->isMethodSafe()
+            && ($request->routeIs('home') || $request->is('/'))
+            && $response->getStatusCode() === 200;
+
+        if ($isPublicHomepage && ! $request->user()) {
+            $response->headers->set('Cache-Control', 'public, max-age=300');
+            $response->headers->remove('Pragma');
+            $response->headers->remove('Expires');
+
+            return $response;
+        }
+
         $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         $response->headers->set('Pragma', 'no-cache');
         $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
 
-        if (! $request->routeIs('home') && ! ($request->is('/') && $response->getStatusCode() === 200)) {
+        if (! $isPublicHomepage) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 

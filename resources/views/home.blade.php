@@ -26,9 +26,9 @@
             [
                 '@type' => 'WebSite',
                 '@id' => $siteUrl.'/#website',
-                'name' => 'ProjectLink',
-                'alternateName' => 'HNU ProjectLink',
-                'url' => $siteUrl,
+                'name' => 'ProjectLink | HNU',
+                'alternateName' => ['ProjectLink', 'HNU ProjectLink'],
+                'url' => $canonicalUrl,
                 'description' => 'Community Extension Project Monitoring and Volunteer Management System.',
                 'inLanguage' => 'en',
                 'image' => [
@@ -46,7 +46,7 @@
                 '@id' => $siteUrl.'/#application',
                 'name' => 'ProjectLink',
                 'alternateName' => 'HNU ProjectLink',
-                'url' => $siteUrl,
+                'url' => $canonicalUrl,
                 'applicationCategory' => 'Project Management Software',
                 'operatingSystem' => 'Web, Android',
                 'description' => 'Community Extension Project Monitoring and Volunteer Management System.',
@@ -115,7 +115,7 @@
     <meta name="theme-color" content="#0f5132">
 
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="ProjectLink">
+    <meta property="og:site_name" content="ProjectLink | HNU">
     <meta property="og:locale" content="en_PH">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $metaDescription }}">
