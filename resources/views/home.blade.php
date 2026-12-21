@@ -221,8 +221,6 @@
             --pl-action-hover: #065f46;
             --pl-mint: #e8f5ee;
             --pl-mint-border: #bfe0cd;
-            --pl-gold: #c9a24b;
-            --pl-gold-soft: #f3e8ce;
             --pl-surface: #ffffff;
             --pl-surface-alt: #f4f8f6;
             --pl-border: #d8e4de;
@@ -233,7 +231,7 @@
             --pl-shadow-sm: 0 2px 8px rgba(6, 59, 39, 0.05);
             --pl-shadow-md: 0 10px 28px rgba(6, 59, 39, 0.09);
             --pl-shadow-lg: 0 18px 42px rgba(4, 34, 22, 0.22);
-            --pl-max-width: 1180px;
+            --pl-max-width: 1240px;
         }
 
         *, *::before, *::after {
@@ -250,9 +248,13 @@
             background: var(--pl-surface);
             color: var(--pl-text);
             font-family: var(--font-sans);
-            font-size: 16px;
+            font-size: clamp(0.95rem, 0.2vw + 0.9rem, 1.03rem);
             line-height: 1.65;
             overflow-x: clip;
+        }
+
+        img, svg {
+            max-width: 100%;
         }
 
         a {
@@ -266,10 +268,8 @@
         }
 
         .container {
-            width: 100%;
-            max-width: var(--pl-max-width);
+            width: min(100% - clamp(28px, 5vw, 64px), var(--pl-max-width));
             margin: 0 auto;
-            padding: 0 24px;
         }
 
         .skip-link {
@@ -309,6 +309,11 @@
             border-bottom: 1px solid var(--pl-border);
             box-shadow: 0 2px 10px rgba(6, 59, 39, 0.05);
             backdrop-filter: blur(8px);
+            transition: box-shadow 250ms ease-out;
+        }
+
+        .site-header.is-scrolled {
+            box-shadow: 0 10px 26px rgba(6, 59, 39, 0.13);
         }
 
         .header-inner {
@@ -376,9 +381,14 @@
             transition: background-color 140ms ease, color 140ms ease;
         }
 
-        .site-nav .nav-link:hover {
+        .site-nav .nav-link:hover,
+        .site-nav .nav-link.is-active {
             background: var(--pl-mint);
             color: var(--pl-brand);
+        }
+
+        .site-nav .nav-link.is-active {
+            font-weight: 700;
         }
 
         .header-actions {
@@ -469,11 +479,23 @@
         .hero {
             position: relative;
             isolation: isolate;
-            padding: 60px 0 64px;
-            background: var(--pl-forest) url('{{ $campusBgUrl }}') center / cover no-repeat;
-            border-bottom: 4px solid var(--pl-gold);
+            padding: clamp(42px, 6vw, 80px) 0 clamp(46px, 6.5vw, 84px);
+            background: var(--pl-forest);
+            border-bottom: 1px solid rgba(6, 59, 39, 0.18);
             color: #ffffff;
             overflow: hidden;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -2;
+            background: url('{{ $campusBgUrl }}') center / cover no-repeat;
+            transform: scale(1);
+            transform-origin: center center;
+            will-change: transform;
+            animation: pl-hero-zoom 22s ease-in-out infinite alternate;
         }
 
         .hero::before {
@@ -487,36 +509,37 @@
         .hero-grid {
             display: grid;
             grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
-            gap: 44px;
+            gap: clamp(24px, 4vw, 48px);
             align-items: center;
+        }
+
+        .hero-grid > *,
+        .pillars-grid > *,
+        .workflow-grid > *,
+        .features-grid > *,
+        .roles-grid > *,
+        .scope-grid > *,
+        .footer-grid > * {
+            min-width: 0;
         }
 
         .institution-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
+            display: inline-block;
             margin: 0 0 16px;
             padding: 6px 14px;
-            border: 1px solid rgba(201, 162, 75, 0.55);
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.09);
-            color: var(--pl-gold-soft);
-            font-size: 0.84rem;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #e6f7ee;
+            font-size: clamp(0.76rem, 0.2vw + 0.72rem, 0.84rem);
             font-weight: 600;
-            letter-spacing: 0.02em;
-        }
-
-        .institution-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--pl-gold);
-            flex: 0 0 8px;
+            letter-spacing: 0.015em;
+            line-height: 1.4;
         }
 
         .hero h1 {
             margin: 0;
-            font-size: clamp(2.4rem, 4.8vw, 3.35rem);
+            font-size: clamp(2.1rem, 4.4vw, 3.35rem);
             font-weight: 800;
             line-height: 1.08;
             letter-spacing: -0.025em;
@@ -524,25 +547,17 @@
         }
 
         .hero-subtitle {
-            margin: 12px 0 0;
-            font-size: clamp(1.15rem, 2vw, 1.38rem);
+            margin: 12px 0 18px;
+            font-size: clamp(1.08rem, 1.6vw, 1.38rem);
             font-weight: 600;
             line-height: 1.35;
             color: #d1fae5;
         }
 
-        .hero-rule {
-            width: 64px;
-            height: 3px;
-            margin: 20px 0 18px;
-            border-radius: 999px;
-            background: var(--pl-gold);
-        }
-
         .hero-description {
             margin: 0;
             max-width: 60ch;
-            font-size: 1.04rem;
+            font-size: clamp(0.96rem, 0.25vw + 0.9rem, 1.06rem);
             line-height: 1.7;
             color: rgba(241, 249, 245, 0.94);
         }
@@ -552,18 +567,18 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 12px;
-            margin-top: 28px;
+            margin-top: clamp(22px, 3vw, 28px);
         }
 
         .hero-meta {
             display: flex;
             flex-wrap: wrap;
-            gap: 18px;
+            gap: 14px 20px;
             margin-top: 24px;
             padding-top: 18px;
-            border-top: 1px solid rgba(255, 255, 255, 0.16);
+            border-top: 1px solid rgba(255, 255, 255, 0.18);
             font-size: 0.875rem;
-            color: rgba(230, 247, 238, 0.9);
+            color: rgba(230, 247, 238, 0.92);
         }
 
         .hero-meta-item {
@@ -574,7 +589,8 @@
         }
 
         .hero-meta-item svg {
-            color: var(--pl-gold);
+            color: #a7f3d0;
+            flex: 0 0 auto;
         }
 
         /* Hero Portal Snapshot Card */
@@ -699,8 +715,9 @@
 
         /* Shared Sections */
         .section {
-            padding: 64px 0;
+            padding: clamp(42px, 5.5vw, 72px) 0;
             border-bottom: 1px solid var(--pl-border);
+            scroll-margin-top: 78px;
         }
 
         .section-alt {
@@ -709,7 +726,7 @@
 
         .section-header {
             max-width: 72ch;
-            margin-bottom: 34px;
+            margin-bottom: clamp(24px, 3vw, 36px);
         }
 
         .section-header.is-centered {
@@ -719,24 +736,13 @@
         }
 
         .section-eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0 0 10px;
+            display: inline-block;
+            margin: 0 0 8px;
             font-size: 0.8rem;
             font-weight: 700;
-            letter-spacing: 0.09em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
             color: var(--pl-action);
-        }
-
-        .section-eyebrow::before {
-            content: '';
-            display: inline-block;
-            width: 22px;
-            height: 2px;
-            border-radius: 999px;
-            background: var(--pl-gold);
         }
 
         .section-header h2 {
@@ -969,19 +975,20 @@
 
         /* Access Callout */
         .access-section {
-            padding: 56px 0;
+            padding: clamp(40px, 5vw, 64px) 0;
             background: var(--pl-surface);
+            scroll-margin-top: 78px;
         }
 
         .access-card {
             display: grid;
             grid-template-columns: minmax(0, 1.35fr) auto;
-            gap: 32px;
+            gap: clamp(20px, 3vw, 36px);
             align-items: center;
-            padding: 36px 40px;
+            padding: clamp(24px, 4vw, 42px);
             border-radius: 16px;
             background: linear-gradient(135deg, var(--pl-forest) 0%, var(--pl-brand) 62%, #0a6e4c 100%);
-            border: 1px solid rgba(201, 162, 75, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             color: #ffffff;
             box-shadow: var(--pl-shadow-lg);
         }
@@ -995,7 +1002,7 @@
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: var(--pl-gold-soft);
+            color: #a7f3d0;
         }
 
         .access-copy h2 {
@@ -1025,8 +1032,8 @@
         .site-footer {
             background: #07261a;
             color: rgba(226, 240, 232, 0.9);
-            border-top: 3px solid var(--pl-gold);
-            padding: 44px 0 28px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: clamp(36px, 4.5vw, 52px) 0 28px;
         }
 
         .footer-grid {
@@ -1081,7 +1088,7 @@
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: var(--pl-gold-soft);
+            color: #a7f3d0;
         }
 
         .footer-links {
@@ -1123,7 +1130,8 @@
             color: rgba(196, 218, 206, 0.82);
         }
 
-        @media (max-width: 1060px) {
+        /* Scalable responsive breakpoints: PC, laptop, iPad/tablet, phones */
+        @media (max-width: 1080px) {
             .features-grid,
             .workflow-grid,
             .roles-grid {
@@ -1132,12 +1140,15 @@
 
             .hero-grid {
                 grid-template-columns: 1fr;
-                gap: 32px;
+                gap: clamp(24px, 3.5vw, 36px);
+            }
+
+            .portal-card {
+                max-width: 680px;
             }
 
             .access-card {
                 grid-template-columns: 1fr;
-                padding: 30px;
             }
 
             .access-actions {
@@ -1151,21 +1162,19 @@
             }
         }
 
-        @media (max-width: 820px) {
-            .site-nav {
-                display: none;
-            }
-
+        @media (max-width: 899px) {
             .pillars-grid {
                 grid-template-columns: 1fr;
             }
         }
 
-        @media (max-width: 580px) {
-            .container {
-                padding: 0 16px;
+        @media (max-width: 860px) {
+            .site-nav {
+                display: none;
             }
+        }
 
+        @media (max-width: 639px) {
             .header-inner {
                 min-height: 64px;
                 gap: 10px;
@@ -1181,19 +1190,17 @@
             }
 
             .brand-institution {
-                font-size: 0.68rem;
+                font-size: 0.7rem;
+            }
+
+            .header-actions .btn {
+                min-height: 40px;
+                padding: 8px 14px;
+                font-size: 0.88rem;
             }
 
             .header-actions .btn-dashboard {
                 display: none;
-            }
-
-            .hero {
-                padding: 40px 0 44px;
-            }
-
-            .section {
-                padding: 44px 0;
             }
 
             .scope-grid,
@@ -1207,15 +1214,208 @@
             .hero-actions .btn,
             .access-actions .btn {
                 width: 100%;
+                min-height: 46px;
             }
 
-            .portal-card {
+            .portal-card,
+            .pillar-card,
+            .workflow-card,
+            .feature-card,
+            .role-card {
                 padding: 20px;
             }
 
             .access-card {
                 padding: 24px 20px;
             }
+
+            .footer-bottom {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .container {
+                width: calc(100% - 24px);
+            }
+
+            .brand {
+                gap: 8px;
+            }
+
+            .brand-institution {
+                display: none;
+            }
+        }
+
+        /* Subtle Top Scroll Progress Bar */
+        .pl-scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 60;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--pl-brand) 0%, var(--pl-action) 100%);
+            transform: scaleX(0);
+            transform-origin: left center;
+            pointer-events: none;
+            will-change: transform;
+        }
+
+        /* Subtle Landing Page Animations */
+        @keyframes pl-fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pl-hero-zoom {
+            from {
+                transform: scale(1);
+            }
+            to {
+                transform: scale(1.05);
+            }
+        }
+
+        .hero .institution-badge,
+        .hero #hero-title,
+        .hero .hero-subtitle,
+        .hero .hero-description,
+        .hero .hero-actions,
+        .hero .portal-card {
+            animation: pl-fade-up 520ms ease-out both;
+        }
+
+        .hero .institution-badge { animation-delay: 0ms; }
+        .hero #hero-title { animation-delay: 100ms; }
+        .hero .hero-subtitle { animation-delay: 200ms; }
+        .hero .hero-description { animation-delay: 300ms; }
+        .hero .hero-actions { animation-delay: 400ms; }
+        .hero .portal-card { animation-delay: 500ms; }
+
+        /* Scroll reveal (applied progressively by JS only) */
+        .pl-reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 520ms ease-out, transform 520ms ease-out, box-shadow 220ms ease-out;
+            transition-delay: var(--pl-delay, 0ms);
+            will-change: opacity, transform;
+        }
+
+        .pl-reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .pl-revealed {
+            opacity: 1;
+            transform: translateY(0);
+            transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+            transition-delay: 0ms;
+            will-change: auto;
+        }
+
+        /* Hover & focus-visible lift (4px + soft shadow) */
+        .btn {
+            transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+        }
+
+        .btn svg,
+        .portal-card-foot a svg {
+            transition: transform 220ms ease-out;
+        }
+
+        .btn:hover svg,
+        .btn:focus-visible svg,
+        .portal-card-foot a:hover svg,
+        .portal-card-foot a:focus-visible svg {
+            transform: translateX(4px);
+        }
+
+        .btn:hover,
+        .btn:focus-visible {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(6, 59, 39, 0.22);
+        }
+
+        .btn:focus-visible {
+            outline: 3px solid rgba(8, 124, 91, 0.45);
+            outline-offset: 2px;
+        }
+
+        .btn-hero-primary:focus-visible,
+        .btn-hero-secondary:focus-visible {
+            outline-color: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 12px 26px rgba(3, 27, 17, 0.3);
+        }
+
+        .pillar-card,
+        .workflow-card,
+        .feature-card,
+        .role-card,
+        .scope-item {
+            transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+        }
+
+        .pillar-card .icon-badge svg,
+        .workflow-card .workflow-icon svg,
+        .feature-card .icon-badge svg,
+        .role-card .role-icon svg,
+        .scope-item .scope-icon svg {
+            transition: transform 220ms ease-out;
+        }
+
+        .pillar-card:hover .icon-badge svg,
+        .pillar-card:focus-visible .icon-badge svg,
+        .workflow-card:hover .workflow-icon svg,
+        .workflow-card:focus-visible .workflow-icon svg,
+        .feature-card:hover .icon-badge svg,
+        .feature-card:focus-visible .icon-badge svg,
+        .role-card:hover .role-icon svg,
+        .role-card:focus-visible .role-icon svg,
+        .scope-item:hover .scope-icon svg,
+        .scope-item:focus-visible .scope-icon svg {
+            transform: scale(1.08);
+        }
+
+        .pillar-card:hover,
+        .pillar-card:focus-visible,
+        .pillar-card.pl-reveal.is-visible:hover,
+        .pillar-card.pl-reveal.is-visible:focus-visible,
+        .workflow-card:hover,
+        .workflow-card:focus-visible,
+        .workflow-card.pl-reveal.is-visible:hover,
+        .workflow-card.pl-reveal.is-visible:focus-visible,
+        .feature-card:hover,
+        .feature-card:focus-visible,
+        .feature-card.pl-reveal.is-visible:hover,
+        .feature-card.pl-reveal.is-visible:focus-visible,
+        .role-card:hover,
+        .role-card:focus-visible,
+        .role-card.pl-reveal.is-visible:hover,
+        .role-card.pl-reveal.is-visible:focus-visible,
+        .scope-item:hover,
+        .scope-item:focus-visible {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(6, 59, 39, 0.12);
+        }
+
+        .pillar-card:focus-visible,
+        .workflow-card:focus-visible,
+        .feature-card:focus-visible,
+        .role-card:focus-visible,
+        .scope-item:focus-visible {
+            outline: 3px solid rgba(8, 124, 91, 0.45);
+            outline-offset: 2px;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1223,15 +1423,48 @@
                 scroll-behavior: auto;
             }
 
+            .pl-scroll-progress {
+                display: none;
+            }
+
+            .hero::after,
+            .hero .institution-badge,
+            .hero #hero-title,
+            .hero .hero-subtitle,
+            .hero .hero-description,
+            .hero .hero-actions,
+            .hero .portal-card {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
+
+            .pl-reveal,
+            .pl-reveal.is-visible,
+            .pl-revealed,
+            .site-header,
             .btn,
+            .btn svg,
+            .portal-card-foot a svg,
             .pillar-card,
-            .feature-card {
-                transition: none;
+            .workflow-card,
+            .feature-card,
+            .role-card,
+            .scope-item,
+            .pillar-card .icon-badge svg,
+            .workflow-card .workflow-icon svg,
+            .feature-card .icon-badge svg,
+            .role-card .role-icon svg,
+            .scope-item .scope-icon svg {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
             }
         }
     </style>
 </head>
 <body>
+    <div class="pl-scroll-progress" id="pl-scroll-progress" aria-hidden="true"></div>
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
     <header class="site-header">
@@ -1266,12 +1499,10 @@
             <div class="container hero-grid">
                 <div>
                     <p class="institution-badge">
-                        <span class="institution-dot" aria-hidden="true"></span>
-                        <span>Holy Name University &middot; Community Extension and Linkages Program</span>
+                        Holy Name University &middot; Community Extension and Linkages Program
                     </p>
                     <h1 id="hero-title">ProjectLink</h1>
                     <p class="hero-subtitle">Community Extension Project Monitoring &amp; Volunteer Management System</p>
-                    <div class="hero-rule" aria-hidden="true"></div>
                     <p class="hero-description prose-justify">
                         ProjectLink is the official web-based information system of Holy Name University (HNU) for managing community extension initiatives. It centralizes project proposal submissions, multi-stage review monitoring, volunteer participation, attendance tracking, narrative reports, evaluations, and certificate management within one organized institutional platform.
                     </p>
@@ -1528,5 +1759,137 @@
             </div>
         </div>
     </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var header = document.querySelector('.site-header');
+            var progressBar = document.getElementById('pl-scroll-progress');
+            var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var scrollTicking = false;
+
+            // Navbar soft shadow and subtle top scroll progress bar.
+            var updateScrollUI = function () {
+                var scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+                if (header) {
+                    header.classList.toggle('is-scrolled', scrollTop > 12);
+                }
+                if (progressBar && !reducedMotion) {
+                    var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                    var ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+                    progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+                }
+                scrollTicking = false;
+            };
+
+            updateScrollUI();
+            window.addEventListener('scroll', function () {
+                if (!scrollTicking) {
+                    scrollTicking = true;
+                    window.requestAnimationFrame(updateScrollUI);
+                }
+            }, { passive: true });
+            window.addEventListener('resize', updateScrollUI, { passive: true });
+
+            if (!('IntersectionObserver' in window)) {
+                return;
+            }
+
+            // Active-section navbar indicator.
+            var navLinks = Array.prototype.slice.call(document.querySelectorAll('.site-nav .nav-link[href^="#"]'));
+            if (navLinks.length) {
+                var linkById = {};
+                var sections = [];
+                navLinks.forEach(function (link) {
+                    var id = link.getAttribute('href').slice(1);
+                    var section = document.getElementById(id);
+                    if (section) {
+                        linkById[id] = link;
+                        sections.push(section);
+                    }
+                });
+
+                if (sections.length) {
+                    var navObserver = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            if (!entry.isIntersecting) {
+                                return;
+                            }
+                            navLinks.forEach(function (link) {
+                                link.classList.remove('is-active');
+                            });
+                            var active = linkById[entry.target.id];
+                            if (active) {
+                                active.classList.add('is-active');
+                            }
+                        });
+                    }, {
+                        rootMargin: '-35% 0px -55% 0px',
+                        threshold: 0
+                    });
+
+                    sections.forEach(function (section) {
+                        navObserver.observe(section);
+                    });
+                }
+            }
+
+            if (reducedMotion) {
+                return;
+            }
+
+            var revealTargets = Array.prototype.slice.call(
+                document.querySelectorAll(
+                    '.section-header, .pillar-card, .workflow-card, .feature-card, .role-card, .access-card'
+                )
+            );
+
+            if (!revealTargets.length) {
+                return;
+            }
+
+            // Stagger workflow steps strictly in order (Step 01 -> Step 04).
+            var workflowCards = Array.prototype.slice.call(document.querySelectorAll('.workflow-card'));
+            workflowCards.forEach(function (card, index) {
+                card.style.setProperty('--pl-delay', (index * 100) + 'ms');
+            });
+
+            var markRevealedAfterTransition = function (el) {
+                var delay = parseInt(el.style.getPropertyValue('--pl-delay'), 10) || 0;
+                window.setTimeout(function () {
+                    el.classList.remove('pl-reveal', 'is-visible');
+                    el.classList.add('pl-revealed');
+                    el.style.removeProperty('--pl-delay');
+                }, delay + 560);
+            };
+
+            var observer = new IntersectionObserver(function (entries, obs) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) {
+                        return;
+                    }
+                    var el = entry.target;
+                    el.classList.add('is-visible');
+                    obs.unobserve(el);
+                    markRevealedAfterTransition(el);
+                });
+            }, {
+                threshold: 0.12,
+                rootMargin: '0px 0px -32px 0px'
+            });
+
+            var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+            revealTargets.forEach(function (el) {
+                var rect = el.getBoundingClientRect();
+                // Keep content already inside the initial viewport visible immediately.
+                if (rect.top < viewportHeight * 0.92 && rect.bottom > 0) {
+                    return;
+                }
+                el.classList.add('pl-reveal');
+                observer.observe(el);
+            });
+        })();
+    </script>
 </body>
 </html>
