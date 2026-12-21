@@ -1287,7 +1287,6 @@
         }
 
         .hero .institution-badge,
-        .hero #hero-title,
         .hero .hero-subtitle,
         .hero .hero-description,
         .hero .hero-actions,
@@ -1296,11 +1295,28 @@
         }
 
         .hero .institution-badge { animation-delay: 0ms; }
-        .hero #hero-title { animation-delay: 100ms; }
         .hero .hero-subtitle { animation-delay: 200ms; }
         .hero .hero-description { animation-delay: 300ms; }
         .hero .hero-actions { animation-delay: 400ms; }
         .hero .portal-card { animation-delay: 500ms; }
+
+        /* Smooth letter-by-letter rise for the ProjectLink wordmark */
+        @keyframes pl-char-rise {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero #hero-title .pl-char {
+            display: inline-block;
+            animation: pl-char-rise 420ms ease-out both;
+            animation-delay: calc(80ms + var(--pl-i, 0) * 32ms);
+        }
 
         /* Scroll reveal (applied progressively by JS only) */
         .pl-reveal {
@@ -1430,6 +1446,7 @@
             .hero::after,
             .hero .institution-badge,
             .hero #hero-title,
+            .hero #hero-title .pl-char,
             .hero .hero-subtitle,
             .hero .hero-description,
             .hero .hero-actions,
@@ -1501,7 +1518,7 @@
                     <p class="institution-badge">
                         Holy Name University &middot; Community Extension and Linkages Program
                     </p>
-                    <h1 id="hero-title">ProjectLink</h1>
+                    <h1 id="hero-title" aria-label="ProjectLink">@foreach(str_split('ProjectLink') as $i => $char)<span class="pl-char" aria-hidden="true" style="--pl-i: {{ $i }};">{{ $char }}</span>@endforeach</h1>
                     <p class="hero-subtitle">Community Extension Project Monitoring &amp; Volunteer Management System</p>
                     <p class="hero-description prose-justify">
                         ProjectLink is the official web-based information system of Holy Name University (HNU) for managing community extension initiatives. It centralizes project proposal submissions, multi-stage review monitoring, volunteer participation, attendance tracking, narrative reports, evaluations, and certificate management within one organized institutional platform.
