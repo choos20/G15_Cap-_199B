@@ -20,7 +20,7 @@ class NoCacheMiddleware
         }
 
         $isPublicHomepage = $request->isMethodSafe()
-            && ($request->routeIs('home') || $request->is('/'))
+            && ($request->routeIs('home', 'developers') || $request->is('/', 'developers'))
             && $response->getStatusCode() === 200;
 
         if ($isPublicHomepage && ! $request->user()) {

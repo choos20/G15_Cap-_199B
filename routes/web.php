@@ -315,6 +315,10 @@ Route::get('/', function () {
     return view('home');
 })->name('home');
 
+Route::get('/developers', function () {
+    return view('developers');
+})->name('developers');
+
 Route::get('/login', function () {
     return view('login');
 })->name('login');

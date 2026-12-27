@@ -55,6 +55,29 @@
                 'provider' => [
                     '@id' => $siteUrl.'/#organization',
                 ],
+                'creator' => [
+                    [
+                        '@type' => 'Person',
+                        'name' => 'Ritchie Bob B. Napiñas',
+                        'alternateName' => 'Ritchie Bob Napinas',
+                        'jobTitle' => 'Lead Programmer',
+                    ],
+                    [
+                        '@type' => 'Person',
+                        'name' => 'Crizzabelle M. Alcala',
+                        'jobTitle' => 'Co-Developer',
+                    ],
+                    [
+                        '@type' => 'Person',
+                        'name' => 'Marc Dominic S. Cairel',
+                        'jobTitle' => 'Co-Developer',
+                    ],
+                    [
+                        '@type' => 'Person',
+                        'name' => 'Christian James B. Chatto',
+                        'jobTitle' => 'Co-Developer',
+                    ],
+                ],
             ],
         ],
     ];
@@ -1915,6 +1938,7 @@
                         <li><a href="#workflow">Workflow</a></li>
                         <li><a href="#features">System Features</a></li>
                         <li><a href="#users">Who Uses ProjectLink</a></li>
+                        <li><a href="{{ route('developers') }}">Development Team</a></li>
                         <li><a href="{{ route('login') }}">Sign In</a></li>
                     </ul>
                 </div>
