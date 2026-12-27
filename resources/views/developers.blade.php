@@ -18,7 +18,7 @@
             'display_name' => 'RITCHIE BOB B. NAPIÑAS',
             'role' => 'Developer · HNU BSIT-4',
             'photo' => asset('images/team/ritchie-bob-napinas.png'),
-            'accent' => '#22d3ee',
+            'accent' => '#10b981',
         ],
         [
             'slug' => 'crizzabelle-alcala',
@@ -26,7 +26,7 @@
             'display_name' => 'CRIZZABELLE M. ALCALA',
             'role' => 'Developer · HNU BSIT-4',
             'photo' => asset('images/team/crizzabelle-alcala.jpg'),
-            'accent' => '#f472b6',
+            'accent' => '#34d399',
         ],
         [
             'slug' => 'marc-dominic-cairel',
@@ -34,7 +34,7 @@
             'display_name' => 'MARC DOMINIC S. CAIREL',
             'role' => 'Developer · HNU BSIT-4',
             'photo' => asset('images/team/marc-dominic-cairel.jpg'),
-            'accent' => '#a78bfa',
+            'accent' => '#6ee7b7',
         ],
         [
             'slug' => 'christian-james-chatto',
@@ -42,7 +42,7 @@
             'display_name' => 'CHRISTIAN JAMES B. CHATTO',
             'role' => 'Developer · HNU BSIT-4',
             'photo' => asset('images/team/christian-james-chatto.jpg'),
-            'accent' => '#38bdf8',
+            'accent' => '#fbbf24',
         ],
     ];
 
@@ -123,7 +123,7 @@
     <meta name="description" content="{{ $metaDescription }}">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ $canonicalUrl }}">
-    <meta name="theme-color" content="#050816">
+    <meta name="theme-color" content="#0f5132">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ProjectLink | HNU">
     <meta property="og:title" content="{{ $pageTitle }}">
@@ -142,17 +142,19 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --navy: #050816;
-            --cyan: #22d3ee;
-            --violet: #a78bfa;
-            --pink: #f472b6;
-            --ink: #eaf6ff;
-            --muted: #8fb8d8;
+            --forest: #041711;
+            --forest-mid: #08271d;
+            --emerald: #10b981;
+            --mint: #6ee7b7;
+            --gold: #fbbf24;
+            --hnu-green: #087c5b;
+            --ink: #ecfdf5;
+            --muted: #a7d5c3;
         }
 
         html, body {
             min-height: 100%;
-            background: var(--navy);
+            background: var(--forest);
             color: var(--ink);
             font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
             overflow-x: hidden;
@@ -166,7 +168,7 @@
             min-height: 100dvh;
         }
 
-        /* Drifting Nebula Glows */
+        /* Drifting HNU Emerald, Mint & Subtle Gold Nebula Glows */
         .nebula {
             position: fixed;
             inset: 0;
@@ -178,35 +180,35 @@
         .nebula__orb {
             position: absolute;
             border-radius: 50%;
-            filter: blur(95px);
+            filter: blur(100px);
             opacity: .34;
             will-change: transform;
         }
 
         .nebula__orb--cyan {
-            width: 520px;
-            height: 520px;
-            top: -120px;
+            width: 540px;
+            height: 540px;
+            top: -110px;
             left: -120px;
-            background: radial-gradient(circle, rgba(34, 211, 238, .65), transparent 70%);
+            background: radial-gradient(circle, rgba(16, 185, 129, .7), transparent 70%);
             animation: drift-a 18s ease-in-out infinite alternate;
         }
 
         .nebula__orb--pink {
             width: 480px;
             height: 480px;
-            top: 18%;
+            top: 20%;
             right: -130px;
-            background: radial-gradient(circle, rgba(244, 114, 182, .55), transparent 70%);
+            background: radial-gradient(circle, rgba(110, 231, 183, .48), transparent 70%);
             animation: drift-b 22s ease-in-out infinite alternate;
         }
 
         .nebula__orb--violet {
-            width: 560px;
-            height: 560px;
+            width: 520px;
+            height: 520px;
             bottom: 8%;
-            left: 28%;
-            background: radial-gradient(circle, rgba(167, 139, 250, .52), transparent 70%);
+            left: 30%;
+            background: radial-gradient(circle, rgba(251, 191, 36, .28), transparent 70%);
             animation: drift-c 20s ease-in-out infinite alternate;
         }
 
@@ -220,7 +222,7 @@
         #bg { z-index: 1; }
         #fx { z-index: 12; }
 
-        /* Glowing Horizon + Moving Neon Perspective Grid */
+        /* Glowing HNU Emerald Horizon + Moving Perspective Grid */
         .horizon {
             position: fixed;
             left: 0;
@@ -229,8 +231,8 @@
             height: 2px;
             z-index: 1;
             pointer-events: none;
-            background: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, .75) 28%, rgba(244, 114, 182, .85) 50%, rgba(167, 139, 250, .75) 72%, transparent 100%);
-            box-shadow: 0 0 24px 4px rgba(34, 211, 238, .45), 0 0 60px 10px rgba(167, 139, 250, .28);
+            background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, .8) 28%, rgba(110, 231, 183, .95) 50%, rgba(251, 191, 36, .65) 72%, transparent 100%);
+            box-shadow: 0 0 24px 4px rgba(16, 185, 129, .45), 0 0 60px 10px rgba(52, 211, 153, .25);
         }
 
         .floor {
@@ -242,8 +244,8 @@
             z-index: 1;
             pointer-events: none;
             background:
-                linear-gradient(rgba(34, 211, 238, .34) 1px, transparent 1px) 0 0 / 50px 50px,
-                linear-gradient(90deg, rgba(167, 139, 250, .34) 1px, transparent 1px) 0 0 / 50px 50px;
+                linear-gradient(rgba(16, 185, 129, .34) 1px, transparent 1px) 0 0 / 50px 50px,
+                linear-gradient(90deg, rgba(110, 231, 183, .26) 1px, transparent 1px) 0 0 / 50px 50px;
             transform: perspective(320px) rotateX(62deg);
             transform-origin: bottom;
             animation: grid-flow 1.6s linear infinite;
@@ -255,7 +257,7 @@
         .flash {
             position: fixed;
             inset: 0;
-            background: radial-gradient(circle, #ffffff 0%, rgba(34, 211, 238, .8) 65%, rgba(167, 139, 250, .5) 100%);
+            background: radial-gradient(circle, #ffffff 0%, rgba(110, 231, 183, .75) 60%, rgba(16, 185, 129, .45) 100%);
             z-index: 15;
             opacity: 0;
             pointer-events: none;
@@ -265,14 +267,23 @@
             animation: screen-flash .6s ease-out;
         }
 
-        /* Top Bar */
+        /* Top Bar — Matches ProjectLink Landing Page Header */
         .top-nav {
-            position: relative;
-            z-index: 5;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            width: 100%;
+            background: rgba(255, 255, 255, .97);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #dbe7e1;
+            box-shadow: 0 2px 14px rgba(4, 23, 17, .12);
+        }
+
+        .top-nav__inner {
             width: 100%;
             max-width: 1320px;
             margin: 0 auto;
-            padding: 18px 24px 8px;
+            padding: 12px 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -283,7 +294,7 @@
             display: inline-flex;
             align-items: center;
             gap: 11px;
-            color: var(--ink);
+            color: #0f2b23;
             text-decoration: none;
         }
 
@@ -291,63 +302,68 @@
             width: 38px;
             height: 38px;
             object-fit: contain;
-            background: rgba(255, 255, 255, .94);
-            border-radius: 10px;
-            padding: 4px;
-            box-shadow: 0 0 18px rgba(34, 211, 238, .35);
         }
 
         .brand__title {
             display: block;
-            font-size: 1rem;
+            font-size: 1.05rem;
             font-weight: 800;
-            letter-spacing: .04em;
-            color: #fff;
+            letter-spacing: -.01em;
+            color: #0f2b23;
+            line-height: 1.15;
         }
 
         .brand__sub {
             display: block;
-            font-size: .7rem;
-            letter-spacing: .12em;
+            font-size: .68rem;
+            font-weight: 600;
+            letter-spacing: .08em;
             text-transform: uppercase;
-            color: var(--muted);
+            color: #4b6359;
         }
 
         .top-nav__links {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
         }
 
         .nav-pill {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 8px 16px;
-            border: 1px solid rgba(34, 211, 238, .35);
-            border-radius: 999px;
-            background: rgba(11, 18, 44, .65);
-            backdrop-filter: blur(8px);
-            color: var(--ink);
-            font-size: .84rem;
+            padding: 9px 16px;
+            border: 1px solid #d5e4dc;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #16372c;
+            font-size: .88rem;
             font-weight: 700;
             text-decoration: none;
-            transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+            transition: border-color 160ms ease, background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
         }
 
         .nav-pill:hover,
         .nav-pill:focus-visible {
-            border-color: var(--cyan);
-            background: rgba(34, 211, 238, .15);
-            box-shadow: 0 0 18px rgba(34, 211, 238, .3);
+            border-color: var(--hnu-green);
+            background: #f1fbf6;
             transform: translateY(-1px);
             outline: none;
         }
 
         .nav-pill--primary {
-            border-color: var(--cyan);
-            background: linear-gradient(135deg, rgba(34, 211, 238, .28), rgba(167, 139, 250, .28));
-            color: #fff;
+            border-color: var(--hnu-green);
+            background: var(--hnu-green);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(8, 124, 91, .24);
+        }
+
+        .nav-pill--primary:hover,
+        .nav-pill--primary:focus-visible {
+            background: #066348;
+            border-color: #066348;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(8, 124, 91, .34);
         }
 
         /* Main Stage */
@@ -358,7 +374,7 @@
             width: 100%;
             max-width: 1320px;
             margin: 0 auto;
-            padding: 20px 24px 44px;
+            padding: 28px 24px 44px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -379,10 +395,10 @@
             align-items: center;
             gap: 8px;
             padding: 5px 14px;
-            border: 1px solid rgba(167, 139, 250, .42);
+            border: 1px solid rgba(110, 231, 183, .38);
             border-radius: 999px;
-            background: rgba(167, 139, 250, .12);
-            color: #d8c8ff;
+            background: rgba(16, 185, 129, .14);
+            color: #d1fae5;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: .74rem;
             letter-spacing: .16em;
@@ -394,8 +410,8 @@
             font-weight: 900;
             letter-spacing: .2em;
             text-transform: uppercase;
-            color: #f0faff;
-            text-shadow: 0 0 18px rgba(34, 211, 238, .75), 0 0 38px rgba(167, 139, 250, .45);
+            color: #f0fdf4;
+            text-shadow: 0 0 18px rgba(16, 185, 129, .75), 0 0 38px rgba(110, 231, 183, .35);
         }
 
         .stage__status {
@@ -403,10 +419,10 @@
             align-items: center;
             gap: 10px;
             padding: 6px 16px;
-            border: 1px solid rgba(34, 211, 238, .35);
+            border: 1px solid rgba(110, 231, 183, .42);
             border-radius: 999px;
-            background: rgba(8, 15, 38, .78);
-            color: var(--cyan);
+            background: rgba(6, 28, 20, .82);
+            color: var(--mint);
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: .86rem;
             font-weight: 700;
@@ -415,9 +431,9 @@
         }
 
         .stage__status.is-complete {
-            border-color: #f472b6;
-            color: #fdf2f8;
-            box-shadow: 0 0 24px rgba(244, 114, 182, .45);
+            border-color: var(--gold);
+            color: #fef3c7;
+            box-shadow: 0 0 24px rgba(251, 191, 36, .42);
         }
 
         .stage__hint {
@@ -451,11 +467,11 @@
             font: inherit;
             text-align: center;
             transition: transform 140ms ease, box-shadow 220ms ease;
-            box-shadow: 0 18px 42px rgba(2, 6, 23, .65);
+            box-shadow: 0 18px 42px rgba(2, 16, 11, .7);
         }
 
         .dev-card:focus-visible {
-            outline: 3px solid var(--cyan);
+            outline: 3px solid var(--mint);
             outline-offset: 4px;
         }
 
@@ -463,20 +479,20 @@
             content: '';
             position: absolute;
             inset: -60%;
-            background: conic-gradient(var(--cyan), transparent 22%, var(--violet) 48%, var(--pink) 68%, transparent 82%, var(--cyan));
+            background: conic-gradient(var(--emerald), transparent 22%, var(--mint) 48%, var(--gold) 68%, transparent 82%, var(--emerald));
             animation: spin 3.2s linear infinite;
         }
 
         .dev-card.open {
             cursor: default;
-            box-shadow: 0 20px 50px rgba(34, 211, 238, .22), 0 0 30px rgba(167, 139, 250, .18);
+            box-shadow: 0 20px 50px rgba(16, 185, 129, .26), 0 0 30px rgba(110, 231, 183, .16);
         }
 
         .dev-card__in {
             position: absolute;
             inset: 2px;
             border-radius: 20px;
-            background: linear-gradient(160deg, #111c42 0%, #090e24 60%, #070b1d 100%);
+            background: linear-gradient(160deg, #0b2d23 0%, #071e17 60%, #04130e 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -491,8 +507,8 @@
             left: 0;
             right: 0;
             height: 2px;
-            background: var(--cyan);
-            box-shadow: 0 0 18px 3px var(--cyan);
+            background: var(--mint);
+            box-shadow: 0 0 18px 3px var(--emerald);
             animation: scan 2.6s linear infinite;
             z-index: 3;
         }
@@ -513,16 +529,16 @@
             inset: 0;
             border-radius: 50%;
             border: 2px solid transparent;
-            border-top-color: var(--cyan);
-            border-bottom-color: var(--violet);
+            border-top-color: var(--emerald);
+            border-bottom-color: var(--mint);
             animation: spin 2.4s linear infinite;
         }
 
         .dev-card__ring::after {
             inset: 10px;
             border-style: dashed;
-            border-top-color: var(--pink);
-            border-bottom-color: var(--cyan);
+            border-top-color: var(--gold);
+            border-bottom-color: var(--emerald);
             animation-direction: reverse;
             animation-duration: 6s;
         }
@@ -536,16 +552,16 @@
         }
 
         .dev-card__sil {
-            background: radial-gradient(circle at 50% 35%, #1a2d61, #0c1636);
+            background: radial-gradient(circle at 50% 35%, #114334, #072219);
             overflow: hidden;
-            box-shadow: inset 0 0 24px rgba(34, 211, 238, .22);
+            box-shadow: inset 0 0 24px rgba(16, 185, 129, .24);
         }
 
         .dev-card__sil::before,
         .dev-card__sil::after {
             content: '';
             position: absolute;
-            background: #050a1c;
+            background: #04130e;
             left: 50%;
             transform: translateX(-50%);
         }
@@ -569,8 +585,8 @@
             object-position: center top;
             background: #ffffff;
             opacity: 0;
-            border: 2px solid rgba(34, 211, 238, .65);
-            box-shadow: 0 0 26px rgba(34, 211, 238, .35);
+            border: 2px solid rgba(110, 231, 183, .75);
+            box-shadow: 0 0 26px rgba(16, 185, 129, .38);
         }
 
         .dev-card__lock {
@@ -584,7 +600,7 @@
             height: 64px;
             background: transparent;
             border: 0;
-            filter: drop-shadow(0 0 12px rgba(34, 211, 238, .8)) drop-shadow(0 4px 10px rgba(2, 6, 23, .9));
+            filter: drop-shadow(0 0 12px rgba(16, 185, 129, .85)) drop-shadow(0 4px 10px rgba(2, 16, 11, .9));
             animation: shield-pulse 2.6s ease-in-out infinite;
         }
 
@@ -597,11 +613,11 @@
         @keyframes shield-pulse {
             0%, 100% {
                 transform: translateY(0) scale(1);
-                filter: drop-shadow(0 0 10px rgba(34, 211, 238, .75)) drop-shadow(0 4px 10px rgba(2, 6, 23, .9));
+                filter: drop-shadow(0 0 10px rgba(16, 185, 129, .78)) drop-shadow(0 4px 10px rgba(2, 16, 11, .9));
             }
             50% {
                 transform: translateY(-2px) scale(1.04);
-                filter: drop-shadow(0 0 18px rgba(34, 211, 238, 1)) drop-shadow(0 0 28px rgba(167, 139, 250, .55));
+                filter: drop-shadow(0 0 18px rgba(110, 231, 183, 1)) drop-shadow(0 0 28px rgba(16, 185, 129, .6));
             }
         }
 
@@ -616,20 +632,20 @@
             align-items: center;
             justify-content: center;
             line-height: 1.28;
-            text-shadow: 0 0 12px rgba(34, 211, 238, .35);
+            text-shadow: 0 0 12px rgba(16, 185, 129, .4);
         }
 
         .dev-card__role {
             font-size: .82rem;
             font-weight: 600;
             letter-spacing: .04em;
-            color: var(--violet);
+            color: var(--mint);
             min-height: 20px;
             transition: color 220ms ease;
         }
 
         .dev-card.open .dev-card__role {
-            color: #c4b5fd;
+            color: #a7f3d0;
         }
 
         .dev-card.charge {
@@ -662,9 +678,9 @@
             gap: 8px;
             padding: 10px 22px;
             border-radius: 999px;
-            border: 1px solid var(--cyan);
-            background: rgba(34, 211, 238, .12);
-            color: var(--cyan);
+            border: 1px solid var(--mint);
+            background: rgba(16, 185, 129, .16);
+            color: #d1fae5;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: .85rem;
             font-weight: 700;
@@ -676,24 +692,26 @@
 
         .ctrl-btn:hover,
         .ctrl-btn:focus-visible {
-            background: var(--cyan);
-            color: #050816;
-            box-shadow: 0 0 24px rgba(34, 211, 238, .55);
+            background: var(--emerald);
+            border-color: var(--emerald);
+            color: #041711;
+            box-shadow: 0 0 24px rgba(16, 185, 129, .55);
             transform: translateY(-1px);
             outline: none;
         }
 
         .ctrl-btn--replay {
-            border-color: var(--pink);
-            color: #fbcfe8;
-            background: rgba(244, 114, 182, .16);
+            border-color: var(--gold);
+            color: #fef3c7;
+            background: rgba(251, 191, 36, .16);
         }
 
         .ctrl-btn--replay:hover,
         .ctrl-btn--replay:focus-visible {
-            background: var(--pink);
-            color: #050816;
-            box-shadow: 0 0 24px rgba(244, 114, 182, .6);
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #041711;
+            box-shadow: 0 0 24px rgba(251, 191, 36, .55);
         }
 
         .ctrl-btn[hidden] {
@@ -719,7 +737,7 @@
             padding: 14px 24px 22px;
             text-align: center;
             font-size: .8rem;
-            color: rgba(143, 184, 216, .8);
+            color: rgba(167, 213, 195, .82);
         }
 
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -791,17 +809,19 @@
     <div class="flash" id="flash" aria-hidden="true"></div>
 
     <header class="top-nav">
-        <a href="{{ route('home') }}" class="brand">
-            <img src="{{ $localLogoUrl }}" alt="ProjectLink Logo">
-            <span>
-                <span class="brand__title">ProjectLink</span>
-                <span class="brand__sub">Holy Name University</span>
-            </span>
-        </a>
-        <nav class="top-nav__links" aria-label="Primary navigation">
-            <a href="{{ route('home') }}" class="nav-pill">Home</a>
-            <a href="{{ route('login') }}" class="nav-pill nav-pill--primary">Sign In</a>
-        </nav>
+        <div class="top-nav__inner">
+            <a href="{{ route('home') }}" class="brand">
+                <img src="{{ $localLogoUrl }}" alt="ProjectLink Logo">
+                <span>
+                    <span class="brand__title">ProjectLink</span>
+                    <span class="brand__sub">Holy Name University</span>
+                </span>
+            </a>
+            <nav class="top-nav__links" aria-label="Primary navigation">
+                <a href="{{ route('home') }}" class="nav-pill">Home</a>
+                <a href="{{ route('login') }}" class="nav-pill nav-pill--primary">Sign In</a>
+            </nav>
+        </div>
     </header>
 
     <main class="stage">
@@ -841,40 +861,40 @@
                                 <svg viewBox="0 0 100 112" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <defs>
                                         <linearGradient id="shield-rim-{{ $loop->index }}" x1="12" y1="8" x2="88" y2="104" gradientUnits="userSpaceOnUse">
-                                            <stop offset="0%" stop-color="#e2f1ff"/>
-                                            <stop offset="48%" stop-color="#8aa8c4"/>
-                                            <stop offset="100%" stop-color="#3b5570"/>
+                                            <stop offset="0%" stop-color="#ecfdf5"/>
+                                            <stop offset="48%" stop-color="#86bda8"/>
+                                            <stop offset="100%" stop-color="#2c634f"/>
                                         </linearGradient>
                                         <radialGradient id="shield-core-{{ $loop->index }}" cx="50%" cy="48%" r="54%">
-                                            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.95"/>
-                                            <stop offset="55%" stop-color="#083663" stop-opacity="0.98"/>
-                                            <stop offset="100%" stop-color="#04152e" stop-opacity="1"/>
+                                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.95"/>
+                                            <stop offset="55%" stop-color="#064e3b" stop-opacity="0.98"/>
+                                            <stop offset="100%" stop-color="#022017" stop-opacity="1"/>
                                         </radialGradient>
                                         <linearGradient id="padlock-glow-{{ $loop->index }}" x1="50" y1="34" x2="50" y2="74" gradientUnits="userSpaceOnUse">
-                                            <stop offset="0%" stop-color="#e0faff"/>
-                                            <stop offset="100%" stop-color="#22d3ee"/>
+                                            <stop offset="0%" stop-color="#ecfdf5"/>
+                                            <stop offset="100%" stop-color="#34d399"/>
                                         </linearGradient>
                                     </defs>
                                     {{-- Outer metallic cyber shield --}}
-                                    <path d="M50 4 L89 19 C89 58 76 87 50 107 C24 87 11 58 11 19 Z" fill="url(#shield-rim-{{ $loop->index }})" stroke="#0b1e36" stroke-width="2.5"/>
-                                    {{-- Inner dark-blue glowing core --}}
-                                    <path d="M50 12 L82 24.5 C81.5 56.5 70.5 81 50 98.5 C29.5 81 18.5 56.5 18 24.5 Z" fill="url(#shield-core-{{ $loop->index }})" stroke="#38bdf8" stroke-width="1.4"/>
+                                    <path d="M50 4 L89 19 C89 58 76 87 50 107 C24 87 11 58 11 19 Z" fill="url(#shield-rim-{{ $loop->index }})" stroke="#042318" stroke-width="2.5"/>
+                                    {{-- Inner deep-emerald glowing core --}}
+                                    <path d="M50 12 L82 24.5 C81.5 56.5 70.5 81 50 98.5 C29.5 81 18.5 56.5 18 24.5 Z" fill="url(#shield-core-{{ $loop->index }})" stroke="#6ee7b7" stroke-width="1.4"/>
                                     {{-- Rivets on metallic rim --}}
-                                    <circle cx="50" cy="8.2" r="1.8" fill="#0f2947"/>
-                                    <circle cx="15.2" cy="21.5" r="1.6" fill="#0f2947"/>
-                                    <circle cx="84.8" cy="21.5" r="1.6" fill="#0f2947"/>
-                                    <circle cx="50" cy="102.5" r="1.8" fill="#0f2947"/>
+                                    <circle cx="50" cy="8.2" r="1.8" fill="#063425"/>
+                                    <circle cx="15.2" cy="21.5" r="1.6" fill="#063425"/>
+                                    <circle cx="84.8" cy="21.5" r="1.6" fill="#063425"/>
+                                    <circle cx="50" cy="102.5" r="1.8" fill="#063425"/>
                                     {{-- Subtle circuit lines --}}
-                                    <path d="M50 14 V30 M50 78 V94 M22 52 H32 M68 52 H78 M32 28 L38 34 M68 28 L62 34 M32 76 L38 70 M68 76 L62 70" stroke="#38bdf8" stroke-opacity="0.48" stroke-width="1.2" stroke-linecap="round"/>
+                                    <path d="M50 14 V30 M50 78 V94 M22 52 H32 M68 52 H78 M32 28 L38 34 M68 28 L62 34 M32 76 L38 70 M68 76 L62 70" stroke="#6ee7b7" stroke-opacity="0.52" stroke-width="1.2" stroke-linecap="round"/>
                                     {{-- Concentric HUD reticle rings --}}
-                                    <circle cx="50" cy="53" r="23" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.3"/>
-                                    <circle cx="50" cy="53" r="18.5" stroke="#7dd3fc" stroke-opacity="0.8" stroke-width="1.1" stroke-dasharray="3 3"/>
+                                    <circle cx="50" cy="53" r="23" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.3"/>
+                                    <circle cx="50" cy="53" r="18.5" stroke="#a7f3d0" stroke-opacity="0.85" stroke-width="1.1" stroke-dasharray="3 3"/>
                                     {{-- Neon glowing padlock --}}
-                                    <path d="M41.5 49 V43.5 C41.5 38.6 45.3 35 50 35 C54.7 35 58.5 38.6 58.5 43.5 V49" stroke="#e0faff" stroke-width="3.2" stroke-linecap="round"/>
+                                    <path d="M41.5 49 V43.5 C41.5 38.6 45.3 35 50 35 C54.7 35 58.5 38.6 58.5 43.5 V49" stroke="#ecfdf5" stroke-width="3.2" stroke-linecap="round"/>
                                     <rect x="37" y="48.5" width="26" height="21" rx="3.8" fill="url(#padlock-glow-{{ $loop->index }})" stroke="#ffffff" stroke-width="1.2"/>
                                     {{-- Keyhole --}}
-                                    <circle cx="50" cy="56.5" r="2.7" fill="#04152e"/>
-                                    <path d="M48.5 58 L47.6 64.5 H52.4 L51.5 58 Z" fill="#04152e"/>
+                                    <circle cx="50" cy="56.5" r="2.7" fill="#022017"/>
+                                    <path d="M48.5 58 L47.6 64.5 H52.4 L51.5 58 Z" fill="#022017"/>
                                 </svg>
                             </span>
                         </span>
@@ -985,7 +1005,7 @@
                     m.life -= 0.025;
                     const grad = b.createLinearGradient(m.x, m.y, m.x - m.vx * 8, m.y - m.vy * 8);
                     grad.addColorStop(0, `rgba(255, 255, 255, ${Math.max(m.life, 0)})`);
-                    grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+                    grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
                     b.strokeStyle = grad;
                     b.lineWidth = 2;
                     b.beginPath();
@@ -1001,14 +1021,14 @@
                         p.x = (p.x + p.vx + W) % W;
                         p.y = (p.y + p.vy + H * 0.8) % (H * 0.8);
                     }
-                    b.fillStyle = 'rgba(34, 211, 238, 0.8)';
+                    b.fillStyle = 'rgba(110, 231, 183, 0.8)';
                     b.fillRect(p.x, p.y, 2, 2);
 
                     for (let j = i + 1; j < nodes.length; j++) {
                         const q = nodes[j];
                         const d = Math.hypot(p.x - q.x, p.y - q.y);
                         if (d < 115) {
-                            b.strokeStyle = `rgba(167, 139, 250, ${((1 - d / 115) * 0.55).toFixed(2)})`;
+                            b.strokeStyle = `rgba(16, 185, 129, ${((1 - d / 115) * 0.52).toFixed(2)})`;
                             b.lineWidth = 1;
                             b.beginPath();
                             b.moveTo(p.x, p.y);
@@ -1040,7 +1060,7 @@
 
             function burstAt(x, y, count, accent) {
                 if (calm) return;
-                const palette = [accent || '#22d3ee', '#22d3ee', '#a78bfa', '#f472b6', '#ffffff'];
+                const palette = [accent || '#10b981', '#10b981', '#34d399', '#6ee7b7', '#fbbf24', '#ffffff'];
                 for (let i = 0; i < count; i++) {
                     const angle = Math.random() * Math.PI * 2;
                     const speed = 2.5 + Math.random() * 8.5;
@@ -1069,7 +1089,7 @@
                     statusEl.classList.add('is-complete');
                     replayBtn.hidden = false;
                     unlockAllBtn.hidden = true;
-                    burstAt(W / 2, H * 0.38, 130, '#f472b6');
+                    burstAt(W / 2, H * 0.38, 130, '#fbbf24');
                 } else {
                     statusEl.textContent = `Unlocked ${unlockedCount}/${total}`;
                     statusEl.classList.remove('is-complete');
