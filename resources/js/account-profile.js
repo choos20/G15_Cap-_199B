@@ -11,6 +11,7 @@ import '../css/account-profile.css';
     const mobileRequestUrl = modal.dataset.mobileRequestUrl || '/account/mobile-number/request';
     const mobileVerifyUrl = modal.dataset.mobileVerifyUrl || '/account/mobile-number/verify';
     const photoInput = modal.querySelector('[data-account-photo-input]');
+    const avatarView = modal.querySelector('[data-account-avatar-view]');
     const photoView = modal.querySelector('[data-account-photo-view]');
     const photoRemove = modal.querySelector('[data-account-photo-remove]');
     const photoSave = modal.querySelector('[data-account-photo-save]');
@@ -91,6 +92,9 @@ import '../css/account-profile.css';
     };
 
     const syncPhotoActions = (url) => {
+        if (avatarView) {
+            avatarView.dataset.profilePhotoUrl = url || '';
+        }
         if (photoView) {
             photoView.hidden = !url;
             photoView.dataset.profilePhotoUrl = url || '';

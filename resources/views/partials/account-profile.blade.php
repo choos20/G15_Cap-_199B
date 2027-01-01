@@ -86,15 +86,31 @@
 
         <div class="account-profile-modal__body">
             <div class="account-profile-photo-editor">
-                <button type="button" class="account-profile-avatar-button" data-account-photo-input-open aria-label="Change profile photo">
-                    <span class="account-avatar account-avatar--large" data-account-avatar>
-                        @if($accountPhotoUrl)
-                            <img src="{{ $accountPhotoUrl }}" alt="" data-account-avatar-image>
-                        @endif
-                        <span data-account-avatar-initials @if($accountPhotoUrl) hidden @endif>{{ $accountInitials }}</span>
-                    </span>
-                    <span class="account-camera-badge account-camera-badge--large"><x-ui-icon name="camera" :size="17" /></span>
-                </button>
+                <div class="account-profile-avatar-wrap">
+                    <button
+                        type="button"
+                        class="account-profile-avatar-button"
+                        data-account-avatar-view
+                        data-profile-photo-trigger
+                        data-profile-photo-url="{{ $accountPhotoUrl ?? '' }}"
+                        data-profile-photo-name="{{ $accountUser->name }}"
+                        data-profile-photo-role="{{ $accountRole }}"
+                        data-profile-photo-email="{{ $accountUser->email }}"
+                        data-profile-photo-initials="{{ $accountInitials }}"
+                        aria-label="View profile photo"
+                        title="View profile photo"
+                    >
+                        <span class="account-avatar account-avatar--large" data-account-avatar>
+                            @if($accountPhotoUrl)
+                                <img src="{{ $accountPhotoUrl }}" alt="" data-account-avatar-image>
+                            @endif
+                            <span data-account-avatar-initials @if($accountPhotoUrl) hidden @endif>{{ $accountInitials }}</span>
+                        </span>
+                    </button>
+                    <button type="button" class="account-camera-badge account-camera-badge--large" data-account-photo-input-open aria-label="Change profile photo" title="Change profile photo">
+                        <x-ui-icon name="camera" :size="17" />
+                    </button>
+                </div>
                 <h2>{{ $accountUser->name }}</h2>
                 <div class="account-profile-badges">
                     <span class="account-profile-pill">{{ $accountRole }}</span>
@@ -105,10 +121,10 @@
                 <div class="account-profile-photo-actions">
                     <button type="button" data-account-photo-input-open>Choose photo</button>
                     @if($accountPhotoUrl)
-                        <button type="button" data-account-photo-view data-profile-photo-trigger data-profile-photo-url="{{ $accountPhotoUrl }}" data-profile-photo-name="{{ $accountUser->name }}">View photo</button>
+                        <button type="button" data-account-photo-view data-profile-photo-trigger data-profile-photo-url="{{ $accountPhotoUrl }}" data-profile-photo-name="{{ $accountUser->name }}" data-profile-photo-role="{{ $accountRole }}" data-profile-photo-email="{{ $accountUser->email }}" data-profile-photo-initials="{{ $accountInitials }}">View photo</button>
                         <button type="button" data-account-photo-remove data-url="{{ route('account.profile-photo.destroy') }}">Remove</button>
                     @else
-                        <button type="button" data-account-photo-view data-profile-photo-trigger data-profile-photo-url="" data-profile-photo-name="{{ $accountUser->name }}" hidden>View photo</button>
+                        <button type="button" data-account-photo-view data-profile-photo-trigger data-profile-photo-url="" data-profile-photo-name="{{ $accountUser->name }}" data-profile-photo-role="{{ $accountRole }}" data-profile-photo-email="{{ $accountUser->email }}" data-profile-photo-initials="{{ $accountInitials }}" hidden>View photo</button>
                         <button type="button" data-account-photo-remove data-url="{{ route('account.profile-photo.destroy') }}" hidden>Remove</button>
                     @endif
                 </div>

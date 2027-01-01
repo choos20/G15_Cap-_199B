@@ -78,15 +78,6 @@
         .profile-photo-expand{position:absolute; right:-3px; bottom:-3px; pointer-events:none}
         .profile-photo-expand svg{width:11px; height:11px}
         .profile-photo-trigger:hover .profile-photo-expand{background:#c9f0dc; transform:scale(1.08)}
-        .profile-photo-viewer{width:min(720px,calc(100vw - 32px)); max-width:none; padding:0; border:0; border-radius:20px; background:#0b1714; color:#fff; box-shadow:0 24px 80px rgba(0,0,0,.45); overflow:visible}
-        .profile-photo-viewer::backdrop{background:rgba(3,12,10,.82); backdrop-filter:blur(4px)}
-        .profile-photo-viewer__close{position:absolute; top:12px; right:12px; z-index:2; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border:1px solid rgba(255,255,255,.35); border-radius:50%; background:rgba(0,0,0,.48); color:#fff; font:inherit; font-size:1.35rem; line-height:1; cursor:pointer}
-        .profile-photo-viewer__close:hover{background:rgba(255,255,255,.18)}
-        .profile-photo-viewer__close:focus-visible{outline:3px solid #a7f3d0; outline-offset:3px}
-        .profile-photo-viewer__body{display:grid; justify-items:center; gap:14px; padding:22px}
-        .profile-photo-viewer__image{display:block; width:min(100%,620px); max-height:76vh; object-fit:contain; border:1px solid rgba(255,255,255,.2); border-radius:16px; background:#fff}
-        .profile-photo-viewer__hint{margin:0; color:rgba(255,255,255,.72); font-size:.78rem; line-height:1.45; text-align:center}
-        .profile-photo-viewer__sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
         .main{width:calc(100% - var(--sidebar-width)); min-width:0; min-height:100vh; margin-left:var(--sidebar-width); padding:28px; overflow-x:clip; transition:width 250ms ease,margin-left 250ms ease}
         .main{--page-section-gap:20px;--page-card-padding:22px;--page-card-radius:15px}
         .content{width:100%; min-width:0; max-width:var(--content-max-width); margin-inline:auto; color:var(--text); font-size:1rem; overflow-wrap:break-word}
@@ -107,7 +98,6 @@
         .sidebar :where(.nav a,.nav .nav-group summary,.sidebar-toggle){font-size:1rem!important;line-height:1.4}
         .sidebar .nav .nav-group-links a{min-height:44px;color:#e2f2ec;font-size:.9375rem!important}
         .sidebar :where(a,button,summary,input):focus-visible,.topbar :where(a,button,input,summary):focus-visible{outline:3px solid #6ee7b7;outline-offset:3px}
-        .profile-photo-viewer__hint{color:#fff;font-size:1rem}
         .topbar .search-hint{color:#374151;font-size:.9375rem;opacity:1}
         #notif-dropdown :where(.notification-preview-source,.notification-preview-time){color:#374151;font-size:.9375rem;line-height:1.45}
         #notif-dropdown .notification-preview-title{font-size:1rem;line-height:1.45;white-space:normal}
@@ -857,56 +847,7 @@
     })();
 </script>
 
-<dialog class="profile-photo-viewer" data-profile-photo-viewer aria-labelledby="profile-photo-viewer-title">
-    <button type="button" class="profile-photo-viewer__close" data-profile-photo-close aria-label="Close photo viewer">×</button>
-    <div class="profile-photo-viewer__body" data-profile-photo-surface>
-        <h2 id="profile-photo-viewer-title" class="profile-photo-viewer__sr-only">Profile photo</h2>
-        <img class="profile-photo-viewer__image" data-profile-photo-image src="" alt="">
-        <p class="profile-photo-viewer__hint">Press Esc or click outside the photo to close.</p>
-    </div>
-</dialog>
-
-<script>
-    (() => {
-        const viewer = document.querySelector('[data-profile-photo-viewer]');
-        const image = viewer?.querySelector('[data-profile-photo-image]');
-        const closeButton = viewer?.querySelector('[data-profile-photo-close]');
-        let lastTrigger = null;
-
-        if (!viewer || !image || !closeButton) return;
-
-        const close = () => {
-            if (viewer.open) viewer.close();
-        };
-
-        document.addEventListener('click', (event) => {
-            const trigger = event.target.closest('[data-profile-photo-trigger]');
-            if (!trigger) return;
-
-            event.preventDefault();
-            event.stopPropagation();
-            const url = trigger.getAttribute('data-profile-photo-url');
-            if (!url) return;
-
-            lastTrigger = trigger;
-            image.src = url;
-            image.alt = `Full profile photo of ${trigger.getAttribute('data-profile-photo-name') || 'user'}`;
-            viewer.showModal();
-            closeButton.focus();
-        });
-
-        closeButton.addEventListener('click', close);
-        viewer.addEventListener('click', (event) => {
-            if (event.target === viewer) close();
-        });
-        viewer.addEventListener('close', () => {
-            image.removeAttribute('src');
-            image.alt = '';
-            lastTrigger?.focus();
-            lastTrigger = null;
-        });
-    })();
-</script>
+<x-hologram-photo-modal />
 
 @include('partials.confirm_modal')
     @include('partials.session-timeout')
