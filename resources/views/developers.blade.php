@@ -17,7 +17,12 @@
             'name' => 'Ritchie Bob B. Napiñas',
             'display_name' => 'RITCHIE BOB B. NAPIÑAS',
             'role' => 'Developer · HNU BSIT-4',
-            'photo' => asset('images/team/ritchie-bob-napinas.png'),
+            'photo' => asset('images/team/ritchie/front.png'),
+            'angles' => [
+                'front' => asset('images/team/ritchie/front.png'),
+                'threeQuarter' => asset('images/team/ritchie/three-quarter.png'),
+                'side' => asset('images/team/ritchie/side.png'),
+            ],
             'accent' => '#10b981',
         ],
         [
@@ -829,79 +834,18 @@
             <span class="stage__eyebrow">Holy Name University · BSIT-4 Capstone Team</span>
             <h1 class="stage__title">MEET THE DEVELOPERS</h1>
             <div class="stage__status" id="status" role="status" aria-live="polite">Unlocked 0/{{ count($developers) }}</div>
-            <p class="stage__hint">Tap any encrypted profile card to decrypt the developers behind ProjectLink (hnuprojectlink.com).</p>
+            <p class="stage__hint">Tap any holographic projector to reveal the developers behind ProjectLink (hnuprojectlink.com). Drag left or right to rotate.</p>
         </header>
 
         <section class="cards-grid" aria-label="ProjectLink Developers">
             @foreach($developers as $dev)
-                <button
-                    type="button"
-                    class="dev-card"
-                    data-dev-card
-                    data-name="{{ $dev['display_name'] }}"
-                    data-role="{{ $dev['role'] }}"
-                    data-accent="{{ $dev['accent'] }}"
-                    aria-label="Unlock developer {{ $dev['name'] }}, {{ $dev['role'] }}"
-                    aria-pressed="false"
-                >
-                    {{-- Real semantic HTML text always present in DOM for search engines & assistive tech --}}
-                    <span class="sr-only">{{ $dev['name'] }} — {{ $dev['role'] }} of ProjectLink, Holy Name University</span>
-
-                    <span class="dev-card__in">
-                        <span class="dev-card__scan" aria-hidden="true"></span>
-                        <span class="dev-card__ring">
-                            <span class="dev-card__sil" aria-hidden="true"></span>
-                            <img
-                                class="dev-card__photo"
-                                src="{{ $dev['photo'] }}"
-                                alt="{{ $dev['name'] }}, Developer of ProjectLink at Holy Name University"
-                                loading="eager"
-                            >
-                            <span class="dev-card__lock" aria-hidden="true">
-                                <svg viewBox="0 0 100 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <defs>
-                                        <linearGradient id="shield-rim-{{ $loop->index }}" x1="12" y1="8" x2="88" y2="104" gradientUnits="userSpaceOnUse">
-                                            <stop offset="0%" stop-color="#ecfdf5"/>
-                                            <stop offset="48%" stop-color="#86bda8"/>
-                                            <stop offset="100%" stop-color="#2c634f"/>
-                                        </linearGradient>
-                                        <radialGradient id="shield-core-{{ $loop->index }}" cx="50%" cy="48%" r="54%">
-                                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.95"/>
-                                            <stop offset="55%" stop-color="#064e3b" stop-opacity="0.98"/>
-                                            <stop offset="100%" stop-color="#022017" stop-opacity="1"/>
-                                        </radialGradient>
-                                        <linearGradient id="padlock-glow-{{ $loop->index }}" x1="50" y1="34" x2="50" y2="74" gradientUnits="userSpaceOnUse">
-                                            <stop offset="0%" stop-color="#ecfdf5"/>
-                                            <stop offset="100%" stop-color="#34d399"/>
-                                        </linearGradient>
-                                    </defs>
-                                    {{-- Outer metallic cyber shield --}}
-                                    <path d="M50 4 L89 19 C89 58 76 87 50 107 C24 87 11 58 11 19 Z" fill="url(#shield-rim-{{ $loop->index }})" stroke="#042318" stroke-width="2.5"/>
-                                    {{-- Inner deep-emerald glowing core --}}
-                                    <path d="M50 12 L82 24.5 C81.5 56.5 70.5 81 50 98.5 C29.5 81 18.5 56.5 18 24.5 Z" fill="url(#shield-core-{{ $loop->index }})" stroke="#6ee7b7" stroke-width="1.4"/>
-                                    {{-- Rivets on metallic rim --}}
-                                    <circle cx="50" cy="8.2" r="1.8" fill="#063425"/>
-                                    <circle cx="15.2" cy="21.5" r="1.6" fill="#063425"/>
-                                    <circle cx="84.8" cy="21.5" r="1.6" fill="#063425"/>
-                                    <circle cx="50" cy="102.5" r="1.8" fill="#063425"/>
-                                    {{-- Subtle circuit lines --}}
-                                    <path d="M50 14 V30 M50 78 V94 M22 52 H32 M68 52 H78 M32 28 L38 34 M68 28 L62 34 M32 76 L38 70 M68 76 L62 70" stroke="#6ee7b7" stroke-opacity="0.52" stroke-width="1.2" stroke-linecap="round"/>
-                                    {{-- Concentric HUD reticle rings --}}
-                                    <circle cx="50" cy="53" r="23" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.3"/>
-                                    <circle cx="50" cy="53" r="18.5" stroke="#a7f3d0" stroke-opacity="0.85" stroke-width="1.1" stroke-dasharray="3 3"/>
-                                    {{-- Neon glowing padlock --}}
-                                    <path d="M41.5 49 V43.5 C41.5 38.6 45.3 35 50 35 C54.7 35 58.5 38.6 58.5 43.5 V49" stroke="#ecfdf5" stroke-width="3.2" stroke-linecap="round"/>
-                                    <rect x="37" y="48.5" width="26" height="21" rx="3.8" fill="url(#padlock-glow-{{ $loop->index }})" stroke="#ffffff" stroke-width="1.2"/>
-                                    {{-- Keyhole --}}
-                                    <circle cx="50" cy="56.5" r="2.7" fill="#022017"/>
-                                    <path d="M48.5 58 L47.6 64.5 H52.4 L51.5 58 Z" fill="#022017"/>
-                                </svg>
-                            </span>
-                        </span>
-                        <span class="dev-card__name" data-dev-name aria-hidden="true">LOCKED</span>
-                        <span class="dev-card__role" data-dev-role aria-hidden="true">Tap to decrypt</span>
-                    </span>
-                </button>
+                <x-hologram
+                    :photo="$dev['photo']"
+                    :name="$dev['name']"
+                    :role="$dev['role']"
+                    :angles="$dev['angles'] ?? null"
+                    :accent="$dev['accent']"
+                />
             @endforeach
         </section>
 
@@ -924,12 +868,12 @@
             const statusEl = document.getElementById('status');
             const replayBtn = document.getElementById('replay');
             const unlockAllBtn = document.getElementById('unlock-all');
-            const cards = Array.from(document.querySelectorAll('[data-dev-card]'));
-            const total = cards.length;
+            const holos = Array.from(document.querySelectorAll('[data-holo]'));
+            const total = holos.length;
             const b = bg.getContext('2d');
             const f = fx.getContext('2d');
             const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const cipher = '#$%&@01XZ';
+            const unlockedSet = new Set();
 
             let W = 0;
             let H = 0;
@@ -937,7 +881,6 @@
             let nodes = [];
             let meteors = [];
             let bits = [];
-            let unlockedCount = 0;
 
             function resize() {
                 W = bg.width = fx.width = window.innerWidth;
@@ -1083,108 +1026,51 @@
                 flash.classList.add('go');
             }
 
-            function updateCounter() {
-                if (unlockedCount >= total) {
-                    statusEl.textContent = `Unlocked ${unlockedCount}/${total} · TEAM COMPLETE`;
+            function updateCounter(celebrate = false) {
+                const count = unlockedSet.size;
+                if (count >= total) {
+                    statusEl.textContent = `Unlocked ${count}/${total} · TEAM COMPLETE`;
                     statusEl.classList.add('is-complete');
                     replayBtn.hidden = false;
                     unlockAllBtn.hidden = true;
-                    burstAt(W / 2, H * 0.38, 130, '#fbbf24');
+                    if (celebrate) {
+                        burstAt(W / 2, H * 0.38, 120, '#fbbf24');
+                    }
                 } else {
-                    statusEl.textContent = `Unlocked ${unlockedCount}/${total}`;
+                    statusEl.textContent = `Unlocked ${count}/${total}`;
                     statusEl.classList.remove('is-complete');
+                    replayBtn.hidden = count === 0;
+                    unlockAllBtn.hidden = false;
                 }
             }
 
-            function unlockCard(card) {
-                if (card.dataset.state === 'charging' || card.dataset.state === 'open') return;
-                card.dataset.state = 'charging';
-
-                const nameEl = card.querySelector('[data-dev-name]');
-                const roleEl = card.querySelector('[data-dev-role]');
-                const targetName = card.dataset.name || '';
-                const targetRole = card.dataset.role || '';
-                const accent = card.dataset.accent || '#22d3ee';
-
-                card.classList.add('charge');
-                roleEl.textContent = 'Decrypting...';
-
-                const delay = calm ? 0 : 850;
-                window.setTimeout(() => {
-                    card.classList.remove('charge');
-                    card.classList.add('open');
-                    card.dataset.state = 'open';
-                    card.setAttribute('aria-pressed', 'true');
-
+            document.addEventListener('hologram:toggle', (e) => {
+                const el = e.target;
+                const { on, accent } = e.detail || {};
+                if (on) {
+                    const wasNew = !unlockedSet.has(el);
+                    unlockedSet.add(el);
                     triggerFlash();
-                    const rect = card.getBoundingClientRect();
-                    burstAt(rect.left + rect.width / 2, rect.top + rect.height * 0.38, 120, accent);
-
-                    if (calm) {
-                        nameEl.textContent = targetName;
-                        roleEl.textContent = targetRole;
-                        unlockedCount++;
-                        updateCounter();
-                        return;
-                    }
-
-                    let step = 0;
-                    const chars = Array.from(targetName);
-                    const totalSteps = chars.length * 2;
-                    const timer = window.setInterval(() => {
-                        step++;
-                        nameEl.textContent = chars
-                            .map((ch, idx) => (ch === ' ' || idx < step / 2 ? ch : cipher[Math.floor(Math.random() * cipher.length)]))
-                            .join('');
-
-                        if (step >= totalSteps) {
-                            window.clearInterval(timer);
-                            nameEl.textContent = targetName;
-                            roleEl.textContent = targetRole;
-                            unlockedCount++;
-                            updateCounter();
-                        }
-                    }, 36);
-                }, delay);
-            }
-
-            cards.forEach((card) => {
-                card.addEventListener('click', () => unlockCard(card));
-
-                card.addEventListener('mousemove', (e) => {
-                    if (calm || card.dataset.state === 'charging') return;
-                    const r = card.getBoundingClientRect();
-                    const rx = -((e.clientY - r.top) / r.height - 0.5) * 14;
-                    const ry = ((e.clientX - r.left) / r.width - 0.5) * 18;
-                    card.style.transform = `perspective(720px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-                });
-
-                card.addEventListener('mouseleave', () => {
-                    card.style.transform = '';
-                });
+                    const rect = el.getBoundingClientRect();
+                    burstAt(rect.left + rect.width / 2, rect.bottom - 90, 90, accent);
+                    updateCounter(wasNew && unlockedSet.size >= total);
+                }
             });
 
             unlockAllBtn.addEventListener('click', () => {
-                cards.forEach((card, idx) => {
-                    if (card.dataset.state !== 'open' && card.dataset.state !== 'charging') {
-                        window.setTimeout(() => unlockCard(card), calm ? 0 : idx * 240);
+                holos.forEach((el, idx) => {
+                    if (!el.classList.contains('is-on')) {
+                        window.setTimeout(() => el.holoSet?.(true), calm ? 0 : idx * 220);
                     }
                 });
             });
 
             replayBtn.addEventListener('click', () => {
-                unlockedCount = 0;
-                cards.forEach((card) => {
-                    card.classList.remove('open', 'charge');
-                    card.dataset.state = '';
-                    card.setAttribute('aria-pressed', 'false');
-                    card.style.transform = '';
-                    card.querySelector('[data-dev-name]').textContent = 'LOCKED';
-                    card.querySelector('[data-dev-role]').textContent = 'Tap to decrypt';
-                });
+                unlockedSet.clear();
+                holos.forEach((el) => el.holoReset?.());
                 replayBtn.hidden = true;
                 unlockAllBtn.hidden = false;
-                updateCounter();
+                updateCounter(false);
             });
         })();
     </script>
