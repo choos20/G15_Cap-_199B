@@ -161,7 +161,6 @@
                         <strong data-account-mobile-display>{{ $accountUser->mobileNumberDisplay() }}</strong>
                     </div>
                     <span class="account-profile-verified" data-account-mobile-status @if(! $accountUser->mobile_number_verified_at) hidden @endif><x-ui-icon name="check" :size="13" />Verified</span>
-                    <span class="account-profile-unverified" data-account-mobile-unverified @if(! filled($accountUser->mobile_number) || $accountUser->mobile_number_verified_at) hidden @endif>Unverified</span>
                 </div>
                 <button type="button" class="account-profile-button account-profile-button--outline" data-account-mobile-start>Change number</button>
                 <div class="account-profile-mobile-flow" data-account-mobile-flow hidden>

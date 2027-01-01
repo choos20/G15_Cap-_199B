@@ -26,7 +26,6 @@ import '../css/account-profile.css';
     const otpDigits = Array.from(modal.querySelectorAll('[data-account-otp-digit]'));
     const mobileDisplay = modal.querySelector('[data-account-mobile-display]');
     const mobileStatus = modal.querySelector('[data-account-mobile-status]');
-    const mobileUnverified = modal.querySelector('[data-account-mobile-unverified]');
     const mobileStart = modal.querySelector('[data-account-mobile-start]');
     const mobileSend = modal.querySelector('[data-account-mobile-send]');
     const mobileVerify = modal.querySelector('[data-account-mobile-verify]');
@@ -433,7 +432,6 @@ import '../css/account-profile.css';
             setText(mobileDisplay, data.display_number || displayMobile(data.mobile_number));
             const isVerified = Boolean(data.verified);
             if (mobileStatus) mobileStatus.hidden = !isVerified;
-            if (mobileUnverified) mobileUnverified.hidden = isVerified;
             const successMsg = data.message || (isVerified
                 ? 'Mobile number updated and verified.'
                 : 'Contact number updated (unverified via SMS). A confirmation email has been sent.');

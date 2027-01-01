@@ -1,5 +1,8 @@
 @php
-    $projectLinkLogo = asset('images/Logo_nobg.png');
+    $logoFile = public_path('images/Logo_nobg.png');
+    $projectLinkLogo = (isset($message) && is_file($logoFile))
+        ? $message->embed($logoFile)
+        : asset('images/Logo_nobg.png');
 @endphp
 <!doctype html>
 <html lang="en">
