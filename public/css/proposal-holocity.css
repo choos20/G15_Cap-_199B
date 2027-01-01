@@ -139,7 +139,10 @@
 .pl-holo-unified-tabs button.is-active { background:#fff; color:#08795e; box-shadow:0 1px 5px #173c2520; }
 .pl-holo-unified-view[hidden] { display:none !important; }
 .pl-holo-unified-view[data-unified-view="3d"] > .pl-holocity-card { margin-top:0; }
-.pl-holo-unified-view[data-unified-view="3d"] .pl-holo-modebar { display:none; }
+.pl-columns-head-actions { flex-wrap:wrap; justify-content:flex-end; }
+.pl-columns-stage { gap:14px; padding:16px 18px; border:1px solid #d4e4dc; border-radius:13px; background:#f7fbf9; }
+.pl-holo-stage-row--static { cursor:default; }
+.pl-holo-stage-row--static:hover { background:transparent; }
 .pl-holo-cardhead { align-items:center; }
 .pl-holo-head-actions { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
 .pl-holo-head-actions .pl-holo-live-badge { order:3; }

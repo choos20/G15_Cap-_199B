@@ -98,15 +98,32 @@ function renderDataTable(root, rows, series, unit, singularUnit) {
     }));
     const legend = root.querySelector('[data-chart-legend]');
     const totals = chartTotals(rows, series);
-    legend.replaceChildren(...series.map((item, index) => {
-        const entry = html('div');
-        const label = html('span', 'pl-legend-label', item.label);
-        const dot = html('i', 'pl-legend-dot');
-        dot.style.setProperty('--item-color', themes[themeFor(item)].color);
-        label.prepend(dot);
-        entry.append(label, html('strong', '', number.format(totals[index])), html('small', '', totals[index] === 1 ? singularUnit : unit));
-        return entry;
-    }));
+    const grandTotal = totals.reduce((sum, value) => sum + value, 0);
+    const legendTotalEl = root.querySelector('[data-legend-total]');
+    if (legendTotalEl) legendTotalEl.textContent = number.format(grandTotal);
+
+    if (legend?.dataset.chartLegendLayout === 'table') {
+        legend.replaceChildren(...series.map((item, index) => {
+            const row = html('div', 'pl-holo-stage-row pl-holo-stage-row--static');
+            const label = html('span', '', item.label);
+            const dot = html('i');
+            dot.style.setProperty('--status-color', item.color || themes[themeFor(item)].color);
+            label.prepend(dot);
+            const share = grandTotal > 0 ? Math.round((totals[index] / grandTotal) * 100) : 0;
+            row.append(label, html('strong', '', number.format(totals[index])), html('small', '', `${share}%`));
+            return row;
+        }));
+    } else if (legend) {
+        legend.replaceChildren(...series.map((item, index) => {
+            const entry = html('div');
+            const label = html('span', 'pl-legend-label', item.label);
+            const dot = html('i', 'pl-legend-dot');
+            dot.style.setProperty('--item-color', themes[themeFor(item)].color);
+            label.prepend(dot);
+            entry.append(label, html('strong', '', number.format(totals[index])), html('small', '', totals[index] === 1 ? singularUnit : unit));
+            return entry;
+        }));
+    }
 }
 
 function initColumns(root) {
