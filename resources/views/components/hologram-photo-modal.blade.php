@@ -1,47 +1,48 @@
 <style>
     .holo-photo-dialog {
-        width: min(560px, calc(100vw - 28px));
+        width: min(460px, calc(100vw - 28px));
         max-width: none;
         max-height: calc(100dvh - 28px);
         margin: auto;
         padding: 0;
         border: 0;
         background: transparent;
-        color: #e6fff5;
+        color: #f0fdf8;
+        font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
         overflow: visible;
     }
 
     .holo-photo-dialog::backdrop {
-        background: radial-gradient(circle at 50% 42%, rgba(7, 32, 27, 0.78) 0%, rgba(2, 10, 8, 0.92) 72%);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        background: rgba(3, 14, 12, 0.76);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
     }
 
     .holo-photo-dialog:not([open]) {
         display: none;
     }
 
-    .holo-hud {
+    .holo-card {
         position: relative;
         display: flex;
         flex-direction: column;
-        border-radius: 20px;
+        border-radius: 22px;
         background:
-            radial-gradient(ellipse 80% 55% at 50% 100%, rgba(46, 230, 160, 0.14) 0%, transparent 72%),
-            linear-gradient(180deg, rgba(7, 32, 27, 0.95) 0%, rgba(4, 20, 17, 0.97) 100%);
-        border: 1px solid rgba(46, 230, 160, 0.32);
+            radial-gradient(ellipse 90% 55% at 50% 0%, rgba(46, 230, 160, 0.09) 0%, transparent 65%),
+            linear-gradient(180deg, rgba(8, 34, 29, 0.96) 0%, rgba(5, 22, 19, 0.98) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         box-shadow:
-            0 28px 80px rgba(0, 0, 0, 0.65),
-            0 0 36px rgba(46, 230, 160, 0.14),
-            inset 0 1px 0 rgba(46, 230, 160, 0.22);
+            0 32px 80px rgba(0, 0, 0, 0.58),
+            0 0 0 1px rgba(46, 230, 160, 0.08),
+            inset 0 1px 0 rgba(255, 255, 255, 0.09);
         overflow: hidden;
-        animation: holo-frame-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: holo-card-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    @keyframes holo-frame-in {
+    @keyframes holo-card-enter {
         from {
             opacity: 0;
-            transform: translateY(10px) scale(0.96);
+            transform: translateY(10px) scale(0.97);
         }
         to {
             opacity: 1;
@@ -49,121 +50,72 @@
         }
     }
 
-    /* Corner HUD brackets */
-    .holo-corner {
+    /* Subtle 2px top light-sweep during open, fades out cleanly */
+    .holo-top-sweep {
         position: absolute;
-        width: 18px;
-        height: 18px;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        overflow: hidden;
         pointer-events: none;
-        z-index: 4;
+        z-index: 5;
+        opacity: 0;
+        transition: opacity 280ms ease;
     }
 
-    .holo-corner::before,
-    .holo-corner::after {
-        content: '';
-        position: absolute;
-        background: #2ee6a0;
-        box-shadow: 0 0 10px rgba(46, 230, 160, 0.8);
+    .holo-card.is-revealing .holo-top-sweep {
+        opacity: 1;
     }
 
-    .holo-corner--tl { top: 8px; left: 8px; }
-    .holo-corner--tl::before { top: 0; left: 0; width: 16px; height: 2px; }
-    .holo-corner--tl::after { top: 0; left: 0; width: 2px; height: 16px; }
+    .holo-top-sweep__bar {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent 0%, rgba(46, 230, 160, 0.85) 50%, transparent 100%);
+        transform: translateX(-100%);
+    }
 
-    .holo-corner--tr { top: 8px; right: 8px; }
-    .holo-corner--tr::before { top: 0; right: 0; width: 16px; height: 2px; }
-    .holo-corner--tr::after { top: 0; right: 0; width: 2px; height: 16px; }
+    .holo-card.is-revealing .holo-top-sweep__bar {
+        animation: holo-top-bar 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
 
-    .holo-corner--bl { bottom: 8px; left: 8px; }
-    .holo-corner--bl::before { bottom: 0; left: 0; width: 16px; height: 2px; }
-    .holo-corner--bl::after { bottom: 0; left: 0; width: 2px; height: 16px; }
+    @keyframes holo-top-bar {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(100%); }
+    }
 
-    .holo-corner--br { bottom: 8px; right: 8px; }
-    .holo-corner--br::before { bottom: 0; right: 0; width: 16px; height: 2px; }
-    .holo-corner--br::after { bottom: 0; right: 0; width: 2px; height: 16px; }
-
-    /* Header */
+    /* Minimal institutional header */
     .holo-header {
-        position: relative;
-        z-index: 3;
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 12px;
         padding: 18px 20px 14px;
-        border-bottom: 1px solid rgba(46, 230, 160, 0.16);
-        background: rgba(7, 32, 27, 0.65);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     .holo-brand {
         min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
     }
 
     .holo-brand__title {
         margin: 0;
-        font-size: 0.96rem;
-        font-weight: 800;
-        letter-spacing: 0.01em;
-        color: #ecfff8;
+        font-size: 0.94rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #f4fffb;
         line-height: 1.25;
     }
 
     .holo-brand__subtitle {
-        margin: 3px 0 0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.72rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: rgba(46, 230, 160, 0.82);
-    }
-
-    .holo-header__right {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-shrink: 0;
-    }
-
-    .holo-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 5px 10px;
-        border-radius: 999px;
-        border: 1px solid rgba(46, 230, 160, 0.35);
-        background: rgba(46, 230, 160, 0.09);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.68rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        color: #7ef7c9;
-        white-space: nowrap;
-        transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
-    }
-
-    .holo-status__dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #2ee6a0;
-        box-shadow: 0 0 10px #2ee6a0;
-        animation: holo-dot-pulse 650ms ease-in-out infinite;
-    }
-
-    .holo-hud.is-verified .holo-status {
-        border-color: rgba(46, 230, 160, 0.6);
-        background: rgba(46, 230, 160, 0.16);
-        color: #2ee6a0;
-    }
-
-    .holo-hud.is-verified .holo-status__dot {
-        animation: none;
-        box-shadow: 0 0 12px #2ee6a0;
-    }
-
-    @keyframes holo-dot-pulse {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.35; transform: scale(0.75); }
+        margin: 0;
+        font-size: 0.76rem;
+        font-weight: 500;
+        color: rgba(196, 233, 220, 0.68);
+        line-height: 1.3;
     }
 
     .holo-close {
@@ -172,101 +124,83 @@
         justify-content: center;
         width: 34px;
         height: 34px;
+        flex: 0 0 34px;
+        padding: 0;
         border-radius: 10px;
-        border: 1px solid rgba(46, 230, 160, 0.3);
-        background: rgba(7, 32, 27, 0.7);
-        color: #c8f9e6;
-        font-size: 1.3rem;
-        line-height: 1;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(236, 253, 245, 0.84);
         cursor: pointer;
-        transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+        transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
     }
 
     .holo-close:hover {
-        background: rgba(46, 230, 160, 0.18);
-        border-color: #2ee6a0;
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.22);
         color: #ffffff;
-        transform: scale(1.04);
     }
 
     .holo-close:focus-visible {
-        outline: 3px solid #2ee6a0;
+        outline: 2px solid #2ee6a0;
         outline-offset: 2px;
     }
 
-    /* Projection Stage */
+    /* Studio-grade emerald portrait stage */
     .holo-stage {
         position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 26px 24px 18px;
-        min-height: 315px;
-        background:
-            radial-gradient(circle at 50% 44%, rgba(46, 230, 160, 0.16) 0%, rgba(7, 32, 27, 0.4) 48%, rgba(3, 14, 12, 0.92) 86%);
+        padding: 28px 24px 20px;
         overflow: hidden;
         isolation: isolate;
     }
 
-    /* Subtle HUD grid behind projection */
-    .holo-stage::before {
-        content: '';
+    /* Soft diffused ambient upward glow */
+    .holo-ambient {
         position: absolute;
-        inset: 0;
-        background-image:
-            linear-gradient(rgba(46, 230, 160, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(46, 230, 160, 0.05) 1px, transparent 1px);
-        background-size: 26px 26px;
-        mask-image: radial-gradient(circle at 50% 50%, #000 35%, transparent 82%);
-        -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 35%, transparent 82%);
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(360px, 90%);
+        height: 260px;
+        background: radial-gradient(
+            ellipse 58% 68% at 50% 82%,
+            rgba(46, 230, 160, 0.2) 0%,
+            rgba(16, 152, 108, 0.08) 48%,
+            transparent 76%
+        );
         pointer-events: none;
         z-index: 0;
     }
 
-    /* Volumetric upward light cone */
-    .holo-cone {
-        position: absolute;
-        bottom: 34px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(380px, 88%);
-        height: 280px;
-        background: linear-gradient(
-            180deg,
-            rgba(46, 230, 160, 0.02) 0%,
-            rgba(46, 230, 160, 0.12) 48%,
-            rgba(46, 230, 160, 0.34) 100%
-        );
-        clip-path: polygon(6% 0%, 94% 0%, 66% 100%, 34% 100%);
-        filter: blur(2px);
-        pointer-events: none;
-        z-index: 1;
-        opacity: 0.9;
-    }
-
-    /* Portrait frame */
-    .holo-portrait-wrap {
+    /* Portrait container */
+    .holo-portrait-frame {
         position: relative;
         z-index: 2;
-        width: min(232px, 64vw);
+        width: min(264px, 68vw);
         aspect-ratio: 1 / 1;
-        border-radius: 18px;
-        padding: 5px;
-        background: linear-gradient(160deg, rgba(46, 230, 160, 0.45), rgba(7, 32, 27, 0.65) 55%, rgba(46, 230, 160, 0.38));
+        border-radius: 20px;
+        padding: 4px;
+        background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.18) 0%,
+            rgba(46, 230, 160, 0.18) 55%,
+            rgba(46, 230, 160, 0.34) 100%
+        );
         box-shadow:
-            0 0 34px rgba(46, 230, 160, 0.28),
-            0 12px 32px rgba(0, 0, 0, 0.45);
-        margin-bottom: 18px;
+            0 20px 44px rgba(0, 0, 0, 0.45),
+            0 0 36px rgba(46, 230, 160, 0.14);
     }
 
     .holo-portrait-inner {
         position: relative;
         width: 100%;
         height: 100%;
-        border-radius: 14px;
+        border-radius: 16px;
         overflow: hidden;
-        background: radial-gradient(circle at 50% 35%, #114338 0%, #07201b 72%, #03110e 100%);
+        background: radial-gradient(circle at 50% 30%, #12463a 0%, #07201b 72%, #041411 100%);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -277,9 +211,9 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        filter: blur(11px) saturate(0.5) brightness(1.12) contrast(1.08);
+        filter: blur(10px) brightness(1.06);
         opacity: 0.72;
-        transform: scale(1.04);
+        transform: scale(1.03);
         transition:
             filter 520ms cubic-bezier(0.22, 1, 0.36, 1),
             opacity 420ms ease,
@@ -290,13 +224,13 @@
         display: none;
     }
 
-    .holo-hud.is-verified .holo-portrait-img {
-        filter: blur(0px) saturate(1) brightness(1) contrast(1.02);
+    .holo-card.is-revealed .holo-portrait-img {
+        filter: blur(0px) brightness(1);
         opacity: 1;
         transform: scale(1);
     }
 
-    /* Stylized glowing initials fallback */
+    /* Clean monogram fallback */
     .holo-initials {
         display: flex;
         flex-direction: column;
@@ -305,170 +239,125 @@
         gap: 6px;
         width: 100%;
         height: 100%;
-        color: #2ee6a0;
-        text-shadow: 0 0 18px rgba(46, 230, 160, 0.65), 0 0 40px rgba(46, 230, 160, 0.3);
-        filter: blur(8px);
+        color: #d7fff0;
+        filter: blur(6px);
         opacity: 0.65;
-        transition: filter 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+        transition: filter 460ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease;
     }
 
     .holo-initials[hidden] {
         display: none;
     }
 
-    .holo-hud.is-verified .holo-initials {
+    .holo-card.is-revealed .holo-initials {
         filter: blur(0px);
         opacity: 1;
     }
 
     .holo-initials__letters {
-        font-size: clamp(3rem, 11vw, 4.2rem);
-        font-weight: 800;
-        letter-spacing: 0.06em;
+        font-size: clamp(3.1rem, 11vw, 4.25rem);
+        font-weight: 750;
+        letter-spacing: 0.03em;
         line-height: 1;
+        background: linear-gradient(180deg, #ffffff 0%, #8bf5cc 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
     }
 
-    .holo-initials__tag {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.65rem;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: rgba(182, 250, 224, 0.72);
+    .holo-initials__caption {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: rgba(196, 233, 220, 0.62);
     }
 
-    /* CRT Scanlines overlay (softens once revealed) */
-    .holo-scanlines {
+    /* Brief glass light-sweep during reveal (fades out completely once settled) */
+    .holo-sweep {
         position: absolute;
         inset: 0;
-        background: repeating-linear-gradient(
+        background: linear-gradient(
             180deg,
-            rgba(46, 230, 160, 0.14) 0px,
-            rgba(46, 230, 160, 0.14) 1px,
-            rgba(3, 18, 15, 0.24) 2px,
-            rgba(3, 18, 15, 0.24) 4px
+            transparent 0%,
+            rgba(46, 230, 160, 0.06) 44%,
+            rgba(184, 255, 228, 0.32) 50%,
+            rgba(46, 230, 160, 0.06) 56%,
+            transparent 100%
         );
-        opacity: 0.9;
+        transform: translateY(-100%);
+        opacity: 0;
         pointer-events: none;
         z-index: 3;
-        transition: opacity 420ms ease;
     }
 
-    .holo-hud.is-verified .holo-scanlines {
-        opacity: 0.24;
+    .holo-card.is-revealing .holo-sweep {
+        animation: holo-portrait-sweep 540ms cubic-bezier(0.32, 0, 0.22, 1) forwards;
     }
 
-    /* Sweeping green laser scanline during decryption */
-    .holo-laser {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: -12%;
-        height: 4px;
-        background: linear-gradient(90deg, transparent 0%, #2ee6a0 18%, #d9fff0 50%, #2ee6a0 82%, transparent 100%);
-        box-shadow:
-            0 0 14px 3px rgba(46, 230, 160, 0.85),
-            0 0 28px 6px rgba(46, 230, 160, 0.45);
-        pointer-events: none;
-        z-index: 4;
-        opacity: 0;
+    @keyframes holo-portrait-sweep {
+        0% { transform: translateY(-100%); opacity: 0; }
+        18% { opacity: 1; }
+        82% { opacity: 0.85; }
+        100% { transform: translateY(100%); opacity: 0; }
     }
 
-    .holo-hud.is-decrypting .holo-laser {
-        animation: holo-laser-sweep 640ms cubic-bezier(0.35, 0, 0.25, 1) forwards;
-    }
-
-    @keyframes holo-laser-sweep {
-        0% { top: -4%; opacity: 0; }
-        12% { opacity: 1; }
-        88% { opacity: 1; }
-        100% { top: 104%; opacity: 0; }
-    }
-
-    /* Hologram emitter base */
-    .holo-emitter {
+    /* Understated frosted pedestal reflection */
+    .holo-pedestal {
         position: relative;
-        z-index: 2;
-        width: 196px;
-        height: 30px;
+        z-index: 1;
+        width: 170px;
+        height: 16px;
+        margin-top: 16px;
         border-radius: 50%;
-        background: radial-gradient(ellipse at 50% 45%, #b9ffe3 0%, #2ee6a0 34%, #0d6e52 68%, #041d17 100%);
-        border: 1.5px solid rgba(46, 230, 160, 0.72);
-        box-shadow:
-            0 0 24px rgba(46, 230, 160, 0.52),
-            0 10px 24px rgba(0, 0, 0, 0.65),
-            inset 0 2px 6px rgba(255, 255, 255, 0.45);
+        background: radial-gradient(
+            ellipse at 50% 50%,
+            rgba(46, 230, 160, 0.42) 0%,
+            rgba(46, 230, 160, 0.14) 55%,
+            transparent 82%
+        );
+        filter: blur(2px);
     }
 
-    .holo-emitter::after {
+    .holo-pedestal::after {
         content: '';
         position: absolute;
-        inset: -6px -14px;
+        inset: 3px 22px;
         border-radius: 50%;
-        border: 1px solid rgba(46, 230, 160, 0.26);
-        pointer-events: none;
+        border: 1px solid rgba(46, 230, 160, 0.28);
     }
 
-    /* Footer Telemetry */
+    /* Editorial identity footer */
     .holo-footer {
-        position: relative;
-        z-index: 3;
-        padding: 15px 20px 18px;
-        border-top: 1px solid rgba(46, 230, 160, 0.16);
-        background: rgba(5, 24, 20, 0.86);
+        padding: 4px 24px 22px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-    }
-
-    .holo-progress-row {
-        display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.7rem;
-        letter-spacing: 0.08em;
-        color: rgba(169, 244, 214, 0.8);
-    }
-
-    .holo-progress-track {
-        position: relative;
-        width: 100%;
-        height: 5px;
-        border-radius: 999px;
-        background: rgba(46, 230, 160, 0.14);
-        overflow: hidden;
-    }
-
-    .holo-progress-fill {
-        width: 0%;
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #0ea472 0%, #2ee6a0 75%, #b8ffe4 100%);
-        box-shadow: 0 0 12px rgba(46, 230, 160, 0.75);
+        text-align: center;
+        gap: 8px;
     }
 
     .holo-identity {
         display: flex;
         flex-direction: column;
         align-items: center;
-        text-align: center;
-        gap: 5px;
+        gap: 7px;
+        opacity: 0;
+        transform: translateY(6px);
+        transition: opacity 320ms ease 120ms, transform 360ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+    }
+
+    .holo-card.is-revealed .holo-identity {
+        opacity: 1;
+        transform: translateY(0);
     }
 
     .holo-identity__name {
         margin: 0;
-        font-size: 1.12rem;
-        font-weight: 800;
-        color: #f0fff9;
-        letter-spacing: 0.01em;
-        min-height: 1.45em;
+        font-size: 1.18rem;
+        font-weight: 750;
+        letter-spacing: -0.015em;
+        color: #f6fffb;
+        line-height: 1.3;
         overflow-wrap: anywhere;
-    }
-
-    .holo-hud.is-decrypting .holo-identity__name {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        color: #2ee6a0;
     }
 
     .holo-identity__meta {
@@ -477,20 +366,19 @@
         justify-content: center;
         flex-wrap: wrap;
         gap: 8px;
-        min-height: 24px;
     }
 
     .holo-identity__role {
         display: inline-flex;
         align-items: center;
-        padding: 3px 10px;
+        padding: 3px 11px;
         border-radius: 999px;
-        border: 1px solid rgba(46, 230, 160, 0.36);
-        background: rgba(46, 230, 160, 0.12);
-        color: #8bf9ce;
+        border: 1px solid rgba(46, 230, 160, 0.28);
+        background: rgba(46, 230, 160, 0.11);
+        color: #9af7d4;
         font-size: 0.76rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
+        font-weight: 650;
+        line-height: 1.35;
     }
 
     .holo-identity__role[hidden] {
@@ -498,8 +386,8 @@
     }
 
     .holo-identity__email {
-        font-size: 0.82rem;
-        color: rgba(212, 245, 232, 0.82);
+        font-size: 0.84rem;
+        color: rgba(214, 240, 230, 0.78);
         overflow-wrap: anywhere;
     }
 
@@ -508,48 +396,36 @@
     }
 
     .holo-hint {
-        margin: 2px 0 0;
-        text-align: center;
-        font-size: 0.76rem;
-        color: rgba(169, 224, 203, 0.68);
+        margin: 6px 0 0;
+        font-size: 0.75rem;
+        color: rgba(182, 218, 205, 0.54);
     }
 
-    @media (max-width: 520px) {
+    @media (max-width: 480px) {
         .holo-header {
-            padding: 14px 14px 12px;
-            flex-wrap: wrap;
-        }
-        .holo-header__right {
-            width: 100%;
-            justify-content: space-between;
+            padding: 15px 16px 12px;
         }
         .holo-stage {
-            padding: 20px 16px 14px;
-            min-height: 270px;
-        }
-        .holo-emitter {
-            width: 164px;
-            height: 24px;
+            padding: 22px 16px 16px;
         }
         .holo-footer {
-            padding: 12px 14px 15px;
+            padding: 4px 16px 18px;
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .holo-hud {
+        .holo-card {
             animation: none;
         }
-        .holo-status__dot {
-            animation: none;
-        }
-        .holo-laser {
+        .holo-top-sweep,
+        .holo-sweep {
             display: none !important;
         }
         .holo-portrait-img,
         .holo-initials,
-        .holo-scanlines {
+        .holo-identity {
             transition: none !important;
+            transform: none !important;
         }
     }
 </style>
@@ -561,59 +437,45 @@
     aria-labelledby="hologram-modal-title"
     aria-describedby="hologram-modal-hint"
 >
-    <div class="holo-hud" data-holo-hud>
-        <span class="holo-corner holo-corner--tl" aria-hidden="true"></span>
-        <span class="holo-corner holo-corner--tr" aria-hidden="true"></span>
-        <span class="holo-corner holo-corner--bl" aria-hidden="true"></span>
-        <span class="holo-corner holo-corner--br" aria-hidden="true"></span>
+    <div class="holo-card" data-holo-card>
+        <div class="holo-top-sweep" aria-hidden="true">
+            <div class="holo-top-sweep__bar" data-holo-top-bar></div>
+        </div>
 
         <header class="holo-header">
             <div class="holo-brand">
-                <h2 class="holo-brand__title" id="hologram-modal-title">ProjectLink - Holy Name University</h2>
-                <p class="holo-brand__subtitle">Manage Profile // Holographic Decryption</p>
+                <h2 class="holo-brand__title" id="hologram-modal-title">ProjectLink</h2>
+                <p class="holo-brand__subtitle">Holy Name University</p>
             </div>
-            <div class="holo-header__right">
-                <span class="holo-status" role="status" aria-live="polite" data-holo-status>
-                    <span class="holo-status__dot" aria-hidden="true"></span>
-                    <span data-holo-status-text>DECRYPTING PROFILE...</span>
-                </span>
-                <button
-                    type="button"
-                    class="holo-close"
-                    data-holo-close
-                    aria-label="Close holographic profile viewer"
-                    title="Close (Esc)"
-                >&times;</button>
-            </div>
+            <button
+                type="button"
+                class="holo-close"
+                data-holo-close
+                aria-label="Close profile photo viewer"
+                title="Close (Esc)"
+            >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
         </header>
 
         <div class="holo-stage">
-            <div class="holo-cone" aria-hidden="true"></div>
-            <div class="holo-portrait-wrap">
+            <div class="holo-ambient" aria-hidden="true"></div>
+            <div class="holo-portrait-frame">
                 <div class="holo-portrait-inner">
                     <img class="holo-portrait-img" data-holo-image src="" alt="" hidden>
                     <div class="holo-initials" data-holo-initials hidden>
                         <span class="holo-initials__letters" data-holo-initials-text>U</span>
-                        <span class="holo-initials__tag">NO PHOTO UPLOADED</span>
+                        <span class="holo-initials__caption">No profile photo</span>
                     </div>
-                    <div class="holo-scanlines" aria-hidden="true"></div>
-                    <div class="holo-laser" data-holo-laser aria-hidden="true"></div>
+                    <div class="holo-sweep" data-holo-sweep aria-hidden="true"></div>
                 </div>
             </div>
-            <div class="holo-emitter" aria-hidden="true"></div>
+            <div class="holo-pedestal" aria-hidden="true"></div>
         </div>
 
         <footer class="holo-footer">
-            <div>
-                <div class="holo-progress-row">
-                    <span data-holo-hash>HEX // 0x00000000</span>
-                    <span data-holo-percent>0%</span>
-                </div>
-                <div class="holo-progress-track" aria-hidden="true">
-                    <div class="holo-progress-fill" data-holo-progress></div>
-                </div>
-            </div>
-
             <div class="holo-identity">
                 <p class="holo-identity__name" data-holo-name></p>
                 <div class="holo-identity__meta">
@@ -621,8 +483,7 @@
                     <span class="holo-identity__email" data-holo-email hidden></span>
                 </div>
             </div>
-
-            <p class="holo-hint" id="hologram-modal-hint">Press Esc or click outside the photo to close.</p>
+            <p class="holo-hint" id="hologram-modal-hint">Press Esc or click outside to close.</p>
         </footer>
     </div>
 </dialog>
@@ -632,23 +493,19 @@
         const dialog = document.querySelector('[data-hologram-photo-modal]');
         if (!dialog) return;
 
-        const hud = dialog.querySelector('[data-holo-hud]');
+        const card = dialog.querySelector('[data-holo-card]');
         const closeButton = dialog.querySelector('[data-holo-close]');
-        const statusText = dialog.querySelector('[data-holo-status-text]');
         const imageEl = dialog.querySelector('[data-holo-image]');
         const initialsWrap = dialog.querySelector('[data-holo-initials]');
         const initialsText = dialog.querySelector('[data-holo-initials-text]');
-        const hashEl = dialog.querySelector('[data-holo-hash]');
-        const percentEl = dialog.querySelector('[data-holo-percent]');
-        const progressEl = dialog.querySelector('[data-holo-progress]');
         const nameEl = dialog.querySelector('[data-holo-name]');
         const roleEl = dialog.querySelector('[data-holo-role]');
         const emailEl = dialog.querySelector('[data-holo-email]');
-        const laserEl = dialog.querySelector('[data-holo-laser]');
+        const sweepEl = dialog.querySelector('[data-holo-sweep]');
+        const topBarEl = dialog.querySelector('[data-holo-top-bar]');
 
-        const CIPHER_CHARS = '0123456789ABCDEF#@%*';
-        const DURATION_MS = 650;
-        let rafId = null;
+        const REVEAL_MS = 560;
+        let revealTimer = null;
         let lastTrigger = null;
 
         const computeInitials = (name, provided) => {
@@ -660,33 +517,10 @@
             return letters || 'U';
         };
 
-        const randomHex = (len = 8) => {
-            let out = '';
-            for (let i = 0; i < len; i += 1) {
-                out += CIPHER_CHARS[Math.floor(Math.random() * 16)];
-            }
-            return out;
-        };
-
-        const scrambleText = (target, progress) => {
-            const text = String(target || '');
-            const revealCount = Math.floor(text.length * progress);
-            let out = '';
-            for (let i = 0; i < text.length; i += 1) {
-                const ch = text[i];
-                if (ch === ' ' || i < revealCount) {
-                    out += ch;
-                } else {
-                    out += CIPHER_CHARS[Math.floor(Math.random() * CIPHER_CHARS.length)];
-                }
-            }
-            return out;
-        };
-
-        const stopAnimation = () => {
-            if (rafId !== null) {
-                cancelAnimationFrame(rafId);
-                rafId = null;
+        const clearRevealTimer = () => {
+            if (revealTimer !== null) {
+                window.clearTimeout(revealTimer);
+                revealTimer = null;
             }
         };
 
@@ -698,15 +532,11 @@
             initialsWrap.hidden = false;
         };
 
-        const finalizeReveal = (displayName) => {
-            stopAnimation();
-            hud.classList.remove('is-decrypting');
-            hud.classList.add('is-verified');
-            statusText.textContent = 'IDENTITY VERIFIED';
-            percentEl.textContent = '100%';
-            progressEl.style.width = '100%';
-            hashEl.textContent = 'SIG // VERIFIED';
-            nameEl.textContent = displayName;
+        const resetSweep = (el) => {
+            if (!el) return;
+            el.style.animation = 'none';
+            void el.offsetWidth;
+            el.style.animation = '';
         };
 
         const openHologramProfileModal = (options = {}) => {
@@ -718,7 +548,7 @@
                 initials = '',
             } = options || {};
 
-            stopAnimation();
+            clearRevealTimer();
 
             const cleanName = String(name || 'User').trim() || 'User';
             const cleanRole = String(role || '').trim();
@@ -735,6 +565,8 @@
             } else {
                 showFallbackInitials(resolvedInitials);
             }
+
+            nameEl.textContent = cleanName;
 
             if (cleanRole) {
                 roleEl.textContent = cleanRole;
@@ -754,57 +586,38 @@
 
             const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+            card.classList.remove('is-revealing', 'is-revealed');
+
             if (!dialog.open) {
                 dialog.showModal();
             }
 
             if (prefersReducedMotion) {
-                finalizeReveal(cleanName);
+                card.classList.add('is-revealed');
                 closeButton?.focus();
                 return;
             }
 
-            // Reset laser animation cleanly on consecutive opens
-            hud.classList.remove('is-verified', 'is-decrypting');
-            if (laserEl) {
-                laserEl.style.animation = 'none';
-                void laserEl.offsetWidth;
-                laserEl.style.animation = '';
-            }
-            hud.classList.add('is-decrypting');
+            resetSweep(sweepEl);
+            resetSweep(topBarEl);
+            card.classList.add('is-revealing');
 
-            statusText.textContent = 'DECRYPTING PROFILE...';
-            percentEl.textContent = '0%';
-            progressEl.style.width = '0%';
-            hashEl.textContent = `HEX // 0x${randomHex(8)}`;
-            nameEl.textContent = scrambleText(cleanName, 0);
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    card.classList.add('is-revealed');
+                });
+            });
 
-            const startTime = performance.now();
-            const tick = (now) => {
-                const elapsed = now - startTime;
-                const rawProgress = Math.min(1, elapsed / DURATION_MS);
-                // Ease-out cubic for snappy, crisp feel
-                const eased = 1 - Math.pow(1 - rawProgress, 3);
-                const pct = Math.round(eased * 100);
+            revealTimer = window.setTimeout(() => {
+                card.classList.remove('is-revealing');
+                revealTimer = null;
+            }, REVEAL_MS);
 
-                percentEl.textContent = `${pct}%`;
-                progressEl.style.width = `${pct}%`;
-
-                if (rawProgress < 1) {
-                    hashEl.textContent = `HEX // 0x${randomHex(8)}`;
-                    nameEl.textContent = scrambleText(cleanName, eased);
-                    rafId = requestAnimationFrame(tick);
-                } else {
-                    finalizeReveal(cleanName);
-                }
-            };
-
-            rafId = requestAnimationFrame(tick);
             closeButton?.focus();
         };
 
         const closeModal = () => {
-            stopAnimation();
+            clearRevealTimer();
             if (dialog.open) {
                 dialog.close();
             }
@@ -838,12 +651,12 @@
         });
 
         dialog.addEventListener('cancel', () => {
-            stopAnimation();
+            clearRevealTimer();
         });
 
         dialog.addEventListener('close', () => {
-            stopAnimation();
-            hud.classList.remove('is-decrypting', 'is-verified');
+            clearRevealTimer();
+            card.classList.remove('is-revealing', 'is-revealed');
             imageEl.onerror = null;
             imageEl.removeAttribute('src');
             imageEl.alt = '';
