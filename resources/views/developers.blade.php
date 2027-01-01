@@ -30,7 +30,12 @@
             'name' => 'Crizzabelle M. Alcala',
             'display_name' => 'CRIZZABELLE M. ALCALA',
             'role' => 'Developer · HNU BSIT-4',
-            'photo' => asset('images/team/crizzabelle-alcala.jpg'),
+            'photo' => asset('images/team/crizzabelle/front.png'),
+            'angles' => [
+                'front' => asset('images/team/crizzabelle/front.png'),
+                'threeQuarter' => asset('images/team/crizzabelle/three-quarter.png'),
+                'side' => asset('images/team/crizzabelle/side.png'),
+            ],
             'accent' => '#34d399',
         ],
         [
@@ -38,7 +43,12 @@
             'name' => 'Marc Dominic S. Cairel',
             'display_name' => 'MARC DOMINIC S. CAIREL',
             'role' => 'Developer · HNU BSIT-4',
-            'photo' => asset('images/team/marc-dominic-cairel.jpg'),
+            'photo' => asset('images/team/marc/front.png'),
+            'angles' => [
+                'front' => asset('images/team/marc/front.png'),
+                'threeQuarter' => asset('images/team/marc/three-quarter.png'),
+                'side' => asset('images/team/marc/side.png'),
+            ],
             'accent' => '#6ee7b7',
         ],
         [
@@ -46,7 +56,12 @@
             'name' => 'Christian James B. Chatto',
             'display_name' => 'CHRISTIAN JAMES B. CHATTO',
             'role' => 'Developer · HNU BSIT-4',
-            'photo' => asset('images/team/christian-james-chatto.jpg'),
+            'photo' => asset('images/team/christian/front.png'),
+            'angles' => [
+                'front' => asset('images/team/christian/front.png'),
+                'threeQuarter' => asset('images/team/christian/three-quarter.png'),
+                'side' => asset('images/team/christian/side.png'),
+            ],
             'accent' => '#fbbf24',
         ],
     ];
