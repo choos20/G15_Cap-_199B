@@ -20,11 +20,13 @@ import '../css/account-profile.css';
     const photoError = modal.querySelector('[data-account-photo-error]');
     const mobileFlow = modal.querySelector('[data-account-mobile-flow]');
     const mobileInput = modal.querySelector('[data-account-mobile-input]');
+    const mobilePassword = modal.querySelector('[data-account-mobile-password]');
     const mobileError = modal.querySelector('[data-account-mobile-error]');
     const otpError = modal.querySelector('[data-account-otp-error]');
     const otpDigits = Array.from(modal.querySelectorAll('[data-account-otp-digit]'));
     const mobileDisplay = modal.querySelector('[data-account-mobile-display]');
     const mobileStatus = modal.querySelector('[data-account-mobile-status]');
+    const mobileUnverified = modal.querySelector('[data-account-mobile-unverified]');
     const mobileStart = modal.querySelector('[data-account-mobile-start]');
     const mobileSend = modal.querySelector('[data-account-mobile-send]');
     const mobileVerify = modal.querySelector('[data-account-mobile-verify]');
@@ -33,6 +35,7 @@ import '../css/account-profile.css';
     const mobileDone = modal.querySelector('[data-account-mobile-done]');
     const mobileMasked = modal.querySelector('[data-account-mobile-masked]');
     const mobileCountdown = modal.querySelector('[data-account-mobile-countdown]');
+    const mobileSuccessText = modal.querySelector('[data-account-mobile-success]');
     const mobileSuccessInline = modal.querySelector('[data-account-mobile-success-inline]');
     const mobileSteps = Array.from(modal.querySelectorAll('[data-account-mobile-step]'));
 
@@ -43,6 +46,7 @@ import '../css/account-profile.css';
     let pendingPhotoUrl = null;
     let savedPhotoUrl = photoView?.dataset.profilePhotoUrl || '';
     let pendingMobile = '';
+    let pendingPassword = '';
     let countdownTimer = null;
 
     const setText = (element, value) => {
@@ -188,6 +192,8 @@ import '../css/account-profile.css';
     modal.addEventListener('close', () => {
         clearPendingPhoto();
         setPhotoError('');
+        pendingPassword = '';
+        if (mobilePassword) mobilePassword.value = '';
         lastFocused?.focus?.();
         lastFocused = null;
     });
@@ -344,10 +350,16 @@ import '../css/account-profile.css';
 
     mobileSend?.addEventListener('click', async () => {
         const normalized = normalizeMobile(mobileInput?.value);
+        const currentPassword = mobilePassword?.value || '';
         setMobileError('');
         if (!normalized) {
             setText(mobileError, 'Enter 10 digits starting with 9.');
             mobileInput?.focus();
+            return;
+        }
+        if (!currentPassword.trim()) {
+            setText(mobileError, 'Enter your current password to continue.');
+            mobilePassword?.focus();
             return;
         }
         mobileSend.disabled = true;
@@ -355,10 +367,14 @@ import '../css/account-profile.css';
             const data = await request(mobileRequestUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ mobile_number: normalized }),
+                body: JSON.stringify({
+                    mobile_number: normalized,
+                    current_password: currentPassword,
+                }),
             });
             pendingMobile = data.mobile_number || normalized;
-            setText(mobileMasked, data.masked_number || maskedMobile(pendingMobile));
+            pendingPassword = currentPassword;
+            setText(mobileMasked, data.masked_destination || data.masked_number || maskedMobile(pendingMobile));
             clearOtp();
             startCountdown(data.cooldown_seconds || 30);
             showMobileStep('otp');
@@ -415,8 +431,16 @@ import '../css/account-profile.css';
                 body: JSON.stringify({ otp: code }),
             });
             setText(mobileDisplay, data.display_number || displayMobile(data.mobile_number));
-            mobileStatus.hidden = false;
-            setText(mobileSuccessInline, data.message || 'Mobile number updated and verified.');
+            const isVerified = Boolean(data.verified);
+            if (mobileStatus) mobileStatus.hidden = !isVerified;
+            if (mobileUnverified) mobileUnverified.hidden = isVerified;
+            const successMsg = data.message || (isVerified
+                ? 'Mobile number updated and verified.'
+                : 'Contact number updated (unverified via SMS). A confirmation email has been sent.');
+            setText(mobileSuccessText, successMsg);
+            setText(mobileSuccessInline, successMsg);
+            pendingPassword = '';
+            if (mobilePassword) mobilePassword.value = '';
             showMobileStep('success');
         } catch (error) {
             handleMobileError(error);
@@ -426,14 +450,17 @@ import '../css/account-profile.css';
     });
 
     mobileResend?.addEventListener('click', async () => {
-        if (mobileResend.disabled || !pendingMobile) return;
+        if (mobileResend.disabled || !pendingMobile || !pendingPassword) return;
         mobileResend.disabled = true;
         setText(otpError, '');
         try {
             const data = await request(mobileRequestUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ mobile_number: pendingMobile }),
+                body: JSON.stringify({
+                    mobile_number: pendingMobile,
+                    current_password: pendingPassword,
+                }),
             });
             clearOtp();
             startCountdown(data.cooldown_seconds || 30);

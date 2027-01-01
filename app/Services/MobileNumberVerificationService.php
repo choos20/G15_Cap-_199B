@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Mail\MobileNumberChangedNotice;
+use App\Mail\MobileNumberChangeOtp;
+use App\Models\AuditLog;
 use App\Models\MobileNumberVerification;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
@@ -9,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -59,14 +63,40 @@ final class MobileNumberVerificationService
         return '+63 '.substr($normalized, 3, 3).' ••• '.substr($normalized, -4);
     }
 
-    /**
-     * Issue a code for the authenticated user. The SMS sender is intentionally
-     * isolated in sendCode() so a real provider can be plugged in later.
-     *
-     * @return array{mobile_number:string, masked_number:string, cooldown_seconds:int, expires_in:int}
-     */
-    public function request(User $user, string $input): array
+    public function channel(): string
     {
+        return strtolower(trim((string) config('services.mobile_verification.channel', 'email'))) === 'sms'
+            ? 'sms'
+            : 'email';
+    }
+
+    public function formatMaskedEmail(string $email): string
+    {
+        $parts = explode('@', trim($email), 2);
+        if (count($parts) !== 2) {
+            return $email;
+        }
+        [$local, $domain] = $parts;
+        $visible = mb_substr($local, 0, min(2, mb_strlen($local)));
+
+        return $visible.'•••@'.$domain;
+    }
+
+    /**
+     * Issue a contact-number change OTP for the authenticated user.
+     * Uses email OTP by default (or PhilSMS when services.mobile_verification.channel === 'sms').
+     * Stored in mobile_number_verifications so it stays completely separate from password reset OTPs.
+     *
+     * @return array{mobile_number:string, masked_number:string, masked_destination:string, channel:string, cooldown_seconds:int, expires_in:int}
+     */
+    public function request(User $user, string $input, string $currentPassword): array
+    {
+        if (trim($currentPassword) === '' || ! Hash::check($currentPassword, (string) $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => 'Your current password is incorrect.',
+            ]);
+        }
+
         $number = $this->normalize($input);
         if (! $number) {
             throw ValidationException::withMessages([
@@ -118,17 +148,23 @@ final class MobileNumberVerificationService
             ]
         );
 
+        $channel = $this->channel();
+
         try {
-            $this->sendCode($user, $number, $code);
+            $this->sendCode($user, $number, $code, $channel);
         } catch (\Throwable $exception) {
             MobileNumberVerification::query()->where('user_id', $user->getKey())->delete();
             RateLimiter::clear($rateKey);
             throw $exception;
         }
 
+        $maskedNumber = $this->formatMasked($number);
+
         return [
             'mobile_number' => $number,
-            'masked_number' => $this->formatMasked($number),
+            'masked_number' => $maskedNumber,
+            'masked_destination' => $channel === 'email' ? $this->formatMaskedEmail((string) $user->email) : $maskedNumber,
+            'channel' => $channel,
             'cooldown_seconds' => self::RESEND_COOLDOWN_SECONDS,
             'expires_in' => self::OTP_TTL_SECONDS,
         ];
@@ -137,7 +173,7 @@ final class MobileNumberVerificationService
     /**
      * Verify a code and update the user's number only after Hash::check passes.
      *
-     * @return array{mobile_number:string, display_number:string}
+     * @return array{mobile_number:string, display_number:string, verified:bool, channel:string}
      */
     public function verify(User $user, string $code): array
     {
@@ -179,19 +215,52 @@ final class MobileNumberVerificationService
             ]);
         }
 
-        DB::transaction(function () use ($user, $verification): void {
+        $channel = $this->channel();
+        $isSmsVerified = $channel === 'sms';
+        $previousMobile = $user->mobile_number;
+
+        DB::transaction(function () use ($user, $verification, $isSmsVerified): void {
             $user->forceFill([
                 'mobile_number' => $verification->mobile_number,
-                'mobile_number_verified_at' => now(),
+                'mobile_number_verified_at' => $isSmsVerified ? now() : null,
             ])->save();
             $verification->delete();
         });
 
         RateLimiter::clear($this->requestRateKey($user));
 
+        $maskedNew = $this->formatMasked((string) $user->mobile_number);
+        $maskedPrevious = $previousMobile ? $this->formatMasked($previousMobile) : null;
+
+        AuditLog::record(
+            'account.mobile_number_updated',
+            'Updated contact number via '.($isSmsVerified ? 'SMS OTP' : 'email OTP').' ('.($isSmsVerified ? 'verified' : 'unverified').').',
+            $user,
+            [
+                'channel' => $channel,
+                'verified' => $isSmsVerified,
+                'previous_mobile_masked' => $maskedPrevious,
+                'new_mobile_masked' => $maskedNew,
+            ]
+        );
+
+        if (filled($user->email)) {
+            try {
+                Mail::to($user->email)->send(new MobileNumberChangedNotice(
+                    $user->name,
+                    $maskedNew,
+                    $isSmsVerified
+                ));
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
         return [
             'mobile_number' => $user->mobile_number,
             'display_number' => $this->formatDisplay($user->mobile_number),
+            'verified' => $isSmsVerified,
+            'channel' => $channel,
         ];
     }
 
@@ -200,11 +269,44 @@ final class MobileNumberVerificationService
         return 'account:mobile-number:request:'.$user->getKey();
     }
 
+    private function sendCode(User $user, string $number, string $code, string $channel): void
+    {
+        if ($channel === 'sms') {
+            $this->sendSmsCode($user, $number, $code);
+
+            return;
+        }
+
+        $this->sendEmailCode($user, $number, $code);
+    }
+
+    private function sendEmailCode(User $user, string $number, string $code): void
+    {
+        if (! filled($user->email)) {
+            throw new \RuntimeException('Your account does not have a registered email address for verification.');
+        }
+
+        try {
+            Mail::to($user->email)->send(new MobileNumberChangeOtp(
+                $code,
+                $user->name,
+                $this->formatMasked($number),
+                (int) round(self::OTP_TTL_SECONDS / 60)
+            ));
+        } catch (\Throwable $exception) {
+            Log::error('Contact number email OTP delivery failed.', [
+                'user_id' => $user->getKey(),
+                'exception' => $exception->getMessage(),
+            ]);
+            throw new \RuntimeException('We could not send the verification email right now. Please try again.', 0, $exception);
+        }
+    }
+
     /**
      * Send through PhilSMS when configured. In local/testing without a
      * provider, log the code so the flow can be exercised safely.
      */
-    private function sendCode(User $user, string $number, string $code): void
+    private function sendSmsCode(User $user, string $number, string $code): void
     {
         $rawToken = trim((string) config('services.philsms.token'));
         $token = trim((string) preg_replace('/^Bearer\s+/i', '', $rawToken));

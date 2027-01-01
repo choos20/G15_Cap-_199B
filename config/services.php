@@ -44,6 +44,10 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'mobile_verification' => [
+        'channel' => strtolower(trim((string) env('MOBILE_VERIFICATION_CHANNEL', 'email'))),
+    ],
+
     'philsms' => [
         'enabled' => filter_var(env('PHILSMS_ENABLED', false), FILTER_VALIDATE_BOOL),
         'token' => env('PHILSMS_API_TOKEN'),

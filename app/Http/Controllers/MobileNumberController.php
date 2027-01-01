@@ -14,13 +14,16 @@ class MobileNumberController extends Controller
     {
         $validated = $request->validate([
             'mobile_number' => ['required', 'string', 'max:24'],
+            'current_password' => ['required', 'string'],
+        ], [
+            'current_password.required' => 'Enter your current password to continue.',
         ]);
 
         try {
-            $result = $verification->request($request->user(), $validated['mobile_number']);
+            $result = $verification->request($request->user(), $validated['mobile_number'], $validated['current_password']);
 
             return response()->json([
-                'message' => 'A verification code was sent to '.$result['masked_number'].'.',
+                'message' => 'A verification code was sent to '.$result['masked_destination'].'.',
                 ...$result,
             ]);
         } catch (ValidationException $exception) {
@@ -66,7 +69,9 @@ class MobileNumberController extends Controller
             $result = $verification->verify($request->user(), $validated['otp']);
 
             return response()->json([
-                'message' => 'Mobile number updated and verified.',
+                'message' => $result['verified']
+                    ? 'Mobile number updated and verified.'
+                    : 'Contact number updated (unverified via SMS). A confirmation email has been sent.',
                 ...$result,
             ]);
         } catch (ValidationException $exception) {

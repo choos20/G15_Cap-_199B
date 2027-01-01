@@ -232,6 +232,10 @@
 .account-profile-contact__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .account-profile-contact__row strong { display: block; margin-top: 4px; color: #1f2937; font-size: .92rem; }
 .account-profile-verified { display: inline-flex; align-items: center; gap: 4px; min-height: 25px; padding: 4px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: .7rem; font-weight: 800; }
+.account-profile-unverified { display: inline-flex; align-items: center; gap: 4px; min-height: 25px; padding: 4px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .7rem; font-weight: 800; }
+.account-profile-password-label { margin-top: 12px; }
+.account-profile-password-input { width: 100%; padding: 10px 12px; border: 1px solid #cbded4; border-radius: 10px; background: #fff; color: #0f172a; font: inherit; font-size: .86rem; }
+.account-profile-password-input:focus { border-color: #0b7656; box-shadow: 0 0 0 3px rgba(47,191,113,.16); outline: 0; }
 .account-profile-button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 9px 13px; border: 1px solid #cfe5dc; border-radius: 10px; background: #fff; color: #065f46; font: inherit; font-size: .78rem; font-weight: 750; cursor: pointer; }
 .account-profile-button:hover { background: #f0fdf4; border-color: #86efac; }
 .account-profile-button--primary { border-color: #087c5b; background: #087c5b; color: #fff; }

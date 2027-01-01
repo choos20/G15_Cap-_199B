@@ -161,6 +161,7 @@
                         <strong data-account-mobile-display>{{ $accountUser->mobileNumberDisplay() }}</strong>
                     </div>
                     <span class="account-profile-verified" data-account-mobile-status @if(! $accountUser->mobile_number_verified_at) hidden @endif><x-ui-icon name="check" :size="13" />Verified</span>
+                    <span class="account-profile-unverified" data-account-mobile-unverified @if(! filled($accountUser->mobile_number) || $accountUser->mobile_number_verified_at) hidden @endif>Unverified</span>
                 </div>
                 <button type="button" class="account-profile-button account-profile-button--outline" data-account-mobile-start>Change number</button>
                 <div class="account-profile-mobile-flow" data-account-mobile-flow hidden>
@@ -171,11 +172,13 @@
                             <input type="tel" id="account-mobile-input" data-account-mobile-input inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="917 123 4567" aria-describedby="account-mobile-help account-mobile-error">
                         </div>
                         <p id="account-mobile-help" class="account-profile-form-help">Enter 10 digits starting with 9.</p>
+                        <label for="account-mobile-password" class="account-profile-password-label">Current password</label>
+                        <input type="password" id="account-mobile-password" class="account-profile-password-input" data-account-mobile-password autocomplete="current-password" placeholder="Enter your current password" aria-describedby="account-mobile-error">
                         <div id="account-mobile-error" class="account-profile-form-error" data-account-mobile-error role="alert" aria-live="polite"></div>
                         <button type="button" class="account-profile-button account-profile-button--primary" data-account-mobile-send>Send code</button>
                     </div>
                     <div data-account-mobile-step="otp" hidden>
-                        <p class="account-profile-otp-intro">Enter the 6-digit code sent to <strong data-account-mobile-masked></strong>.</p>
+                        <p class="account-profile-otp-intro">Enter the 6-digit code sent to <strong data-account-mobile-masked></strong>. It expires in 5 minutes.</p>
                         <div class="account-profile-otp" data-account-mobile-otp role="group" aria-label="Six-digit mobile verification code">
                             @for($index = 0; $index < 6; $index++)
                                 <input type="text" inputmode="numeric" maxlength="1" autocomplete="{{ $index === 0 ? 'one-time-code' : 'off' }}" data-account-otp-digit data-otp-index="{{ $index }}" aria-label="OTP digit {{ $index + 1 }}">
