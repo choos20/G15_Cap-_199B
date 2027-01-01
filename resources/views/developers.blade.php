@@ -30,11 +30,11 @@
             'name' => 'Crizzabelle M. Alcala',
             'display_name' => 'CRIZZABELLE M. ALCALA',
             'role' => 'Developer · HNU BSIT-4',
-            'photo' => asset('images/team/crizzabelle/front.png'),
+            'photo' => asset('images/team/crizzabelle/front.png') . '?v=2',
             'angles' => [
-                'front' => asset('images/team/crizzabelle/front.png'),
-                'threeQuarter' => asset('images/team/crizzabelle/three-quarter.png'),
-                'side' => asset('images/team/crizzabelle/side.png'),
+                'front' => asset('images/team/crizzabelle/front.png') . '?v=2',
+                'threeQuarter' => asset('images/team/crizzabelle/three-quarter.png') . '?v=2',
+                'side' => asset('images/team/crizzabelle/side.png') . '?v=2',
             ],
             'accent' => '#34d399',
         ],
@@ -43,11 +43,11 @@
             'name' => 'Marc Dominic S. Cairel',
             'display_name' => 'MARC DOMINIC S. CAIREL',
             'role' => 'Developer · HNU BSIT-4',
-            'photo' => asset('images/team/marc/front.png'),
+            'photo' => asset('images/team/marc/front.png') . '?v=2',
             'angles' => [
-                'front' => asset('images/team/marc/front.png'),
-                'threeQuarter' => asset('images/team/marc/three-quarter.png'),
-                'side' => asset('images/team/marc/side.png'),
+                'front' => asset('images/team/marc/front.png') . '?v=2',
+                'threeQuarter' => asset('images/team/marc/three-quarter.png') . '?v=2',
+                'side' => asset('images/team/marc/side.png') . '?v=2',
             ],
             'accent' => '#6ee7b7',
         ],
@@ -56,11 +56,11 @@
             'name' => 'Christian James B. Chatto',
             'display_name' => 'CHRISTIAN JAMES B. CHATTO',
             'role' => 'Developer · HNU BSIT-4',
-            'photo' => asset('images/team/christian/front.png'),
+            'photo' => asset('images/team/christian/front.png') . '?v=2',
             'angles' => [
-                'front' => asset('images/team/christian/front.png'),
-                'threeQuarter' => asset('images/team/christian/three-quarter.png'),
-                'side' => asset('images/team/christian/side.png'),
+                'front' => asset('images/team/christian/front.png') . '?v=2',
+                'threeQuarter' => asset('images/team/christian/three-quarter.png') . '?v=2',
+                'side' => asset('images/team/christian/side.png') . '?v=2',
             ],
             'accent' => '#fbbf24',
         ],
@@ -1075,14 +1075,26 @@
             unlockAllBtn.addEventListener('click', () => {
                 holos.forEach((el, idx) => {
                     if (!el.classList.contains('is-on')) {
-                        window.setTimeout(() => el.holoSet?.(true), calm ? 0 : idx * 220);
+                        window.setTimeout(() => {
+                            if (window.ProjectLinkHolo) {
+                                window.ProjectLinkHolo.set(el, true);
+                            } else {
+                                el.holoSet?.(true);
+                            }
+                        }, calm ? 0 : idx * 220);
                     }
                 });
             });
 
             replayBtn.addEventListener('click', () => {
                 unlockedSet.clear();
-                holos.forEach((el) => el.holoReset?.());
+                holos.forEach((el) => {
+                    if (window.ProjectLinkHolo) {
+                        window.ProjectLinkHolo.reset(el);
+                    } else {
+                        el.holoReset?.();
+                    }
+                });
                 replayBtn.hidden = true;
                 unlockAllBtn.hidden = false;
                 updateCounter(false);

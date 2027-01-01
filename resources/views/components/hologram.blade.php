@@ -406,9 +406,6 @@
 
 <script>
 (() => {
-    const holos = Array.from(document.querySelectorAll('[data-holo]'));
-    if (!holos.length) return;
-
     const stateMap = new WeakMap();
     let drag = null;
 
@@ -528,7 +525,9 @@
         }
     };
 
-    holos.forEach((el) => {
+    const initHolo = (el) => {
+        if (el.dataset.holoInit === '1') return;
+        el.dataset.holoInit = '1';
         getState(el);
         el.holoSet = (on, opts) => setActive(el, Boolean(on), opts);
         el.holoReset = () => {
@@ -537,7 +536,21 @@
             setActive(el, false, { silent: true });
             applyRotation(el, 0, 0);
         };
-    });
+    };
+
+    const initAllHolos = () => {
+        document.querySelectorAll('[data-holo]').forEach(initHolo);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAllHolos, { once: true });
+    } else {
+        initAllHolos();
+    }
+    window.ProjectLinkHolo = {
+        set: (el, on, opts) => { initHolo(el); setActive(el, Boolean(on), opts); },
+        reset: (el) => { initHolo(el); el.holoReset(); },
+    };
 
     document.addEventListener('pointerdown', (e) => {
         const el = e.target.closest('[data-holo]');
